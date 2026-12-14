@@ -1,5 +1,5 @@
 {
-  "built_on": "2026-12-07",
+  "built_on": "2026-12-14",
   "players": 2002,
   "players_with_advanced": 1815,
   "models": {
@@ -7,608 +7,608 @@
       "features": [
         {
           "name": "age_clean",
-          "mean_abs_shap": 0.513,
-          "perm_r2_drop": 0.9279,
-          "perm_r2_drop_sd": 0.0719,
+          "mean_abs_shap": 0.5131,
+          "perm_r2_drop": 0.9248,
+          "perm_r2_drop_sd": 0.0698,
           "factor": "age",
-          "gain_share": 0.3826
+          "gain_share": 0.381
         },
         {
           "name": "min",
-          "mean_abs_shap": 0.3168,
-          "perm_r2_drop": 0.3621,
-          "perm_r2_drop_sd": 0.0199,
+          "mean_abs_shap": 0.3165,
+          "perm_r2_drop": 0.3618,
+          "perm_r2_drop_sd": 0.0217,
           "factor": "experience",
-          "gain_share": 0.1495
+          "gain_share": 0.1509
         },
         {
           "name": "league",
-          "mean_abs_shap": 0.2113,
-          "perm_r2_drop": 0.135,
-          "perm_r2_drop_sd": 0.0104,
+          "mean_abs_shap": 0.2107,
+          "perm_r2_drop": 0.1353,
+          "perm_r2_drop_sd": 0.0114,
           "factor": "league",
-          "gain_share": 0.1069
+          "gain_share": 0.1061
         },
         {
           "name": "gls_per90",
-          "mean_abs_shap": 0.1257,
-          "perm_r2_drop": 0.0699,
-          "perm_r2_drop_sd": 0.014,
+          "mean_abs_shap": 0.1223,
+          "perm_r2_drop": 0.065,
+          "perm_r2_drop_sd": 0.0103,
           "factor": "output",
-          "gain_share": 0.0441
+          "gain_share": 0.0433
         },
         {
           "name": "prgp_per90",
-          "mean_abs_shap": 0.1151,
-          "perm_r2_drop": 0.0594,
-          "perm_r2_drop_sd": 0.0089,
+          "mean_abs_shap": 0.1144,
+          "perm_r2_drop": 0.0603,
+          "perm_r2_drop_sd": 0.0087,
           "factor": "output",
           "gain_share": 0.0454
         },
         {
           "name": "adv_minutes_share",
-          "mean_abs_shap": 0.1081,
-          "perm_r2_drop": 0.0528,
-          "perm_r2_drop_sd": 0.0053,
+          "mean_abs_shap": 0.1075,
+          "perm_r2_drop": 0.0522,
+          "perm_r2_drop_sd": 0.0069,
           "factor": "coverage",
-          "gain_share": 0.0472
+          "gain_share": 0.0479
         },
         {
           "name": "ast_per90",
-          "mean_abs_shap": 0.0686,
-          "perm_r2_drop": 0.0234,
-          "perm_r2_drop_sd": 0.0046,
+          "mean_abs_shap": 0.0699,
+          "perm_r2_drop": 0.0226,
+          "perm_r2_drop_sd": 0.0051,
           "factor": "output",
-          "gain_share": 0.0328
+          "gain_share": 0.0333
         },
         {
           "name": "position",
-          "mean_abs_shap": 0.0416,
-          "perm_r2_drop": 0.012,
-          "perm_r2_drop_sd": 0.0039,
+          "mean_abs_shap": 0.0427,
+          "perm_r2_drop": 0.0132,
+          "perm_r2_drop_sd": 0.0045,
           "factor": "position",
-          "gain_share": 0.0099
+          "gain_share": 0.01
         },
         {
           "name": "xag_per90",
           "mean_abs_shap": 0.0405,
-          "perm_r2_drop": 0.0088,
-          "perm_r2_drop_sd": 0.0028,
+          "perm_r2_drop": 0.0083,
+          "perm_r2_drop_sd": 0.0027,
           "factor": "output",
-          "gain_share": 0.0293
+          "gain_share": 0.0281
+        },
+        {
+          "name": "aer_won_per90",
+          "mean_abs_shap": 0.0349,
+          "perm_r2_drop": 0.0081,
+          "perm_r2_drop_sd": 0.0017,
+          "factor": "output",
+          "gain_share": 0.0205
         },
         {
           "name": "xg_per90",
           "mean_abs_shap": 0.0344,
-          "perm_r2_drop": 0.0083,
+          "perm_r2_drop": 0.0072,
           "perm_r2_drop_sd": 0.003,
           "factor": "output",
-          "gain_share": 0.0197
-        },
-        {
-          "name": "aer_won_per90",
-          "mean_abs_shap": 0.0335,
-          "perm_r2_drop": 0.008,
-          "perm_r2_drop_sd": 0.002,
-          "factor": "output",
-          "gain_share": 0.0198
+          "gain_share": 0.0204
         },
         {
           "name": "prgc_per90",
-          "mean_abs_shap": 0.0263,
-          "perm_r2_drop": 0.0032,
-          "perm_r2_drop_sd": 0.0012,
+          "mean_abs_shap": 0.0265,
+          "perm_r2_drop": 0.0039,
+          "perm_r2_drop_sd": 0.0008,
           "factor": "output",
-          "gain_share": 0.0134
+          "gain_share": 0.0128
         },
         {
           "name": "sh_per90",
-          "mean_abs_shap": 0.025,
-          "perm_r2_drop": 0.0025,
-          "perm_r2_drop_sd": 0.0022,
+          "mean_abs_shap": 0.0259,
+          "perm_r2_drop": 0.0026,
+          "perm_r2_drop_sd": 0.0013,
           "factor": "output",
-          "gain_share": 0.0191
+          "gain_share": 0.0196
         },
         {
           "name": "sot_per90",
-          "mean_abs_shap": 0.0223,
-          "perm_r2_drop": 0.004,
-          "perm_r2_drop_sd": 0.0017,
+          "mean_abs_shap": 0.0243,
+          "perm_r2_drop": 0.0048,
+          "perm_r2_drop_sd": 0.0022,
           "factor": "output",
-          "gain_share": 0.0193
+          "gain_share": 0.0194
         },
         {
           "name": "int_per90",
-          "mean_abs_shap": 0.0193,
-          "perm_r2_drop": 0.0028,
-          "perm_r2_drop_sd": 0.0017,
+          "mean_abs_shap": 0.0191,
+          "perm_r2_drop": 0.0025,
+          "perm_r2_drop_sd": 0.0011,
           "factor": "output",
-          "gain_share": 0.0135
+          "gain_share": 0.014
         },
         {
           "name": "clr_per90",
-          "mean_abs_shap": 0.0192,
-          "perm_r2_drop": 0.0027,
-          "perm_r2_drop_sd": 0.0011,
+          "mean_abs_shap": 0.0184,
+          "perm_r2_drop": 0.0024,
+          "perm_r2_drop_sd": 0.0012,
           "factor": "output",
-          "gain_share": 0.0124
+          "gain_share": 0.0125
         },
         {
           "name": "tkl_per90",
-          "mean_abs_shap": 0.0176,
-          "perm_r2_drop": 0.0037,
-          "perm_r2_drop_sd": 0.0011,
+          "mean_abs_shap": 0.0171,
+          "perm_r2_drop": 0.0029,
+          "perm_r2_drop_sd": 0.0005,
           "factor": "output",
-          "gain_share": 0.0145
+          "gain_share": 0.0143
         },
         {
           "name": "psxg_net_per90",
-          "mean_abs_shap": 0.0143,
-          "perm_r2_drop": 0.0035,
-          "perm_r2_drop_sd": 0.0032,
+          "mean_abs_shap": 0.0147,
+          "perm_r2_drop": 0.0037,
+          "perm_r2_drop_sd": 0.0034,
           "factor": "output",
-          "gain_share": 0.0046
+          "gain_share": 0.0048
         },
         {
           "name": "blk_per90",
-          "mean_abs_shap": 0.0126,
-          "perm_r2_drop": 0.0011,
-          "perm_r2_drop_sd": 0.0019,
+          "mean_abs_shap": 0.0127,
+          "perm_r2_drop": 0.0007,
+          "perm_r2_drop_sd": 0.0015,
           "factor": "output",
-          "gain_share": 0.0091
+          "gain_share": 0.009
         },
         {
           "name": "saves_per90",
-          "mean_abs_shap": 0.011,
-          "perm_r2_drop": 0.0022,
+          "mean_abs_shap": 0.0107,
+          "perm_r2_drop": 0.0014,
           "perm_r2_drop_sd": 0.0011,
           "factor": "output",
-          "gain_share": 0.0046
+          "gain_share": 0.0045
         },
         {
           "name": "adv_seasons_ago",
-          "mean_abs_shap": 0.0038,
-          "perm_r2_drop": 0.0,
-          "perm_r2_drop_sd": 0.0008,
+          "mean_abs_shap": 0.0041,
+          "perm_r2_drop": -0.0,
+          "perm_r2_drop_sd": 0.0006,
           "factor": "coverage",
-          "gain_share": 0.0021
+          "gain_share": 0.0023
         },
         {
           "name": "has_advanced",
-          "mean_abs_shap": 0.0001,
-          "perm_r2_drop": -0.0,
-          "perm_r2_drop_sd": 0.0,
+          "mean_abs_shap": 0.0003,
+          "perm_r2_drop": 0.0,
+          "perm_r2_drop_sd": 0.0001,
           "factor": "coverage",
-          "gain_share": 0.0
+          "gain_share": 0.0001
         }
       ],
       "factors": [
         {
           "name": "age",
-          "mean_abs_shap": 0.513,
-          "perm_r2_drop": 0.9024,
-          "perm_r2_drop_sd": 0.0731,
-          "gain_share": 0.3826
+          "mean_abs_shap": 0.5131,
+          "perm_r2_drop": 0.9015,
+          "perm_r2_drop_sd": 0.0699,
+          "gain_share": 0.381
         },
         {
           "name": "experience",
-          "mean_abs_shap": 0.3168,
-          "perm_r2_drop": 0.3651,
-          "perm_r2_drop_sd": 0.0222,
-          "gain_share": 0.1495
+          "mean_abs_shap": 0.3165,
+          "perm_r2_drop": 0.3646,
+          "perm_r2_drop_sd": 0.0234,
+          "gain_share": 0.1509
         },
         {
           "name": "output",
-          "mean_abs_shap": 0.2708,
-          "perm_r2_drop": 0.2675,
-          "perm_r2_drop_sd": 0.0317,
-          "gain_share": 0.3018
+          "mean_abs_shap": 0.2718,
+          "perm_r2_drop": 0.2673,
+          "perm_r2_drop_sd": 0.0325,
+          "gain_share": 0.3017
         },
         {
           "name": "league",
-          "mean_abs_shap": 0.2113,
-          "perm_r2_drop": 0.1353,
-          "perm_r2_drop_sd": 0.0207,
-          "gain_share": 0.1069
+          "mean_abs_shap": 0.2107,
+          "perm_r2_drop": 0.1358,
+          "perm_r2_drop_sd": 0.0195,
+          "gain_share": 0.1061
         },
         {
           "name": "coverage",
-          "mean_abs_shap": 0.1087,
-          "perm_r2_drop": 0.0513,
-          "perm_r2_drop_sd": 0.0091,
-          "gain_share": 0.0494
+          "mean_abs_shap": 0.1086,
+          "perm_r2_drop": 0.0498,
+          "perm_r2_drop_sd": 0.0103,
+          "gain_share": 0.0503
         },
         {
           "name": "position",
-          "mean_abs_shap": 0.0416,
-          "perm_r2_drop": 0.0138,
-          "perm_r2_drop_sd": 0.0035,
-          "gain_share": 0.0099
+          "mean_abs_shap": 0.0427,
+          "perm_r2_drop": 0.0145,
+          "perm_r2_drop_sd": 0.0041,
+          "gain_share": 0.01
         }
       ],
       "n_features": 33,
-      "oof_r2_log": 0.765
+      "oof_r2_log": 0.764
     },
     "B": {
       "features": [
         {
           "name": "age_clean",
-          "mean_abs_shap": 0.5373,
-          "perm_r2_drop": 0.9854,
-          "perm_r2_drop_sd": 0.1077,
+          "mean_abs_shap": 0.5368,
+          "perm_r2_drop": 0.9811,
+          "perm_r2_drop_sd": 0.1054,
           "factor": "age",
-          "gain_share": 0.3948
+          "gain_share": 0.3939
         },
         {
           "name": "min",
-          "mean_abs_shap": 0.3305,
-          "perm_r2_drop": 0.3914,
-          "perm_r2_drop_sd": 0.0247,
+          "mean_abs_shap": 0.3303,
+          "perm_r2_drop": 0.3903,
+          "perm_r2_drop_sd": 0.0297,
           "factor": "experience",
-          "gain_share": 0.1565
+          "gain_share": 0.156
         },
         {
           "name": "league",
-          "mean_abs_shap": 0.2079,
-          "perm_r2_drop": 0.1336,
-          "perm_r2_drop_sd": 0.0177,
+          "mean_abs_shap": 0.208,
+          "perm_r2_drop": 0.132,
+          "perm_r2_drop_sd": 0.0182,
           "factor": "league",
-          "gain_share": 0.1099
+          "gain_share": 0.1098
         },
         {
           "name": "gls_per90",
-          "mean_abs_shap": 0.1335,
-          "perm_r2_drop": 0.0798,
-          "perm_r2_drop_sd": 0.0156,
+          "mean_abs_shap": 0.1324,
+          "perm_r2_drop": 0.0764,
+          "perm_r2_drop_sd": 0.016,
           "factor": "output",
-          "gain_share": 0.0519
+          "gain_share": 0.0514
         },
         {
           "name": "ast_per90",
-          "mean_abs_shap": 0.0764,
-          "perm_r2_drop": 0.0214,
+          "mean_abs_shap": 0.0769,
+          "perm_r2_drop": 0.0229,
           "perm_r2_drop_sd": 0.009,
           "factor": "output",
-          "gain_share": 0.0372
+          "gain_share": 0.038
         },
         {
           "name": "position",
-          "mean_abs_shap": 0.07,
-          "perm_r2_drop": 0.0325,
-          "perm_r2_drop_sd": 0.0044,
+          "mean_abs_shap": 0.0709,
+          "perm_r2_drop": 0.0312,
+          "perm_r2_drop_sd": 0.0059,
           "factor": "position",
-          "gain_share": 0.0158
+          "gain_share": 0.0162
         },
         {
           "name": "xag_per90",
-          "mean_abs_shap": 0.0628,
-          "perm_r2_drop": 0.0187,
-          "perm_r2_drop_sd": 0.0033,
+          "mean_abs_shap": 0.0636,
+          "perm_r2_drop": 0.0195,
+          "perm_r2_drop_sd": 0.0032,
           "factor": "output",
-          "gain_share": 0.0389
+          "gain_share": 0.0386
         },
         {
           "name": "saves_per90",
-          "mean_abs_shap": 0.0405,
-          "perm_r2_drop": 0.0082,
-          "perm_r2_drop_sd": 0.0045,
+          "mean_abs_shap": 0.0407,
+          "perm_r2_drop": 0.0085,
+          "perm_r2_drop_sd": 0.0047,
           "factor": "output",
-          "gain_share": 0.0106
+          "gain_share": 0.0104
         },
         {
           "name": "xg_per90",
-          "mean_abs_shap": 0.036,
-          "perm_r2_drop": 0.0082,
-          "perm_r2_drop_sd": 0.0039,
+          "mean_abs_shap": 0.034,
+          "perm_r2_drop": 0.0073,
+          "perm_r2_drop_sd": 0.0047,
           "factor": "output",
-          "gain_share": 0.0224
+          "gain_share": 0.0225
         },
         {
           "name": "aer_won_per90",
-          "mean_abs_shap": 0.0322,
-          "perm_r2_drop": 0.0085,
-          "perm_r2_drop_sd": 0.0028,
+          "mean_abs_shap": 0.0326,
+          "perm_r2_drop": 0.0072,
+          "perm_r2_drop_sd": 0.0017,
           "factor": "output",
-          "gain_share": 0.0295
+          "gain_share": 0.0297
         },
         {
           "name": "tkl_per90",
-          "mean_abs_shap": 0.0306,
-          "perm_r2_drop": 0.0048,
-          "perm_r2_drop_sd": 0.0006,
+          "mean_abs_shap": 0.0317,
+          "perm_r2_drop": 0.0031,
+          "perm_r2_drop_sd": 0.0011,
           "factor": "output",
-          "gain_share": 0.0221
+          "gain_share": 0.0228
         },
         {
           "name": "sh_per90",
-          "mean_abs_shap": 0.0304,
-          "perm_r2_drop": 0.0027,
-          "perm_r2_drop_sd": 0.0026,
+          "mean_abs_shap": 0.0298,
+          "perm_r2_drop": 0.0021,
+          "perm_r2_drop_sd": 0.0022,
           "factor": "output",
           "gain_share": 0.0251
         },
         {
-          "name": "blk_per90",
-          "mean_abs_shap": 0.0268,
-          "perm_r2_drop": 0.0027,
-          "perm_r2_drop_sd": 0.0024,
+          "name": "int_per90",
+          "mean_abs_shap": 0.027,
+          "perm_r2_drop": 0.0049,
+          "perm_r2_drop_sd": 0.0019,
           "factor": "output",
-          "gain_share": 0.0168
+          "gain_share": 0.0218
         },
         {
-          "name": "int_per90",
+          "name": "blk_per90",
           "mean_abs_shap": 0.0261,
-          "perm_r2_drop": 0.0051,
-          "perm_r2_drop_sd": 0.0022,
+          "perm_r2_drop": 0.0021,
+          "perm_r2_drop_sd": 0.0026,
           "factor": "output",
-          "gain_share": 0.0217
+          "gain_share": 0.0174
         },
         {
           "name": "sot_per90",
-          "mean_abs_shap": 0.0247,
-          "perm_r2_drop": 0.003,
-          "perm_r2_drop_sd": 0.0032,
+          "mean_abs_shap": 0.0248,
+          "perm_r2_drop": 0.0022,
+          "perm_r2_drop_sd": 0.0035,
           "factor": "output",
-          "gain_share": 0.0204
+          "gain_share": 0.0205
         },
         {
           "name": "clr_per90",
-          "mean_abs_shap": 0.0237,
-          "perm_r2_drop": 0.0057,
-          "perm_r2_drop_sd": 0.0037,
+          "mean_abs_shap": 0.0242,
+          "perm_r2_drop": 0.0061,
+          "perm_r2_drop_sd": 0.0029,
           "factor": "output",
-          "gain_share": 0.021
+          "gain_share": 0.0206
         },
         {
           "name": "psxg_net_per90",
           "mean_abs_shap": 0.0132,
-          "perm_r2_drop": 0.0022,
-          "perm_r2_drop_sd": 0.0037,
+          "perm_r2_drop": 0.0024,
+          "perm_r2_drop_sd": 0.0033,
           "factor": "output",
-          "gain_share": 0.0054
+          "gain_share": 0.0055
         }
       ],
       "factors": [
         {
           "name": "age",
-          "mean_abs_shap": 0.5373,
-          "perm_r2_drop": 0.9595,
-          "perm_r2_drop_sd": 0.0886,
-          "gain_share": 0.3948
+          "mean_abs_shap": 0.5368,
+          "perm_r2_drop": 0.9549,
+          "perm_r2_drop_sd": 0.0891,
+          "gain_share": 0.3939
         },
         {
           "name": "experience",
-          "mean_abs_shap": 0.3305,
-          "perm_r2_drop": 0.3827,
-          "perm_r2_drop_sd": 0.0264,
-          "gain_share": 0.1565
+          "mean_abs_shap": 0.3303,
+          "perm_r2_drop": 0.381,
+          "perm_r2_drop_sd": 0.0301,
+          "gain_share": 0.156
         },
         {
           "name": "output",
-          "mean_abs_shap": 0.263,
-          "perm_r2_drop": 0.2489,
-          "perm_r2_drop_sd": 0.0252,
-          "gain_share": 0.3229
+          "mean_abs_shap": 0.2653,
+          "perm_r2_drop": 0.249,
+          "perm_r2_drop_sd": 0.0213,
+          "gain_share": 0.3241
         },
         {
           "name": "league",
-          "mean_abs_shap": 0.2079,
-          "perm_r2_drop": 0.1311,
-          "perm_r2_drop_sd": 0.0147,
-          "gain_share": 0.1099
+          "mean_abs_shap": 0.208,
+          "perm_r2_drop": 0.13,
+          "perm_r2_drop_sd": 0.0141,
+          "gain_share": 0.1098
         },
         {
           "name": "position",
-          "mean_abs_shap": 0.07,
+          "mean_abs_shap": 0.0709,
           "perm_r2_drop": 0.0313,
-          "perm_r2_drop_sd": 0.0036,
-          "gain_share": 0.0158
+          "perm_r2_drop_sd": 0.0064,
+          "gain_share": 0.0162
         }
       ],
       "n_features": 28,
-      "oof_r2_log": 0.727
+      "oof_r2_log": 0.726
     },
     "A_full": {
       "features": [
         {
           "name": "age_clean",
-          "mean_abs_shap": 0.447,
-          "perm_r2_drop": 0.6457,
-          "perm_r2_drop_sd": 0.0466,
+          "mean_abs_shap": 0.4472,
+          "perm_r2_drop": 0.6446,
+          "perm_r2_drop_sd": 0.0524,
           "factor": "age",
           "gain_share": 0.3275
         },
         {
           "name": "club_goals_pm",
-          "mean_abs_shap": 0.2364,
-          "perm_r2_drop": 0.1463,
-          "perm_r2_drop_sd": 0.0218,
+          "mean_abs_shap": 0.2336,
+          "perm_r2_drop": 0.1433,
+          "perm_r2_drop_sd": 0.0198,
           "factor": "club",
-          "gain_share": 0.1695
+          "gain_share": 0.1682
         },
         {
           "name": "min",
-          "mean_abs_shap": 0.2289,
-          "perm_r2_drop": 0.1891,
-          "perm_r2_drop_sd": 0.0181,
+          "mean_abs_shap": 0.2297,
+          "perm_r2_drop": 0.1899,
+          "perm_r2_drop_sd": 0.0196,
           "factor": "experience",
-          "gain_share": 0.0869
+          "gain_share": 0.0882
         },
         {
           "name": "league",
-          "mean_abs_shap": 0.1665,
-          "perm_r2_drop": 0.0973,
-          "perm_r2_drop_sd": 0.0054,
+          "mean_abs_shap": 0.1671,
+          "perm_r2_drop": 0.0978,
+          "perm_r2_drop_sd": 0.0057,
           "factor": "league",
-          "gain_share": 0.0837
+          "gain_share": 0.0839
         },
         {
           "name": "club_caps",
-          "mean_abs_shap": 0.139,
-          "perm_r2_drop": 0.0535,
-          "perm_r2_drop_sd": 0.008,
+          "mean_abs_shap": 0.1411,
+          "perm_r2_drop": 0.0561,
+          "perm_r2_drop_sd": 0.0076,
           "factor": "club",
-          "gain_share": 0.1082
+          "gain_share": 0.1085
         },
         {
           "name": "adv_minutes_share",
-          "mean_abs_shap": 0.1193,
-          "perm_r2_drop": 0.0638,
-          "perm_r2_drop_sd": 0.0086,
+          "mean_abs_shap": 0.1202,
+          "perm_r2_drop": 0.0645,
+          "perm_r2_drop_sd": 0.0101,
           "factor": "coverage",
-          "gain_share": 0.05
+          "gain_share": 0.0496
         },
         {
           "name": "contract_years_left",
-          "mean_abs_shap": 0.0777,
-          "perm_r2_drop": 0.0177,
-          "perm_r2_drop_sd": 0.0009,
+          "mean_abs_shap": 0.0774,
+          "perm_r2_drop": 0.0171,
+          "perm_r2_drop_sd": 0.0007,
           "factor": "contract",
-          "gain_share": 0.0334
+          "gain_share": 0.0332
         },
         {
           "name": "international_caps",
-          "mean_abs_shap": 0.0663,
-          "perm_r2_drop": 0.0194,
-          "perm_r2_drop_sd": 0.0025,
+          "mean_abs_shap": 0.0647,
+          "perm_r2_drop": 0.0191,
+          "perm_r2_drop_sd": 0.0024,
           "factor": "international",
-          "gain_share": 0.0282
+          "gain_share": 0.0276
         },
         {
           "name": "gls_per90",
-          "mean_abs_shap": 0.0618,
-          "perm_r2_drop": 0.018,
-          "perm_r2_drop_sd": 0.0035,
+          "mean_abs_shap": 0.0619,
+          "perm_r2_drop": 0.0185,
+          "perm_r2_drop_sd": 0.0039,
           "factor": "output",
-          "gain_share": 0.019
+          "gain_share": 0.0189
         },
         {
           "name": "prgp_per90",
-          "mean_abs_shap": 0.0444,
-          "perm_r2_drop": 0.0075,
+          "mean_abs_shap": 0.0448,
+          "perm_r2_drop": 0.0085,
           "perm_r2_drop_sd": 0.0011,
           "factor": "output",
-          "gain_share": 0.0125
+          "gain_share": 0.0131
         },
         {
           "name": "xg_per90",
-          "mean_abs_shap": 0.0214,
-          "perm_r2_drop": 0.0017,
-          "perm_r2_drop_sd": 0.0018,
+          "mean_abs_shap": 0.0207,
+          "perm_r2_drop": 0.0019,
+          "perm_r2_drop_sd": 0.0013,
           "factor": "output",
-          "gain_share": 0.0092
+          "gain_share": 0.0093
         },
         {
           "name": "ast_per90",
-          "mean_abs_shap": 0.0196,
-          "perm_r2_drop": 0.0016,
+          "mean_abs_shap": 0.0201,
+          "perm_r2_drop": 0.0021,
           "perm_r2_drop_sd": 0.0013,
           "factor": "output",
-          "gain_share": 0.0079
+          "gain_share": 0.0078
         },
         {
           "name": "position",
-          "mean_abs_shap": 0.0187,
-          "perm_r2_drop": 0.0026,
+          "mean_abs_shap": 0.0189,
+          "perm_r2_drop": 0.0027,
           "perm_r2_drop_sd": 0.001,
           "factor": "position",
-          "gain_share": 0.0035
+          "gain_share": 0.0036
         },
         {
           "name": "sh_per90",
-          "mean_abs_shap": 0.0152,
-          "perm_r2_drop": 0.0008,
-          "perm_r2_drop_sd": 0.0011,
+          "mean_abs_shap": 0.0154,
+          "perm_r2_drop": 0.0009,
+          "perm_r2_drop_sd": 0.0008,
           "factor": "output",
-          "gain_share": 0.0083
+          "gain_share": 0.0085
         },
         {
           "name": "xag_per90",
-          "mean_abs_shap": 0.0151,
-          "perm_r2_drop": 0.0011,
-          "perm_r2_drop_sd": 0.0012,
+          "mean_abs_shap": 0.0152,
+          "perm_r2_drop": 0.0012,
+          "perm_r2_drop_sd": 0.001,
           "factor": "output",
           "gain_share": 0.0078
         },
         {
           "name": "sot_per90",
-          "mean_abs_shap": 0.0131,
+          "mean_abs_shap": 0.0141,
           "perm_r2_drop": 0.0013,
-          "perm_r2_drop_sd": 0.001,
+          "perm_r2_drop_sd": 0.0009,
           "factor": "output",
-          "gain_share": 0.008
+          "gain_share": 0.0083
         },
         {
           "name": "prgc_per90",
-          "mean_abs_shap": 0.0129,
-          "perm_r2_drop": 0.0008,
+          "mean_abs_shap": 0.013,
+          "perm_r2_drop": 0.001,
           "perm_r2_drop_sd": 0.0012,
           "factor": "output",
           "gain_share": 0.0053
         },
         {
           "name": "aer_won_per90",
-          "mean_abs_shap": 0.0119,
-          "perm_r2_drop": 0.0008,
-          "perm_r2_drop_sd": 0.0007,
+          "mean_abs_shap": 0.0121,
+          "perm_r2_drop": 0.001,
+          "perm_r2_drop_sd": 0.0005,
           "factor": "output",
-          "gain_share": 0.0065
+          "gain_share": 0.0063
         },
         {
           "name": "saves_per90",
-          "mean_abs_shap": 0.0113,
-          "perm_r2_drop": 0.0009,
-          "perm_r2_drop_sd": 0.0009,
+          "mean_abs_shap": 0.0112,
+          "perm_r2_drop": 0.001,
+          "perm_r2_drop_sd": 0.0008,
           "factor": "output",
           "gain_share": 0.0017
         },
         {
           "name": "int_per90",
-          "mean_abs_shap": 0.0097,
-          "perm_r2_drop": -0.0001,
-          "perm_r2_drop_sd": 0.0008,
+          "mean_abs_shap": 0.0101,
+          "perm_r2_drop": -0.0002,
+          "perm_r2_drop_sd": 0.001,
           "factor": "output",
-          "gain_share": 0.0049
+          "gain_share": 0.0047
         },
         {
           "name": "clr_per90",
-          "mean_abs_shap": 0.0094,
-          "perm_r2_drop": 0.0005,
-          "perm_r2_drop_sd": 0.0009,
+          "mean_abs_shap": 0.0095,
+          "perm_r2_drop": 0.0004,
+          "perm_r2_drop_sd": 0.0008,
           "factor": "output",
           "gain_share": 0.0052
         },
         {
           "name": "blk_per90",
           "mean_abs_shap": 0.0083,
-          "perm_r2_drop": 0.0003,
-          "perm_r2_drop_sd": 0.0008,
-          "factor": "output",
-          "gain_share": 0.0053
-        },
-        {
-          "name": "tkl_per90",
-          "mean_abs_shap": 0.0072,
-          "perm_r2_drop": 0.0006,
-          "perm_r2_drop_sd": 0.0005,
+          "perm_r2_drop": 0.0001,
+          "perm_r2_drop_sd": 0.0007,
           "factor": "output",
           "gain_share": 0.0054
         },
         {
+          "name": "tkl_per90",
+          "mean_abs_shap": 0.0074,
+          "perm_r2_drop": 0.001,
+          "perm_r2_drop_sd": 0.0005,
+          "factor": "output",
+          "gain_share": 0.0053
+        },
+        {
           "name": "psxg_net_per90",
-          "mean_abs_shap": 0.0032,
+          "mean_abs_shap": 0.0027,
           "perm_r2_drop": 0.0005,
           "perm_r2_drop_sd": 0.0005,
           "factor": "output",
-          "gain_share": 0.0012
+          "gain_share": 0.001
         },
         {
           "name": "adv_seasons_ago",
-          "mean_abs_shap": 0.0025,
-          "perm_r2_drop": -0.0004,
-          "perm_r2_drop_sd": 0.0005,
+          "mean_abs_shap": 0.0024,
+          "perm_r2_drop": -0.0001,
+          "perm_r2_drop_sd": 0.0004,
           "factor": "coverage",
-          "gain_share": 0.001
+          "gain_share": 0.0009
         },
         {
           "name": "has_advanced",
@@ -622,66 +622,66 @@
       "factors": [
         {
           "name": "age",
-          "mean_abs_shap": 0.447,
-          "perm_r2_drop": 0.6581,
-          "perm_r2_drop_sd": 0.0649,
+          "mean_abs_shap": 0.4472,
+          "perm_r2_drop": 0.6594,
+          "perm_r2_drop_sd": 0.0677,
           "gain_share": 0.3275
         },
         {
           "name": "club",
-          "mean_abs_shap": 0.3076,
-          "perm_r2_drop": 0.2661,
-          "perm_r2_drop_sd": 0.0181,
-          "gain_share": 0.2776
+          "mean_abs_shap": 0.306,
+          "perm_r2_drop": 0.2646,
+          "perm_r2_drop_sd": 0.0189,
+          "gain_share": 0.2768
         },
         {
           "name": "experience",
-          "mean_abs_shap": 0.2289,
-          "perm_r2_drop": 0.1851,
+          "mean_abs_shap": 0.2297,
+          "perm_r2_drop": 0.1871,
           "perm_r2_drop_sd": 0.0188,
-          "gain_share": 0.0869
+          "gain_share": 0.0882
         },
         {
           "name": "league",
-          "mean_abs_shap": 0.1665,
-          "perm_r2_drop": 0.0971,
-          "perm_r2_drop_sd": 0.0136,
-          "gain_share": 0.0837
+          "mean_abs_shap": 0.1671,
+          "perm_r2_drop": 0.0975,
+          "perm_r2_drop_sd": 0.0124,
+          "gain_share": 0.0839
         },
         {
           "name": "output",
-          "mean_abs_shap": 0.1303,
-          "perm_r2_drop": 0.0619,
-          "perm_r2_drop_sd": 0.002,
-          "gain_share": 0.1081
+          "mean_abs_shap": 0.1318,
+          "perm_r2_drop": 0.0654,
+          "perm_r2_drop_sd": 0.0023,
+          "gain_share": 0.1086
         },
         {
           "name": "coverage",
-          "mean_abs_shap": 0.1198,
-          "perm_r2_drop": 0.0661,
-          "perm_r2_drop_sd": 0.0077,
-          "gain_share": 0.0511
+          "mean_abs_shap": 0.1207,
+          "perm_r2_drop": 0.0666,
+          "perm_r2_drop_sd": 0.0075,
+          "gain_share": 0.0505
         },
         {
           "name": "contract",
-          "mean_abs_shap": 0.0777,
-          "perm_r2_drop": 0.0165,
-          "perm_r2_drop_sd": 0.002,
-          "gain_share": 0.0334
+          "mean_abs_shap": 0.0774,
+          "perm_r2_drop": 0.0168,
+          "perm_r2_drop_sd": 0.0022,
+          "gain_share": 0.0332
         },
         {
           "name": "international",
-          "mean_abs_shap": 0.0663,
-          "perm_r2_drop": 0.0194,
-          "perm_r2_drop_sd": 0.0039,
-          "gain_share": 0.0282
+          "mean_abs_shap": 0.0647,
+          "perm_r2_drop": 0.0184,
+          "perm_r2_drop_sd": 0.004,
+          "gain_share": 0.0276
         },
         {
           "name": "position",
-          "mean_abs_shap": 0.0187,
-          "perm_r2_drop": 0.0025,
-          "perm_r2_drop_sd": 0.0007,
-          "gain_share": 0.0035
+          "mean_abs_shap": 0.0189,
+          "perm_r2_drop": 0.0028,
+          "perm_r2_drop_sd": 0.0006,
+          "gain_share": 0.0036
         }
       ],
       "n_features": 37,
@@ -691,169 +691,169 @@
       "features": [
         {
           "name": "age_clean",
-          "mean_abs_shap": 0.4553,
-          "perm_r2_drop": 0.6801,
-          "perm_r2_drop_sd": 0.0505,
+          "mean_abs_shap": 0.4558,
+          "perm_r2_drop": 0.6804,
+          "perm_r2_drop_sd": 0.0527,
           "factor": "age",
-          "gain_share": 0.3107
+          "gain_share": 0.3102
         },
         {
           "name": "min",
-          "mean_abs_shap": 0.2356,
-          "perm_r2_drop": 0.1949,
-          "perm_r2_drop_sd": 0.0129,
+          "mean_abs_shap": 0.2372,
+          "perm_r2_drop": 0.1959,
+          "perm_r2_drop_sd": 0.012,
           "factor": "experience",
-          "gain_share": 0.089
+          "gain_share": 0.09
         },
         {
           "name": "club_goals_pm",
-          "mean_abs_shap": 0.2278,
-          "perm_r2_drop": 0.1332,
-          "perm_r2_drop_sd": 0.0149,
+          "mean_abs_shap": 0.2266,
+          "perm_r2_drop": 0.1321,
+          "perm_r2_drop_sd": 0.0129,
           "factor": "club",
-          "gain_share": 0.162
+          "gain_share": 0.1621
         },
         {
           "name": "league",
-          "mean_abs_shap": 0.1635,
-          "perm_r2_drop": 0.0936,
-          "perm_r2_drop_sd": 0.0087,
+          "mean_abs_shap": 0.1637,
+          "perm_r2_drop": 0.094,
+          "perm_r2_drop_sd": 0.0074,
           "factor": "league",
-          "gain_share": 0.0843
+          "gain_share": 0.0841
         },
         {
           "name": "club_caps",
-          "mean_abs_shap": 0.143,
-          "perm_r2_drop": 0.0517,
+          "mean_abs_shap": 0.1433,
+          "perm_r2_drop": 0.0532,
           "perm_r2_drop_sd": 0.0072,
           "factor": "club",
-          "gain_share": 0.1229
+          "gain_share": 0.1227
         },
         {
           "name": "contract_years_left",
-          "mean_abs_shap": 0.0966,
-          "perm_r2_drop": 0.0214,
-          "perm_r2_drop_sd": 0.0021,
+          "mean_abs_shap": 0.0956,
+          "perm_r2_drop": 0.0208,
+          "perm_r2_drop_sd": 0.0024,
           "factor": "contract",
-          "gain_share": 0.0554
+          "gain_share": 0.055
         },
         {
           "name": "international_caps",
-          "mean_abs_shap": 0.0669,
-          "perm_r2_drop": 0.0182,
-          "perm_r2_drop_sd": 0.0033,
+          "mean_abs_shap": 0.0666,
+          "perm_r2_drop": 0.018,
+          "perm_r2_drop_sd": 0.0029,
           "factor": "international",
-          "gain_share": 0.0349
+          "gain_share": 0.0344
         },
         {
           "name": "gls_per90",
-          "mean_abs_shap": 0.0611,
-          "perm_r2_drop": 0.0175,
-          "perm_r2_drop_sd": 0.0032,
+          "mean_abs_shap": 0.0609,
+          "perm_r2_drop": 0.0176,
+          "perm_r2_drop_sd": 0.0022,
           "factor": "output",
-          "gain_share": 0.02
+          "gain_share": 0.0206
         },
         {
           "name": "saves_per90",
-          "mean_abs_shap": 0.0428,
-          "perm_r2_drop": 0.0111,
-          "perm_r2_drop_sd": 0.0023,
+          "mean_abs_shap": 0.0425,
+          "perm_r2_drop": 0.0116,
+          "perm_r2_drop_sd": 0.0017,
           "factor": "output",
           "gain_share": 0.0069
         },
         {
           "name": "position",
-          "mean_abs_shap": 0.0266,
-          "perm_r2_drop": 0.0036,
-          "perm_r2_drop_sd": 0.0005,
+          "mean_abs_shap": 0.0267,
+          "perm_r2_drop": 0.004,
+          "perm_r2_drop_sd": 0.001,
           "factor": "position",
           "gain_share": 0.005
         },
         {
           "name": "ast_per90",
-          "mean_abs_shap": 0.0258,
+          "mean_abs_shap": 0.0256,
           "perm_r2_drop": 0.0026,
           "perm_r2_drop_sd": 0.0019,
           "factor": "output",
-          "gain_share": 0.011
+          "gain_share": 0.0103
         },
         {
           "name": "xg_per90",
-          "mean_abs_shap": 0.0227,
-          "perm_r2_drop": 0.0015,
-          "perm_r2_drop_sd": 0.0021,
+          "mean_abs_shap": 0.0238,
+          "perm_r2_drop": 0.0017,
+          "perm_r2_drop_sd": 0.0029,
           "factor": "output",
-          "gain_share": 0.0131
+          "gain_share": 0.0133
         },
         {
           "name": "xag_per90",
-          "mean_abs_shap": 0.0219,
-          "perm_r2_drop": 0.0029,
-          "perm_r2_drop_sd": 0.0009,
+          "mean_abs_shap": 0.0217,
+          "perm_r2_drop": 0.0027,
+          "perm_r2_drop_sd": 0.0011,
           "factor": "output",
-          "gain_share": 0.0104
-        },
-        {
-          "name": "sot_per90",
-          "mean_abs_shap": 0.0187,
-          "perm_r2_drop": 0.0006,
-          "perm_r2_drop_sd": 0.0019,
-          "factor": "output",
-          "gain_share": 0.011
+          "gain_share": 0.0105
         },
         {
           "name": "tkl_per90",
-          "mean_abs_shap": 0.018,
-          "perm_r2_drop": 0.0015,
+          "mean_abs_shap": 0.0183,
+          "perm_r2_drop": 0.0013,
           "perm_r2_drop_sd": 0.0009,
-          "factor": "output",
-          "gain_share": 0.0108
-        },
-        {
-          "name": "clr_per90",
-          "mean_abs_shap": 0.0175,
-          "perm_r2_drop": 0.0014,
-          "perm_r2_drop_sd": 0.002,
           "factor": "output",
           "gain_share": 0.0107
         },
         {
-          "name": "sh_per90",
-          "mean_abs_shap": 0.0164,
-          "perm_r2_drop": 0.0005,
+          "name": "sot_per90",
+          "mean_abs_shap": 0.018,
+          "perm_r2_drop": 0.0013,
           "perm_r2_drop_sd": 0.0015,
           "factor": "output",
-          "gain_share": 0.0108
+          "gain_share": 0.0109
+        },
+        {
+          "name": "clr_per90",
+          "mean_abs_shap": 0.0178,
+          "perm_r2_drop": 0.0017,
+          "perm_r2_drop_sd": 0.0017,
+          "factor": "output",
+          "gain_share": 0.011
+        },
+        {
+          "name": "sh_per90",
+          "mean_abs_shap": 0.0176,
+          "perm_r2_drop": 0.0008,
+          "perm_r2_drop_sd": 0.0018,
+          "factor": "output",
+          "gain_share": 0.0112
         },
         {
           "name": "int_per90",
-          "mean_abs_shap": 0.0164,
-          "perm_r2_drop": 0.0011,
-          "perm_r2_drop_sd": 0.0013,
+          "mean_abs_shap": 0.0168,
+          "perm_r2_drop": 0.0016,
+          "perm_r2_drop_sd": 0.0018,
           "factor": "output",
-          "gain_share": 0.0082
+          "gain_share": 0.0089
         },
         {
           "name": "blk_per90",
-          "mean_abs_shap": 0.0162,
-          "perm_r2_drop": 0.0015,
-          "perm_r2_drop_sd": 0.0014,
+          "mean_abs_shap": 0.016,
+          "perm_r2_drop": 0.0016,
+          "perm_r2_drop_sd": 0.0008,
           "factor": "output",
-          "gain_share": 0.0091
+          "gain_share": 0.009
         },
         {
           "name": "aer_won_per90",
-          "mean_abs_shap": 0.014,
+          "mean_abs_shap": 0.0136,
           "perm_r2_drop": 0.0015,
-          "perm_r2_drop_sd": 0.0008,
+          "perm_r2_drop_sd": 0.0012,
           "factor": "output",
-          "gain_share": 0.0119
+          "gain_share": 0.0115
         },
         {
           "name": "psxg_net_per90",
-          "mean_abs_shap": 0.0041,
-          "perm_r2_drop": 0.0007,
-          "perm_r2_drop_sd": 0.0005,
+          "mean_abs_shap": 0.004,
+          "perm_r2_drop": 0.0008,
+          "perm_r2_drop_sd": 0.0007,
           "factor": "output",
           "gain_share": 0.0019
         }
@@ -861,63 +861,63 @@
       "factors": [
         {
           "name": "age",
-          "mean_abs_shap": 0.4553,
-          "perm_r2_drop": 0.6699,
-          "perm_r2_drop_sd": 0.0653,
-          "gain_share": 0.3107
+          "mean_abs_shap": 0.4558,
+          "perm_r2_drop": 0.6689,
+          "perm_r2_drop_sd": 0.0705,
+          "gain_share": 0.3102
         },
         {
           "name": "club",
-          "mean_abs_shap": 0.306,
-          "perm_r2_drop": 0.2431,
-          "perm_r2_drop_sd": 0.0221,
+          "mean_abs_shap": 0.3047,
+          "perm_r2_drop": 0.2425,
+          "perm_r2_drop_sd": 0.0206,
           "gain_share": 0.2848
         },
         {
           "name": "experience",
-          "mean_abs_shap": 0.2356,
-          "perm_r2_drop": 0.1932,
-          "perm_r2_drop_sd": 0.02,
-          "gain_share": 0.089
+          "mean_abs_shap": 0.2372,
+          "perm_r2_drop": 0.1944,
+          "perm_r2_drop_sd": 0.0191,
+          "gain_share": 0.09
         },
         {
           "name": "league",
-          "mean_abs_shap": 0.1635,
-          "perm_r2_drop": 0.099,
-          "perm_r2_drop_sd": 0.0094,
-          "gain_share": 0.0843
+          "mean_abs_shap": 0.1637,
+          "perm_r2_drop": 0.0985,
+          "perm_r2_drop_sd": 0.008,
+          "gain_share": 0.0841
         },
         {
           "name": "output",
-          "mean_abs_shap": 0.1489,
-          "perm_r2_drop": 0.0746,
-          "perm_r2_drop_sd": 0.0033,
-          "gain_share": 0.1358
+          "mean_abs_shap": 0.1512,
+          "perm_r2_drop": 0.0777,
+          "perm_r2_drop_sd": 0.0044,
+          "gain_share": 0.1366
         },
         {
           "name": "contract",
-          "mean_abs_shap": 0.0966,
-          "perm_r2_drop": 0.0253,
-          "perm_r2_drop_sd": 0.0017,
-          "gain_share": 0.0554
+          "mean_abs_shap": 0.0956,
+          "perm_r2_drop": 0.0244,
+          "perm_r2_drop_sd": 0.0019,
+          "gain_share": 0.055
         },
         {
           "name": "international",
-          "mean_abs_shap": 0.0669,
+          "mean_abs_shap": 0.0666,
           "perm_r2_drop": 0.0191,
-          "perm_r2_drop_sd": 0.0024,
-          "gain_share": 0.0349
+          "perm_r2_drop_sd": 0.0029,
+          "gain_share": 0.0344
         },
         {
           "name": "position",
-          "mean_abs_shap": 0.0266,
-          "perm_r2_drop": 0.0046,
-          "perm_r2_drop_sd": 0.0011,
+          "mean_abs_shap": 0.0267,
+          "perm_r2_drop": 0.0048,
+          "perm_r2_drop_sd": 0.001,
           "gain_share": 0.005
         }
       ],
       "n_features": 32,
-      "oof_r2_log": 0.83
+      "oof_r2_log": 0.831
     }
   }
 }
