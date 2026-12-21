@@ -148,3 +148,8 @@ DATABASE_URL=postgresql+psycopg://... uvicorn api.main:app --reload    # docs at
 Deploy on Render's free plan with `render.yaml` (New > Blueprint), setting `DATABASE_URL` and
 `ALLOWED_ORIGINS`. `.github/workflows/keep_api_awake.yml` pings it every 10 minutes once the
 repository variable `API_URL` is set.
+
+## Web front end
+
+`web/` is the new React + Vite front end (Matchday design) that replaces the Streamlit UI. It
+calls the API above; see `web/README.md` to run or deploy it on Vercel.
