@@ -130,6 +130,11 @@ def club(store: Store, club: str, active_only: bool = True):
     return _guard(services.team, store, club, active_only)
 
 
+@app.get("/ballon-dor")
+def ballon_dor(store: Store, limit: Annotated[int, Query(ge=1, le=100)] = 30):
+    return services.ballon_dor(store, limit)
+
+
 @app.get("/methodology")
 def methodology():
     return services.methodology()

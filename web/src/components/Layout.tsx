@@ -3,7 +3,7 @@ import PlayerSearch from "./PlayerSearch";
 import { enc, url, useApi, type Meta } from "../lib/api";
 
 const NAV = [
-  ["/player", "Player"], ["/replace", "Replace"], ["/screener", "Screener"], ["/compare", "Head-to-head"],
+  ["/player", "Player"], ["/ballon-dor", "Ballon d'Or"], ["/replace", "Replace"], ["/screener", "Screener"], ["/compare", "Head-to-head"],
   ["/gaps", "Gaps"], ["/team", "Team"], ["/shortlist", "Shortlist"], ["/methodology", "Methodology"],
 ] as const;
 

@@ -184,3 +184,43 @@ export function BandBar({ low, high, market }: { low: number; high: number; mark
     </div>
   );
 }
+
+/* ---------- race trend: Race Score week by week, leaders coloured, the rest grey ---------- */
+export function RaceTrend({ series }: { series: { name: string; points: { date: string; score: number }[] }[] }) {
+  const dates = Array.from(new Set(series.flatMap((s) => s.points.map((p) => p.date)))).sort();
+  if (dates.length < 2) return <p className="muted small">The week-by-week chart starts after the second weekly data run.</p>;
+  const W = 960, H = 320, L = 44, R = 170, T = 16, B = 30;
+  const all = series.flatMap((s) => s.points.map((p) => p.score));
+  const lo = Math.max(0, Math.floor((Math.min(...all) - 5) / 10) * 10), hi = Math.min(100, Math.ceil((Math.max(...all) + 2) / 10) * 10);
+  const X = (d: string) => L + (dates.indexOf(d) / (dates.length - 1)) * (W - L - R);
+  const Y = (v: number) => T + (1 - (v - lo) / (hi - lo || 1)) * (H - T - B);
+  const ticks = Array.from({ length: (hi - lo) / 10 + 1 }, (_, i) => lo + i * 10);
+  const lead = series.slice(0, 4);
+  // keep end labels apart: push down any label within 14px of the one above
+  const ends = lead.map((s, k) => ({ k, s, y: Y(s.points[s.points.length - 1]?.score ?? lo) })).sort((a, b) => a.y - b.y);
+  ends.forEach((e, i) => { if (i && e.y - ends[i - 1].y < 14) e.y = ends[i - 1].y + 14; });
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Race Score week by week for the current leaders" style={{ width: "100%", display: "block" }}>
+      {ticks.map((v) => (
+        <g key={v}><line x1={L} x2={W - R} y1={Y(v)} y2={Y(v)} stroke={GRID} /><text x={L - 8} y={Y(v)} fontSize="11" fill={INK2} textAnchor="end" dominantBaseline="middle">{v}</text></g>
+      ))}
+      {dates.map((d, i) => (i === 0 || i === dates.length - 1 || dates.length <= 8) && (
+        <text key={d} x={X(d)} y={H - 8} fontSize="11" fill={INK2} textAnchor="middle">{d.slice(5)}</text>
+      ))}
+      {series.slice(4).map((s) => (
+        <polyline key={s.name} points={s.points.map((p) => `${X(p.date)},${Y(p.score)}`).join(" ")} fill="none" stroke="#B7BDCB" strokeWidth="1.5"><title>{s.name}</title></polyline>
+      ))}
+      {lead.map((s, k) => (
+        <g key={s.name}>
+          <polyline points={s.points.map((p) => `${X(p.date)},${Y(p.score)}`).join(" ")} fill="none" stroke={SERIES[k]} strokeWidth="2.5" strokeLinejoin="round" />
+          {s.points.map((p) => <circle key={p.date} cx={X(p.date)} cy={Y(p.score)} r="4" fill={SERIES[k]} stroke="#fff" strokeWidth="2"><title>{`${s.name} · ${p.date}: ${p.score.toFixed(1)}`}</title></circle>)}
+        </g>
+      ))}
+      {ends.map((e) => (
+        <text key={e.s.name} x={W - R + 10} y={e.y} fontSize="12" fontWeight="600" fill={INK} dominantBaseline="middle">
+          <tspan fill={SERIES[e.k]}>● </tspan>{e.s.name.split(" ").slice(-1)[0]}
+        </text>
+      ))}
+    </svg>
+  );
+}
