@@ -1,0 +1,186 @@
+/* Small hand-drawn SVG charts (no chart library: keeps the bundle small, unlike Plotly).
+   Series colours are validated for colour-blind separation and 3:1 contrast on white. */
+import { useState } from "react";
+import { eur } from "../lib/format";
+
+export const SERIES = ["#2448E0", "#D9590A", "#0F8F6F", "#8A3FD1"];
+const GRID = "#DCE1EA";
+const AXIS = "#8A93A8";
+const INK = "#0E1424";
+const INK2 = "#3C4459";
+
+/* ---------- radar: percentiles 0–100 for up to 4 players ---------- */
+export function Radar({ axes, series }: { axes: string[]; series: { name: string; values: number[] }[] }) {
+  const [hover, setHover] = useState<number | null>(null);
+  const size = 340, c = size / 2, r = 118, n = axes.length;
+  const pt = (i: number, v: number) => {
+    const a = -Math.PI / 2 + (2 * Math.PI * i) / n;
+    return [c + Math.cos(a) * r * (v / 100), c + Math.sin(a) * r * (v / 100)];
+  };
+  if (n < 3) return <p className="muted small">Too few shared stats to draw a radar.</p>;
+  return (
+    <figure style={{ margin: 0 }}>
+      <svg viewBox={`0 0 ${size} ${size}`} role="img" aria-label={`Percentile radar: ${series.map((s) => s.name).join(", ")}`} style={{ width: "100%", maxWidth: 380, display: "block", margin: "0 auto" }}>
+        {[25, 50, 75, 100].map((g) => (
+          <polygon key={g} points={axes.map((_, i) => pt(i, g).join(",")).join(" ")} fill="none" stroke={GRID} strokeWidth="1" />
+        ))}
+        {axes.map((a, i) => {
+          const [x, y] = pt(i, 100), [lx, ly] = pt(i, 122);
+          return (
+            <g key={a}>
+              <line x1={c} y1={c} x2={x} y2={y} stroke={GRID} />
+              <text x={lx} y={ly} fontSize="11.5" fill={INK2} textAnchor={Math.abs(lx - c) < 8 ? "middle" : lx > c ? "start" : "end"} dominantBaseline="middle">{a}</text>
+            </g>
+          );
+        })}
+        {series.map((s, k) => (
+          <g key={s.name} opacity={hover === null || hover === k ? 1 : 0.25}>
+            <polygon points={s.values.map((v, i) => pt(i, v).join(",")).join(" ")} fill={SERIES[k]} fillOpacity="0.12" stroke={SERIES[k]} strokeWidth="2" strokeLinejoin="round" />
+            {s.values.map((v, i) => {
+              const [x, y] = pt(i, v);
+              return <circle key={i} cx={x} cy={y} r="4" fill={SERIES[k]} stroke="#fff" strokeWidth="2"><title>{`${s.name} · ${axes[i]}: ${v}th percentile`}</title></circle>;
+            })}
+          </g>
+        ))}
+      </svg>
+      {series.length > 1 && (
+        <figcaption className="chips" style={{ justifyContent: "center", marginTop: 8 }}>
+          {series.map((s, k) => (
+            <button key={s.name} type="button" className="chip" style={{ border: "none", cursor: "pointer", background: "#EEF1F6", color: INK, display: "inline-flex", alignItems: "center", gap: 6 }}
+                    onMouseEnter={() => setHover(k)} onMouseLeave={() => setHover(null)} onFocus={() => setHover(k)} onBlur={() => setHover(null)}>
+              <span aria-hidden="true" style={{ width: 10, height: 10, borderRadius: 3, background: SERIES[k] }} />{s.name}
+            </button>
+          ))}
+        </figcaption>
+      )}
+    </figure>
+  );
+}
+
+/* ---------- value over time with the 12-month forecast as a whisker ---------- */
+export function ValueLine({ points, forecast }: {
+  points: { date: string; value_m: number | null }[];
+  forecast?: { date: string; mid: number; low?: number | null; high?: number | null } | null;
+}) {
+  const [hi, setHi] = useState<number | null>(null);
+  const pts = points.filter((p): p is { date: string; value_m: number } => p.value_m !== null);
+  if (pts.length < 2) return <p className="muted small">Not enough valuation history to draw.</p>;
+  const W = 960, H = 280, L = 60, R = 24, T = 16, B = 30;
+  const t = (d: string) => Date.parse(d);
+  const xs = [...pts.map((p) => t(p.date)), ...(forecast ? [t(forecast.date)] : [])];
+  const ys = [...pts.map((p) => p.value_m), ...(forecast ? [forecast.high ?? forecast.mid, forecast.low ?? forecast.mid] : [])];
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), yMax = Math.max(...ys) * 1.1 || 1;
+  const X = (d: string) => L + ((t(d) - x0) / (x1 - x0 || 1)) * (W - L - R);
+  const Y = (v: number) => T + (1 - v / yMax) * (H - T - B);
+  const ticks = [0, 0.25, 0.5, 0.75, 1].map((f) => f * yMax);
+  const years = Array.from(new Set(xs.map((v) => new Date(v).getUTCFullYear())));
+  const last = pts[pts.length - 1];
+  const nearest = (mx: number) => pts.reduce((b, p, i) => (Math.abs(X(p.date) - mx) < Math.abs(X(pts[b].date) - mx) ? i : b), 0);
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Transfermarkt value over time with 12-month forecast" style={{ width: "100%", display: "block" }}
+         onMouseMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); setHi(nearest(((e.clientX - r.left) / r.width) * W)); }}
+         onMouseLeave={() => setHi(null)}>
+      {ticks.map((v) => (
+        <g key={v}>
+          <line x1={L} x2={W - R} y1={Y(v)} y2={Y(v)} stroke={GRID} />
+          <text x={L - 8} y={Y(v)} fontSize="11" fill={INK2} textAnchor="end" dominantBaseline="middle">{eur(v)}</text>
+        </g>
+      ))}
+      {years.map((y) => {
+        const d = `${y}-01-01`;
+        if (t(d) < x0 || t(d) > x1) return null;
+        return <text key={y} x={X(d)} y={H - 8} fontSize="11" fill={INK2} textAnchor="middle">{y}</text>;
+      })}
+      <polyline points={pts.map((p) => `${X(p.date)},${Y(p.value_m)}`).join(" ")} fill="none" stroke={SERIES[0]} strokeWidth="2" strokeLinejoin="round" />
+      {forecast && (
+        <g>
+          <line x1={X(last.date)} y1={Y(last.value_m)} x2={X(forecast.date)} y2={Y(forecast.mid)} stroke={SERIES[1]} strokeWidth="2" strokeDasharray="5 5" />
+          {forecast.low != null && forecast.high != null && (
+            <line x1={X(forecast.date)} x2={X(forecast.date)} y1={Y(forecast.low)} y2={Y(forecast.high)} stroke={SERIES[1]} strokeWidth="2" />
+          )}
+          <circle cx={X(forecast.date)} cy={Y(forecast.mid)} r="5" fill={SERIES[1]} stroke="#fff" strokeWidth="2" />
+          <text x={X(forecast.date) - 8} y={Y(forecast.mid) - 12} fontSize="11.5" fill={INK} textAnchor="end">Forecast {eur(forecast.mid)}</text>
+        </g>
+      )}
+      {hi !== null && (
+        <g pointerEvents="none">
+          <line x1={X(pts[hi].date)} x2={X(pts[hi].date)} y1={T} y2={H - B} stroke={AXIS} strokeDasharray="3 3" />
+          <circle cx={X(pts[hi].date)} cy={Y(pts[hi].value_m)} r="5" fill={SERIES[0]} stroke="#fff" strokeWidth="2" />
+          <text x={Math.min(X(pts[hi].date) + 8, W - 120)} y={T + 12} fontSize="12" fill={INK} fontWeight="600">
+            {pts[hi].date.slice(0, 7)} · {eur(pts[hi].value_m)}
+          </text>
+        </g>
+      )}
+    </svg>
+  );
+}
+
+/* ---------- performance value vs market value, one dot per player ---------- */
+export interface Dot { name: string; x: number; y: number; group: -1 | 0 | 1; sub?: string }
+const DOT_GROUPS: Record<string, { color: string; label: string }> = {
+  "1": { color: SERIES[2], label: "Priced below fair band" },
+  "0": { color: "#8A93A8", label: "Inside band" },
+  "-1": { color: SERIES[1], label: "Priced above fair band" },
+};
+export function ValueScatter({ dots, onPick }: { dots: Dot[]; onPick?: (name: string) => void }) {
+  const [hi, setHi] = useState<Dot | null>(null);
+  const W = 960, H = 420, L = 64, R = 24, T = 32, B = 48;
+  const max = Math.max(1, ...dots.flatMap((d) => [d.x, d.y])) * 1.08;
+  const X = (v: number) => L + (v / max) * (W - L - R);
+  const Y = (v: number) => T + (1 - v / max) * (H - T - B);
+  const ticks = [0, 0.25, 0.5, 0.75, 1].map((f) => f * max);
+  const present = Object.keys(DOT_GROUPS).filter((g) => dots.some((d) => String(d.group) === g));
+  return (
+    <figure style={{ margin: 0 }}>
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Market value against performance value" style={{ width: "100%", display: "block" }}>
+        {ticks.map((v) => (
+          <g key={v}>
+            <line x1={L} x2={W - R} y1={Y(v)} y2={Y(v)} stroke={GRID} />
+            <text x={L - 8} y={Y(v)} fontSize="11" fill={INK2} textAnchor="end" dominantBaseline="middle">{eur(v)}</text>
+            <text x={X(v)} y={H - B + 18} fontSize="11" fill={INK2} textAnchor="middle">{eur(v)}</text>
+          </g>
+        ))}
+        <line x1={X(0)} y1={Y(0)} x2={X(max)} y2={Y(max)} stroke={AXIS} strokeDasharray="4 4" />
+        <text x={W - R} y={H - 6} fontSize="11.5" fill={INK2} textAnchor="end">Performance value (model) →</text>
+        <text x={L} y={14} fontSize="11.5" fill={INK2}>↑ Market value</text>
+        {dots.map((d) => (
+          <circle key={d.name} cx={X(d.x)} cy={Y(d.y)} r={hi?.name === d.name ? 8 : 6} fill={DOT_GROUPS[String(d.group)].color} stroke="#fff" strokeWidth="2"
+                  style={{ cursor: onPick ? "pointer" : "default" }} tabIndex={0} aria-label={`${d.name}: performance ${eur(d.x)}, market ${eur(d.y)}`}
+                  onMouseEnter={() => setHi(d)} onMouseLeave={() => setHi(null)} onFocus={() => setHi(d)} onBlur={() => setHi(null)}
+                  onClick={() => onPick?.(d.name)} onKeyDown={(e) => e.key === "Enter" && onPick?.(d.name)} />
+        ))}
+        {hi && (
+          <g pointerEvents="none">
+            <rect x={Math.min(X(hi.x) + 10, W - 210)} y={Math.max(Y(hi.y) - 52, 4)} width="200" height="46" rx="8" fill={INK} />
+            <text x={Math.min(X(hi.x) + 20, W - 200)} y={Math.max(Y(hi.y) - 52, 4) + 19} fontSize="12.5" fontWeight="600" fill="#fff">{hi.name}</text>
+            <text x={Math.min(X(hi.x) + 20, W - 200)} y={Math.max(Y(hi.y) - 52, 4) + 36} fontSize="11.5" fill="#C3CADB">Model {eur(hi.x)} · Market {eur(hi.y)}</text>
+          </g>
+        )}
+      </svg>
+      <figcaption className="chips" style={{ marginTop: 6 }}>
+        {present.map((g) => (
+          <span key={g} className="small muted" style={{ display: "inline-flex", alignItems: "center", gap: 6, marginRight: 10 }}>
+            <span aria-hidden="true" style={{ width: 10, height: 10, borderRadius: "50%", background: DOT_GROUPS[g].color }} />{DOT_GROUPS[g].label}
+          </span>
+        ))}
+      </figcaption>
+    </figure>
+  );
+}
+
+/* ---------- fair band: where the market price sits against the model's band ---------- */
+export function BandBar({ low, high, market }: { low: number; high: number; market: number }) {
+  const lo = Math.min(low, market) * 0.85, hiV = Math.max(high, market) * 1.1;
+  const pos = (v: number) => `${((v - lo) / (hiV - lo || 1)) * 100}%`;
+  return (
+    <div>
+      <div className="band" role="img" aria-label={`Fair band ${eur(low)} to ${eur(high)}; market ${eur(market)}`}>
+        <div className="fill" style={{ left: pos(low), width: `calc(${pos(high)} - ${pos(low)})` }} />
+        <div className="dot" style={{ left: pos(market) }} />
+      </div>
+      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: INK2, marginTop: 6 }}>
+        <span>Band {eur(low)} – {eur(high)}</span><span>● Market {eur(market)}</span>
+      </div>
+    </div>
+  );
+}
