@@ -34,10 +34,8 @@ jobs:
       run: xvfb-run python src/ingest_fbref.py
       continue-on-error: true
 
-    - name: Stage 0B - Ingest Financials and Valuation History (Transfermarkt)
-      run: python src/ingest_valuations.py
-      env:
-        ALLOW_STALE_TM: "1"
+    # Stage 0B (Transfermarkt snapshot, src/ingest_valuations.py) retired Dec 2026: the upstream
+    # dataset paused in Jul 2026. Market values now come from Stage 0D2 (FotMob).
 
     - name: Stage 0C - Ingest xG and xA (Understat)
       run: python src/ingest_understat.py
@@ -47,6 +45,13 @@ jobs:
     # progress (league + Champions League stats) and is the only source of defensive stats after 2024-25.
     - name: Stage 0D - Ingest season stats and Champions League (FotMob)
       run: python src/ingest_fotmob.py
+      continue-on-error: true
+
+    # Market values, contracts and value history from FotMob player pages (Transfermarkt's
+    # dataset paused in Jul 2026). Rewrites players.csv / player_valuations.csv.gz in the
+    # Transfermarkt layout; the first run fetches ~2,500 pages (about an hour), later runs a quarter.
+    - name: Stage 0D2 - Ingest market values (FotMob)
+      run: python src/ingest_fotmob_values.py
       continue-on-error: true
 
     - name: Stage 0E - Data coverage report

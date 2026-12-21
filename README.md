@@ -88,6 +88,13 @@ GitHub Actions maintains a live, weekly-updating scouting database.
   further along, and FotMob also fills shots on target, tackles won, interceptions, clearances,
   blocks, saves and goals prevented for 2025-26 onward. Progressive passes / carries and aerial
   duels have no free source after 2024-25. Champions League stats go to `data/fotmob_ucl_YYZZ.csv`.
+* **Market values** (weekly, `src/ingest_fotmob_values.py`): since Dec 2026 from FotMob player
+  pages (SciSports' model value with a low/high band, dated history, contract end, birth date,
+  club, position), because the Transfermarkt dataset paused in July 2026 and transfermarkt.com
+  blocks Actions. Written in the Transfermarkt layout (`players.csv`, `player_valuations.csv.gz`)
+  so the value and forecast models read it unchanged; caps carry over from the last Transfermarkt
+  snapshot (`transfermarkt_players.csv`). Values differ from Transfermarkt's, so surplus values
+  shift at the switch.
 * **Coverage check** (`src/data_coverage.py`): every run writes `data/coverage_report.json` and a
   table in the run summary (source freshness, Champions League, market values, share of players
   with each stat), and the run fails after committing if a league's season-in-progress stats are

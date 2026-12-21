@@ -96,6 +96,16 @@ def check_ucl(start: int) -> dict:
 
 
 def check_values() -> dict:
+    """Market values: FotMob player pages since Dec 2026 (fotmob_values.csv), else Transfermarkt."""
+    fm = DATA_DIR / "fotmob_values.csv"
+    if fm.exists():
+        cache = pd.read_csv(fm, usecols=["market_value_in_eur", "fetched_at"])
+        valued = int(cache["market_value_in_eur"].notna().sum())
+        age = _days_since(cache["fetched_at"].max())
+        oldest = _days_since(cache["fetched_at"].min())
+        ok = age is not None and age <= STATS_MAX_AGE_DAYS and valued >= 1_500
+        return {"check": "Market values", "source": "FotMob", "status": "ok" if ok else "warning",
+                "detail": f"{valued:,} players valued; newest fetch {age:g} days ago, oldest {oldest:g}"}
     path = DATA_DIR / "player_valuations.csv.gz"
     if not path.exists():
         return {"check": "Market values", "source": "Transfermarkt", "status": "warning", "detail": "no file"}
