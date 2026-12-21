@@ -30,6 +30,7 @@ jobs:
       run: sudo apt-get install -y xvfb dbus-x11
 
     - name: Stage 0A - Ingest Live Tactical Data (FBref)
+      id: fbref
       run: xvfb-run python src/ingest_fbref.py
       continue-on-error: true
 
@@ -41,6 +42,17 @@ jobs:
     - name: Stage 0C - Ingest xG and xA (Understat)
       run: python src/ingest_understat.py
       continue-on-error: true
+
+    # Understat has shown a maintenance page since early Nov 2026; FotMob carries the season in
+    # progress (league + Champions League stats) and is the only source of defensive stats after 2024-25.
+    - name: Stage 0D - Ingest season stats and Champions League (FotMob)
+      run: python src/ingest_fotmob.py
+      continue-on-error: true
+
+    - name: Stage 0E - Data coverage report
+      run: python src/data_coverage.py --no-fail
+      env:
+        FBREF_OUTCOME: ${{ steps.fbref.outcome }}
 
     - name: Stage 1 - Run Valuation Pipeline
       run: python src/valuation_model.py
@@ -58,3 +70,14 @@ jobs:
         git config --local user.email "41898282+github-actions[bot]@users.noreply.github.com"
         git add data/
         git diff --quiet && git diff --staged --quiet || (git commit -m "🤖 MLOps: Automated model retraining and data artifact sync" && git push)
+
+    - name: Fail the run if the season in progress stopped updating
+      if: always()
+      run: |
+        python - <<'PY'
+        import json, sys
+        checks = json.load(open("data/coverage_report.json"))["checks"]
+        bad = [c["check"] + ": " + c["detail"] for c in checks if c["status"] == "critical"]
+        print("\n".join(bad) or "All sources for the season in progress are fresh.")
+        sys.exit(1 if bad else 0)
+        PY
