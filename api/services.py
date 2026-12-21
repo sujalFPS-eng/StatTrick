@@ -361,3 +361,50 @@ def methodology() -> dict:
         "feature_importance": read_json(DATA_DIR / "feature_importance.json", default={}),
         "clone_validation": read_json(DATA_DIR / "clone_validation.json", default={}),
     }
+
+
+# -- Ballon d'Or race --------------------------------------------------------------------------------
+RACE_FIELDS = ["rank", "player_name", "team_title", "league", "position", "games", "time", "goals", "assists",
+               "xG", "npxG", "xA", "g_plus_a", "g_plus_a_per90", "part_output", "part_underlying", "part_per90",
+               "part_availability", "individual", "team", "race_score"]
+
+
+def ballon_dor(store: DataStore, limit: int = 30, trend_top: int = 10) -> dict:
+    from src.ballon_dor import INDIVIDUAL_PARTS, WEIGHTS
+
+    race = store.race
+    if race is None or race.empty:
+        return {"season": None, "team_data": False, "rows": [], "history": [],
+                "weights": WEIGHTS, "individual_parts": INDIVIDUAL_PARTS}
+    top = race.head(limit).copy()
+
+    # link to StatTrick player pages where the names match (Understat and FBref spell some differently)
+    keys = {name_key(p): p for p in store.players["player"]}
+    top["stattrick_player"] = top["player_name"].map(lambda n: keys.get(name_key(n)))
+
+    history = []
+    h = store.race_history
+    if h is not None and not h.empty:
+        season = str(race["season"].iloc[0]) if "season" in race.columns else None
+        if season and "season" in h.columns:
+            h = h[h["season"].astype(str) == season]
+        for name in top["player_name"].head(trend_top):
+            pts = h[h["player_name"] == name].sort_values("date")
+            history.append({"player": name, "points": to_records(pts[["date", "rank", "race_score"]])})
+
+    # movement since the previous snapshot
+    prev_rank = {}
+    if h is not None and not h.empty and h["date"].nunique() >= 2:
+        prev_date = sorted(h["date"].unique())[-2]
+        prev = h[h["date"] == prev_date]
+        prev_rank = dict(zip(prev["player_name"], prev["rank"]))
+    top["previous_rank"] = top["player_name"].map(prev_rank)
+
+    return {
+        "season": str(race["season"].iloc[0]) if "season" in race.columns else None,
+        "team_data": bool(race["team"].notna().any()),
+        "contenders": int(len(race)),
+        "weights": WEIGHTS, "individual_parts": INDIVIDUAL_PARTS,
+        "rows": to_records(top[[c for c in RACE_FIELDS + ["stattrick_player", "previous_rank"] if c in top.columns]]),
+        "history": history,
+    }

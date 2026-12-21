@@ -72,9 +72,14 @@ def client():
                             ("2025-26", "Club3", 1800, 0.5)]])
     vh = pd.DataFrame({"pkey": [players.at[1, "pkey"]] * 3,
                        "date": pd.to_datetime(["2025-01-01", "2025-07-01", "2026-01-01"]), "value_m": [5.0, 8.0, np.nan]})
+    race = pd.DataFrame({"rank": [1, 2], "player_name": ["Fermin Lopez", "Someone Else"], "team_title": ["Club0", "X"],
+                         "race_score": [90.0, 80.0], "team": [95.0, None], "season": ["2026-2027"] * 2})
+    race_history = pd.DataFrame({"date": ["2026-12-14", "2026-12-14", "2026-12-21", "2026-12-21"],
+                                 "rank": [2, 1, 1, 2], "player_name": ["Fermin Lopez", "Someone Else"] * 2,
+                                 "race_score": [70.0, 75.0, 90.0, 80.0], "season": ["2026-2027"] * 4})
     store = DataStore(players_raw=players, timeline=timeline, value_history=vh,
                       sim_engine=PlayerSimilarityEngine(df=players), fit_engine=fit_engine,
-                      metrics={"built_on": "2026-12-14"})
+                      metrics={"built_on": "2026-12-14"}, race=race, race_history=race_history)
     set_store(store)
     yield TestClient(app)
     set_store(None)
@@ -175,3 +180,20 @@ def test_club_and_gaps(client):
 def test_to_records_is_json_safe():
     df = pd.DataFrame({"a": [np.nan, np.inf, 1.5], "b": [np.int64(2), np.int64(3), np.int64(4)]})
     assert to_records(df) == [{"a": None, "b": 2}, {"a": None, "b": 3}, {"a": 1.5, "b": 4}]
+
+
+def test_ballon_dor(client):
+    r = client.get("/ballon-dor").json()
+    assert r["season"] == "2026-2027" and r["team_data"] is True
+    first, second = r["rows"]
+    assert first["stattrick_player"] == "Fermín López"          # matched despite the missing accents
+    assert second["stattrick_player"] is None
+    assert first["previous_rank"] == 2 and second["previous_rank"] == 1
+    assert [p["race_score"] for p in r["history"][0]["points"]] == [70.0, 90.0]
+
+
+def test_ballon_dor_without_data():
+    set_store(DataStore(players_raw=make_players()))
+    r = TestClient(app).get("/ballon-dor").json()
+    assert r["rows"] == [] and r["season"] is None
+    set_store(None)

@@ -11,6 +11,7 @@ import Gaps from "./pages/Gaps";
 import Team from "./pages/Team";
 import Shortlist from "./pages/Shortlist";
 import Methodology from "./pages/Methodology";
+import BallonDor from "./pages/BallonDor";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
@@ -28,6 +29,7 @@ createRoot(document.getElementById("root")!).render(
           <Route path="team/:club" element={<Team />} />
           <Route path="shortlist" element={<Shortlist />} />
           <Route path="methodology" element={<Methodology />} />
+          <Route path="ballon-dor" element={<BallonDor />} />
           <Route path="*" element={<div className="state">Page not found.</div>} />
         </Route>
       </Routes>
