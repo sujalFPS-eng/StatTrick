@@ -1,0 +1,25 @@
+name: Dry run FotMob ingestion (temporary)
+on:
+  push:
+    branches: [claude/project-thread-dz19w4]
+    paths: ['.github/probe/**', '.github/workflows/probe_sources.yml']
+jobs:
+  dry-run:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    - uses: actions/setup-python@v5
+      with: {python-version: '3.11', cache: pip}
+    - run: pip install -r requirements.txt
+    - run: python src/ingest_fotmob.py
+    - run: python src/data_coverage.py --no-fail
+      env: {FBREF_OUTCOME: skipped}
+    - run: python .github/probe/mv_check.py
+      continue-on-error: true
+    - uses: actions/upload-artifact@v4
+      with:
+        name: fotmob-dry-run
+        path: |
+          data/fotmob_*.csv
+          data/fotmob_health.json
+          data/coverage_report.json
