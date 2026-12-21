@@ -7,7 +7,7 @@ FotMob publishes Opta-based season stats per league as plain JSON files on data.
 GitHub Actions can reach, so this script is now the weekly source for the season in progress.
 
 What it publishes that we use: minutes, appearances, goals, assists, xG, xA, shots, shots on
-target, chances created, tackles won, interceptions, clearances, blocks, saves and goals prevented
+target, chances created, tackles, interceptions, clearances, blocks, saves and goals prevented
 (post-shot xG faced minus goals conceded). It does NOT publish progressive passes / carries or
 aerial duels, so those stay missing after 2024-25.
 
@@ -62,15 +62,15 @@ STATS = {
     "expected_goals": "xG", "expected_assists": "xA",
     "total_scoring_att": "shots", "ontarget_scoring_att": "shots_on_target",
     "total_att_assist": "key_passes", "big_chance_created": "big_chances_created",
-    "won_contest": "dribbles_won", "won_tackle": "tackles_won", "interception": "interceptions",
+    "won_contest": "dribbles_won", "total_tackle": "tackles", "interception": "interceptions",
     "effective_clearance": "clearances", "outfielder_block": "blocks",
     "poss_won_att_3rd": "poss_won_final_third",
     "saves": "saves", "_goals_prevented": "goals_prevented", "clean_sheet": "clean_sheets",
     "rating": "rating",
 }
-# When a file above is missing (FotMob renamed won_tackle for 2026-27), look for a file linked from
-# the league's stats page whose name contains this word instead.
-FALLBACK_WORD = {"won_tackle": "tackle", "interception": "interception",
+# When a file above is missing, look for a file linked from the league's stats page whose name
+# contains this word instead (2025-26 has won_tackle, 2026-27 total_tackle; FBref's Tkl counts all).
+FALLBACK_WORD = {"total_tackle": "tackle", "interception": "interception",
                  "effective_clearance": "clearance", "outfielder_block": "block", "saves": "save"}
 NOT_TOTALS = {"rating"}                  # averages: never multiplied by minutes
 CORE = {"goals", "expected_goals"}       # without these a competition's file is not saved

@@ -51,13 +51,13 @@ ADVANCED = ["xg", "xag", "prgc", "prgp"]
 ID_COLS = ["player", "born", "pos", "squad", "league", "age", "min", "mp"]   # mp = appearances
 # Season totals that stand in for stale FBref rows (our column -> column in understat_YYZZ.csv /
 # fotmob_YYZZ.csv). The defensive and keeper columns exist only in the FotMob files; a column a file
-# lacks is skipped. FotMob's "successful tackles" stands in for FBref's Tkl and its "goals
-# prevented" (post-shot xG faced minus goals conceded) for PSxG+/-.
+# lacks is skipped. FotMob's "goals prevented" (post-shot xG faced minus goals conceded) stands in
+# for PSxG+/-.
 UNDERSTAT_TOTALS = {"gls": "goals", "ast": "assists", "sh": "shots", "xg": "xG", "xag": "xA", "mp": "games",
-                    "sot": "shots_on_target", "tkl": "tackles_won", "int": "interceptions",
+                    "sot": "shots_on_target", "tkl": "tackles", "int": "interceptions",
                     "clr": "clearances", "blk": "blocks", "saves": "saves", "psxg_net": "goals_prevented"}
 # Stats a stand-in file fills wherever FBref has none, as a per-minute rate (attach_understat)
-FILL_RATES = {"xg": "xG", "xag": "xA", "sot": "shots_on_target", "tkl": "tackles_won",
+FILL_RATES = {"xg": "xG", "xag": "xA", "sot": "shots_on_target", "tkl": "tackles",
               "int": "interceptions", "clr": "clearances", "blk": "blocks", "saves": "saves",
               "psxg_net": "goals_prevented"}
 

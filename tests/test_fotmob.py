@@ -16,7 +16,7 @@ def row(pid, name, team, mins, games, value):
 
 
 def test_per90_files_become_season_totals_and_totals_stay():
-    per90 = fm.to_totals("won_tackle", "Successful tackles per 90", [row(1, "A", "X", 900, 10, 2.0)])
+    per90 = fm.to_totals("total_tackle", "Tackles per 90", [row(1, "A", "X", 900, 10, 2.0)])
     total = fm.to_totals("expected_goals", "Expected goals (xG)", [row(1, "A", "X", 900, 10, 4.2)])
     rating = fm.to_totals("rating", "FotMob rating per 90", [row(1, "A", "X", 900, 10, 7.1)])
     assert per90[1][4] == pytest.approx(20.0)
@@ -26,9 +26,9 @@ def test_per90_files_become_season_totals_and_totals_stay():
 
 def test_player_missing_from_a_stat_file_has_zero():
     per_stat = {"goals": fm.to_totals("goals", "Top scorer", [row(1, "A", "X", 900, 10, 5)]),
-                "tackles_won": fm.to_totals("won_tackle", "Tackles", [row(2, "B", "Y", 1800, 20, 30)])}
+                "tackles": fm.to_totals("total_tackle", "Tackles", [row(2, "B", "Y", 1800, 20, 30)])}
     df = fm.build_frame(per_stat, "Premier League", 2026).set_index("fotmob_id")
-    assert df.at[1, "tackles_won"] == 0 and df.at[2, "goals"] == 0
+    assert df.at[1, "tackles"] == 0 and df.at[2, "goals"] == 0
     assert df.at[2, "time"] == 1800 and df.at[2, "games"] == 20
     assert set(df["season"]) == {"2026-2027"}
 
@@ -61,7 +61,7 @@ def fbref_row(player, born, season, minutes, **stats):
 
 def fotmob_file(path, rows):
     cols = ["player_name", "team_title", "time", "games", "goals", "assists", "shots", "xG", "xA",
-            "tackles_won", "interceptions", "clearances", "league"]
+            "tackles", "interceptions", "clearances", "league"]
     pd.DataFrame(rows, columns=cols).to_csv(path, index=False)
     return path
 

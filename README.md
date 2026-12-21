@@ -85,7 +85,7 @@ GitHub Actions maintains a live, weekly-updating scouting database.
   page since early November 2026.
 * **FotMob** (weekly, `src/ingest_fotmob.py`) publishes Opta-based season stats as JSON for the
   Big 5 and the Champions League. Per season the pipeline uses whichever of FotMob / Understat is
-  further along, and FotMob also fills shots on target, tackles won, interceptions, clearances,
+  further along, and FotMob also fills shots on target, tackles, interceptions, clearances,
   blocks, saves and goals prevented for 2025-26 onward. Progressive passes / carries and aerial
   duels have no free source after 2024-25. Champions League stats go to `data/fotmob_ucl_YYZZ.csv`.
 * **Market values** (weekly, `src/ingest_fotmob_values.py`): since Dec 2026 from FotMob player
