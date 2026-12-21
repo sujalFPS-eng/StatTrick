@@ -1,0 +1,18 @@
+# Render Blueprint for the StatTrick API (free web service).
+# In Render: New > Blueprint > pick this repo. Set DATABASE_URL (the Neon URL the app already
+# uses) and ALLOWED_ORIGINS (the front end's URL, comma-separated) when prompted.
+services:
+  - type: web
+    name: stattrick-api
+    runtime: python
+    plan: free
+    buildCommand: pip install -r api/requirements.txt
+    startCommand: uvicorn api.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.11
+      - key: DATABASE_URL
+        sync: false
+      - key: ALLOWED_ORIGINS
+        sync: false

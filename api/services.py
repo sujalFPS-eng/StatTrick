@@ -1,0 +1,363 @@
+"""The logic behind each API endpoint, ported from the Streamlit tabs in frontend/appsujal.py.
+
+Each function takes a DataStore and plain arguments and returns JSON-ready dicts, so the
+front end only has to draw. Filters and rankings match the Streamlit app, so the two show
+the same players while both are live.
+"""
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+
+from src.common import DATA_DIR, name_key, read_json
+from api.store import DataStore, to_records
+
+RADAR_TEMPLATES = {
+    "ST": ["gls_per90", "xg_per90", "sot_per90", "sh_per90", "aer_won_per90"],
+    "WINGER": ["xg_per90", "xag_per90", "prgc_per90", "prgp_per90", "sh_per90"],
+    "CAM": ["ast_per90", "xag_per90", "prgp_per90", "prgc_per90", "sh_per90"],
+    "CM": ["prgp_per90", "prgc_per90", "tkl_per90", "int_per90", "xag_per90"],
+    "CDM": ["tkl_per90", "int_per90", "blk_per90", "clr_per90", "prgp_per90"],
+    "FULLBACK": ["tkl_per90", "int_per90", "prgc_per90", "prgp_per90", "clr_per90"],
+    "CB": ["clr_per90", "blk_per90", "aer_won_per90", "int_per90", "tkl_per90"],
+    "GK": ["saves_per90", "psxg_net_per90", "clr_per90", "prgp_per90", "tkl_per90"],
+}
+RADAR_FALLBACKS = ["xg_per90", "xag_per90", "tkl_per90", "int_per90", "prgc_per90", "prgp_per90", "gls_per90"]
+
+UNIT_TO_GROUP = {"GK": "GK", "DEF": "DEF", "MID": "MID", "ATT": "ATT"}
+
+PROFILE_COLS = ["player", "squad", "league", "pos_clean", "age_clean", "min", "contract_years_left",
+                "last_season", "active_now", "actual_value_m", "predicted_value_m", "pred_value_low_m",
+                "pred_value_high_m", "predicted_mean_m", "surplus_value_m", "surplus_pct", "status_premium_m",
+                "edge_z", "outside_band", "forecast_value_m", "forecast_change_pct", "forecast_low_m",
+                "forecast_high_m", "forecast_base_value_m", "forecast_base_date", "match_method", "has_advanced"]
+
+
+class NotFound(LookupError):
+    """Raised for an unknown player or club; the API turns it into a 404."""
+
+
+def _num(s) -> pd.Series:
+    return pd.to_numeric(s, errors="coerce")
+
+
+def _pct_str(s: pd.Series) -> pd.Series:
+    """'95.5%' -> 95.5 (the similarity engine returns display strings)."""
+    return pd.to_numeric(s.astype(str).str.rstrip("%"), errors="coerce")
+
+
+def _require(store: DataStore, player: str) -> pd.Series:
+    row = store.row(player)
+    if row is None:
+        raise NotFound(f"Unknown player: {player}")
+    return row
+
+
+def _cols(df: pd.DataFrame, cols: list[str]) -> list[str]:
+    return [c for c in cols if c in df.columns]
+
+
+# -- meta & search ---------------------------------------------------------------------------
+def meta(store: DataStore) -> dict:
+    df = store.players
+    return {
+        "players": int(len(df)),
+        "current_season": store.current_season,
+        "built_on": store.metrics.get("built_on"),
+        "leagues": sorted(df["league"].dropna().unique().tolist()),
+        "positions": sorted(df["pos_clean"].dropna().unique().tolist()),
+        "clubs": sorted(df["squad"].dropna().unique().tolist()),
+        "profiled_clubs": store.profiled_clubs(),
+        "stat_columns": sorted(c for c in df.columns if c.endswith("_per90")),
+    }
+
+
+def search_players(store: DataStore, q: str = "", limit: int = 20, active_only: bool = False) -> list[dict]:
+    """Accent- and case-insensitive substring search ('fermin' finds Fermín López), most valuable first."""
+    df = store.players
+    if active_only:
+        df = df[df["active_now"].astype(bool)]
+    key = name_key(q) if q else ""
+    if key:
+        keys = df["player"].map(name_key)
+        df = df[keys.str.contains(key, regex=False)]
+    df = df.sort_values("actual_value_m", ascending=False, na_position="last") if "actual_value_m" in df.columns else df
+    return to_records(df[_cols(df, ["player", "squad", "league", "pos_clean", "age_clean", "actual_value_m", "active_now"])].head(limit))
+
+
+# -- player ------------------------------------------------------------------------------------
+def percentile(df: pd.DataFrame, col: str, value, position: str | None = None):
+    """Percentile within the position pool (all players if under 15 share it); None when unrecorded."""
+    if value is None or pd.isna(value) or col not in df.columns or df[col].isnull().all():
+        return None
+    pool = df
+    if position and "pos_clean" in df.columns:
+        pool = df[df["pos_clean"] == position]
+        if len(pool) < 15:
+            pool = df
+    series = _num(pool[col]).dropna()
+    if series.empty:
+        return None
+    return int(np.round((series <= float(value)).mean() * 100))
+
+
+def radar_metrics(position: str, available) -> list[str]:
+    valid = [m for m in RADAR_TEMPLATES.get(position, RADAR_TEMPLATES["CM"]) if m in available]
+    for f in RADAR_FALLBACKS:
+        if len(valid) >= 5:
+            break
+        if f in available and f not in valid:
+            valid.append(f)
+    return valid[:5]
+
+
+def player_detail(store: DataStore, player: str) -> dict:
+    row = _require(store, player)
+    df = store.players
+    pos = str(row.get("pos_clean", "CM"))
+    stats = sorted(c for c in df.columns if c.endswith("_per90"))
+    return {
+        "profile": to_records(pd.DataFrame([row[_cols(df, PROFILE_COLS)]]))[0],
+        "stats": [{"stat": s, "value": None if pd.isna(row.get(s)) else float(row.get(s)),
+                   "percentile": percentile(df, s, row.get(s), pos)} for s in stats],
+        "radar": [{"stat": s, "percentile": percentile(df, s, row.get(s), pos)} for s in radar_metrics(pos, df.columns)],
+        "current_season": store.current_season,
+    }
+
+
+def clones(store: DataStore, player: str, top_k: int = 5, same_position: bool = False,
+           active_only: bool = True) -> list[dict]:
+    _require(store, player)
+    eng = store.sim_engine
+    res = eng.find_similar_players(player, top_n=top_k * 12 if active_only else top_k, same_position=same_position)
+    if not isinstance(res, pd.DataFrame) or res.empty:
+        return []
+    if active_only:
+        res = res[res["Player"].isin(store.recruitable(True))]
+    res = res.head(top_k).rename(columns={"Player": "player", "Club": "squad", "Position": "pos_clean", "Age": "age_clean"})
+    for src_col, dst in [("Similarity Score", "similarity"), ("Confidence", "confidence"),
+                         ("Data Coverage", "coverage"), ("Stability", "stability")]:
+        if src_col in res.columns:
+            res[dst] = _pct_str(res.pop(src_col))
+    money = store.players[_cols(store.players, ["player", "actual_value_m", "predicted_value_m", "surplus_value_m"])]
+    res = res.merge(money, on="player", how="left")
+    out = to_records(res)
+    for r in out:
+        why = eng.explain(player, r["player"]) if hasattr(eng, "explain") else None
+        r["alike"] = [{"stat": s, "target": a, "clone": b} for s, a, b in (why or {}).get("alike", [])]
+        r["differ"] = [{"stat": s, "target": a, "clone": b} for s, a, b in (why or {}).get("differ", [])]
+    return out
+
+
+def fit(store: DataStore, player: str, club: str) -> dict:
+    _require(store, player)
+    return to_records(pd.DataFrame([store.fit_engine.calculate_system_fit(player, club)]))[0]
+
+
+def season_rollup(history: pd.DataFrame) -> pd.DataFrame:
+    """One row per season; a mid-season move's stints are combined weighted by minutes."""
+    if history.empty:
+        return history
+    per90 = [c for c in history.columns if c.endswith("_per90")]
+    rows = []
+    for season, g in history.groupby("season", sort=True):
+        mins = _num(g["min"]).fillna(0.0)
+        row = {"season": season, "min": float(mins.sum()),
+               "squad": " / ".join(dict.fromkeys(g.sort_values("min", ascending=False)["squad"].astype(str)))}
+        for c in per90:
+            v = _num(g[c])
+            w = mins[v.notna()]
+            row[c] = float((v.dropna() * w).sum() / w.sum()) if w.sum() > 0 else np.nan
+        rows.append(row)
+    return pd.DataFrame(rows)
+
+
+def form(store: DataStore, player: str) -> list[dict]:
+    """Season-by-season per-90s, joined on identity (pkey) rather than display name when possible."""
+    row = _require(store, player)
+    tl = store.timeline
+    if tl.empty or "season" not in tl.columns:
+        return []
+    pkey = row.get("pkey")
+    if "pkey" in tl.columns and pd.notna(pkey):
+        hist = tl[tl["pkey"] == pkey]
+    else:
+        hist = tl[tl["player"].astype(str).str.lower() == player.lower()]
+    return to_records(season_rollup(hist.copy()))
+
+
+def value_history(store: DataStore, player: str) -> dict:
+    row = _require(store, player)
+    vh = store.value_history
+    pts = vh[vh["pkey"] == row.get("pkey")].sort_values("date") if len(vh) and "pkey" in vh.columns else vh.iloc[0:0]
+    forecast = {k: row.get(k) for k in ["forecast_value_m", "forecast_low_m", "forecast_high_m",
+                                         "forecast_change_pct", "forecast_base_value_m", "forecast_base_date"]}
+    return {"points": to_records(pts[_cols(pts, ["date", "value_m"])]),
+            "forecast": to_records(pd.DataFrame([forecast]))[0]}
+
+
+# -- screener / replace / compare -----------------------------------------------------------------
+def screener(store: DataStore, rank_by: str = "edge_z", max_age: float = 24, min_score: float | None = None,
+             min_minutes: float = 1500, positions: list[str] | None = None, leagues: list[str] | None = None,
+             max_value: float | None = None, min_contract: float = 0.0, only_outside_band: bool = True,
+             only_exact: bool = True, only_rising: bool = False, active_only: bool = True, limit: int = 100) -> dict:
+    df = store.players
+    if rank_by not in ("edge_z", "surplus_pct", "surplus_value_m") or rank_by not in df.columns:
+        rank_by = "surplus_pct" if "surplus_pct" in df.columns else "surplus_value_m"
+    if min_score is None:
+        min_score = {"edge_z": 1.0, "surplus_pct": 20.0, "surplus_value_m": 5.0}[rank_by]
+
+    out = df[(_num(df["age_clean"]) <= max_age) & (_num(df[rank_by]) >= min_score) & (_num(df["min"]) >= min_minutes)]
+    if only_outside_band and "outside_band" in out.columns:
+        out = out[out["outside_band"] == 1]
+    if only_exact and "match_method" in out.columns:
+        out = out[out["match_method"] == "exact"]
+    out = out[out["player"].isin(store.recruitable(active_only))]
+    if positions:
+        out = out[out["pos_clean"].isin(positions)]
+    if leagues:
+        out = out[out["league"].isin(leagues)]
+    if max_value is not None:
+        out = out[_num(out["actual_value_m"]) <= max_value]
+    if min_contract > 0 and "contract_years_left" in out.columns:
+        out = out[_num(out["contract_years_left"]) >= min_contract]
+    if only_rising and "forecast_change_pct" in out.columns:
+        out = out[_num(out["forecast_change_pct"]) > 0]
+    out = out.sort_values(rank_by, ascending=False)
+
+    # euro totals use the mean estimate; summing medians understates the pool
+    if "predicted_mean_m" in out.columns:
+        pool_surplus = _num(out["predicted_mean_m"]) - _num(out["actual_value_m"])
+    else:
+        pool_surplus = _num(out.get("surplus_value_m", pd.Series(dtype=float)))
+    cols = ["player", "squad", "league", "pos_clean", "age_clean", "contract_years_left", "actual_value_m",
+            "pred_value_low_m", "predicted_value_m", "edge_z", "surplus_value_m", "surplus_pct", "forecast_change_pct"]
+    age = _num(out["age_clean"])
+    return {
+        "rank_by": rank_by,
+        "matched": int(len(out)),
+        "combined_edge_m": float(pool_surplus.sum()) if len(out) else 0.0,
+        "median_age": float(age.median()) if age.notna().any() else None,
+        "rows": to_records(out[_cols(out, cols)].head(limit)),
+    }
+
+
+def replace(store: DataStore, player: str, club: str | None = None, max_value: float | None = None,
+            max_age: float = 28, same_position: bool = True, rank_by: str = "blend",
+            active_only: bool = True, limit: int = 15) -> dict:
+    row = _require(store, player)
+    club = club or str(row.get("squad", ""))
+    if max_value is None:
+        v = _num(pd.Series([row.get("actual_value_m")])).iloc[0]
+        max_value = float(min(200, max(1, round(v)))) if pd.notna(v) else 20.0
+
+    pool = store.sim_engine.find_similar_players(player, top_n=400, same_position=same_position)
+    if not isinstance(pool, pd.DataFrame) or pool.empty:
+        return {"club": club, "max_value": max_value, "rows": []}
+    pool = pool.rename(columns={"Player": "player"})
+    pool["similarity"] = _pct_str(pool["Similarity Score"])
+    df = store.players
+    keep = _cols(df, ["player", "squad", "league", "pos_clean", "age_clean", "contract_years_left", "actual_value_m",
+                      "predicted_value_m", "edge_z", "outside_band", "forecast_change_pct", "match_method"])
+    cand = pool[["player", "similarity"]].merge(df[keep], on="player", how="inner")
+    cand = cand[cand["player"].isin(store.recruitable(active_only))
+                & (cand["squad"].str.lower() != club.lower())
+                & (_num(cand["actual_value_m"]) <= max_value)
+                & (_num(cand["age_clean"]) <= max_age)]
+    if "match_method" in cand.columns:
+        cand = cand[cand["match_method"] == "exact"]
+    cand = cand.head(40).copy()
+    if cand.empty:
+        return {"club": club, "max_value": max_value, "rows": []}
+
+    cand["fit"] = [store.fit_engine.calculate_system_fit(p, club).get("fit_score") for p in cand["player"]]
+    z = lambda s: (s - s.mean()) / (s.std() if s.std() and s.std() > 0 else 1.0)      # noqa: E731
+    fit_num = _num(cand["fit"])
+    edge = _num(cand["edge_z"]) if "edge_z" in cand.columns else pd.Series(0.0, index=cand.index)
+    cand["blend"] = (0.5 * z(cand["similarity"]) + 0.25 * z(edge.fillna(edge.median())).clip(-2.5, 2.5)
+                     + 0.25 * z(fit_num.fillna(fit_num.median() if fit_num.notna().any() else 50.0)))
+    sort_col = {"blend": "blend", "similarity": "similarity", "edge": "edge_z", "fit": "fit"}.get(rank_by, "blend")
+    if sort_col not in cand.columns:
+        sort_col = "similarity"
+    cand = cand.sort_values(sort_col, ascending=False, na_position="last").head(limit)
+    return {"club": club, "max_value": max_value, "rank_by": sort_col,
+            "rows": to_records(cand.drop(columns=_cols(cand, ["match_method", "outside_band"])))}
+
+
+def compare(store: DataStore, players: list[str]) -> dict:
+    """Head-to-head: profiles plus radar percentiles on the first player's position basis."""
+    rows = [_require(store, p) for p in players]
+    df = store.players
+    pos = str(rows[0].get("pos_clean", "CM")) if rows else "CM"
+    stats = radar_metrics(pos, df.columns)
+    pcts = {p: [percentile(df, s, r.get(s), pos) for s in stats] for p, r in zip(players, rows)}
+    keep = [i for i in range(len(stats)) if all(v[i] is not None for v in pcts.values())]
+    per90 = sorted(c for c in df.columns if c.endswith("_per90"))
+    return {
+        "basis_position": pos,
+        "players": to_records(pd.DataFrame([r[_cols(df, PROFILE_COLS + per90)] for r in rows])),
+        "radar": {"stats": [stats[i] for i in keep],
+                  "percentiles": {p: [v[i] for i in keep] for p, v in pcts.items()},
+                  "dropped": [stats[i] for i in range(len(stats)) if i not in keep]},
+    }
+
+
+# -- clubs -----------------------------------------------------------------------------------------
+def gaps(store: DataStore, club: str, unit: str | None = None, max_age: float = 28,
+         only_below_band: bool = False, active_only: bool = True) -> dict:
+    from src.gap_analysis import GROUP_NAMES, find_gaps, pick_gaps, rank_candidates
+    from src.system_fit import ARCHETYPE_PROFILES
+
+    groups = [UNIT_TO_GROUP[unit]] if unit in UNIT_TO_GROUP else None
+    all_gaps = find_gaps(store.players, club, groups, club_profiles=store.fit_engine.club_profiles,
+                         archetype_profiles=ARCHETYPE_PROFILES)
+    if all_gaps.empty:
+        return {"club": club, "status": "no_profile", "gaps": []}
+    shown = pick_gaps(all_gaps, per_group=1 if groups is None else 3, limit=4)
+    if shown.empty:
+        best = all_gaps.iloc[0]
+        return {"club": club, "status": "no_gaps", "gaps": [],
+                "smallest_surplus": {"pos_group": best["pos_group"], "metric": best["metric"], "sd": float(-best["gap"])}}
+
+    out = []
+    recruitable = store.recruitable(active_only)
+    for _, g in shown.iterrows():
+        cands = rank_candidates(store.players, g["metric"], g["pos_group"], club, max_age=max_age,
+                                only_below_band=only_below_band, recruitable=recruitable, n=5)
+        cols = ["player", "squad", "pos_clean", "age_clean", g["metric"], "actual_value_m", "pred_value_low_m",
+                "predicted_value_m", "edge_z", "surplus_pct", "outside_band"]
+        out.append({**to_records(pd.DataFrame([g]))[0], "unit": GROUP_NAMES.get(g["pos_group"], g["pos_group"]),
+                    "candidates": to_records(cands[_cols(cands, cols)]) if not cands.empty else []})
+    return {"club": club, "status": "ok", "gaps": out}
+
+
+def team(store: DataStore, club: str, active_only: bool = True) -> dict:
+    df = store.players
+    all_ = df[df["squad"] == club]
+    if all_.empty:
+        raise NotFound(f"Unknown club: {club}")
+    tv = all_[all_["active_now"].astype(bool)] if active_only else all_
+    mv, pv = _num(tv["actual_value_m"]), _num(tv["predicted_value_m"])
+    cyl = _num(tv["contract_years_left"]) if "contract_years_left" in tv.columns else pd.Series(dtype=float)
+    band = tv["outside_band"] if "outside_band" in tv.columns else pd.Series(0, index=tv.index)
+    cols = ["player", "pos_clean", "age_clean", "min", "contract_years_left", "actual_value_m", "predicted_value_m",
+            "status_premium_m", "edge_z", "outside_band", "forecast_value_m", "forecast_change_pct"]
+    return {
+        "club": club,
+        "summary": {
+            "players": int(len(tv)), "players_in_db": int(len(all_)),
+            "market_value_m": float(mv.sum()), "performance_value_m": float(pv.sum()),
+            "median_age": float(_num(tv["age_clean"]).median()) if len(tv) else None,
+            "contracts_ending_within_year": int((cyl <= 1.0).sum()), "contracts_unknown": int(cyl.isna().sum()),
+            "above_band": int((band == -1).sum()), "below_band": int((band == 1).sum()),
+        },
+        "rows": to_records(tv.sort_values("actual_value_m", ascending=False)[_cols(tv, cols)]),
+    }
+
+
+def methodology() -> dict:
+    return {
+        "model_metrics": read_json(DATA_DIR / "model_metrics.json", default={}),
+        "feature_importance": read_json(DATA_DIR / "feature_importance.json", default={}),
+        "clone_validation": read_json(DATA_DIR / "clone_validation.json", default={}),
+    }

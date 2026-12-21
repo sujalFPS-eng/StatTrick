@@ -1,0 +1,177 @@
+"""API tests. Synthetic data only: no database, no network.
+
+The store is built from generated frames and swapped in with set_store(), so every endpoint
+runs the same code path it runs on Render, minus the Neon read.
+"""
+import os
+
+os.environ.setdefault("DATABASE_URL", "sqlite://")      # src.system_fit imports src.database at load time
+os.environ["STATTRICK_PRELOAD"] = "0"                    # no background Neon read at app start
+
+import numpy as np
+import pandas as pd
+import pytest
+from fastapi.testclient import TestClient
+
+import src.system_fit as system_fit
+from api import services
+from api.main import app
+from api.store import DataStore, get_store, set_store, to_records
+from src.similarity_engine import PlayerSimilarityEngine
+
+CLUBS = [f"Club{i}" for i in range(10)]
+POS = ["GK", "CB", "CB", "FULLBACK", "FULLBACK", "CDM", "CM", "CAM", "WINGER", "WINGER", "ST"]
+STATS = ["gls", "ast", "xg", "xag", "sh", "sot", "prgc", "prgp", "tkl", "int", "clr", "blk", "aer_won"]
+
+
+def make_players(seed: int = 0) -> pd.DataFrame:
+    rng = np.random.default_rng(seed)
+    rows = []
+    for club in CLUBS:
+        for k, pos in enumerate(POS):
+            value = float(rng.uniform(2, 90))
+            row = {"player": f"{club} {pos}{k}", "pkey": f"{club.lower()}-{pos.lower()}{k}", "squad": club,
+                   "league": "Premier League" if club < "Club5" else "La Liga", "pos_clean": pos,
+                   "age_clean": float(rng.integers(18, 34)), "min": float(rng.uniform(1500, 9000)),
+                   "contract_years_left": float(rng.choice([0.5, 1.0, 2.0, 3.5])),
+                   "last_season": "2026-27" if rng.random() > 0.1 else "2025-26",
+                   "actual_value_m": value, "predicted_value_m": value * float(rng.uniform(0.6, 1.6)),
+                   "edge_z": float(rng.normal(0.5, 1)), "outside_band": int(rng.choice([-1, 0, 1])),
+                   "match_method": "exact", "forecast_change_pct": float(rng.normal(0, 15))}
+            row["surplus_value_m"] = row["predicted_value_m"] - value
+            row["surplus_pct"] = 100 * row["surplus_value_m"] / value
+            for s in STATS:
+                row[f"{s}_per90"] = float(abs(rng.normal(1.0, 0.4)))
+            row["saves_per90"] = float(rng.uniform(2, 4)) if pos == "GK" else np.nan
+            row["psxg_net_per90"] = float(rng.normal(0, 0.2)) if pos == "GK" else np.nan
+            rows.append(row)
+    rows[0]["player"] = "Fermín López"               # accent search
+    return pd.DataFrame(rows)
+
+
+def club_profiles() -> pd.DataFrame:
+    rows = []
+    for club in CLUBS:
+        for grp in ["GK", "DEF", "MID", "ATT"]:
+            rows.append({"squad": club, "pos_group": grp, "tactical_archetype": "Balanced Mid-Block & Pragmatic",
+                         **{f: 1.0 for f in system_fit.STYLE_FEATURES}})
+    return pd.DataFrame(rows)
+
+
+@pytest.fixture(scope="module")
+def client():
+    players = make_players()
+    mp = pytest.MonkeyPatch()
+    mp.setattr(system_fit, "read_table", lambda name, columns=None: club_profiles())
+    fit_engine = system_fit.SystemFitEngine(df=players)
+    mp.undo()
+    timeline = pd.DataFrame([
+        {"pkey": players.at[1, "pkey"], "player": players.at[1, "player"], "season": s, "squad": sq, "min": m,
+         "xg_per90": x}
+        for s, sq, m, x in [("2024-25", "Club0", 2000, 0.1), ("2025-26", "Club0", 900, 0.2),
+                            ("2025-26", "Club3", 1800, 0.5)]])
+    vh = pd.DataFrame({"pkey": [players.at[1, "pkey"]] * 3,
+                       "date": pd.to_datetime(["2025-01-01", "2025-07-01", "2026-01-01"]), "value_m": [5.0, 8.0, np.nan]})
+    store = DataStore(players_raw=players, timeline=timeline, value_history=vh,
+                      sim_engine=PlayerSimilarityEngine(df=players), fit_engine=fit_engine,
+                      metrics={"built_on": "2026-12-14"})
+    set_store(store)
+    yield TestClient(app)
+    set_store(None)
+
+
+def test_health_does_not_need_data():
+    set_store(None)
+    assert TestClient(app).get("/health").json() == {"status": "ok"}
+
+
+def test_meta(client):
+    m = client.get("/meta").json()
+    assert m["players"] == len(CLUBS) * len(POS)
+    assert m["current_season"] == "2026-27"
+    assert "Club0" in m["profiled_clubs"] and "xg_per90" in m["stat_columns"]
+
+
+def test_search_ignores_accents_and_case(client):
+    names = [r["player"] for r in client.get("/players", params={"q": "fermin"}).json()]
+    assert names == ["Fermín López"]
+
+
+def test_player_detail_and_unknown_player(client):
+    d = client.get("/players/Club1 CB1").json()
+    assert d["profile"]["squad"] == "Club1"
+    assert len(d["radar"]) == 5
+    assert all(s["percentile"] is None or 0 <= s["percentile"] <= 100 for s in d["stats"])
+    # a keeper-only stat is unrecorded for a centre-back: null, not 'average'
+    assert next(s for s in d["stats"] if s["stat"] == "saves_per90")["percentile"] is None
+    assert client.get("/players/Nobody").status_code == 404
+
+
+def test_clones_are_recruitable_and_explained(client):
+    rows = client.get("/players/Club1 ST10/clones", params={"top_k": 4}).json()
+    assert 0 < len(rows) <= 4
+    active = {r["player"] for r in services.search_players(get_store(), limit=1000, active_only=True)}
+    assert all(r["player"] in active for r in rows)
+    assert all(0 <= r["similarity"] <= 100 for r in rows)
+    assert "alike" in rows[0] and "differ" in rows[0]
+
+
+def test_fit_and_form_and_value_history(client):
+    f = client.get("/players/Club1 CM6/fit", params={"club": "Club2"}).json()
+    assert 1 <= f["fit_score"] <= 99 and f["position_group"] == "MID"
+
+    form = client.get("/players/Club0 CB1/form").json()
+    assert [r["season"] for r in form] == ["2024-25", "2025-26"]
+    mid_season = form[1]                                    # two stints combined by minutes
+    assert mid_season["min"] == 2700
+    assert mid_season["xg_per90"] == pytest.approx((0.2 * 900 + 0.5 * 1800) / 2700)
+    assert mid_season["squad"] == "Club3 / Club0"
+
+    vh = client.get("/players/Club0 CB1/value-history").json()
+    assert [p["date"] for p in vh["points"]] == ["2025-01-01", "2025-07-01", "2026-01-01"]
+    assert vh["points"][2]["value_m"] is None               # NaN is sent as null, not invalid JSON
+
+
+def test_screener_filters(client):
+    r = client.get("/screener", params={"rank_by": "surplus_pct", "max_age": 30, "min_score": 0,
+                                        "only_outside_band": False, "position": ["ST", "WINGER"]}).json()
+    assert r["rank_by"] == "surplus_pct" and r["matched"] == len(r["rows"])
+    assert all(row["pos_clean"] in ("ST", "WINGER") and row["age_clean"] <= 30 for row in r["rows"])
+    pct = [row["surplus_pct"] for row in r["rows"]]
+    assert pct == sorted(pct, reverse=True)
+    banded = client.get("/screener", params={"max_age": 40, "min_score": -10}).json()
+    assert banded["rank_by"] == "edge_z"
+
+
+def test_replace_respects_budget_and_club(client):
+    r = client.get("/replace", params={"player": "Club2 WINGER8", "club": "Club2", "max_value": 60,
+                                       "max_age": 40, "same_position": False}).json()
+    assert r["club"] == "Club2"
+    assert all(row["squad"] != "Club2" and row["actual_value_m"] <= 60 for row in r["rows"])
+    assert len(r["rows"]) <= 15
+
+
+def test_compare_radar(client):
+    r = client.get("/compare", params={"player": ["Club1 ST10", "Club2 ST10"]}).json()
+    assert r["basis_position"] == "ST"
+    assert set(r["radar"]["percentiles"]) == {"Club1 ST10", "Club2 ST10"}
+    assert len(r["players"]) == 2
+    assert client.get("/compare", params={"player": ["Club1 ST10", "Nobody"]}).status_code == 404
+
+
+def test_club_and_gaps(client):
+    t = client.get("/clubs/Club3", params={"active_only": False}).json()
+    assert t["summary"]["players"] == len(POS)
+    values = [r["actual_value_m"] for r in t["rows"]]
+    assert values == sorted(values, reverse=True)
+    assert client.get("/clubs/Nowhere").status_code == 404
+
+    g = client.get("/clubs/Club3/gaps", params={"max_age": 40}).json()
+    assert g["status"] in ("ok", "no_gaps", "no_profile")
+    for gap in g["gaps"]:
+        assert gap["gap"] > 0 and all(c["squad"] != "Club3" for c in gap["candidates"])
+
+
+def test_to_records_is_json_safe():
+    df = pd.DataFrame({"a": [np.nan, np.inf, 1.5], "b": [np.int64(2), np.int64(3), np.int64(4)]})
+    assert to_records(df) == [{"a": None, "b": 2}, {"a": None, "b": 3}, {"a": 1.5, "b": 4}]

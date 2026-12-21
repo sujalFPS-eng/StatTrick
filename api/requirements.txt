@@ -1,0 +1,9 @@
+# Packages the API needs on Render. Like frontend/requirements.txt, this leaves out the
+# pipeline's scrapers and model training (seleniumbase, xgboost, scikit-learn), which the API
+# never imports, so deploys and restarts install quickly. Pinned for repeatable deploys.
+fastapi==0.168.3
+uvicorn[standard]==0.58.0
+pandas==3.1.0
+numpy==2.5.4
+SQLAlchemy==2.1.8
+psycopg[binary]==3.3.7

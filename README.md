@@ -133,3 +133,18 @@ GitHub Actions maintains a live, weekly-updating scouting database.
 ├── requirements.txt
 └── README.md
 ```
+
+## API (new front end backend)
+
+`api/` is a FastAPI service that serves the same data and models as the Streamlit app, for the
+new front end. It reuses `src/` (clones, system fit, gap analysis) and reads Neon; nothing in the
+pipeline changes.
+
+```bash
+pip install -r api/requirements.txt
+DATABASE_URL=postgresql+psycopg://... uvicorn api.main:app --reload    # docs at http://localhost:8000/docs
+```
+
+Deploy on Render's free plan with `render.yaml` (New > Blueprint), setting `DATABASE_URL` and
+`ALLOWED_ORIGINS`. `.github/workflows/keep_api_awake.yml` pings it every 10 minutes once the
+repository variable `API_URL` is set.
