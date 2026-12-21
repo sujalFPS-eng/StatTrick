@@ -149,6 +149,18 @@ Deploy on Render's free plan with `render.yaml` (New > Blueprint), setting `DATA
 `ALLOWED_ORIGINS`. `.github/workflows/keep_api_awake.yml` pings it every 10 minutes once the
 repository variable `API_URL` is set.
 
+**Chart Studio** (`POST /studio/parse`, `GET /studio/data`) turns a typed request such as
+"Compare Saka and Yamal on xA and carries" into a chart spec with built-in rules (names,
+surnames, close spellings, stat words). Only when the rules find no player and `GEMINI_API_KEY`
+is set does it ask Gemini, and Gemini only picks names and stat ids: every number comes from
+the database. Parsing is limited to `STUDIO_RATE_PER_MIN` requests per IP per minute.
+
+**News** (`GET /news`, `/news/roundup`, `/players/{player}/news`) reads public RSS feeds (BBC
+Sport, The Guardian, Sky Sports, ESPN) and Google News, refreshed every 30 minutes, so every
+item carries its outlet and a link. With `GEMINI_API_KEY` set, `/news/roundup` adds a short
+summary in which each sentence cites the numbered headlines it uses; sentences without a valid
+citation are dropped.
+
 ## Web front end
 
 `web/` is the new React + Vite front end (Matchday design) that replaces the Streamlit UI. It

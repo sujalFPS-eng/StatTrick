@@ -130,3 +130,32 @@ tr:last-child td { border-bottom: none; }
 footer { color: var(--ink-2); font-size: 13px; line-height: 1.6; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .card .search input { background: var(--bg); }
+
+/* Chart Studio */
+.studio-input { flex: 1 1 420px; min-height: 52px; padding: 12px 18px; border-radius: 999px; border: none; background: #fff; color: var(--ink); font-size: 16px; }
+.btn.orange { background: var(--orange); color: var(--ink); min-height: 52px; padding: 12px 26px; }
+.btn.orange:hover { background: #FF9447; color: var(--ink); }
+.chip.ghost { background: rgba(255, 255, 255, .1); color: #fff; border: none; cursor: pointer; text-align: left; font-weight: 500; }
+.chip.ghost:hover { background: rgba(255, 255, 255, .2); }
+.chip.toggle { background: var(--bg); color: var(--ink-2); border: none; cursor: pointer; min-height: 36px; }
+.chip.toggle.on { background: var(--blue); color: #fff; }
+.chip.removable { border: none; cursor: pointer; display: inline-flex; gap: 8px; align-items: center; padding: 10px 14px; }
+.swatch { display: inline-block; width: 10px; height: 10px; border-radius: 3px; flex: none; }
+.seg { display: inline-flex; flex-wrap: wrap; gap: 4px; background: var(--bg); padding: 4px; border-radius: 999px; align-self: flex-start; }
+.seg button { border: none; background: transparent; padding: 9px 16px; border-radius: 999px; cursor: pointer; font-weight: 600; color: var(--ink-2); min-height: 40px; }
+.seg button.on { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgba(14, 20, 36, .12); }
+
+/* News */
+.news-list { display: flex; flex-direction: column; }
+.news-item { display: flex; flex-direction: column; gap: 6px; padding: 16px 0; border-top: 1px solid var(--line); }
+.news-item:first-child { border-top: none; padding-top: 0; }
+.news-item h3 { font-size: 17px; line-height: 1.35; }
+.news-item h3 a { color: var(--ink); }
+.news-item h3 a:hover { color: var(--blue); }
+.news-meta { font-size: 12.5px; color: var(--ink-2); display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.news-source { font-weight: 700; color: var(--ink); }
+.roundup p { margin: 0 0 10px; line-height: 1.6; }
+.cite { font-size: 11px; font-weight: 700; vertical-align: super; margin-left: 2px; color: var(--orange); }
+.card.night .cite { color: var(--orange); }
+.roundup-sources { margin: 6px 0 0; padding-left: 22px; font-size: 13px; line-height: 1.6; color: var(--night-text); }
+.roundup-sources a { color: #fff; }

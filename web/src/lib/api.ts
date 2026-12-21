@@ -14,6 +14,7 @@ export interface Meta {
   clubs: string[];
   profiled_clubs: string[];
   stat_columns: string[];
+  llm?: boolean;
 }
 export interface SearchHit { player: string; squad: string; league: string; pos_clean: string; age_clean: Num; actual_value_m: Num; active_now: boolean }
 export interface Profile {
@@ -104,4 +105,31 @@ export function useApi<T>(u: string | null): Loadable<T> {
     return () => { live = false; };
   }, [u]);
   return state;
+}
+
+export async function postJson<T>(path: string, body: unknown): Promise<T> {
+  const r = await fetch(`${API_URL}${path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  if (!r.ok) {
+    const b = await r.json().catch(() => ({}));
+    throw new Error((b as { detail?: string }).detail || `Request failed (${r.status})`);
+  }
+  return r.json() as Promise<T>;
+}
+
+export type ChartType = "bar" | "radar" | "percentile" | "scatter" | "line";
+export interface StudioSpec { players: string[]; stats: string[]; chart: ChartType; notes: string[]; source: "rules" | "gemini" }
+export interface StudioData {
+  chart: ChartType; players: string[]; stats: string[];
+  rows?: { player: string; squad: string; pos_clean: string; values: Record<string, number | null>; percentiles: Record<string, number | null> }[];
+  basis_position?: string;
+  points?: { player: string; squad: string; pos_clean: string; x: number; y: number }[];
+  positions?: string[];
+  series?: { player: string; points: { season: string; value: number | null }[] }[];
+}
+export interface NewsItem { title: string; link: string; source: string; published: string | null; summary: string; players?: string[] }
+export interface NewsFeed { items: NewsItem[]; sources: string[] }
+export interface Roundup {
+  available: boolean; error?: string;
+  sentences: { text: string; cites: number[] }[];
+  sources: { n: number; title: string; link: string; source: string; published: string | null }[];
 }

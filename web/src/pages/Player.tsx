@@ -1,3 +1,4 @@
+import { PlayerNews } from "./News";
 import { useEffect, useState } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
 import { enc, getJson, url, useApi, type Clone, type Fit, type Meta, type PlayerDetail, type Row, type SearchHit, type ValueHistory } from "../lib/api";
@@ -101,6 +102,7 @@ function PlayerView({ d }: { d: PlayerDetail }) {
       <Clones player={p.player} />
       <FormCard player={p.player} />
       <StatsCard d={d} />
+      <PlayerNews player={p.player} />
     </>
   );
 }

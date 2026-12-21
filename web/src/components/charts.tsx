@@ -1,6 +1,6 @@
 /* Small hand-drawn SVG charts (no chart library: keeps the bundle small, unlike Plotly).
    Series colours are validated for colour-blind separation and 3:1 contrast on white. */
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { eur } from "../lib/format";
 
 export const SERIES = ["#2448E0", "#D9590A", "#0F8F6F", "#8A3FD1"];
@@ -219,6 +219,172 @@ export function RaceTrend({ series }: { series: { name: string; points: { date: 
       {ends.map((e) => (
         <text key={e.s.name} x={W - R + 10} y={e.y} fontSize="12" fontWeight="600" fill={INK} dominantBaseline="middle">
           <tspan fill={SERIES[e.k]}>● </tspan>{e.s.name.split(" ").slice(-1)[0]}
+        </text>
+      ))}
+    </svg>
+  );
+}
+
+/* ---------- Chart Studio: one small panel per stat, one bar per player (each stat keeps its own scale) ---------- */
+export function StatBars({ stats, rows, mode }: {
+  stats: { key: string; label: string }[];
+  rows: { player: string; values: Record<string, number | null> }[];
+  mode: "value" | "percentile";
+}) {
+  // drawn at the container's real width so labels stay readable on phones
+  const box = useRef<HTMLElement>(null);
+  const [W, setW] = useState(960);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => setW(Math.max(300, Math.round(e.contentRect.width))));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const narrow = W < 600;
+  const rowH = 26, gap = 6, L = narrow ? 96 : 170, R = narrow ? 44 : 70, head = 26;
+  const nameOf = (p: string) => (narrow ? p.split(" ").slice(-1)[0] : p);
+  const panelH = head + rows.length * (rowH + gap) + 10;
+  const H = stats.length * panelH;
+  const fmt = (v: number) => (mode === "percentile" ? `${Math.round(v)}` : Math.abs(v) >= 100 ? v.toFixed(0) : v.toFixed(2));
+  return (
+    <figure style={{ margin: 0 }} ref={box}>
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" style={{ width: "100%", display: "block" }}
+           aria-label={`${mode === "percentile" ? "Percentiles" : "Values"} for ${rows.map((r) => r.player).join(", ")}`}>
+        {stats.map((s, si) => {
+          const y0 = si * panelH;
+          const max = mode === "percentile" ? 100 : Math.max(1e-9, ...rows.map((r) => Math.abs(r.values[s.key] ?? 0))) * 1.05;
+          const X = (v: number) => L + (Math.max(0, v) / max) * (W - L - R);
+          return (
+            <g key={s.key}>
+              <text x={0} y={y0 + 16} fontSize="14" fontWeight="700" fill={INK}>{s.label}</text>
+              {mode === "percentile" && [50].map((g) => (
+                <g key={g}>
+                  <line x1={X(g)} x2={X(g)} y1={y0 + head - 4} y2={y0 + panelH - 10} stroke={AXIS} strokeDasharray="3 3" />
+                  <text x={X(g)} y={y0 + 16} fontSize="11" fill={INK2} textAnchor="middle">median</text>
+                </g>
+              ))}
+              {rows.map((r, k) => {
+                const v = r.values[s.key];
+                const y = y0 + head + k * (rowH + gap);
+                return (
+                  <g key={r.player}>
+                    <text x={L - 10} y={y + rowH / 2} fontSize="12.5" fill={INK2} textAnchor="end" dominantBaseline="middle">{nameOf(r.player)}</text>
+                    <rect x={L} y={y} width={W - L - R} height={rowH} rx="4" fill="#F3F5F9" />
+                    {v != null && (
+                      <rect x={L} y={y} width={Math.max(4, X(v) - L)} height={rowH} rx="4" fill={SERIES[k]}>
+                        <title>{`${r.player} · ${s.label}: ${fmt(v)}${mode === "percentile" ? "th percentile" : ""}`}</title>
+                      </rect>
+                    )}
+                    <text x={v != null ? X(v) + 8 : L + 8} y={y + rowH / 2} fontSize="12.5" fontWeight="600" fill={INK} dominantBaseline="middle">
+                      {v != null ? fmt(v) : "no data"}
+                    </text>
+                  </g>
+                );
+              })}
+            </g>
+          );
+        })}
+      </svg>
+    </figure>
+  );
+}
+
+/* ---------- Chart Studio: scatter of a position pool, chosen players coloured and named ---------- */
+export function PoolScatter({ points, picked, pool, xLabel, yLabel }: {
+  points: { player: string; squad: string; x: number; y: number }[];
+  picked: string[]; pool: string; xLabel: string; yLabel: string;
+}) {
+  const [hi, setHi] = useState<{ player: string; squad: string; x: number; y: number } | null>(null);
+  if (!points.length) return <p className="muted small">No players have both stats recorded.</p>;
+  const W = 960, H = 460, L = 56, R = 24, T = 32, B = 48;
+  const xs = points.map((p) => p.x), ys = points.map((p) => p.y);
+  const xMax = Math.max(...xs) * 1.06 || 1, yMax = Math.max(...ys) * 1.06 || 1;
+  const xMin = Math.min(0, ...xs), yMin = Math.min(0, ...ys);
+  const X = (v: number) => L + ((v - xMin) / (xMax - xMin)) * (W - L - R);
+  const Y = (v: number) => T + (1 - (v - yMin) / (yMax - yMin)) * (H - T - B);
+  const ticks = [0, 0.25, 0.5, 0.75, 1];
+  const f = (v: number) => (Math.abs(v) >= 10 ? v.toFixed(0) : v.toFixed(2));
+  const chosen = picked.map((p) => points.find((q) => q.player === p)).filter((p): p is NonNullable<typeof p> => !!p);
+  const tip = hi && { x: Math.min(X(hi.x) + 10, W - 230), y: Math.max(Y(hi.y) - 52, 4) };
+  return (
+    <figure style={{ margin: 0 }}>
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${yLabel} against ${xLabel}`} style={{ width: "100%", display: "block" }}>
+        {ticks.map((t) => {
+          const vx = xMin + t * (xMax - xMin), vy = yMin + t * (yMax - yMin);
+          return (
+            <g key={t}>
+              <line x1={L} x2={W - R} y1={Y(vy)} y2={Y(vy)} stroke={GRID} />
+              <text x={L - 8} y={Y(vy)} fontSize="11" fill={INK2} textAnchor="end" dominantBaseline="middle">{f(vy)}</text>
+              <text x={X(vx)} y={H - B + 18} fontSize="11" fill={INK2} textAnchor="middle">{f(vx)}</text>
+            </g>
+          );
+        })}
+        <text x={W - R} y={H - 6} fontSize="11.5" fill={INK2} textAnchor="end">{xLabel} →</text>
+        <text x={L} y={14} fontSize="11.5" fill={INK2}>↑ {yLabel}</text>
+        {points.filter((p) => !picked.includes(p.player)).map((p) => (
+          <circle key={p.player} cx={X(p.x)} cy={Y(p.y)} r="4" fill="#B7BDCB" fillOpacity="0.7"
+                  onMouseEnter={() => setHi(p)} onMouseLeave={() => setHi(null)} />
+        ))}
+        {chosen.map((p) => {
+          const k = picked.indexOf(p.player);
+          const right = X(p.x) < W - 200;
+          return (
+            <g key={p.player}>
+              <circle cx={X(p.x)} cy={Y(p.y)} r="8" fill={SERIES[k]} stroke="#fff" strokeWidth="2"
+                      onMouseEnter={() => setHi(p)} onMouseLeave={() => setHi(null)} />
+              <text x={X(p.x) + (right ? 13 : -13)} y={Y(p.y)} fontSize="13" fontWeight="700" fill={INK}
+                    textAnchor={right ? "start" : "end"} dominantBaseline="middle" stroke="#fff" strokeWidth="4" paintOrder="stroke">{p.player}</text>
+            </g>
+          );
+        })}
+        {hi && tip && (
+          <g pointerEvents="none">
+            <rect x={tip.x} y={tip.y} width="220" height="46" rx="8" fill={INK} />
+            <text x={tip.x + 10} y={tip.y + 19} fontSize="12.5" fontWeight="600" fill="#fff">{hi.player}</text>
+            <text x={tip.x + 10} y={tip.y + 36} fontSize="11.5" fill="#C3CADB">{hi.squad} · {f(hi.x)} / {f(hi.y)}</text>
+          </g>
+        )}
+      </svg>
+      <figcaption className="small muted" style={{ marginTop: 6 }}>Grey dots: every other {pool} in the database. Hover any dot for the name.</figcaption>
+    </figure>
+  );
+}
+
+/* ---------- Chart Studio: one stat season by season ---------- */
+export function SeasonLines({ series, statLabel }: { series: { player: string; points: { season: string; value: number | null }[] }[]; statLabel: string }) {
+  const seasons = Array.from(new Set(series.flatMap((s) => s.points.map((p) => p.season)))).sort();
+  if (seasons.length < 2) return <p className="muted small">Not enough seasons recorded to draw a line.</p>;
+  const W = 960, H = 340, L = 52, R = 150, T = 20, B = 34;
+  const vals = series.flatMap((s) => s.points.map((p) => p.value).filter((v): v is number => v != null));
+  const max = Math.max(...vals, 0.01) * 1.1;
+  const X = (s: string) => L + (seasons.indexOf(s) / (seasons.length - 1)) * (W - L - R);
+  const Y = (v: number) => T + (1 - v / max) * (H - T - B);
+  const ends = series.map((s, k) => {
+    const last = [...s.points].reverse().find((p) => p.value != null);
+    return { k, name: s.player, y: last ? Y(last.value!) : H - B };
+  }).sort((a, b) => a.y - b.y);
+  ends.forEach((e, i) => { if (i && e.y - ends[i - 1].y < 15) e.y = ends[i - 1].y + 15; });
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${statLabel} by season`} style={{ width: "100%", display: "block" }}>
+      {[0, 0.25, 0.5, 0.75, 1].map((t) => (
+        <g key={t}><line x1={L} x2={W - R} y1={Y(t * max)} y2={Y(t * max)} stroke={GRID} />
+          <text x={L - 8} y={Y(t * max)} fontSize="11" fill={INK2} textAnchor="end" dominantBaseline="middle">{(t * max).toFixed(2)}</text></g>
+      ))}
+      {seasons.map((s) => <text key={s} x={X(s)} y={H - 10} fontSize="11" fill={INK2} textAnchor="middle">{s}</text>)}
+      {series.map((s, k) => {
+        const pts = s.points.filter((p) => p.value != null);
+        return (
+          <g key={s.player}>
+            <polyline points={pts.map((p) => `${X(p.season)},${Y(p.value!)}`).join(" ")} fill="none" stroke={SERIES[k]} strokeWidth="2.5" strokeLinejoin="round" />
+            {pts.map((p) => <circle key={p.season} cx={X(p.season)} cy={Y(p.value!)} r="5" fill={SERIES[k]} stroke="#fff" strokeWidth="2">
+              <title>{`${s.player} · ${p.season}: ${p.value!.toFixed(2)}`}</title></circle>)}
+          </g>
+        );
+      })}
+      {ends.map((e) => (
+        <text key={e.name} x={W - R + 10} y={e.y} fontSize="12" fontWeight="600" fill={INK} dominantBaseline="middle">
+          <tspan fill={SERIES[e.k]}>● </tspan>{e.name.split(" ").slice(-1)[0]}
         </text>
       ))}
     </svg>

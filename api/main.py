@@ -13,11 +13,12 @@ import threading
 from contextlib import asynccontextmanager
 from typing import Annotated
 
-from fastapi import Depends, FastAPI, HTTPException, Query
+from fastapi import Depends, FastAPI, HTTPException, Query, Request
+from pydantic import BaseModel, Field
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 
-from api import services
+from api import news, services, studio
 from api.store import DataStore, get_store
 
 log = logging.getLogger("stattrick.api")
@@ -43,7 +44,7 @@ app = FastAPI(title="StatTrick API", version="0.1.0", lifespan=lifespan,
               description="Valuation, clones, system fit and scouting tools behind StatTrick.")
 
 origins = [o.strip() for o in os.getenv("ALLOWED_ORIGINS", "http://localhost:5173").split(",") if o.strip()]
-app.add_middleware(CORSMiddleware, allow_origins=origins, allow_methods=["GET"], allow_headers=["*"])
+app.add_middleware(CORSMiddleware, allow_origins=origins, allow_methods=["GET", "POST"], allow_headers=["*"])
 app.add_middleware(GZipMiddleware, minimum_size=1000)
 
 Store = Annotated[DataStore, Depends(get_store)]
@@ -133,6 +134,61 @@ def club(store: Store, club: str, active_only: bool = True):
 @app.get("/ballon-dor")
 def ballon_dor(store: Store, limit: Annotated[int, Query(ge=1, le=100)] = 30):
     return services.ballon_dor(store, limit)
+
+
+# -- Chart Studio -----------------------------------------------------------------------------------
+class StudioRequest(BaseModel):
+    text: str = Field(min_length=2, max_length=500)
+
+
+_studio_calls: dict[str, list[float]] = {}
+STUDIO_LIMIT = int(os.getenv("STUDIO_RATE_PER_MIN", "10"))
+
+
+def _rate_limited(client_ip: str) -> bool:
+    """At most STUDIO_LIMIT typed requests per visitor per minute (keeps model costs bounded)."""
+    import time
+    now = time.time()
+    calls = [t for t in _studio_calls.get(client_ip, []) if now - t < 60]
+    _studio_calls[client_ip] = calls + [now]
+    return len(calls) >= STUDIO_LIMIT
+
+
+@app.post("/studio/parse")
+def studio_parse(store: Store, body: StudioRequest, request: Request):
+    if _rate_limited(request.client.host if request.client else "?"):
+        raise HTTPException(status_code=429, detail="Too many requests; try again in a minute")
+    return studio.parse(store, body.text)
+
+
+@app.get("/studio/data")
+def studio_data(store: Store, player: Annotated[list[str], Query(max_length=4)], stat: Annotated[list[str], Query(max_length=10)],
+                chart: str = "bar"):
+    return studio.data(store, player, stat, chart)
+
+
+# -- News -------------------------------------------------------------------------------------------
+news_cache = news.NewsCache()
+
+
+@app.get("/news")
+def news_feed(store: Store, transfers_only: bool = True, limit: Annotated[int, Query(ge=1, le=100)] = 40):
+    items = news.tag_players(news_cache.general(), store.players["player"].dropna().astype(str).tolist())
+    if transfers_only:
+        items = [i for i in items if news.is_transfer(i)]
+    return {"items": items[:limit], "sources": sorted({i["source"] for i in items})}
+
+
+@app.get("/news/roundup")
+def news_roundup(store: Store):
+    items = [i for i in news_cache.general() if news.is_transfer(i)]
+    return news_cache.roundup(items)
+
+
+@app.get("/players/{player}/news")
+def player_news(store: Store, player: str, limit: Annotated[int, Query(ge=1, le=50)] = 15):
+    _guard(services._require, store, player)
+    return {"items": news_cache.player(player)[:limit]}
 
 
 @app.get("/methodology")

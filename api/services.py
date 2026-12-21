@@ -10,6 +10,7 @@ import numpy as np
 import pandas as pd
 
 from src.common import DATA_DIR, name_key, read_json
+from api.llm import available as llm_available
 from api.store import DataStore, to_records
 
 RADAR_TEMPLATES = {
@@ -69,6 +70,7 @@ def meta(store: DataStore) -> dict:
         "clubs": sorted(df["squad"].dropna().unique().tolist()),
         "profiled_clubs": store.profiled_clubs(),
         "stat_columns": sorted(c for c in df.columns if c.endswith("_per90")),
+        "llm": llm_available(),
     }
 
 
