@@ -68,6 +68,10 @@ STATS = {
     "saves": "saves", "_goals_prevented": "goals_prevented", "clean_sheet": "clean_sheets",
     "rating": "rating",
 }
+# When a file above is missing (FotMob renamed won_tackle for 2026-27), look for a file linked from
+# the league's stats page whose name contains this word instead.
+FALLBACK_WORD = {"won_tackle": "tackle", "interception": "interception",
+                 "effective_clearance": "clearance", "outfielder_block": "block", "saves": "save"}
 NOT_TOTALS = {"rating"}                  # averages: never multiplied by minutes
 CORE = {"goals", "expected_goals"}       # without these a competition's file is not saved
 MIN_PLAYERS = {**{k: 150 for k in LEAGUES}, **{k: 60 for k in UCL}}
@@ -163,6 +167,38 @@ def build_frame(per_stat: dict, label: str, start: int) -> pd.DataFrame:
     return df
 
 
+def linked_stat_files(html: str, comp_id: int, path: str) -> list[str]:
+    """Names of the stats files a FotMob stats page links to for one season."""
+    found = re.findall(rf"{re.escape(DATA)}/{comp_id}/season/{re.escape(path)}/([A-Za-z0-9_]+)\.json", html)
+    return sorted(set(found))
+
+
+def _fill_renamed(session, comp_id: int, start: int, path: str, missing: list, per_stat: dict,
+                  found: list) -> list:
+    """Retry missing stats under the file name the stats page now links to. Returns still-missing."""
+    url = f"{SITE}/leagues/{comp_id}/stats/x?season={quote(season_name(start), safe='')}"
+    r = _get(session, url)
+    names = linked_stat_files(r.text, comp_id, path) if r.status_code == 200 else []
+    print(f"    stats page links {len(names)} files")
+    still = []
+    for stat in missing:
+        word = FALLBACK_WORD.get(stat)
+        alt = next((n for n in names if word and word in n and not n.endswith("_team")
+                    and n not in STATS), None)
+        if alt is None:
+            still.append(stat)
+            continue
+        r = _get(session, f"{DATA}/{comp_id}/season/{path}/{alt}.json")
+        if r.status_code != 200:
+            still.append(stat)
+            continue
+        title, rows = stat_rows(r.json())
+        per_stat[STATS[stat]] = to_totals(alt, title, rows)
+        found.append(f"{stat} (as {alt})")
+        print(f"    {stat}: using {alt} ({title})")
+    return still
+
+
 def fetch_competition(session: requests.Session, comp_id: int, label: str, start: int):
     """(frame or None, health dict) for one competition-season."""
     health = {"saved": False}
@@ -186,6 +222,8 @@ def fetch_competition(session: requests.Session, comp_id: int, label: str, start
             continue
         per_stat[col] = to_totals(stat, title, rows)
         found.append(stat)
+    if any(st in FALLBACK_WORD for st in missing):
+        missing = _fill_renamed(session, comp_id, start, path, missing, per_stat, found)
     health.update(stats_found=found, stats_missing=missing)
     if not CORE <= set(found):
         health["error"] = f"core stats missing: {sorted(CORE - set(found))}"

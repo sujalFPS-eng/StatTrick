@@ -106,3 +106,10 @@ def test_coverage_flags_a_league_that_stopped_updating(tmp_path, monkeypatch, to
     assert rows["Serie A match stats"]["status"] == "critical"
     assert rows["Premier League match stats"]["status"] == "ok"
     assert "matchday 17" in rows["Premier League match stats"]["detail"]
+
+
+def test_renamed_stat_file_is_found_on_the_stats_page():
+    html = ('<a href="https://data.fotmob.com/stats/47/season/36781/total_tackle.json"></a>'
+            '<a href="https://data.fotmob.com/stats/47/season/36781/won_tackle_team.json"></a>'
+            '<a href="https://data.fotmob.com/stats/47/season/27110/won_tackle.json"></a>')
+    assert fm.linked_stat_files(html, 47, "36781") == ["total_tackle", "won_tackle_team"]
