@@ -49,8 +49,17 @@ RAW_STATS = ["gls", "ast", "xg", "xag", "sh", "sot", "prgc", "prgp",
 PER90_COLS = [f"{s}_per90" for s in RAW_STATS]
 ADVANCED = ["xg", "xag", "prgc", "prgp"]
 ID_COLS = ["player", "born", "pos", "squad", "league", "age", "min", "mp"]   # mp = appearances
-# Understat season totals that stand in for stale FBref rows (our column -> Understat column)
-UNDERSTAT_TOTALS = {"gls": "goals", "ast": "assists", "sh": "shots", "xg": "xG", "xag": "xA", "mp": "games"}
+# Season totals that stand in for stale FBref rows (our column -> column in understat_YYZZ.csv /
+# fotmob_YYZZ.csv). The defensive and keeper columns exist only in the FotMob files; a column a file
+# lacks is skipped. FotMob's "goals prevented" (post-shot xG faced minus goals conceded) stands in
+# for PSxG+/-.
+UNDERSTAT_TOTALS = {"gls": "goals", "ast": "assists", "sh": "shots", "xg": "xG", "xag": "xA", "mp": "games",
+                    "sot": "shots_on_target", "tkl": "tackles", "int": "interceptions",
+                    "clr": "clearances", "blk": "blocks", "saves": "saves", "psxg_net": "goals_prevented"}
+# Stats a stand-in file fills wherever FBref has none, as a per-minute rate (attach_understat)
+FILL_RATES = {"xg": "xG", "xag": "xA", "sot": "shots_on_target", "tkl": "tackles",
+              "int": "interceptions", "clr": "clearances", "blk": "blocks", "saves": "saves",
+              "psxg_net": "goals_prevented"}
 
 # ---------------------------------------------------------------------------- sources
 # Column maps are applied AFTER lower-casing + stripping. One explicit map per source.
@@ -153,8 +162,31 @@ def load_source(fname, tag, rank, season, colmap, drop) -> pd.DataFrame | None:
     return out
 
 
-def _understat_files() -> list[Path]:
-    return sorted(DATA_DIR.glob("understat_[0-9][0-9][0-9][0-9].csv"))
+def _source_name(path: Path) -> str:
+    return "fotmob" if path.name.startswith("fotmob") else "understat"
+
+
+def _minutes_in(path: Path) -> float:
+    try:
+        return float(pd.to_numeric(pd.read_csv(path, usecols=["time"])["time"], errors="coerce").sum())
+    except Exception:                                                     # noqa: BLE001
+        return 0.0
+
+
+def _understat_files(every_source: bool = False) -> list[Path]:
+    """Stand-in season files: understat_YYZZ.csv and fotmob_YYZZ.csv. By default one per season,
+    whichever covers more minutes (the more recent matchday): Understat has been in maintenance
+    since Nov 2026, so FotMob carries the season in progress. With every_source=True, all of them,
+    the fresher first within each season, so a second file can still fill stats the first lacks."""
+    by_season: dict[str, list[Path]] = {}
+    for path in sorted(DATA_DIR.glob("understat_[0-9][0-9][0-9][0-9].csv")) + \
+            sorted(DATA_DIR.glob("fotmob_[0-9][0-9][0-9][0-9].csv")):
+        by_season.setdefault(path.stem[-4:], []).append(path)
+    out = []
+    for label in sorted(by_season):
+        ranked = sorted(by_season[label], key=_minutes_in, reverse=True)
+        out.extend(ranked if every_source else ranked[:1])
+    return out
 
 
 def _load_understat(path: Path) -> tuple[str, pd.DataFrame] | None:
@@ -252,7 +284,7 @@ def refresh_from_understat(df: pd.DataFrame, files: list[Path] | None = None) ->
             for col, ucol in UNDERSTAT_TOTALS.items():
                 if ucol in u.columns and pd.notna(u.at[hit, ucol]):
                     df.at[r, col] = float(u.at[hit, ucol])
-            df.at[r, "min"], df.at[r, "min_src"] = ut, "understat"
+            df.at[r, "min"], df.at[r, "min_src"] = ut, _source_name(path)
             refreshed += 1
 
         if season_start(season) != cur:
@@ -277,14 +309,14 @@ def refresh_from_understat(df: pd.DataFrame, files: list[Path] | None = None) ->
             row.update({"player": prev["player"], "born": prev["born"], "pos": prev["pos"], "pkey": prev["pkey"],
                         "squad": next(iter(teams)), "age": season_start(season) - prev["born"],
                         "league": canon_league(u.at[i, "league"]) if "league" in u.columns else prev["league"],
-                        "season": season, "src": "understat", "rank": 3, "min": float(u.at[i, "time"]),
-                        "min_src": "understat"})
+                        "season": season, "src": _source_name(path), "rank": 3, "min": float(u.at[i, "time"]),
+                        "min_src": _source_name(path)})
             row.update({col: float(u.at[i, ucol]) for col, ucol in UNDERSTAT_TOTALS.items() if ucol in u.columns})
             new_rows.append(row)
         if new_rows:
             df = pd.concat([df, pd.DataFrame(new_rows, columns=df.columns)], ignore_index=True)
             added += len(new_rows)
-    print(f"Understat refreshed {refreshed:,} stale FBref player-seasons and added {added:,} missing ones")
+    print(f"Understat / FotMob refreshed {refreshed:,} stale FBref player-seasons and added {added:,} missing ones")
     return df
 
 
@@ -292,12 +324,15 @@ def attach_understat(df: pd.DataFrame, files: list[Path] | None = None) -> pd.Da
     """Fill xG / xA from Understat wherever FBref has none (2025-26 onward, after FBref lost its
     Opta feed; also xA for the older 'cleaned' seasons if those Understat files are present).
     FBref's own values are never overwritten.
+    FotMob files also fill shots on target, tackles, interceptions, clearances, blocks, saves and
+    goals prevented, which FBref stopped publishing after 2024-25. Every stand-in file is used,
+    the fresher one first, and only empty values are filled.
 
     Matching is _match_understat with minutes that agree. Understat reports a player who moved
     mid-season once, so its per-90 rate is applied to each FBref stint's minutes."""
-    files = _understat_files() if files is None else files
-    from_understat = df["min_src"].eq("understat") if "min_src" in df.columns else False
-    df["xg_src"] = np.where(df["xg"].notna(), np.where(from_understat, "understat", "fbref"), None)
+    files = _understat_files(every_source=True) if files is None else files
+    min_src = df["min_src"] if "min_src" in df.columns else pd.Series("fbref", index=df.index)
+    df["xg_src"] = np.where(df["xg"].notna(), np.where(min_src.ne("fbref"), min_src, "fbref"), None)
     if not files:
         print("  (no understat_YYZZ.csv files - xG stays as published by FBref)")
         return df
@@ -314,17 +349,19 @@ def attach_understat(df: pd.DataFrame, files: list[Path] | None = None) -> pd.Da
             if hit is None:
                 continue
             matched += 1
-            rate_xg, rate_xa = u.at[hit, "xG"] / u.at[hit, "time"], u.at[hit, "xA"] / u.at[hit, "time"]
-            need_xg, need_xa = df.loc[rows, "xg"].isna(), df.loc[rows, "xag"].isna()
-            df.loc[rows[need_xg], "xg"] = rate_xg * df.loc[rows[need_xg], "min"]
-            df.loc[rows[need_xg], "xg_src"] = "understat"
-            df.loc[rows[need_xa], "xag"] = rate_xa * df.loc[rows[need_xa], "min"]
-            filled += int(need_xg.sum())
+            for col, ucol in FILL_RATES.items():
+                if ucol not in u.columns or pd.isna(u.at[hit, ucol]):
+                    continue
+                need = df.loc[rows, col].isna()
+                df.loc[rows[need], col] = u.at[hit, ucol] / u.at[hit, "time"] * df.loc[rows[need], "min"]
+                if col == "xg":
+                    df.loc[rows[need], "xg_src"] = _source_name(path)
+                    filled += int(need.sum())
         n = len(pending)
         mins_all = df.loc[idx, "min"].sum()
         mins_hit = sum(df.loc[rows, "min"].sum() for rows, hit in pending if hit is not None)
         print(f"  + {path.name:32s} matched {matched:,}/{n:,} players ({mins_hit / max(mins_all, 1):.0%} of minutes) [{season}]")
-    print(f"Understat filled xG for {filled:,} player-season rows")
+    print(f"Understat / FotMob filled xG for {filled:,} player-season rows")
     return df
 
 

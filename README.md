@@ -81,8 +81,24 @@ GitHub Actions maintains a live, weekly-updating scouting database.
   and keeps the current season fresh when FBref is blocked: a player whose Understat minutes are
   a match or more ahead of FBref takes Understat's minutes, goals, assists, shots, xG and xA, and
   a player FBref has no row for yet is added if his earlier seasons identify him. Stats Understat
-  doesn't publish keep the per-90 rate FBref last measured. Progressive and defensive stats
-  stop at 2024-25.
+  doesn't publish keep the per-90 rate FBref last measured. Understat has shown a maintenance
+  page since early November 2026.
+* **FotMob** (weekly, `src/ingest_fotmob.py`) publishes Opta-based season stats as JSON for the
+  Big 5 and the Champions League. Per season the pipeline uses whichever of FotMob / Understat is
+  further along, and FotMob also fills shots on target, tackles, interceptions, clearances,
+  blocks, saves and goals prevented for 2025-26 onward. Progressive passes / carries and aerial
+  duels have no free source after 2024-25. Champions League stats go to `data/fotmob_ucl_YYZZ.csv`.
+* **Market values** (weekly, `src/ingest_fotmob_values.py`): since Dec 2026 from FotMob player
+  pages (SciSports' model value with a low/high band, dated history, contract end, birth date,
+  club, position), because the Transfermarkt dataset paused in July 2026 and transfermarkt.com
+  blocks Actions. Written in the Transfermarkt layout (`players.csv`, `player_valuations.csv.gz`)
+  so the value and forecast models read it unchanged; caps carry over from the last Transfermarkt
+  snapshot (`transfermarkt_players.csv`). Values differ from Transfermarkt's, so surplus values
+  shift at the switch.
+* **Coverage check** (`src/data_coverage.py`): every run writes `data/coverage_report.json` and a
+  table in the run summary (source freshness, Champions League, market values, share of players
+  with each stat), and the run fails after committing if a league's season-in-progress stats are
+  more than 8 days old.
 * **Fail-loud ingestion:** each stage exits non-zero on a bad scrape or a broken
   Transfermarkt schema rather than silently committing a degraded file.
 * **Health gate:** the workflow reads `data/model_metrics.json` after retraining and refuses
