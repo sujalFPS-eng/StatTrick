@@ -69,6 +69,10 @@ jobs:
       env:
         DATABASE_URL: ${{ secrets.DATABASE_URL }}
 
+    - name: Stage 3 - Ballon d'Or race (score + weekly history)
+      run: python src/ballon_dor.py
+      continue-on-error: true
+
     - name: Commit and Push Updated Artifacts
       run: |
         git config --local user.name "github-actions[bot]"

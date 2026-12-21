@@ -1,6 +1,6 @@
 # Render Blueprint for the StatTrick API (free web service).
 # In Render: New > Blueprint > pick this repo. Set DATABASE_URL (the Neon URL the app already
-# uses) and ALLOWED_ORIGINS (the front end's URL, comma-separated) when prompted.
+# uses), ALLOWED_ORIGINS (the front end's URL, comma-separated) and optionally GEMINI_API_KEY when prompted.
 services:
   - type: web
     name: stattrick-api
@@ -16,3 +16,9 @@ services:
         sync: false
       - key: ALLOWED_ORIGINS
         sync: false
+      # Optional: Gemini key (the one the Streamlit app already uses). Turns on free-text
+      # reading in Chart Studio for hard cases and the cited transfer roundup on /news.
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: STUDIO_RATE_PER_MIN
+        value: "10"

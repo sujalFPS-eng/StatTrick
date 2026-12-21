@@ -46,12 +46,25 @@ def clean_players(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
+def load_race() -> tuple[pd.DataFrame | None, pd.DataFrame | None]:
+    """The Ballon d'Or race, computed from the Understat files in data/ (cheap: a few ms), plus
+    the weekly history the pipeline appends to. Missing files leave the race empty."""
+    from src.ballon_dor import HISTORY_PATH, compute_race, load_inputs
+    try:
+        race = compute_race(*load_inputs())
+    except (FileNotFoundError, KeyError, ValueError):
+        race = None
+    history = pd.read_csv(HISTORY_PATH) if HISTORY_PATH.exists() else None
+    return race, history
+
+
 class DataStore:
     """Everything one request needs. Build with DataStore.from_database() in production."""
 
     def __init__(self, players_raw: pd.DataFrame, timeline: pd.DataFrame | None = None,
                  value_history: pd.DataFrame | None = None, sim_engine=None, fit_engine=None,
-                 metrics: dict | None = None):
+                 metrics: dict | None = None, race: pd.DataFrame | None = None,
+                 race_history: pd.DataFrame | None = None):
         self.players = clean_players(players_raw)
         self.current_season = (str(self.players["last_season"].max())
                                if "last_season" in self.players.columns and len(self.players) else None)
@@ -61,6 +74,8 @@ class DataStore:
         self.sim_engine = sim_engine
         self.fit_engine = fit_engine
         self.metrics = metrics or {}
+        self.race = race if race is not None else pd.DataFrame()
+        self.race_history = race_history if race_history is not None else pd.DataFrame()
         self.loaded_at = time.time()
         self._by_name = {p: i for i, p in enumerate(self.players["player"])}
 
@@ -94,9 +109,11 @@ class DataStore:
         if "squad" in fit.club_profiles.columns:
             fit.club_profiles["squad"] = fit.club_profiles["squad"].map(canon_club)
 
+        race, race_history = load_race()
         return cls(players_raw=raw, timeline=tl, value_history=vh,
                    sim_engine=PlayerSimilarityEngine(df=raw), fit_engine=fit,
-                   metrics=read_json(DATA_DIR / "model_metrics.json", default={}))
+                   metrics=read_json(DATA_DIR / "model_metrics.json", default={}),
+                   race=race, race_history=race_history)
 
     # -- lookups -----------------------------------------------------------------------
     def row(self, player: str) -> pd.Series | None:
