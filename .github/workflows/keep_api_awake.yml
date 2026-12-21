@@ -1,0 +1,21 @@
+name: Keep API awake
+
+# Render's free plan stops a web service after 15 minutes without traffic, and the next request
+# then waits for it to start again. A request every 10 minutes keeps it running. It calls /meta
+# rather than /health so that the 6-hourly data reload also happens here, not on a visitor.
+#
+# Set the repository variable API_URL (Settings > Secrets and variables > Actions > Variables)
+# to the Render URL, e.g. https://stattrick-api.onrender.com. Until then every run is skipped.
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    if: ${{ vars.API_URL != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+    - name: Ping the API
+      run: curl --fail --silent --show-error --max-time 120 --retry 2 --retry-delay 10 "${{ vars.API_URL }}/meta" -o /dev/null -w "HTTP %{http_code} in %{time_total}s\n"

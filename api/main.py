@@ -1,0 +1,135 @@
+"""StatTrick API (FastAPI). Run locally with:
+
+    DATABASE_URL=postgresql+psycopg://... uvicorn api.main:app --reload
+
+On Render the same command runs from render.yaml. ALLOWED_ORIGINS is a comma-separated list
+of front-end origins allowed to call the API from a browser (defaults to the Vite dev server).
+"""
+from __future__ import annotations
+
+import logging
+import os
+import threading
+from contextlib import asynccontextmanager
+from typing import Annotated
+
+from fastapi import Depends, FastAPI, HTTPException, Query
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
+
+from api import services
+from api.store import DataStore, get_store
+
+log = logging.getLogger("stattrick.api")
+
+
+def _preload():
+    try:
+        get_store()
+        log.info("Data loaded")
+    except Exception:                      # the first request will retry and report the error
+        log.exception("Preloading data failed")
+
+
+@asynccontextmanager
+async def lifespan(_app):
+    # Load Neon in the background at boot, so the first visitor after a restart doesn't wait for it.
+    if os.getenv("STATTRICK_PRELOAD", "1") != "0":
+        threading.Thread(target=_preload, daemon=True).start()
+    yield
+
+
+app = FastAPI(title="StatTrick API", version="0.1.0", lifespan=lifespan,
+              description="Valuation, clones, system fit and scouting tools behind StatTrick.")
+
+origins = [o.strip() for o in os.getenv("ALLOWED_ORIGINS", "http://localhost:5173").split(",") if o.strip()]
+app.add_middleware(CORSMiddleware, allow_origins=origins, allow_methods=["GET"], allow_headers=["*"])
+app.add_middleware(GZipMiddleware, minimum_size=1000)
+
+Store = Annotated[DataStore, Depends(get_store)]
+
+
+def _guard(fn, *args, **kwargs):
+    try:
+        return fn(*args, **kwargs)
+    except services.NotFound as e:
+        raise HTTPException(status_code=404, detail=str(e)) from e
+
+
+@app.get("/health")
+def health():
+    """Cheap liveness check for Render and the keep-awake ping: never touches the database."""
+    return {"status": "ok"}
+
+
+@app.get("/meta")
+def meta(store: Store):
+    return services.meta(store)
+
+
+@app.get("/players")
+def players(store: Store, q: str = "", limit: Annotated[int, Query(ge=1, le=200)] = 20, active_only: bool = False):
+    return services.search_players(store, q, limit, active_only)
+
+
+@app.get("/players/{player}")
+def player(store: Store, player: str):
+    return _guard(services.player_detail, store, player)
+
+
+@app.get("/players/{player}/clones")
+def player_clones(store: Store, player: str, top_k: Annotated[int, Query(ge=1, le=25)] = 5,
+                  same_position: bool = False, active_only: bool = True):
+    return _guard(services.clones, store, player, top_k, same_position, active_only)
+
+
+@app.get("/players/{player}/fit")
+def player_fit(store: Store, player: str, club: str):
+    return _guard(services.fit, store, player, club)
+
+
+@app.get("/players/{player}/form")
+def player_form(store: Store, player: str):
+    return _guard(services.form, store, player)
+
+
+@app.get("/players/{player}/value-history")
+def player_value_history(store: Store, player: str):
+    return _guard(services.value_history, store, player)
+
+
+@app.get("/screener")
+def screener(store: Store, rank_by: str = "edge_z", max_age: float = 24, min_score: float | None = None,
+             min_minutes: float = 1500, position: Annotated[list[str] | None, Query()] = None,
+             league: Annotated[list[str] | None, Query()] = None, max_value: float | None = None,
+             min_contract: float = 0.0, only_outside_band: bool = True, only_exact: bool = True,
+             only_rising: bool = False, active_only: bool = True, limit: Annotated[int, Query(ge=1, le=500)] = 100):
+    return services.screener(store, rank_by, max_age, min_score, min_minutes, position, league, max_value,
+                             min_contract, only_outside_band, only_exact, only_rising, active_only, limit)
+
+
+@app.get("/replace")
+def replace(store: Store, player: str, club: str | None = None, max_value: float | None = None,
+            max_age: float = 28, same_position: bool = True, rank_by: str = "blend", active_only: bool = True):
+    return _guard(services.replace, store, player, club, max_value, max_age, same_position, rank_by, active_only)
+
+
+@app.get("/compare")
+def compare(store: Store, player: Annotated[list[str], Query(min_length=1, max_length=4)]):
+    return _guard(services.compare, store, player)
+
+
+@app.get("/clubs/{club}/gaps")
+def club_gaps(store: Store, club: str, unit: str | None = None, max_age: float = 28,
+              only_below_band: bool = False, active_only: bool = True):
+    return services.gaps(store, club, unit, max_age, only_below_band, active_only)
+
+
+@app.get("/clubs/{club}")
+def club(store: Store, club: str, active_only: bool = True):
+    return _guard(services.team, store, club, active_only)
+
+
+@app.get("/methodology")
+def methodology():
+    return services.methodology()
