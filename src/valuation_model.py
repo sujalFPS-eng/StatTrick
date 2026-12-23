@@ -337,6 +337,8 @@ def attach_understat(df: pd.DataFrame, files: list[Path] | None = None) -> pd.Da
         print("  (no understat_YYZZ.csv files - xG stays as published by FBref)")
         return df
     filled = 0
+    if "fotmob_id" not in df.columns:
+        df["fotmob_id"] = np.nan
     for path in files:
         loaded = _load_understat(path)
         if loaded is None:
@@ -349,6 +351,8 @@ def attach_understat(df: pd.DataFrame, files: list[Path] | None = None) -> pd.Da
             if hit is None:
                 continue
             matched += 1
+            if "fotmob_id" in u.columns and pd.notna(u.at[hit, "fotmob_id"]):
+                df.loc[rows, "fotmob_id"] = u.at[hit, "fotmob_id"]
             for col, ucol in FILL_RATES.items():
                 if ucol not in u.columns or pd.isna(u.at[hit, ucol]):
                     continue
@@ -467,6 +471,10 @@ def aggregate_players(ps: pd.DataFrame) -> pd.DataFrame:
               .merge(latest_squads, on="pkey", how="left")
               .merge(latest_leagues, on="pkey", how="left")
               .merge(career_squads, on="pkey", how="left"))
+    if "fotmob_id" in ps.columns:             # FotMob's player id: links to FotMob market values
+        fm_ids = (ps.dropna(subset=["fotmob_id"]).sort_values("season_start")
+                    .groupby("pkey")["fotmob_id"].last())
+        out["fotmob_id"] = out["pkey"].map(fm_ids)
     out["last_season"] = out["last_season_start"].map(lambda y: f"{int(y)}-{int(y) + 1}")
     out["adv_last_season"] = out["adv_last_season_start"].map(
         lambda y: f"{int(y)}-{int(y) + 1}" if pd.notna(y) else None)
@@ -541,9 +549,19 @@ def _corroborated(pool: pd.DataFrame, born, squads) -> pd.DataFrame:
 
 
 def match_transfermarkt(players: pd.DataFrame, tm: pd.DataFrame) -> pd.DataFrame:
+    """Each player -> one row of players.csv. Since Dec 2026 players.csv holds FotMob values keyed by
+    FotMob's player id, which the season files also carry, so that id is tried first; names, birth
+    year and club are the fallback (and the only route for Transfermarkt-era files)."""
     by_year = {int(y): g for y, g in tm.groupby("dob_year")}
+    by_id = {}
+    if "value_source" in tm.columns and "fotmob_id" in players.columns:
+        fm = tm[tm["value_source"].eq("fotmob")]
+        by_id = dict(zip(pd.to_numeric(fm["player_id"], errors="coerce"), fm.index))
     rows = []
     for r in players.itertuples(index=False):
+        fid = getattr(r, "fotmob_id", None)
+        if by_id and pd.notna(fid) and float(fid) in by_id:
+            rows.append((r.pkey, by_id[float(fid)], 100.0, "fotmob_id")); continue
         nk, born = name_key(r.player), r.born
         squads = getattr(r, "career_squads", None)
         if pd.notna(born):
@@ -740,7 +758,7 @@ def quality_gate(new: dict, prev: dict | None) -> list[str]:
         fails.append(f"fair-band coverage {new['band_coverage_15_85']:.0%} (target 70%, allowed 62-78%)")
     unmatched_share = new["unmatched_players"] / max(new["players"] + new["unmatched_players"], 1)
     if unmatched_share > 0.05:
-        fails.append(f"{unmatched_share:.0%} of players unmatched to Transfermarkt (> 5%)")
+        fails.append(f"{unmatched_share:.0%} of players without a market value match (> 5%)")
     if prev and prev.get("players"):
         if new["players"] < 0.85 * prev["players"]:
             fails.append(f"player count fell {prev['players']:,} -> {new['players']:,} (more than 15%)")

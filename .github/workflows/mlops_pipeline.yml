@@ -73,7 +73,10 @@ jobs:
       run: python src/ballon_dor.py
       continue-on-error: true
 
+    # always: the scraped files (FotMob stats, the value cache) are kept even when a model stage
+    # fails, so the next run doesn't refetch everything
     - name: Commit and Push Updated Artifacts
+      if: always()
       run: |
         git config --local user.name "github-actions[bot]"
         git config --local user.email "41898282+github-actions[bot]@users.noreply.github.com"

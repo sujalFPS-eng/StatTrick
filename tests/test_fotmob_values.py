@@ -63,3 +63,20 @@ def test_layout_matches_transfermarkt_and_keeps_caps(tmp_path, monkeypatch):
     assert REQUIRED_COLUMNS <= set(out.index)
     assert out["current_club_domestic_competition_id"] == "ES1" and out["last_season"] == 2026
     assert out["international_caps"] == 70 and out["sub_position"] == "Goalkeeper"
+
+
+def test_value_model_links_players_by_fotmob_id_before_names():
+    from src import valuation_model as vm
+    players = pd.DataFrame({"pkey": ["gabriel|1997"], "player": ["Gabriel Magalhães"], "born": [1997],
+                            "squad": ["Arsenal"], "career_squads": [["Arsenal"]], "fotmob_id": [1234.0]})
+    tm = pd.DataFrame({"player_id": [1234, 99], "name": ["Gabriel", "Gabriel Magalhães"],
+                       "current_club_name": ["Arsenal", "Lille"], "date_of_birth": ["1997-12-19", "1997-05-01"],
+                       "market_value_in_eur": [73.9e6, 1e6], "last_season": [2026, 2026],
+                       "contract_expiration_date": ["2029-06-30", None], "sub_position": ["Centre-Back", None],
+                       "international_caps": [None, None], "value_source": ["fotmob", "fotmob"]})
+    tm["nkey"] = tm["name"].map(vm.name_key)
+    tm["dob"] = pd.to_datetime(tm["date_of_birth"]); tm["dob_year"] = tm["dob"].dt.year
+    tm["market_value_m"] = tm["market_value_in_eur"] / 1e6
+    tm["contract_exp"] = pd.to_datetime(tm["contract_expiration_date"])
+    m = vm.match_transfermarkt(players, tm).iloc[0]
+    assert m["match_method"] == "fotmob_id" and m["actual_value_m"] == pytest.approx(73.9)
