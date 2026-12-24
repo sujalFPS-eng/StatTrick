@@ -31,7 +31,7 @@ export const TERMS: Record<string, [name: string, text: string]> = {
   fit: ["Club fit", "How well the club suits the player, going by past transfers. 80 means a better fit than 80 of 100 clubs. It looks at playing style, price level, league, past clubs and nationality. It is no promise that a move would work, and goalkeepers aren't covered."],
   min: ["Minutes", "League minutes since 2021-22, where our data starts."],
   contract_years_left: ["Contract left", "Years left today, going by the contracts on record at the last price update. Deals signed since aren't in it."],
-  race: ["Race Score", "Our own score out of 100 for the season so far. It adds up goals, chances, match ratings, minutes, club results and discipline. It is not a vote."],
+  race: ["Race Score", "Our own score out of 100 for the season so far. It adds up goals, chances, match ratings, minutes, club results, national team tournaments and discipline. It is not a vote."],
   chances: ["Chances worth", "The goals and assists a player's chances would normally bring (xG and xA added up). More than this is hot form, luck or great finishing."],
   target: ["Target", "The level this club's playing style needs. A team that keeps the ball needs more passing, one that sits back needs more defending."],
 };

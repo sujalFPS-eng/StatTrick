@@ -476,26 +476,34 @@ def methodology() -> dict:
 
 # -- Ballon d'Or race --------------------------------------------------------------------------------
 def _race_fields() -> list[str]:
-    from src.ballon_dor import ASPECTS, PART_WEIGHTS
+    from src.ballon_dor import ASPECTS, PART_ASPECT
 
     return ["rank", "player_name", "team_title", "league", "league_weight", "position", "games", "time", "goals",
             "assists", "xG", "npxG", "xA", "rating", "yellow_cards", "red_cards", "g_plus_a", "g_plus_a_per90",
             "ucl_goals", "ucl_assists", "ucl_g_plus_a", "ucl_club", "ucl_stage",
-            *[f"part_{k}" for k in PART_WEIGHTS], *[f"points_{k}" for k in PART_WEIGHTS],
+            "nt_tournament", "nt_nation", "nt_stage", "nt_goals", "nt_assists",
+            *[f"part_{k}" for k in PART_ASPECT], *[f"points_{k}" for k in PART_ASPECT],
             *ASPECTS, "race_score", "why", "held_back", "stattrick_player", "previous_rank"]
 
 
 def _race_model(race) -> dict:
     """What the page needs to explain the score: parts with their points, aspect weights, league weights."""
-    from src.ballon_dor import LEAGUE_WEIGHTS, PART_WEIGHTS, WEIGHTS, available_parts
+    from src.ballon_dor import (LEAGUE_WEIGHTS, NATIONAL_TROPHIES, NATIONAL_WEIGHTS, PART_WEIGHTS, WEIGHTS, available_parts,
+                                season_tournaments)
 
     parts = available_parts(race)
     if "rating" not in race.columns or race["rating"].isna().all():       # the score then falls back to xG chain
         for p in (p for p in parts if p["key"] == "allround"):
             p.update(label="Build-up involvement", note="xG chain: the expected goals of every attack the player had a touch in, "
                      "this season's total, adjusted for league strength. Used because we have no match ratings yet")
+    season = str(race["season"].iloc[0]) if "season" in race.columns and len(race) else ""
+    counted = set(race["nt_tournament"].dropna()) if "nt_tournament" in race.columns else set()
+    this_season = [{"name": t["tournament"], "starts": t["starts"], "ends": t["ends"], "counted": t["tournament"] in counted}
+                   for _, t in season_tournaments(int(season[:4])).iterrows()] if season[:4].isdigit() else []
     return {"weights": WEIGHTS, "parts": parts, "league_weights": LEAGUE_WEIGHTS,
-            "points_known": round(sum(100 * PART_WEIGHTS[p["key"]] for p in parts if p["has_data"]))}
+            "national": {"trophies": NATIONAL_TROPHIES, "points": round(100 * sum(NATIONAL_WEIGHTS.values())),
+                         "this_season": this_season},
+            "points_known": round(sum(100 * PART_WEIGHTS[p["key"]] for p in parts if p["has_data"] and not p["national"]))}
 
 
 def _name_linker(names, spellings: dict | None = None) -> callable:

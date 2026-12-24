@@ -343,7 +343,7 @@ def test_race_names_the_build_up_part_for_what_it_is():
     r = services.ballon_dor(DataStore(players_raw=people(), race=race))
     part = next(p for p in r["parts"] if p["key"] == "allround")
     assert part["label"] == "Build-up involvement" and "xG chain" in part["note"]
-    assert r["points_known"] == 32 and r["lead"] == pytest.approx(0.4) and r["rows"][1]["player_name"] == "Nico O'Reilly"
+    assert r["points_known"] == 30 and r["lead"] == pytest.approx(0.4) and r["rows"][1]["player_name"] == "Nico O'Reilly"
     rated = services.ballon_dor(DataStore(players_raw=people(), race=race.assign(rating=[8.0, 7.5])))
     assert next(p for p in rated["parts"] if p["key"] == "allround")["label"] == "All-round play"
 
@@ -369,6 +369,9 @@ def test_ballon_dor(client):
     assert r["season"] == "2026-2027" and r["team_data"] is True and r["ucl_data"] is False
     assert {"key", "aspect", "label", "points", "has_data", "note"} <= set(r["parts"][0])
     assert r["league_weights"]["Premier League"] == 1 and len(r["track_record"]["seasons"]) == 5
+    nat = r["national"]
+    assert nat["trophies"]["World Cup"] == 1 and nat["points"] == 27
+    assert {t["name"]: t["counted"] for t in nat["this_season"]}["Asian Cup"] is False
     first, second = r["rows"]
     assert first["stattrick_player"] == "Fermín López"          # matched despite the missing accents
     assert second["stattrick_player"] is None

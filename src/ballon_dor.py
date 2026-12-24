@@ -4,14 +4,23 @@ France Football gives its jurors three criteria, in this order: individual perfo
 and impressive), team performances and achievements, then class and fair play. Since 2021-22 the
 award covers one season. The Race Score follows the same three, out of 100 points:
 
-  individual (62)   league goals + assists, league-adjusted                       22
+  individual (58)   league goals + assists, league-adjusted                       20
                     league expected goals + assists, league-adjusted               8
                     all-round play: average match rating (xG chain if no ratings)  10
                     minutes, league-adjusted                                       5
-                    Champions League goals + assists                              17
-  team (35)         the club's league points per game, league-adjusted            15
-                    the club's Champions League run                               20
+                    Champions League goals + assists                              15
+  team (39)         the club's league points per game, league-adjusted            17
+                    the club's Champions League run                               22
   fair play (3)     yellow and red cards per 10 full matches
+
+In a season with a national team tournament two more parts join, and the rest shrink to make room:
+
+  individual (15)   goals + assists there; the tournament's best player gets full marks
+  team (12)         how far the country got
+
+Those 27 points are for a World Cup, where they equal what the Champions League is then worth. A smaller
+trophy counts for less (NATIONAL_TROPHIES). Team results are 40% of team + player: any share
+from 38% to 50% puts four of the last five winners first, and 40% keeps the player first, as the award's rules do.
 
 League weights (LEAGUE_WEIGHTS): a goal in a stronger league counts for more. Each league's
 strength is the mean of two public ratings, both relative to the best league: UEFA's five-year
@@ -24,11 +33,10 @@ Each part is a share of the season's best, not a percentile: percentiles squash 
 race is decided exactly there. A part with no data yet is left out and the other weights are
 scaled up, so the score always stays out of 100.
 
-Not covered: international tournaments (they decided the 2023 and 2024 awards; the 2026-27
-season has no World Cup or Euro) and players outside the Big-5 leagues.
+Not covered: domestic cups, the Club World Cup, and players outside the Big-5 leagues.
 
 Inputs (data/): fotmob_YYZZ.csv or understat_YYZZ.csv, whichever has more matches played;
-         fotmob_ucl_YYZZ.csv; fotmob_teams_YYZZ.csv (or understat_teams_YYZZ.csv).
+         fotmob_ucl_YYZZ.csv; fotmob_national_YYZZ.csv with national_tournaments.csv; fotmob_teams_YYZZ.csv (or understat_teams_YYZZ.csv).
 Outputs: data/ballon_dor.csv (the current table) and data/ballon_dor_history.csv (top 50 per
          run, for the week-by-week chart). Run weekly by the MLOps workflow, after ingestion.
 
@@ -36,8 +44,12 @@ Usage:   python src/ballon_dor.py
 """
 from __future__ import annotations
 
+import gzip
+import json
 import sys
+from collections import Counter
 from datetime import date
+from functools import lru_cache
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -69,19 +81,44 @@ UNKNOWN_LEAGUE_WEIGHT = min(LEAGUE_WEIGHTS.values())
 # --------------------------------------------------------------------------- the score's parts
 # key, aspect, points out of 100, label, what it measures
 PARTS = [
-    ("output", "individual", 22, "League goals + assists", "Adjusted for league strength"),
+    ("output", "individual", 20, "League goals + assists", "Adjusted for league strength"),
     ("underlying", "individual", 8, "League chances", "How good their chances were, taken and set up, adjusted for league strength"),
     ("allround", "individual", 10, "All-round play", "Average match rating, adjusted for league strength"),
     ("availability", "individual", 5, "Minutes", "Adjusted for league strength"),
-    ("ucl_output", "individual", 17, "Champions League goals + assists", "The biggest club stage"),
-    ("league_form", "team", 15, "Club's league form", "Points per game, adjusted for league strength"),
-    ("ucl_run", "team", 20, "Club's Champions League run", "How far the club got; points per game before the knockouts"),
+    ("ucl_output", "individual", 15, "Champions League goals + assists", "The biggest club stage"),
+    ("league_form", "team", 17, "Club's league form", "Points per game, adjusted for league strength"),
+    ("ucl_run", "team", 22, "Club's Champions League run", "How far the club got; points per game before the knockouts"),
     ("fair_play", "fair_play", 3, "Fair play", "Fewer yellow and red cards"),
 ]
 ASPECTS = ["individual", "team", "fair_play"]
 PART_WEIGHTS = {key: pts / 100 for key, _, pts, _, _ in PARTS}
-PART_ASPECT = {key: aspect for key, aspect, *_ in PARTS}
+
+# National team tournaments: how much each is worth next to a World Cup. FIFA's ranking gives a late
+# World Cup match 60 points, a late continental one 40 and a Nations League final 25 (1.00, 0.67, 0.42).
+# The continental cups are then spread by how many of the world's best nations and players they bring
+# together. A judgement, not a measurement.
+NATIONAL_TROPHIES = {"World Cup": 1.00, "Euro": 0.70, "Copa América": 0.55, "Africa Cup of Nations": 0.40,
+                     "Nations League Finals": 0.30, "Asian Cup": 0.25, "Gold Cup": 0.20}
+# Points in a World Cup season. With a smaller tournament they shrink by its weight, with none they are 0,
+# and the other parts share what is left of the 100.
+NATIONAL_PARTS = [
+    ("national_output", "individual", 15, "National team goals + assists", "At a national tournament; its best player gets full marks"),
+    ("national_run", "team", 12, "National team's run", "How far the country got, by how much the trophy matters"),
+]
+FINALS_ONLY = "Nations League Finals"   # only its last four teams count, not the qualifying campaign
+NATIONAL_WEIGHTS = {key: pts / 100 for key, _, pts, _, _ in NATIONAL_PARTS}
+ALL_PARTS = PARTS + NATIONAL_PARTS
+PART_ASPECT = {key: aspect for key, aspect, *_ in ALL_PARTS}
 WEIGHTS = {a: round(sum(PART_WEIGHTS[k] for k in PART_WEIGHTS if PART_ASPECT[k] == a), 2) for a in ASPECTS}
+
+
+def part_weights(tournament: float = 0.0) -> dict[str, float]:
+    """Each part's share of the score, adding up to 1. tournament: the weight of the season's biggest
+    national tournament so far (0 = none yet)."""
+    national = {k: v * tournament for k, v in NATIONAL_WEIGHTS.items()}
+    left = 1 - sum(national.values())
+    return {**{k: v * left for k, v in PART_WEIGHTS.items()}, **national}
+
 
 MIN_MINUTES_SHARE = 0.30        # a contender has played at least 30% of the busiest player's minutes
 RATING_FLOOR = 6.0              # an ordinary match rating; the all-round part counts what is above it
@@ -93,6 +130,8 @@ UCL_STAGE_TEXT = {"W": "won the Champions League", "F": "reached the Champions L
                   "QF": "reached the Champions League quarter-finals",
                   "R16": "reached the Champions League last 16", "PO": "reached the Champions League play-offs",
                   "LP": "went out in the Champions League league phase"}
+NATIONAL_STAGE_SCORE = {"W": 100, "F": 70, "SF": 50, "QF": 30, "": 0}
+NATION_ALIASES = {"usa": "united states", "turkey": "turkiye", "dr congo": "congo dr", "cote divoire": "ivory coast"}
 HISTORY_TOP_N = 50
 
 # Understat's registered names -> the names fans know
@@ -100,6 +139,7 @@ DISPLAY_NAMES = {"Kylian Mbappe-Lottin": "Kylian Mbappé", "Fabián": "Fabián R
                  "Dayot Upamecano", "Jonathan Christian David": "Jonathan David", "William Pacho": "Willian Pacho"}
 
 UCL_FINALS_PATH = DATA_DIR / "ucl_finals.csv"            # season, winner, runner_up: add a row after each final
+TOURNAMENTS_PATH = DATA_DIR / "national_tournaments.csv" # one row per tournament: add the results when it ends
 RACE_PATH = DATA_DIR / "ballon_dor.csv"
 HISTORY_PATH = DATA_DIR / "ballon_dor_history.csv"
 
@@ -187,26 +227,87 @@ def ucl_run(teams: pd.DataFrame | None, ucl: pd.DataFrame | None) -> tuple[dict,
     return ({k: v / top * 100 for k, v in raw.items()} if top > 0 else {}), stages
 
 
+def _match(df: pd.DataFrame, other: pd.DataFrame) -> tuple[pd.Series, pd.Series, pd.Series]:
+    """(other's key, contenders' key, which contenders may use it): on FotMob id, else on name."""
+    if "fotmob_id" in other.columns and "fotmob_id" in df.columns:
+        return other["fotmob_id"].astype("Int64"), df["fotmob_id"].astype("Int64"), pd.Series(True, index=df.index)
+    key_p = df["player_name"].map(name_key)
+    # two players can share a name ("Rodri", "Vitinha"): the one at a listed club, else the busiest
+    clubs = set(other["team_title"].dropna().map(_club_key)) if "team_title" in other.columns else set()
+    at_club = df["team_title"].map(lambda t: any(_club_key(c) in clubs for c in _clubs(t)))
+    order = df.assign(_k=key_p, _c=at_club).sort_values(["_c", "time"], ascending=False)
+    return other["player_name"].map(name_key), key_p, ~order.duplicated("_k").reindex(df.index)
+
+
 def _ucl_player_totals(df: pd.DataFrame, ucl: pd.DataFrame | None) -> pd.DataFrame:
-    """Champions League goals and assists per contender, matched on FotMob id, else on name."""
+    """Champions League goals and assists per contender."""
     out = pd.DataFrame({"ucl_goals": np.nan, "ucl_assists": np.nan}, index=df.index)
     if ucl is None or ucl.empty:
         return out
-    u = ucl.copy()
-    if "fotmob_id" in u.columns and "fotmob_id" in df.columns:
-        key_u, key_p = u["fotmob_id"].astype("Int64"), df["fotmob_id"].astype("Int64")
-        first = pd.Series(True, index=df.index)
-    else:
-        key_u, key_p = u["player_name"].map(name_key), df["player_name"].map(name_key)
-        # two players can share a name ("Rodri", "Vitinha"): the one at a Champions League club, else the busiest
-        clubs = set(u["team_title"].map(_club_key)) if "team_title" in u.columns else set()
-        at_club = df["team_title"].map(lambda t: any(_club_key(c) in clubs for c in _clubs(t)))
-        order = df.assign(_k=key_p, _c=at_club).sort_values(["_c", "time"], ascending=False)
-        first = ~order.duplicated("_k").reindex(df.index)
+    key_u, key_p, mine = _match(df, ucl)
     for col, src in (("ucl_goals", "goals"), ("ucl_assists", "assists")):
-        totals = pd.to_numeric(u[src], errors="coerce").groupby(key_u).sum()
-        out[col] = key_p.map(totals).astype(float).where(first).fillna(0.0)
+        totals = pd.to_numeric(ucl[src], errors="coerce").groupby(key_u).sum()
+        out[col] = key_p.map(totals).astype(float).where(mine).fillna(0.0)
     return out
+
+
+# --------------------------------------------------------------------------- national teams
+def _nation_key(name) -> str:
+    k = name_key(name)
+    return NATION_ALIASES.get(k, k)
+
+
+def _stage_of(tournament) -> tuple[dict[str, str], bool]:
+    """({nation key: stage}, whether the row is complete) from one row of national_tournaments.csv. Until
+    it is complete, a nation that isn't named may still have gone far."""
+    cell = lambda c: [x for x in str(tournament.get(c) or "").split(";") if x and x != "nan"]  # noqa: E731
+    if not cell("winner"):
+        return {}, False
+    late = "semi_finalists" if tournament["tournament"] == FINALS_ONLY else "quarter_finalists"
+    return {_nation_key(n): stage for col, stage in (("quarter_finalists", "QF"), ("semi_finalists", "SF"),
+                                                     ("runner_up", "F"), ("winner", "W")) for n in cell(col)}, bool(cell("runner_up") and cell(late))
+
+
+def national_part(df: pd.DataFrame, tournaments: pd.DataFrame | None, players: pd.DataFrame | None):
+    """(per-contender columns, weight of the biggest tournament counted).
+
+    players: tournament, player_name, nation, goals, assists. A contender's best tournament counts, so a
+    Nations League can't add to a World Cup. Someone who wasn't there scores 0."""
+    cols = ["national_output", "national_run", "nt_tournament", "nt_nation", "nt_stage", "nt_goals", "nt_assists", "nt_best"]
+    out = pd.DataFrame(np.nan, index=df.index, columns=cols[:2]).reindex(columns=cols).astype({c: object for c in cols[2:]})
+    if tournaments is None or players is None or players.empty:
+        return out, 0.0
+    played = [t for _, t in tournaments.iterrows() if (players["tournament"] == t["tournament"]).any()
+              and (t["tournament"] != FINALS_ONLY or _stage_of(t)[0])]
+    biggest = max((NATIONAL_TROPHIES.get(t["tournament"], 0) for t in played), default=0.0)
+    if not biggest:
+        return out, 0.0
+    out["national_output"] = 0.0
+    out["national_run"] = 0.0 if any(_stage_of(t)[0] for t in played) else np.nan
+    best_total = pd.Series(-1.0, index=df.index)
+    for t in played:
+        share = NATIONAL_TROPHIES.get(t["tournament"], 0) / biggest
+        stages, complete = _stage_of(t)
+        squad = players[players["tournament"] == t["tournament"]]
+        if t["tournament"] == FINALS_ONLY:               # the data covers every nation of the campaign
+            squad = squad[squad["nation"].map(_nation_key).isin(set(stages))]
+        squad = squad.reset_index(drop=True)
+        ga = squad["goals"].fillna(0) + squad["assists"].fillna(0)
+        star = squad["player_name"].map(name_key) == name_key(t.get("best_player") or "")
+        output = _share_of_best(ga).where(~star, 100.0) * share
+        stage = squad["nation"].map(lambda n: stages.get(_nation_key(n), "" if complete else None)).astype(object)
+        run = stage.map(NATIONAL_STAGE_SCORE) * share
+        key_o, key_p, mine = _match(df, squad)
+        rows = squad.assign(national_output=output, national_run=run, nt_tournament=t["tournament"], nt_nation=squad["nation"],
+                            nt_stage=stage, nt_goals=squad["goals"], nt_assists=squad["assists"], nt_best=star)
+        rows = rows.assign(_k=key_o).drop_duplicates("_k").set_index("_k")
+        hit = mine & key_p.isin(rows.index)
+        found = rows.loc[key_p[hit]].set_axis(key_p[hit].index)
+        total = found["national_output"] + found["national_run"].astype(float).fillna(0)
+        better = total[total > best_total[total.index]].index
+        out.loc[better, cols] = found.loc[better, cols]
+        best_total[better] = total[better]
+    return out.astype({"national_output": float, "national_run": float}), biggest
 
 
 # --------------------------------------------------------------------------- the race
@@ -245,10 +346,12 @@ def _per_player(players: pd.DataFrame) -> pd.DataFrame:
 
 
 def compute_race(players: pd.DataFrame, teams: pd.DataFrame | None = None,
-                 ucl: pd.DataFrame | None = None) -> pd.DataFrame:
+                 ucl: pd.DataFrame | None = None, tournaments: pd.DataFrame | None = None,
+                 national: pd.DataFrame | None = None) -> pd.DataFrame:
     """The full race table, best first. Only players above the minutes bar are ranked.
 
-    teams: team, league, ppg, and position for the "Champions League" rows (optional ucl_round)."""
+    teams: team, league, ppg, and position for the "Champions League" rows (optional ucl_round).
+    tournaments, national: this season's rows of national_tournaments.csv and who did what there."""
     if players.empty:
         return players.copy()
     df = _per_player(players)
@@ -286,7 +389,12 @@ def compute_race(players: pd.DataFrame, teams: pd.DataFrame | None = None,
     cards = df["yellow_cards"] + 3 * df["red_cards"].fillna(0)
     p["fair_play"] = (100 - CARD_POINTS * cards / (df["time"] / 900)).clip(0, 100)
 
-    w = pd.Series(PART_WEIGHTS)
+    nt, biggest = national_part(df, tournaments, national)
+    p[list(NATIONAL_WEIGHTS)] = nt[list(NATIONAL_WEIGHTS)]
+    df = df.join(nt.drop(columns=list(NATIONAL_WEIGHTS)))
+    df["national_weight"] = biggest
+
+    w = pd.Series(part_weights(biggest))
     p = p[w.index].astype(float)
     known = p.notna()
     used = known * w                                      # weight each player's known parts carry
@@ -307,6 +415,7 @@ def compute_race(players: pd.DataFrame, teams: pd.DataFrame | None = None,
     cols = ["rank", "player_name", "team_title", "league", "league_weight", "position", "games", "time", "goals",
             "assists", "npg", "xG", "npxG", "xA", "rating", "yellow_cards", "red_cards", "g_plus_a",
             "g_plus_a_per90", "ucl_goals", "ucl_assists", "ucl_g_plus_a", "ucl_club", "ucl_stage",
+            "nt_tournament", "nt_nation", "nt_stage", "nt_goals", "nt_assists", "nt_best", "national_weight",
             *[f"part_{k}" for k in w.index], *[f"points_{k}" for k in w.index],
             *ASPECTS, "race_score", "why", "held_back", "season"]
     return df[[c for c in cols if c in df.columns]]
@@ -322,7 +431,7 @@ def _league_name(name: str) -> str:
 
 
 def _goals_text(goals, assists) -> str:
-    both = [_n(goals, "goal")] * (goals > 0) + [_n(assists, "assist")] * (assists > 0)
+    both = [_n(x, one) for x, one in ((goals, "goal"), (assists, "assist")) if pd.notna(x) and x > 0]
     return " and ".join(both) or "no goals or assists"
 
 
@@ -342,13 +451,20 @@ def _strength_text(key: str, r) -> str:
         return f"{club} are among the best sides in the top five leagues"
     if key == "ucl_run":
         return f"{r['ucl_club']} {UCL_STAGE_TEXT[r['ucl_stage']]}" if isinstance(r["ucl_stage"], str) else f"{club}'s strong Champions League league phase"
+    if key == "national_output":
+        did = _goals_text(r["nt_goals"], r["nt_assists"])
+        if r["nt_best"] is True:
+            return f"best player at the {r['nt_tournament']}" + (f", with {did}" if r["nt_goals"] > 0 or r["nt_assists"] > 0 else "")
+        return f"{did} at the {r['nt_tournament']}"
+    if key == "national_run":
+        return f"{NATIONAL_STAGE_TEXT[r['nt_stage']]} the {r['nt_tournament']} with {r['nt_nation']}"
     return "few cards"
 
 
 def _weakness_text(key: str, r) -> str:
     club = _clubs(r["team_title"])[0]
     if key == "output":
-        return f"only {_n(r['g_plus_a'], 'league goal or assist', 'league goals and assists')}"
+        return f"only {_n(r['g_plus_a'], 'league goal or assist', 'league goals and assists')}" if r["g_plus_a"] else "no league goals or assists"
     if key == "underlying":
         return f"only {r['npxG'] + r['xA']:.1f} expected goals and assists"
     if key == "allround":
@@ -366,14 +482,24 @@ def _weakness_text(key: str, r) -> str:
         if isinstance(r["ucl_stage"], str):
             return f"{r['ucl_club']} only {UCL_STAGE_TEXT[r['ucl_stage']]}"
         return f"{club} not getting a Champions League run" if r["part_ucl_run"] == 0 else f"{club}'s Champions League results"
+    if key in NATIONAL_WEIGHTS:
+        if key == "national_output":
+            return f"{'only ' if r['nt_goals'] + r['nt_assists'] else ''}{_goals_text(r['nt_goals'], r['nt_assists'])} at the {r['nt_tournament']}"
+        return f"{r['nt_nation']} {NATIONAL_EXIT_TEXT[r['nt_stage']]} the {r['nt_tournament']}"
     reds = r["red_cards"] if pd.notna(r["red_cards"]) else 0
     return _n(r["yellow_cards"], "yellow card") + (f" and {_n(reds, 'red card')}" if reds else "")
+
+
+NATIONAL_STAGE_TEXT = {"W": "won", "F": "reached the final of", "SF": "reached the semi-finals of",
+                       "QF": "reached the quarter-finals of", "": "played at"}
+NATIONAL_EXIT_TEXT = {"W": "won", "F": "lost the final of", "SF": "went out in the semi-finals of",
+                      "QF": "went out in the quarter-finals of", "": "went out early at"}
 
 
 def _add_reasons(df: pd.DataFrame, field: int = 30) -> pd.DataFrame:
     """why: the parts that lift a player most above the average top-30 contender.
     held_back: the part that loses most ground to that average. Fair play is worth too little to be a why."""
-    keys = list(PART_WEIGHTS)
+    keys = list(PART_ASPECT)
     pts = df[[f"points_{k}" for k in keys]].set_axis(keys, axis=1)
     known = df[[f"part_{k}" for k in keys]].set_axis(keys, axis=1).notna()
     edge = (pts - pts.head(field).mean()).where(known)
@@ -383,7 +509,15 @@ def _add_reasons(df: pd.DataFrame, field: int = 30) -> pd.DataFrame:
             why.append(None), held.append(None)
             continue
         e = edge.loc[i].dropna().sort_values(ascending=False)
-        best = [k for k in e.index if e[k] > 0 and k != "fair_play"][:3] or list(e.index[:1])
+        if not isinstance(r["nt_tournament"], str):       # not being at a tournament is no mark against him
+            e = e.drop(list(NATIONAL_WEIGHTS), errors="ignore")
+        elif not isinstance(r["nt_stage"], str):
+            e = e.drop("national_run", errors="ignore")
+        if r["nt_best"] is not True and (pd.isna(r["nt_goals"]) or pd.isna(r["nt_assists"])):
+            unknown = not (r["nt_goals"] > 0 or r["nt_assists"] > 0)
+            e = e.drop("national_output", errors="ignore") if unknown or e.get("national_output", 0) < 0 else e
+        best = [k for k in e.index if e[k] > 0 and r[f"part_{k}"] > 0 and k != "fair_play"][:3]
+        best = best or [pts.loc[i, [k for k in e.index if k != "fair_play"]].astype(float).idxmax()]
         text = "; ".join(_strength_text(k, r) for k in best)
         why.append(text[:1].upper() + text[1:])
         worst = e.index[-1] if len(e) and e.iloc[-1] < -1 else None
@@ -393,12 +527,52 @@ def _add_reasons(df: pd.DataFrame, field: int = 30) -> pd.DataFrame:
 
 
 def available_parts(race: pd.DataFrame) -> list[dict]:
-    """The score's parts with the points each is worth in this table (0 when it has no data yet)."""
-    has = {k: bool(f"part_{k}" in race.columns and race[f"part_{k}"].notna().any()) for k in PART_WEIGHTS}
-    scale = sum(PART_WEIGHTS[k] for k in PART_WEIGHTS if has[k]) or 1.0
-    return [{"key": k, "aspect": a, "label": label, "note": note, "has_data": has[k],
-             "points": round(100 * PART_WEIGHTS[k] / scale, 1) if has[k] else 0.0}
-            for k, a, _, label, note in PARTS]
+    """The score's parts with the points each is worth in this table (0 when it has no data yet).
+    `national`: a national team part, which only counts in a season with a tournament."""
+    has = {k: bool(f"part_{k}" in race.columns and race[f"part_{k}"].notna().any()) for k in PART_ASPECT}
+    weights = part_weights(float(race["national_weight"].iloc[0]) if "national_weight" in race.columns and len(race) else 0.0)
+    scale = sum(weights[k] for k in weights if has[k]) or 1.0
+    return [{"key": k, "aspect": a, "label": label, "note": note, "has_data": has[k], "national": k in NATIONAL_WEIGHTS,
+             "points": round(100 * weights[k] / scale, 1) if has[k] else 0.0}
+            for k, a, _, label, note in ALL_PARTS]
+
+
+def season_tournaments(start: int) -> pd.DataFrame:
+    """This season's rows of national_tournaments.csv. A winner nobody has filled in yet is taken from
+    FotMob's trophy lists (data/game_facts.json.gz), which the weekly run refreshes."""
+    if not TOURNAMENTS_PATH.exists():
+        return pd.DataFrame(columns=["tournament"])
+    t = pd.read_csv(TOURNAMENTS_PATH, dtype=str, keep_default_na=False)
+    t = t[t["season"] == f"{start}-{start + 1}"].reset_index(drop=True)
+    unknown = t["winner"] == ""
+    if unknown.any():
+        t.loc[unknown, "winner"] = [_winner_from_trophies(x["tournament"], x["edition"]) for _, x in t[unknown].iterrows()]
+    return t
+
+
+# FotMob's names for the tournaments in its trophy lists; editions read "2027 Kenya" or "2026/2027"
+FOTMOB_TROPHY = {"World Cup": "World Cup", "Euro": "EURO", "Copa América": "Copa America", "Gold Cup": "CONCACAF Gold Cup",
+                 "Africa Cup of Nations": "Africa Cup of Nations", "Nations League Finals": "UEFA Nations League A",
+                 "Asian Cup": "Asian Cup"}
+
+
+@lru_cache(maxsize=2)
+def _trophy_lists(path: Path, changed: float) -> list:
+    """Every [team, trophy, editions] in the file; read again only when the file changes."""
+    facts = json.loads(gzip.decompress(path.read_bytes()))
+    return [entry for x in facts.values() for entry in (x or {}).get("trophies") or []]
+
+
+def _winner_from_trophies(tournament: str, edition: str) -> str:
+    path = DATA_DIR / "game_facts.json.gz"
+    try:
+        entries = _trophy_lists(path, path.stat().st_mtime)
+    except (OSError, ValueError):
+        return ""
+    wanted = FOTMOB_TROPHY.get(tournament)
+    found = Counter(team for team, trophy, editions in entries
+                    if trophy == wanted and any(e.startswith(edition) or e.endswith(f"/{edition}") for e in editions))
+    return found.most_common(1)[0][0] if found else ""
 
 
 def update_history(race: pd.DataFrame, on: str, path: Path = HISTORY_PATH, top_n: int = HISTORY_TOP_N) -> pd.DataFrame:
@@ -419,7 +593,7 @@ def _read(name: str) -> pd.DataFrame | None:
 
 
 def load_inputs(start: int | None = None):
-    """(players, teams or None, ucl or None) for the season starting `start` (default: the latest)."""
+    """(players, teams or None, ucl or None, tournaments, national team players or None) for the season starting `start` (default: the latest)."""
     def league_files(s):
         found = [d for d in (_read(f"fotmob_{season_label(s)}.csv"), _read(f"understat_{season_label(s)}.csv"))
                  if d is not None and len(d)]
@@ -436,13 +610,16 @@ def load_inputs(start: int | None = None):
     teams = _read(f"fotmob_teams_{label}.csv")
     if teams is None:
         teams = _read(f"understat_teams_{label}.csv")
-    return players, teams, _read(f"fotmob_ucl_{label}.csv")
+    national = _read(f"fotmob_national_{label}.csv")
+    if national is not None:
+        national = national.rename(columns={"league": "tournament", "team_title": "nation"})
+    return players, teams, _read(f"fotmob_ucl_{label}.csv"), season_tournaments(start), national
 
 
 if __name__ == "__main__":
     race = compute_race(*load_inputs())
     race.to_csv(RACE_PATH, index=False)
     update_history(race, date.today().isoformat())
-    missing = [x["label"] for x in available_parts(race) if not x["has_data"]]
+    missing = [x["label"] for x in available_parts(race) if not x["has_data"] and not x["national"]]
     print(f"Ballon d'Or race: {len(race)} contenders. No data yet for: {', '.join(missing) or 'nothing'}")
     print(race.head(10)[["rank", "player_name", "team_title", "g_plus_a", "race_score", "why"]].to_string(index=False))

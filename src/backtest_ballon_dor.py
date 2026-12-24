@@ -11,9 +11,11 @@ Inputs in data/ballon_dor_backtest/, compiled by hand in Dec 2026 (names in Unde
   ucl_players.csv   Champions League goals and assists from ESPN's top-50 lists. The lists stop at 2 or 3,
                     so lower totals are often missing and count as 0. Club given only where two players
                     share a name.
+  national_players.csv  who did what at each national tournament (ESPN's top-50 lists), plus the winners'
+                    squads from FotMob's trophy lists. A player outside those lists is missing: anyone
+                    without a goal or assist, and most one-goal scorers of the 2026 World Cup. Results are in data/national_tournaments.csv.
 League player stats are data/understat_YYZZ.csv. They have no match ratings, so the all-round part uses
-its stand-in (xG chain) here. International tournaments are not in the score: 2023 (Messi, World Cup)
-and 2024 (Rodri, Euro) are the misses to expect.
+its stand-in (xG chain) here.
 
 Output: data/ballon_dor_backtest.json (served by the API as `track_record`).
 Usage:  python src/backtest_ballon_dor.py
@@ -28,13 +30,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import numpy as np
 import pandas as pd
 
-from src.ballon_dor import DISPLAY_NAMES, compute_race, season_label
+from src.ballon_dor import DISPLAY_NAMES, compute_race, season_label, season_tournaments
 from src.common import DATA_DIR, name_key, write_json
 
 INPUTS = DATA_DIR / "ballon_dor_backtest"
 OUTPUT = DATA_DIR / "ballon_dor_backtest.json"
 SEASONS = range(2021, 2026)
-TOURNAMENT = {2022: "World Cup", 2023: "Euro and Copa América", 2025: "World Cup"}
 
 
 def season_race(start: int) -> pd.DataFrame:
@@ -43,7 +44,9 @@ def season_race(start: int) -> pd.DataFrame:
     clubs = clubs[clubs["season"] == season].assign(ppg=lambda d: d["points"] / d["played"])
     ucl = pd.read_csv(INPUTS / "ucl_players.csv")
     players = pd.read_csv(DATA_DIR / f"understat_{season_label(start)}.csv")
-    return compute_race(players, clubs, ucl[ucl["season"] == season])
+    national = pd.read_csv(INPUTS / "national_players.csv")
+    return compute_race(players, clubs, ucl[ucl["season"] == season], season_tournaments(start),
+                        national[national["season"] == season])
 
 
 def compare(race: pd.DataFrame, real: pd.DataFrame) -> dict:
@@ -68,7 +71,7 @@ def backtest() -> dict:
         real = results[results["season"] == f"{start}-{start + 1}"].sort_values("rank")
         seasons.append({"season": f"{start}-{start + 1}", "award": start + 1, "winner": real["player_name"].iloc[0],
                         "score_top3": race["player_name"].head(3).tolist(), **compare(race, real),
-                        "summer_tournament": TOURNAMENT.get(start)})
+                        "tournaments": season_tournaments(start)["tournament"].tolist()})
     return {"seasons": seasons,
             "winners_first": sum(s["winner_rank"] == 1 for s in seasons),
             "mean_order_quality": round(float(np.mean([s["order_quality"] for s in seasons])), 3)}
