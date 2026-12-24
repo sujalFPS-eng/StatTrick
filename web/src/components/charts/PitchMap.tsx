@@ -12,7 +12,7 @@ type Props = ChartProps & (
   | { mode: "units"; zones: PitchZone[]; selected?: string | null; onPick?: (key: string) => void });
 
 const ZONES = { GK: [0, 16.5], DEF: [16.5, 46], MID: [46, 74], ATT: [74, 105] } as const;
-export const zoneWord = (s: number) => (s >= 0.25 ? "Strong ▲" : s <= -0.25 ? "Short ▼" : "On target");
+export const zoneWord = (s: number) => (s >= 0.25 ? "Strong ▲" : s <= -0.25 ? "Below target ▼" : "On target");
 
 function Lines({ P, land, t }: { P: (along: number, across: number) => [number, number]; land: boolean; t: ChartTheme }) {
   const box = (a0: number, c0: number, a1: number, c1: number) => {
@@ -40,7 +40,7 @@ export default function PitchMap(props: Props) {
       const [a0, a1] = ZONES[z.key], [x0, y0] = P(a0, 0), [x1, y1] = P(a1, 68);
       return { z, x: Math.min(x0, x1), y: Math.min(y0, y1), w: Math.abs(x1 - x0), h: Math.abs(y1 - y0) };
     });
-    const marks: Mark[] = zones.map(({ z, ...b }) => ({ ...b, pick: z.key, tip: { title: z.label, note: z.detail, lines: z.score === null ? [{ label: "", value: "Not enough minutes" }] : [{ label: "standard deviations against target, on average", value: `${z.score > 0 ? "+" : ""}${numTick(z.score)}` }] } }));
+    const marks: Mark[] = zones.map(({ z, ...b }) => ({ ...b, pick: z.key, tip: { title: z.label, note: z.detail, lines: z.score === null ? [{ label: "", value: "Not enough minutes" }] : [{ label: "score against target (0 = right on it)", value: `${z.score > 0 ? "+" : ""}${numTick(z.score)}` }] } }));
     return (
       <Frame c={c} H={PH} marks={marks} onPick={props.onPick} label={`Units against target: ${props.zones.map((z) => `${z.label} ${z.score === null ? "not enough minutes" : zoneWord(z.score).slice(0, -2)}`).join(", ")}`}>
         {(on) => (

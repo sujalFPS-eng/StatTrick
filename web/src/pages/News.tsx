@@ -56,7 +56,7 @@ export default function News() {
 
   return (
     <>
-      <PageHeader title="News" eyebrow="What moved today?" motif="corner"
+      <PageHeader title="News" eyebrow="Football headlines from trusted outlets, with links to the players" motif="corner"
         finding={down ? "Headlines aren't loading right now." : !feed.data ? null : `${plural(every.length, `${kind} story`, `${kind} stories`)} from ${plural(outlets.length, "outlet")}.${top ? ` Most mentioned: ${top[0]}, ${top[1]} times.` : ""}`}
         actions={<div className="seg" role="group" aria-label="Stories">{[false, true].map((v) => <button key={String(v)} type="button" className={all === v ? "on" : ""} aria-pressed={all === v} onClick={() => { setAll(v); setSource(""); setWho(""); }}>{v ? "All football" : "Transfers"}</button>)}</div>} />
 
@@ -67,13 +67,13 @@ export default function News() {
             <p key={i}>{s.text}{s.cites.map((n) => <a key={n} className="cite" href={roundup.sources.find((x) => x.n === n)?.link} target="_blank" rel="noopener noreferrer" aria-label={`Source ${n}`}>[{n}]</a>)}</p>
           ))}</div>
           <ol className="roundup-sources">{roundup.sources.map((s) => <li key={s.n} value={s.n}><a href={s.link} target="_blank" rel="noopener noreferrer">{s.title}</a> · {s.source}</li>)}</ol>
-          <p className="small muted" style={{ margin: 0 }}>Summarised by AI from the linked headlines only. Rumours are reported as rumours; check the source before relying on it.</p>
+          <p className="small muted" style={{ margin: 0 }}>Written by AI from the headlines linked above. A rumour is still a rumour, so open the source before you believe it.</p>
         </section>
       )}
 
       {!feed.data && !feed.error && <Skeleton shape="table" what="Fetching headlines" />}
       {down && (
-        <EmptyState action={<div className="chips" style={{ justifyContent: "center" }}><button type="button" className="btn" onClick={feed.retry}>Try again</button><Link className="btn ghost" to="/ballon-dor">Ballon d'Or race</Link><Link className="btn ghost" to="/screener">Screener</Link></div>}>
+        <EmptyState action={<div className="chips" style={{ justifyContent: "center" }}><button type="button" className="btn" onClick={feed.retry}>Try again</button><Link className="btn ghost" to="/ballon-dor">Ballon d'Or race</Link><Link className="btn ghost" to="/screener">Find bargains</Link></div>}>
           The news feeds didn't answer. They refresh every 30 minutes.
         </EmptyState>
       )}

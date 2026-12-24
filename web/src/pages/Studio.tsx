@@ -2,37 +2,39 @@ import { Fragment, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { enc, postJson, url, useApi, type ChartType, type Meta, type Row, type StudioData, type StudioSpec, type TopData, type TopSpec } from "../lib/api";
 import { eur, label, posName, season, short } from "../lib/format";
+import { statName } from "../lib/glossary";
 import PlayerSearch from "../components/PlayerSearch";
 import { HeadlineBars, SERIES, STAT_GROUP, StudioChart, type ChartProps } from "../components/charts";
 import ChartCard from "../components/ChartCard";
+import Words from "../components/Words";
 import DataTable, { downloadCsv } from "../components/DataTable";
 import { GK_STATS, plural, STATS as FROM, useDates } from "../components/pages/bits";
-import { explain, headline } from "../components/share/studioText";
+import { explain, headline, READING } from "../components/share/studioText";
 import TryPlayer from "../components/share/TryPlayer";
 import { Busy, EmptyState, ErrorBox, Skeleton } from "../components/Status";
 
 const bar = (d: string) => <path d={d} stroke="currentColor" strokeWidth="4" strokeLinecap="round" fill="none" />, thin = (d: string) => <path d={d} stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />;
 const dots = (ps: number[][]) => <>{ps.map(([x, y, r = 2.5]) => <circle key={`${x},${y}`} cx={x} cy={y} r={r} fill="currentColor" />)}</>;
 const CHARTS: { id: ChartType; name: string; ask: string; icon: ReactNode }[] = [
-  { id: "pizza", name: "Pizza", ask: "What are they good at?", icon: <>{thin("M16 16V4A12 12 0 0 1 26.4 22ZM16 16L22 26.4A12 12 0 0 1 9 25ZM16 16L8 16A8 8 0 0 1 12 9.1Z")}</> },
-  { id: "butterfly", name: "Head-to-head", ask: "Who is better at what?", icon: <>{bar("M13 7H5M13 16H8M13 25H3")}{bar("M19 7H24M19 16H29M19 25H26")}</> },
+  { id: "pizza", name: "Strengths wheel", ask: "What are they good at?", icon: <>{thin("M16 16V4A12 12 0 0 1 26.4 22ZM16 16L22 26.4A12 12 0 0 1 9 25ZM16 16L8 16A8 8 0 0 1 12 9.1Z")}</> },
+  { id: "butterfly", name: "Two players", ask: "Who is better at what?", icon: <>{bar("M13 7H5M13 16H8M13 25H3")}{bar("M19 7H24M19 16H29M19 25H26")}</> },
   { id: "swarm", name: "Where they rank", ask: "How do they compare with everyone?", icon: dots([[4, 16], [9, 12], [9, 20], [14, 8], [14, 16], [14, 24], [19, 12], [19, 20], [27, 16, 4]]) },
   { id: "top", name: "Top list", ask: "Who leads the league?", icon: bar("M4 6H28M4 13H22M4 20H17M4 27H11") },
-  { id: "scatter", name: "Scatter", ask: "Who does both?", icon: <>{thin("M4 4V28H28")}{dots([[10, 22], [14, 16], [19, 19], [25, 8, 4]])}</> },
-  { id: "bar", name: "Bars", ask: "What are the raw numbers?", icon: bar("M4 7H26M4 16H18M4 25H12") },
-  { id: "percentile", name: "Percentile bars", ask: "How good is that for the position?", icon: <>{bar("M4 9H24M4 23H16")}{thin("M20 3V29")}</> },
+  { id: "scatter", name: "Two stats", ask: "Who is good at both?", icon: <>{thin("M4 4V28H28")}{dots([[10, 22], [14, 16], [19, 19], [25, 8, 4]])}</> },
+  { id: "bar", name: "Plain numbers", ask: "How many per match?", icon: bar("M4 7H26M4 16H18M4 25H12") },
+  { id: "percentile", name: "Out of 100", ask: "How good for their position?", icon: <>{bar("M4 9H24M4 23H16")}{thin("M20 3V29")}</> },
   { id: "line", name: "Seasons", ask: "Are they getting better?", icon: <>{thin("M4 24L12 16L19 19L28 7")}{dots([[4, 24], [12, 16], [19, 19], [28, 7]])}</> },
   { id: "value", name: "Value over time", ask: "What were they worth?", icon: thin("M3 26H9V21H15V13H22V6H29") },
   { id: "radar", name: "Radar", ask: "What shape is their game?", icon: <>{thin("M16 3L28 12L23.5 27H8.5L4 12Z")}{thin("M16 9L22 14L19 21H12L10 14Z")}</> },
 ];
 const EXTRA = ["min", "age_clean", "actual_value_m", "predicted_value_m"];
 const GROUPS: [string, string[]][] = [...["Finishing", "Creating", "Defending", "Shot-stopping"].map((g): [string, string[]] => [g, Object.keys(STAT_GROUP).filter((s) => STAT_GROUP[s] === g)]), ["Other", EXTRA]];
-const EXAMPLES = ["Head to head Bukayo Saka and Lamine Yamal", "Where does Erling Haaland rank for xG", "Top 10 scorers in La Liga", "Pizza for Pedri", "Cole Palmer goals over the seasons"];
+const EXAMPLES = ["Head to head Bukayo Saka and Lamine Yamal", "Where does Erling Haaland rank for shots", "Top 10 scorers in La Liga", "Pedri strengths", "Cole Palmer goals over the seasons"];
 const MAX: Partial<Record<ChartType, number>> = { scatter: 2, line: 1, swarm: 1 };
 const READY: { p: string[]; s?: string[]; c: ChartType; title: string }[] = [
   { p: ["Bukayo Saka", "Lamine Yamal"], c: "butterfly", title: "Saka or Yamal: who does what better?" },
   { p: ["Pedri"], c: "pizza", title: "What makes Pedri special?" },
-  { p: ["Erling Haaland", "Harry Kane"], s: ["xg_per90"], c: "swarm", title: "Where do Haaland and Kane rank for xG?" },
+  { p: ["Erling Haaland", "Harry Kane"], s: ["xg_per90"], c: "swarm", title: "Who gets better chances, Haaland or Kane?" },
   { p: ["Lamine Yamal", "Jude Bellingham", "Bukayo Saka"], c: "value", title: "Whose price climbed fastest?" },
   { p: ["Mohamed Salah"], s: ["xag_per90", "xg_per90"], c: "scatter", title: "Which wingers score and create?" },
   { p: ["Cole Palmer"], s: ["gls_per90"], c: "line", title: "Is Palmer still scoring as often?" },
@@ -84,10 +86,10 @@ export default function Studio() {
   const prompt = (
     <section className="page-head night studio-head" key="prompt">
       {shared ? <h2>Or ask for something else</h2> : <h1>Chart Studio</h1>}
-      <p className="finding">Type what you want to see. Every number comes from the StatTrick database.</p>
+      <p className="finding">Type a question about any player in the top five leagues and get a chart. No numbers knowledge needed.</p>
       <form onSubmit={ask}>
         <label htmlFor="studio-q" className="sr-only">Describe a chart</label>
-        <input id="studio-q" className="input studio-input" value={text} onChange={(e) => setText(e.target.value)} maxLength={500} placeholder="Compare Saka and Yamal on xA and carries" />
+        <input id="studio-q" className="input studio-input" value={text} onChange={(e) => setText(e.target.value)} maxLength={500} placeholder="Compare Saka and Yamal on goals and assists" />
         <button className="btn orange" disabled={busy || !text.trim()}>{busy ? "Reading…" : "Draw it"}</button>
       </form>
       <div className="chips">{EXAMPLES.map((x) => <button key={x} type="button" className="chip ghost" disabled={busy} onClick={() => { setText(x); ask(undefined, x); }}>{x}</button>)}</div>
@@ -110,12 +112,12 @@ export default function Studio() {
       {isTop && <Top spec={readTop(sp)} meta={meta} onChange={(t) => open(topQuery(t).toString())} onPlayer={(p) => setSpec([p], [], "pizza")} />}
       {res.error && <ErrorBox error={res.error} retry={res.retry} />}
       {players.length > 0 && !d && res.loading && <section className="card"><Skeleton height={420} what="Drawing" /></section>}
-      {d && !d.players.length && !res.loading && <div className="notice">We don't have {players.join(" or ")} in the database. Search for another player below.</div>}
+      {d && !d.players.length && !res.loading && <div className="notice">We don't have {players.join(" or ")}. Search for another player below.</div>}
       {d && d.players.length > 0 && (() => {
         const t = tableOf(d), price = d.chart === "value" || d.stats.some((s) => s.endsWith("_m")), asOf = price ? dates.values : d.chart === "line" ? dates.stats : dates.career, from = d.chart === "value" ? "FotMob prices" : price ? "FotMob prices, FotMob, FBref and FotMob stats" : FROM;
         return (
           <Busy on={res.loading}>
-            <ChartCard title={headline(d)} question={explain(d)} source={[from, asOf].filter(Boolean).join(" · ")} table={<ChartTable d={d} t={t} />}
+            <ChartCard title={headline(d)} question={explain(d)} read={READING[d.chart]} words={[["line", "bar", "swarm", "scatter"].includes(d.chart) ? "per90" : "rank100", ...d.stats]} source={[from, asOf].filter(Boolean).join(" · ")} table={<ChartTable d={d} t={t} />}
                        actions={<button type="button" className="btn-sm" onClick={() => downloadCsv(t.rows, t.cols, "stattrick-chart.csv")}>CSV</button>}
                        share={{ hook: headline(d), source: from, asOf, path: `/studio?${query(d.players, picked, d.chart)}&shared=1`, render: (p) => <StudioChart data={d} {...p} /> }}>
               <StudioChart data={d} onPick={(p) => nav(`/player/${enc(p)}`)} />
@@ -163,7 +165,8 @@ export default function Studio() {
                 <div className="chips">{ss.filter((s) => !keepers || GK_STATS.includes(s) || EXTRA.includes(s)).filter((s) => !meta || EXTRA.includes(s) || meta.stat_columns.includes(s)).map((s) => <button key={s} type="button" aria-pressed={stats.includes(s)} className={`chip toggle${stats.includes(s) ? " on" : ""}`} onClick={() => toggle(s)}>{EXTRA.includes(s) ? label(s) : short(s)}</button>)}</div>
               </div>
             ))}
-            <p className="small muted">{max === 1 ? "This chart shows one stat." : max === 2 ? "This chart shows two stats: the first across, the second up." : "Pick as many as you like, up to 15. Per 90 minutes."}</p>
+            <p className="small muted">{max === 1 ? "This chart shows one stat." : max === 2 ? "This chart shows two stats: the first across, the second up." : "Pick as many as you like, up to 15. Numbers are per full match."}</p>
+            <Words title="What the stats mean" of={GROUPS.slice(0, keepers ? 4 : 3).flatMap(([, ss]) => ss).filter((s) => !keepers || GK_STATS.includes(s))} />
           </div>
         )}
       </section></>}
@@ -172,7 +175,7 @@ export default function Studio() {
 }
 
 /** One ranked list with its own controls: who leads for what, where and among whom. */
-const SEASON: [string, string][] = [["goals", "Goals"], ["assists", "Assists"], ["g_plus_a", "Goals + assists"], ["xg", "xG"], ["xa", "xA"]];
+const SEASON: [string, string][] = [["goals", "Goals"], ["assists", "Assists"], ["g_plus_a", "Goals + assists"], ["xg", "Expected goals (xG)"], ["xa", "Expected assists (xA)"]];
 const showTop = (stat: string, v: number) => (stat.endsWith("_m") ? eur(v) : stat.endsWith("_per90") ? v.toFixed(2) : Number.isInteger(v) ? String(v) : v.toFixed(1));
 const topUrl = (t: TopSpec) => `${url("/studio/data")}?${topQuery(t)}`;
 const topBars = (d: TopData, p: ChartProps, onPick?: (n: string) => void) => <HeadlineBars rows={d.rows.map((r) => ({ name: r.player, sub: r.squad, value: r.value, pick: r.linked ? r.player : undefined }))} valueLabel={d.stat_label} format={(v) => showTop(d.stats[0], v)} highlight={d.rows.slice(0, 1).map((r) => r.player)} onPick={onPick} {...p} />;
@@ -190,7 +193,7 @@ function Top({ spec, meta, onChange, onPlayer }: { spec: TopSpec; meta: Meta | n
         <Busy on={res.loading}>
           {d.notes.length > 0 && <div className="notice" role="status">{d.notes.map((n) => <div key={n}>{n}</div>)}</div>}
           {!d.rows.length ? <EmptyState>Nobody matches. Try another league, position or age.</EmptyState> : (
-            <ChartCard title={d.title} question={`${d.stat_label}${d.basis === "per90" && !price ? ", among players with enough minutes" : ""}. ${plural(d.rows.length, "player")} shown.`} source={[from, asOf].filter(Boolean).join(" · ")} table={<DataTable {...table!} rank caption={d.title} render={{ value: (r) => showTop(spec.stat, r.value as number), player: (r) => (d.rows.find((x) => x.player === r.player)?.linked ? undefined : r.player) }} />}
+            <ChartCard title={d.title} words={[({ goals: "gls_per90", assists: "ast_per90", xg: "xg_per90", xa: "xag_per90" } as Record<string, string>)[spec.stat] ?? spec.stat, ...(d.basis === "per90" && !price ? ["per90"] : [])]} question={`${d.stat_label}${d.basis === "per90" && !price ? ", among players with enough minutes" : ""}. ${plural(d.rows.length, "player")} shown.`} source={[from, asOf].filter(Boolean).join(" · ")} table={<DataTable {...table!} rank caption={d.title} render={{ value: (r) => showTop(spec.stat, r.value as number), player: (r) => (d.rows.find((x) => x.player === r.player)?.linked ? undefined : r.player) }} />}
                        actions={<button type="button" className="btn-sm" onClick={() => downloadCsv(table!.rows, table!.cols, "stattrick-top.csv")}>CSV</button>}
                        share={{ hook: d.title, source: from, asOf, path: `/studio?${topQuery(spec)}&shared=1`, render: (p) => topBars(d, p) }}>
               {topBars(d, {}, (n) => d.rows.find((r) => r.player === n)?.linked && nav(`/player/${enc(n)}`))}
@@ -203,7 +206,7 @@ function Top({ spec, meta, onChange, onPlayer }: { spec: TopSpec; meta: Meta | n
         <div className="filters">
           <label className="field">Stat<select value={spec.stat} onChange={(e) => set({ stat: e.target.value, basis: SEASON.some(([k]) => k === e.target.value) ? "season" : "per90" })}>
             <optgroup label="This season, totals">{SEASON.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</optgroup>
-            <optgroup label="Per 90, recent seasons count more">{per90.map((k) => <option key={k} value={k}>{label(k).replace(" / 90", " per 90")}</option>)}</optgroup>
+            <optgroup label="Per full match, recent seasons count more">{per90.map((k) => <option key={k} value={k}>{statName(k)}</option>)}</optgroup>
             <optgroup label="Price"><option value="actual_value_m">Market price</option></optgroup>
           </select></label>
           <label className="field">League<select value={spec.league ?? ""} onChange={(e) => set({ league: e.target.value || null, club: null })}><option value="">All five leagues</option>{meta?.leagues.map((l) => <option key={l}>{l}</option>)}</select></label>
@@ -263,7 +266,7 @@ function tableOf(d: StudioData): Table {
     return { cols: ["when", ...d.players], headers: { when: d.chart === "line" ? "Season" : "Date" }, rows: all.map((w) => Object.fromEntries([["when", w], ...(d.series ?? []).map((s) => [s.player, s.points.find((p) => when(p) === w)?.value ?? null])])) };
   }
   const pct = d.stats.filter((s) => (d.rows ?? []).some((r) => r.percentiles[s] != null));
-  return { cols: ["player", "squad", ...d.stats, ...pct.map((s) => `${s}_percentile`)], headers: Object.fromEntries(pct.map((s) => [`${s}_percentile`, `${short(s)} percentile`])),
+  return { cols: ["player", "squad", ...d.stats, ...pct.map((s) => `${s}_percentile`)], headers: Object.fromEntries(pct.map((s) => [`${s}_percentile`, `${short(s)}, out of 100`])),
     rows: (d.rows ?? []).map((r) => ({ player: r.player, squad: r.squad, ...Object.fromEntries(d.stats.map((s) => [s, r.values[s]])), ...Object.fromEntries(pct.map((s) => [`${s}_percentile`, r.percentiles[s]])) })) };
 }
 

@@ -1,6 +1,6 @@
 import Frame, { T, type Mark } from "./Frame";
 import { barPath, surname } from "./geometry";
-import { fitRows, ordinal, useChart, type ChartProps } from "./shared";
+import { fitRows, useChart, type ChartProps } from "./shared";
 
 interface Props extends ChartProps {
   stats: { key: string; label: string }[]; rows: { player: string; values: Record<string, number | null> }[]; mode: "value" | "percentile";
@@ -12,9 +12,9 @@ export default function StatBars({ stats: all, rows, mode, format, ...size }: Pr
   const fit = fitRows(c, all.length, head + tail + rows.length * ((c.fixed ? 17 : 22) + gap), 0, head + tail + rows.length * 44), panel = fit.rowH, rowH = (panel - head - tail) / rows.length - gap, stats = all.slice(0, fit.n);
   const fmt = (k: string, v: number) => (pct ? `${Math.round(v)}` : format ? format(k, v) : Math.abs(v) >= 100 ? v.toFixed(0) : v.toFixed(2));
   const bars = stats.flatMap((s, si) => rows.map((r, k) => ({ s, r, k, v: r.values[s.key] ?? null, y: si * panel + head + k * (rowH + gap) })));
-  const marks: Mark[] = bars.map((b) => ({ x: 0, y: b.y, w: W, h: rowH, tip: { title: b.r.player, note: b.v === null ? "Not recorded" : undefined, lines: b.v === null ? undefined : [{ label: pct ? `percentile, ${b.s.label}` : b.s.label, value: pct ? ordinal(b.v) : fmt(b.s.key, b.v), color: t.series[b.k] }] } }));
+  const marks: Mark[] = bars.map((b) => ({ x: 0, y: b.y, w: W, h: rowH, tip: { title: b.r.player, note: b.v === null ? "Not recorded" : undefined, lines: b.v === null ? undefined : [{ label: pct ? `score out of 100, ${b.s.label}` : b.s.label, value: pct ? String(Math.round(b.v)) : fmt(b.s.key, b.v), color: t.series[b.k] }] } }));
   return (
-    <Frame c={c} H={stats.length * panel + (fit.note ? 20 : 0)} marks={marks} label={`${pct ? "Percentiles" : "Values"} for ${rows.map((r) => r.player).join(", ")}: ${stats.map((s) => s.label).join(", ")}`}>
+    <Frame c={c} H={stats.length * panel + (fit.note ? 20 : 0)} marks={marks} label={`${pct ? "Scores out of 100" : "Values"} for ${rows.map((r) => r.player).join(", ")}: ${stats.map((s) => s.label).join(", ")}`}>
       {(on) => <>{stats.map((s, si) => {
         const y0 = si * panel, max = pct ? 100 : Math.max(1e-9, ...rows.map((r) => Math.abs(r.values[s.key] ?? 0))) * 1.05, X = (v: number) => L + (Math.max(0, v) / max) * (W - L - R);
         return (

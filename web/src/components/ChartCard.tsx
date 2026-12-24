@@ -1,6 +1,7 @@
 import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Row } from "../lib/api";
 import DataTable from "./DataTable";
+import Words from "./Words";
 import { ShareContext, type ShareSpec } from "./share/types";
 
 interface Props {
@@ -9,6 +10,8 @@ interface Props {
   id?: string;
   /** What the chart answers, or its finding in one sentence. */
   question?: ReactNode;
+  /** How to read the chart, in one or two sentences, and the glossary terms on it. Shown on request under the chart. */
+  read?: string; words?: string[];
   /** Small print under the chart: where the numbers come from and how recent they are. */
   source?: ReactNode;
   /** The same numbers as a table, behind a "Table" button. Rows with columns, or your own markup. */
@@ -38,7 +41,7 @@ function useArrive(id?: string) {
   return [ref, here] as const;
 }
 
-export default function ChartCard({ title, id, question, source, table, share, actions, busy = false, className = "", style, children }: Props) {
+export default function ChartCard({ title, id, question, read, words, source, table, share, actions, busy = false, className = "", style, children }: Props) {
   const [asTable, setAsTable] = useState(false);
   const open = useContext(ShareContext), [ref, here] = useArrive(id);
   return (
@@ -52,6 +55,7 @@ export default function ChartCard({ title, id, question, source, table, share, a
         </div>
       </div>
       <div className={busy ? "busy" : undefined}>{asTable && table ? (isRows(table) ? <DataTable {...table} caption={title} /> : table) : children}</div>
+      <Words title="How to read this" read={read} of={words} />
       {source && <div className="small muted">{source}</div>}
     </section>
   );

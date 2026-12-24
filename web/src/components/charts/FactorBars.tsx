@@ -13,13 +13,13 @@ interface Props extends ChartProps {
 }
 const effect = (v: number) => { const p = Math.round(Math.expm1(v) * 100); return `${p > 0 ? "+" : p < 0 ? "−" : ""}${Math.abs(p)}%`; };
 
-/** The model's price factors, from player_detail.why. */
-export const FACTOR_LABELS: Record<string, string> = { age: "Age", output: "Output", experience: "Minutes played", league: "League", position: "Position", coverage: "How much detailed data we have" };
+/** The facts behind an estimate, from player_detail.why. */
+export const FACTOR_LABELS: Record<string, string> = { age: "Age", output: "Performance", experience: "Minutes played", league: "League", position: "Position", coverage: "How much data we have" };
 const SHORT_LABELS: Record<string, string> = { experience: "Minutes", coverage: "Detailed data" };
 /** Props for "Why this price" from the API's log contributions, biggest effect first. */
 export function whyFactors(why: Record<string, number>) {
   const factors = Object.entries(why).filter(([k]) => k !== "base").map(([name, value]) => ({ name, label: FACTOR_LABELS[name] ?? name, value })).sort((a, b) => Math.abs(b.value) - Math.abs(a.value));
-  return { mode: "effect" as const, factors, from: { label: "Typical player", value: Math.expm1(why.base) }, to: { label: "Model price", value: Math.expm1(Object.values(why).reduce((a, b) => a + b, 0)) } };
+  return { mode: "effect" as const, factors, from: { label: "Typical player", value: Math.expm1(why.base) }, to: { label: "Our estimate", value: Math.expm1(Object.values(why).reduce((a, b) => a + b, 0)) } };
 }
 
 export default function FactorBars({ factors: all, mode = "share", from, to, ...size }: Props) {
@@ -33,7 +33,7 @@ export default function FactorBars({ factors: all, mode = "share", from, to, ...
   const ends = (from ? 28 : 0) + (to ? 28 : 0) + (eff ? 20 : 0), rowH = snug ? Math.max(20, Math.min(54, (c.H! - lg.h - ends) / factors.length)) : phone ? 42 : 30, bh = snug ? Math.min(30, rowH * 0.6) : 16;
   const lo = eff ? Math.min(0, ...factors.map((f) => f.value)) : 0, hi = eff ? Math.max(0, ...factors.map((f) => f.value)) : top;
   const X = linear(lo, hi || 1e-9, L + (lo < 0 ? tipW : 0), W - tipW), y0 = lg.h + (from ? 28 : 0), y1 = y0 + factors.length * rowH, H = y1 + (to ? 28 : 0) + (eff ? 20 : 0);
-  const marks: Mark[] = factors.map((f, i) => ({ x: 0, y: y0 + i * rowH, w: W, h: rowH, tip: { title: f.label, lines: [{ label: eff ? "effect on the price" : "relative influence (largest = 100)", value: show(f.value) }] } }));
+  const marks: Mark[] = factors.map((f, i) => ({ x: 0, y: y0 + i * rowH, w: W, h: rowH, tip: { title: f.label, lines: [{ label: eff ? "effect on the price" : "how much it matters (biggest = 100)", value: show(f.value) }] } }));
   return (
     <Frame c={c} H={H} marks={marks} label={`${from ? `${from.label} ${eurTick(from.value)}. ` : ""}${factors.map((f) => `${f.label} ${show(f.value)}`).join(", ")}${to ? `. ${to.label} ${eurTick(to.value)}` : ""}`}>
       {(on) => (
@@ -53,7 +53,7 @@ export default function FactorBars({ factors: all, mode = "share", from, to, ...
             );
           })}
           {to && <T x={0} y={y1 + 14} size={fs} weight={700} fill={t.ink} o={c.reveal}>{`${to.label}: ${eurTick(+to.value.toPrecision(3))}`}</T>}
-          {eff && <T x={0} y={H - 8} fill={t.ink2}>Effects multiply, so they don't add up.</T>}
+          {eff && <T x={0} y={H - 8} fill={t.ink2}>Each % builds on the one before it.</T>}
         </>
       )}
     </Frame>

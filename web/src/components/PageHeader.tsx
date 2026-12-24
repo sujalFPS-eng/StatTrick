@@ -53,8 +53,8 @@ export function Freshness({ className = "chip fresh" }: { className?: string }) 
 /** Switches between sibling pages, carrying the club or the player along. */
 export function SiblingTabs({ group, club, player }: { group: "scouting" | "clubs"; club?: string; player?: string }) {
   const here = window.location.pathname, p = player ? `?player=${enc(player)}` : "";
-  const tabs = group === "clubs" ? [["/team", "Team", club ? `/team/${enc(club)}` : "/team"], ["/gaps", "Gaps", club ? `/gaps?club=${enc(club)}` : "/gaps"]]
-    : [["/screener", "Screener", "/screener"], ["/replace", "Replace", `/replace${p}`], ["/compare", "Head-to-head", `/compare${p}`]];
+  const tabs = group === "clubs" ? [["/team", "Squad and prices", club ? `/team/${enc(club)}` : "/team"], ["/gaps", "What a club needs", club ? `/gaps?club=${enc(club)}` : "/gaps"]]
+    : [["/screener", "Find bargains", "/screener"], ["/replace", "Find a replacement", `/replace${p}`], ["/compare", "Compare players", `/compare${p}`]];
   return (
     <nav className="seg" aria-label={group === "clubs" ? "Club pages" : "Scouting pages"}>
       {tabs.map(([base, name, to]) => <Link key={base} to={to} className={here.startsWith(base) ? "on" : ""} aria-current={here.startsWith(base) ? "page" : undefined}>{name}</Link>)}

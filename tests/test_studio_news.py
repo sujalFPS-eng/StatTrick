@@ -76,7 +76,7 @@ def test_data_bar_radar_scatter_line(store):
 
 @pytest.mark.parametrize("text,chart,stats", [
     ("Pizza for Saka", "pizza", None), ("Saka strengths and weaknesses", "pizza", None), ("Saka wheel", "pizza", None),
-    ("Where does Saka rank for xG", "swarm", ["xg_per90"]), ("Beeswarm of Saka tackles", "swarm", ["tkl_per90"]),
+    ("Where does Saka rank for xG", "swarm", ["xg_per90"]), ("Where does Saka rank for forward passes", "swarm", ["prgp_per90"]), ("Beeswarm of Saka tackles", "swarm", ["tkl_per90"]),
     ("Saka shots compared to other wingers", "swarm", ["sh_per90"]),
     ("Head to head Saka and Yamal", "butterfly", None), ("h2h Saka Yamal xG and xA", "butterfly", ["xg_per90", "xag_per90"]),
     ("Saka market value history", "value", ["actual_value_m"]), ("Saka price over the years", "value", ["actual_value_m"]),

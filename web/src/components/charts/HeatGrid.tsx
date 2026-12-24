@@ -25,7 +25,7 @@ export default function HeatGrid({ rows, cols, value, scale, format = (v) => (sc
   const R = flip ? cols : rows, C = flip ? rows : cols, L = headW(R), cw = Math.min(c.fixed ? (snug ? 170 : 110) : 240, (W - L) / C.length);
   const items: LegendItem[] = scale === "diverging"
     ? [{ label: "Below target", color: t.over }, { label: "On target", color: t.neutral }, { label: "Above target", color: t.under }]
-    : [{ label: "Under 40th percentile", color: percentileFill(0, t).fill }, { label: "60th", color: percentileFill(60, t).fill }, { label: "95th and up", color: percentileFill(99, t).fill }];
+    : [{ label: "Beats under 40 of 100", color: percentileFill(0, t).fill }, { label: "Around 60", color: percentileFill(60, t).fill }, { label: "95 and up", color: percentileFill(99, t).fill }];
   const lg = legend(items, W, t.ink2), heads = C.map((x) => wrapText(x.short && x.label.split(" ").some((w) => textWidth(w, 12, 600) > cw - 6) ? x.short : x.label, cw - 6, 12, 600)), y0 = lg.h + Math.max(...heads.map((x) => x.length)) * 15 + 8, ch = snug ? Math.max(18, Math.min(46, (c.H! - y0 - foot - 4) / R.length)) : flip || c.fixed ? 42 : Math.max(42, Math.min(80, 440 / R.length));
   const cells = R.flatMap((r, i) => C.map((k, j) => ({ row: flip ? k : r, col: flip ? r : k, v: value(flip ? k.key : r.key, flip ? r.key : k.key), x: L + j * cw, y: y0 + i * ch })));
   const marks: Mark[] = cells.map((q) => ({ x: q.x, y: q.y, w: cw, h: ch, pick: `${q.row.key}\n${q.col.key}`, tip: { title: `${q.row.label}: ${q.col.label}`, note: q.v === null ? missing : undefined, lines: q.v === null ? [] : tipLine?.(q.row.key, q.col.key) ?? [{ label: scale === "diverging" ? "standard deviations against target" : "percentile", value: format(q.v) }] } })), print = (q: (typeof cells)[number]) => text?.(q.row.key, q.col.key) ?? (q.v === null ? null : format(q.v));
@@ -45,7 +45,7 @@ export default function HeatGrid({ rows, cols, value, scale, format = (v) => (sc
               </g>
             );
           })}
-          {basis && <T x={0} y={y0 + R.length * ch + 14} fill={t.ink2}>{`Percentile among ${basis}`}</T>}
+          {basis && <T x={0} y={y0 + R.length * ch + 14} fill={t.ink2}>{`How many of 100 ${basis} each player beats`}</T>}
         </>
       )}
     </Frame>
