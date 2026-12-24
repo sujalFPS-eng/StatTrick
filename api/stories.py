@@ -61,8 +61,8 @@ def _priced_elsewhere(r) -> str | None:
 
 
 def _stayed(df: pd.DataFrame) -> pd.DataFrame:
-    """Without the players priced at another club: a bargain on last season's club and league isn't a story."""
-    return df[df["priced_at"].isna()]
+    """Without the players who have changed clubs since their price or stats: a bargain on last season's club isn't a story."""
+    return df[~df["moved"]]
 
 
 def _story(kind: str, hook: str, detail: str, players: list[str], chart: dict, link: str, as_of: str | None,

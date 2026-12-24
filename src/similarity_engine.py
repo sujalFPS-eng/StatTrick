@@ -35,6 +35,8 @@ Newer stats (Dec 2026):
   - Finding a player's 2026-27 season among 553 from his earlier ones: in the first ten for 23% before, 36% now.
   - FotMob's seasons since 2021-22 loaded, so dribbles and possession won no longer rest on two seasons: finding the
     2025-26 season among 1,170 went from 22% to 29%.
+  - Keepers are compared with keepers only, on what keepers do (KEEPER_COLS) and on a keeper's scale. Their shots and
+    goals are all 0.00, which used to make every two of them "alike in shots".
 """
 from __future__ import annotations
 
@@ -83,6 +85,8 @@ POSITION_EMPHASIS = 0.5  # 0 = every stat weighted the same, 1 = POSITION_WEIGHT
 # an everyday starter with similar per-90s are less likely to be clones. Not position-specific.
 ROLE_COLS = ["min_per_app"]
 ROLE_WEIGHT = 0.25
+# What tells one keeper from another: shot-stopping, clearances and his part in the build-up
+KEEPER_COLS = ("saves_per90", "psxg_net_per90", "clr_per90", "xgb_p90")
 STABILITY_DRAWS = 40
 STABILITY_TOP = 10       # stability = share of resamples in which a clone stays in the target's top 10
 
@@ -208,6 +212,10 @@ class PlayerSimilarityEngine:
 
         mu, sigma = filled.mean(), filled.std().replace(0, 1.0)
         self.Z = ((filled - mu) / sigma).to_numpy(dtype="float32")
+        self.keeper = (pos == "GK").to_numpy()
+        if self.keeper.any():
+            own = filled[self.keeper]
+            self.Z[self.keeper] = ((own - own.mean()) / own.std().replace(0, 1.0).fillna(1.0)).to_numpy(dtype="float32")
         # resampling noise for the stability score, in z units: a stat known from few minutes (low
         # reliability) or not recorded at all can move by up to a full standard deviation
         self.noise_sd = np.sqrt(1.0 - np.clip(self.reliability, 0.0, 1.0)).astype("float32")
@@ -220,7 +228,8 @@ class PlayerSimilarityEngine:
     def _weights(self, i: int) -> np.ndarray:
         pos = self.df.at[i, "pos_clean"] if "pos_clean" in self.df.columns else ""
         own = np.array([self.stat_weights.get(c.replace("_per90", ""), 1.0) for c in self.feature_cols])
-        return own * _weight_vector(pos, self.feature_cols, self.emphasis, self.role_weight)
+        w = own * _weight_vector(pos, self.feature_cols, self.emphasis, self.role_weight)
+        return np.where([c in KEEPER_COLS for c in self.feature_cols], w, 0.0) if self.keeper[i] else w
 
     def _similarity(self, Z: np.ndarray, i: int, w: np.ndarray) -> np.ndarray:
         """Blend of profile shape (cosine) and level (distance) of row i against every row of Z."""
@@ -241,7 +250,7 @@ class PlayerSimilarityEngine:
         confidence - the same share, discounted by how reliable (sample size) each stat is for
                      both players: sum(w * sqrt(rel_i * rel_j)) / sum(w)."""
         w = self._weights(i)
-        score = self._similarity(self.Z, i, w)
+        score = np.where(self.keeper == self.keeper[i], self._similarity(self.Z, i, w), -np.inf)
 
         obs_i = self.observed[i].astype(float)
         coverage = (self.observed.astype(float) * obs_i * w).sum(axis=1) / max(w.sum(), 1e-6)
@@ -280,12 +289,14 @@ class PlayerSimilarityEngine:
         if str(self.df.at[i, "pos_clean"]) != "GK":                      # two wingers with no saves say nothing
             hidden |= {"saves_per90", "psxg_net_per90"}
         rows = [(k, gap[k], w[k]) for k in range(len(self.feature_cols))
-                if both[k] and self.feature_cols[k] not in hidden]
+                if both[k] and w[k] > 0 and self.feature_cols[k] not in hidden]
         if not rows:
             return {"alike": [], "differ": []}
         val = lambda k: (self.feature_cols[k], float(self.raw.iat[i, k]), float(self.raw.iat[j, k]))   # noqa: E731
-        # alike: closest among the stats that matter most for this position
-        key = [r for r in rows if r[2] >= 1.0] or rows
+        # alike: closest among the stats that matter most for this position. A keeper has so few that the three
+        # would always be the same three, so his must be close as well.
+        key = [r for r in rows if r[1] < 0.5] if self.keeper[i] else [r for r in rows if r[2] >= 1.0]
+        key = key or sorted(rows, key=lambda r: r[1])[:1 if self.keeper[i] else None]
         alike = [val(k) for k, _, _ in sorted(key, key=lambda r: r[1])[:n]]
         differ = [val(k) for k, g, _ in sorted(rows, key=lambda r: -r[1] * r[2])[:n] if g >= 0.5]
         return {"alike": alike, "differ": differ}
@@ -300,10 +311,10 @@ class PlayerSimilarityEngine:
         score, coverage, confidence = self._scored(i)
         score[i] = -np.inf
 
-        mask = np.ones(len(self.df), dtype=bool)
+        mask = self.keeper == self.keeper[i]
         if same_position and "pos_clean" in self.df.columns:
             mask &= (self.df["pos_clean"] == self.df.at[i, "pos_clean"]).to_numpy()
-        order = np.argsort(-np.where(mask, score, -np.inf))[:top_n]
+        order = np.argsort(-np.where(mask, score, -np.inf), kind="stable")[:min(top_n, max(int(mask.sum()) - 1, 0))]
 
         cols = [c for c in ["player", "squad", "pos_clean", "age_clean"] if c in self.df.columns]
         out = self.df.loc[order, cols].copy()

@@ -56,7 +56,7 @@ export default function Team() {
           { label: thin ? "Their price together" : "Market price", value: eur(s.market_value_m), note: thin ? `${few} in our data, not the full squad` : `${s.players} of the ${s.players_in_db} in our data` },
           { label: "Our estimate", value: eur(s.performance_value_m), note: s.market_value_m > 0 ? `${pct((s.performance_value_m / s.market_value_m - 1) * 100)} against the market price` : undefined },
           { label: "Typical age", value: s.median_age?.toFixed(1) ?? "—", note: old && `Oldest: ${surname(sOf(old, "player"))}, ${ageOf(old.age_clean)}` },
-          { label: "Look overpriced", value: s.above_band, note: `${s.below_band} look cheap, ${s.players - s.above_band - s.below_band} about right` },
+          { label: "Look overpriced", value: s.above_band, note: `${s.below_band} look cheap, ${s.players - s.above_band - s.below_band - (s.unpriced ?? 0)} about right` },
         ]} />}
       </PageHeader>
       {res.error && <ErrorBox error={res.error} retry={res.retry} />}

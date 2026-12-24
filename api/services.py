@@ -43,7 +43,7 @@ PROFILE_COLS = ["player", "squad", "league", "pos_clean", "age_clean", "min", "c
                 "last_season", "active_now", "actual_value_m", "predicted_value_m", "pred_value_low_m",
                 "pred_value_high_m", "predicted_mean_m", "surplus_value_m", "surplus_pct", "status_premium_m",
                 "edge_z", "outside_band", "forecast_value_m", "forecast_change_pct", "forecast_low_m",
-                "forecast_high_m", "forecast_base_value_m", "forecast_base_date", "forecast_for", "match_method", "has_advanced", "priced_at"]
+                "forecast_high_m", "forecast_base_value_m", "forecast_base_date", "forecast_for", "match_method", "has_advanced", "priced_at", "left_club"]
 
 
 class NotFound(LookupError):
@@ -77,9 +77,9 @@ def meta(store: DataStore) -> dict:
         "players": int(len(df)),
         "current_season": store.current_season,
         "built_on": store.metrics.get("built_on"),
-        "leagues": sorted(df["league"].dropna().unique().tolist()),
+        "leagues": store.leagues,
         "positions": sorted(df["pos_clean"].dropna().unique().tolist()),
-        "clubs": sorted(df["squad"].dropna().unique().tolist()),
+        "clubs": store.clubs,
         "club_aliases": club_aliases(),                    # how else people write them, for the search
         "profiled_clubs": store.profiled_clubs(),
         "stat_columns": sorted(c for c in df.columns if c.endswith("_per90")),
@@ -286,7 +286,7 @@ def screener(store: DataStore, rank_by: str = "edge_z", max_age: float = 24, min
              min_minutes: float = 1500, positions: list[str] | None = None, leagues: list[str] | None = None,
              max_value: float | None = None, min_contract: float = 0.0, only_outside_band: bool = True,
              only_exact: bool = True, only_rising: bool = False, active_only: bool = True, limit: int = 100, stayed: bool = True) -> dict:
-    """stayed: leave out players priced at another club, whose price tag says little about them now."""
+    """stayed: leave out players who have changed clubs since their price or their stats: the two don't belong together."""
     df = store.players
     if rank_by not in ("edge_z", "surplus_pct", "surplus_value_m") or rank_by not in df.columns:
         rank_by = "surplus_pct" if "surplus_pct" in df.columns else "surplus_value_m"
@@ -309,9 +309,9 @@ def screener(store: DataStore, rank_by: str = "edge_z", max_age: float = 24, min
         out = out[_num(out["contract_years_left"]) >= min_contract]
     if only_rising and "forecast_change_pct" in out.columns:
         out = out[_num(out["forecast_change_pct"]) > 0]
-    moved = int(out["priced_at"].notna().sum())
+    moved = int(out["moved"].sum())
     if stayed:
-        out = out[out["priced_at"].isna()]
+        out = out[~out["moved"]]
     out = out.sort_values(rank_by, ascending=False)
 
     # euro totals use the mean estimate; summing medians understates the pool
@@ -325,7 +325,7 @@ def screener(store: DataStore, rank_by: str = "edge_z", max_age: float = 24, min
     return {
         "rank_by": rank_by,
         "matched": int(len(out)),
-        "moved": moved,                        # how many of the matches are priced at another club, shown or not
+        "moved": moved,                        # how many of the matches have changed clubs, shown or not
         "combined_edge_m": float(pool_surplus.sum()) if len(out) else 0.0,
         "median_age": float(age.median()) if age.notna().any() else None,
         "rows": to_records(out[_cols(out, cols)].head(limit)),
@@ -460,6 +460,7 @@ def team(store: DataStore, club: str, active_only: bool = True) -> dict:
             "median_age": float(_num(tv["age_clean"]).median()) if len(tv) else None,
             "contracts_ending_within_year": int((cyl <= 1.0).sum()), "contracts_unknown": int(cyl.isna().sum()),
             "above_band": int((band == -1).sum()), "below_band": int((band == 1).sum()),
+            "unpriced": int(pv.isna().sum()),
         },
         "rows": to_records(tv.sort_values("actual_value_m", ascending=False)[_cols(tv, cols)]),
     }

@@ -22,7 +22,7 @@ export const TERMS: Record<string, [name: string, text: string]> = {
   rank100: ["Score out of 100", "How many out of 100 players in the same position this player beats. 94 means better than 94 of them, 50 is the middle."],
   actual_value_m: ["Market price", "What FotMob thinks the player would sell for. It is their estimate, not a fee anybody has paid."],
   predicted_value_m: ["Our estimate", "What players of the same age, position, league, minutes and performance usually cost. It doesn't know about fame, trophies or contracts."],
-  pred_value_low_m: ["Fair range", "The prices we would call fair for this player. About 7 in 10 real prices fall inside a range like this."],
+  pred_value_low_m: ["Fair range", "The prices we would call fair for this player. About 7 in 10 real prices fall inside a range like this. It is wide because prices also depend on things we don't see, such as fame."],
   edge_z: ["Bargain score", "How far the market price is from our estimate, compared with how unsure we are. Above 1 is cheaper than we'd call fair, 0 is about right, below −1 is dearer."],
   surplus_value_m: ["Gap in €", "Our estimate minus the market price. A plus means the player costs less than we'd expect."],
   surplus_pct: ["Gap in %", "The same gap as a share of the market price. +100% means our estimate is twice the price."],

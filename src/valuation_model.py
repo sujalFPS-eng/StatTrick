@@ -276,7 +276,8 @@ def _refresh_by_id(df: pd.DataFrame, season: str, u: pd.DataFrame, src: str, add
                    bios: pd.DataFrame | None) -> tuple[pd.DataFrame, set, int, int]:
     """One FotMob season file against the rows that carry a FotMob id: no names involved.
     FotMob has one row per player and league (a move inside a league is one row, under the new club), so when it is
-    a full match or more ahead, its rows replace the stints we hold. With `add`, a player with no row this season
+    ahead (by any minute in the season in progress, by a full match in an older one), its rows replace the stints we
+    hold. With `add`, a player with no row this season
     gets one: from his earlier seasons, else from his FotMob bio.
     Returns (df, the rows of u that are dealt with, refreshed, added)."""
     here = df[(df["season"] == season) & df["fotmob_id"].notna()]
@@ -304,7 +305,7 @@ def _refresh_by_id(df: pd.DataFrame, season: str, u: pd.DataFrame, src: str, add
         rows = held.get(pid, [])
         if rows:
             done |= set(g.index)
-            if g["time"].sum() < df.loc[rows, "min"].sum() + 90:
+            if g["time"].sum() < df.loc[rows, "min"].sum() + _ahead_by(season):
                 continue
             left = list(rows)
             for i in g.sort_values("time", ascending=False).index:
@@ -341,6 +342,12 @@ def _refresh_by_id(df: pd.DataFrame, season: str, u: pd.DataFrame, src: str, add
     return df, done, refreshed, added
 
 
+def _ahead_by(season: str) -> int:
+    """Minutes a source must be ahead of FBref to replace it. Two sources differ by a few minutes in any season, but
+    this season's gap is a match FBref has not seen, even a short appearance."""
+    return 1 if season_start(season) >= current_season_start() else 90
+
+
 def refresh_from_understat(df: pd.DataFrame, files: list[Path] | None = None) -> pd.DataFrame:
     """Keep recent minutes, goals, assists and shots current when the FBref scrape fails.
 
@@ -348,7 +355,7 @@ def refresh_from_understat(df: pd.DataFrame, files: list[Path] | None = None) ->
     be several matchdays old, and a player who has debuted since has no row at all. Understat is
     scraped every week and publishes minutes, goals, assists, shots, xG and xA. For the season in
     progress and the one before:
-      - a matched player whose Understat minutes are at least a full match ahead of FBref takes
+      - a matched player whose Understat minutes are ahead of FBref (see _ahead_by) takes
         Understat's minutes, goals, assists, shots, xG and xA. Stats Understat does not publish
         (shots on target, tackles, ...) are scaled with the minutes, so their per-90 rate stays
         what FBref last measured instead of being diluted;
@@ -389,7 +396,7 @@ def refresh_from_understat(df: pd.DataFrame, files: list[Path] | None = None) ->
                 continue
             r, ut = rows[0], float(u.at[hit, "time"])
             old = float(df.at[r, "min"])
-            if ut < old + 90:
+            if ut < old + _ahead_by(season):
                 continue
             for c in RAW_STATS:
                 if pd.notna(df.at[r, c]):
@@ -1025,6 +1032,28 @@ class Blend:
         return np.mean([g / max(g.sum(), 1e-9) for g in gains], axis=0)
 
 
+def expected_miss(X: pd.DataFrame, miss: np.ndarray, cv) -> np.ndarray:
+    """How far off (in log price) the estimate usually is for players like each one, learned on the others."""
+    from lightgbm import LGBMRegressor
+    model = LGBMRegressor(objective="l1", n_estimators=150, learning_rate=0.03, num_leaves=7, min_child_samples=60,
+                          colsample_bytree=0.4, reg_lambda=20, random_state=42, n_jobs=-1, verbose=-1)
+    return cross_val_predict(model, X.astype(float), miss, cv=cv).clip(0.1)
+
+
+def bios_for(df: pd.DataFrame) -> pd.DataFrame:
+    """For players without a price: whatever FotMob's page still says (birth date, club, contract, position)."""
+    path = DATA_DIR / "fotmob_values.csv"
+    if not path.exists() or "fotmob_id" not in df.columns:
+        return df
+    v = pd.read_csv(path).drop_duplicates("fotmob_id").set_index("fotmob_id")
+    v = pd.DataFrame({"tm_match_name": v["name"], "tm_club": v["current_club_name"], "tm_sub_position": v["sub_position"],
+                      "dob": pd.to_datetime(v["date_of_birth"], errors="coerce"), "actual_value_m": v["market_value_in_eur"] / 1e6,
+                      "contract_exp": pd.to_datetime(v["contract_expiration_date"], errors="coerce")})
+    for c in v.columns:
+        df[c] = df[c].where(df[c].notna(), df["fotmob_id"].map(v[c]))
+    return df
+
+
 def recent_form(ps: pd.DataFrame, df: pd.DataFrame, now: int | None = None) -> pd.DataFrame:
     """What the career averages hide, one row per player in df: minutes, xG + xA and goals + assists in each of the
     last three seasons, how early and how much he has played, and FotMob's match rating and chance stats."""
@@ -1135,8 +1164,9 @@ def build_valuation_model():
     print(f"  matched {df['actual_value_m'].notna().sum():,} | unmatched {len(unmatched):,} "
           f"(listed in data/unmatched_players.csv) | fuzzy {(df['match_method'] == 'fuzzy').sum()}")
 
-    df = df.dropna(subset=["actual_value_m"])
-    df = df[df["actual_value_m"] > MIN_MARKET_VALUE_M].copy()
+    # Players without a price, or priced below what the model learns from, get a page with their stats and no estimate
+    df["priced"] = df["actual_value_m"] > MIN_MARKET_VALUE_M
+    df = bios_for(df)
 
     # club: if he moved mid-season prefer the stint that matches Transfermarkt's current club
     def pick_squad(r):
@@ -1167,6 +1197,10 @@ def build_valuation_model():
     dup = df["player"].duplicated(keep=False)
     df["fb_name"] = df["player"]
     df.loc[dup, "player"] = df.loc[dup, "player"] + " (" + df.loc[dup, "squad"] + ")"
+
+    bare = df[~df["priced"]].drop(columns="priced").reset_index(drop=True)
+    df = df[df["priced"]].drop(columns="priced").copy()
+    print(f"  {len(bare)} players without a usable price: shown with their stats, no estimate")
 
     # ---- context features
     # Club level, measured WITHOUT any Transfermarkt price so the model stays an independent
@@ -1237,17 +1271,13 @@ def build_valuation_model():
         oof_log, why, imp = _oof_with_contribs(X_matrix, y_log, cv, model=_price_model)
         importances[name.split()[0]] = {**imp, "n_features": int(X_matrix.shape[1]),
                                         "oof_r2_log": round(float(r2_score(y_log, oof_log)), 3)}
-        try:
-            lo_log = cross_val_predict(_xgb(objective="reg:quantileerror", quantile_alpha=0.15), X_matrix, y_log, cv=cv)
-            hi_log = cross_val_predict(_xgb(objective="reg:quantileerror", quantile_alpha=0.85), X_matrix, y_log, cv=cv)
-        except Exception as exc:
-            res = y_log - oof_log
-            lo_log, hi_log = oof_log + np.quantile(res, 0.15), oof_log + np.quantile(res, 0.85)
-        
+        # The band is the estimate plus or minus a miss, scaled by how hard this kind of player is to price. Until
+        # Dec 2026 two separate models drew its ends. They were weaker than the estimate itself, so the band had to
+        # be a sixth wider to hold as many real prices.
+        hard = expected_miss(X_matrix.assign(estimate=oof_log), np.abs(y_log - oof_log), cv)
         # Conformalise PER PREDICTED-VALUE TIER (Mondrian). One global correction hit 70% overall
         # but only ~47% for the most valuable fifth, where the band matters most.
-        lo_log, hi_log = np.minimum(lo_log, oof_log), np.maximum(hi_log, oof_log)
-        score = np.maximum(lo_log - y_log, y_log - hi_log)
+        score = np.abs(y_log - oof_log) / hard
         # Newcomers are harder to price, so they are a tier of their own with a wider band.
         tier = pd.qcut(pd.Series(oof_log).rank(method="first"), CONFORMAL_TIERS, labels=False).to_numpy(copy=True)
         if new.sum() >= 50:
@@ -1256,8 +1286,7 @@ def build_valuation_model():
         for t_ in np.unique(tier):
             s_ = score[tier == t_]
             q[tier == t_] = np.quantile(s_, min(1.0, 0.70 * (1 + 1 / len(s_))))
-        # clamp AFTER shifting so a negative q can never push a bound across the estimate
-        return oof_log, np.minimum(lo_log - q, oof_log), np.maximum(hi_log + q, oof_log), why
+        return oof_log, oof_log - q * hard, oof_log + q * hard, why
         
     oof_log, lo_log, hi_log, why = _train_and_conformalize(X, "A (performance)")
     # log-space contribution of each factor to this player's estimate
@@ -1287,7 +1316,7 @@ def build_valuation_model():
         forecast, forecast_metrics, value_history = build_market_forecast(ps, ids)
         if forecast is not None and not FORECASTS_ON:           # the dated price history is still used
             forecast_metrics = {"available": False, "reason": "switched off: see FORECASTS_ON in src/common.py"}
-            value_history = value_history[value_history["pkey"].isin(set(df["pkey"]))]
+            value_history = value_history[value_history["pkey"].isin(set(df["pkey"]) | set(bare["pkey"]))]
         elif forecast is not None:
             df = df.merge(forecast, on="pkey", how="left")
             value_history = value_history[value_history["pkey"].isin(set(df["pkey"]))]
@@ -1338,6 +1367,13 @@ def build_valuation_model():
     if "league" not in out.columns and "league" in df.columns:
         out["league"] = df["league"].values
         
+    priced = out
+    if len(bare):
+        dummies = [pd.get_dummies(bare["league"], prefix="league"), pd.get_dummies(bare["pos_clean"], prefix="pos_clean")]
+        bare = pd.concat([bare, *dummies], axis=1).reindex(columns=out.columns)
+        out = pd.concat([out, bare], ignore_index=True)
+        flags = [c for c in out.columns if c.startswith(("league_", "pos_clean_"))]
+        out[flags] = out[flags].fillna(0).astype(int)
     # for club fit: where he has played before, and his nationality
     out["past_clubs"] = ["|".join(s for s in c if s != now) for c, now in zip(out["career_squads"], out["squad"])]
     out["nationality"] = nationalities(out)
@@ -1347,13 +1383,13 @@ def build_valuation_model():
     cur_rows = ps[ps["season_start"] == ps["season_start"].max()]
     metrics = {
         "built_on": str(today()), "season_in_progress": f"{cur}-{cur + 1}",
-        "players": int(len(out)), "unmatched_players": int(len(unmatched)),
+        "players": int(len(priced)), "players_without_price": int(len(bare)), "unmatched_players": int(len(unmatched)),
         "oof_r2_eur": round(float(r2), 3), "oof_r2_log": round(float(r2_log), 3),
         "market_profile_r2_log": round(float(r2_score(y_log, full_log)), 3),
         "oof_mae_eur_m": round(float(mae), 2), "band_coverage_15_85": round(cover, 3),
-        "players_without_advanced_stats": int((out["has_advanced"] == 0).sum()),
-        "tm_club_mismatch": int(out["tm_club_mismatch"].sum()),
-        "non_exact_tm_matches": int((~out["match_method"].isin(SURE_MATCHES)).sum()),
+        "players_without_advanced_stats": int((priced["has_advanced"] == 0).sum()),
+        "tm_club_mismatch": int(priced["tm_club_mismatch"].sum()),
+        "non_exact_tm_matches": int((~priced["match_method"].isin(SURE_MATCHES)).sum()),
         "xg_coverage_current_season": round(float(cur_rows["xg"].notna().mean()), 3),
         "smearing_factor": round(smear, 4),
         "by_minutes": groups,
@@ -1374,7 +1410,7 @@ def build_valuation_model():
 
     # all tables go live together, or none does
     print("Uploading players_master, player_timeline and player_value_history to Postgres...")
-    tables = {"players_master": out, "player_timeline": ps[ps["min"] >= 90][tl_cols]}
+    tables = {"players_master": out, "player_timeline": ps[ps.groupby(["pkey", "season"])["min"].transform("sum") >= 90][tl_cols]}
     if value_history is not None and len(value_history):
         tables["player_value_history"] = value_history
     from src.database import replace_tables      # lazy: build_player_seasons works without a DB

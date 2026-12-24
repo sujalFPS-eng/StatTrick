@@ -87,3 +87,42 @@ def test_the_season_in_progress_is_joined_on_the_id(tmp_path, monkeypatch):
     assert now.at["evan ndicka|1999", "min"] == 900 and now.at["evan ndicka|1999", "gls"] == 2
     assert now.at["new boy|2008", "min"] == 300 and len(now) == 2
     assert out.loc[out["season"] == PREV, "min"].tolist() == [3000]
+
+
+def test_a_short_game_this_season_is_enough_to_refresh(tmp_path, monkeypatch):
+    """A gap under a full match used to be ignored, so late substitutes stayed behind FotMob for weeks."""
+    monkeypatch.setattr("src.valuation_model.load_bios", lambda: bios((4, "Late Sub", "1999-08-20", "Roma")))
+    df = seasons(("Late Sub", 1999, "Roma", CUR, 150)).assign(fotmob_id=4.0)
+    out = refresh_from_understat(df, [season_file(tmp_path, [4, "Late Sub", "Roma", 168, 1])])
+    assert out["min"].tolist() == [168]
+
+
+def _with_goals(df, *goals):
+    return df.assign(gls=[float(g) for g in goals])
+
+
+def test_names_with_nothing_in_common_are_matched_on_minutes_and_goals(tmp_path):
+    season_file(tmp_path, [5, "Pepelu", "Valencia", 1200, 3], [6, "Juan Hernández", "Real Betis", 900, 7]).rename(tmp_path / "fotmob_2526.csv")
+    pd.read_csv(tmp_path / "fotmob_2526.csv").assign(season=PREV).to_csv(tmp_path / "fotmob_2526.csv", index=False)
+    df = _with_goals(seasons(("José Luis García Vayá", 1998, "Valencia", PREV, 1205), ("Cucho", 1999, "Real Betis", PREV, 900),
+                             ("Other Man", 1998, "Valencia", PREV, 700)), 3, 7, 0)
+    out = identity.link_fotmob_ids(df, bios((5, "Pepelu", "1998-08-11", "Valencia"), (6, "Juan Hernández", "1999-04-20", "Real Betis")))
+    assert dict(zip(out["player"], out["fotmob_id"].fillna(0))) == {"Pepelu": 5, "Cucho": 6, "Other Man": 0}
+
+
+def test_a_few_shared_minutes_do_not_make_two_men_one(tmp_path):
+    season_file(tmp_path, [5, "Adam Masina", "Udinese", 100, 0]).rename(tmp_path / "fotmob_2526.csv")
+    pd.read_csv(tmp_path / "fotmob_2526.csv").assign(season=PREV).to_csv(tmp_path / "fotmob_2526.csv", index=False)
+    df = _with_goals(seasons(("Daniel Bachmann", 1994, "Udinese", PREV, 98)), 0)
+    assert identity.link_fotmob_ids(df, bios((5, "Adam Masina", "1994-01-02", "Torino")))["fotmob_id"].isna().all()
+
+
+def test_stale_rows_of_the_season_in_progress_do_not_stand_in_the_way(tmp_path):
+    season_file(tmp_path, [5, "Andrés López", "Sevilla", 1275, 1]).rename(tmp_path / "fotmob_2526.csv")
+    pd.read_csv(tmp_path / "fotmob_2526.csv").assign(season=PREV).to_csv(tmp_path / "fotmob_2526.csv", index=False)
+    now = season_file(tmp_path, [5, "Andrés López", "Sevilla", 1306, 0], [7, "Chupe", "Málaga", 1205, 1])
+    pd.read_csv(now).assign(season=CUR).to_csv(now, index=False)
+    df = _with_goals(seasons(("Castrin", 2003, "Sevilla", PREV, 1277), ("Castrin", 2003, "Sevilla", CUR, 481),
+                             ("Chupete", 2004, "Málaga", CUR, 564), ("Someone Else", 2004, "Málaga", CUR, 300)), 1, 0, 0, 0)
+    out = identity.link_fotmob_ids(df, bios((5, "Andrés López", "2003-05-26", "Sevilla"), (7, "Chupe", "2004-01-01", "Málaga")))
+    assert out["fotmob_id"].fillna(0).tolist() == [5, 5, 7, 0]

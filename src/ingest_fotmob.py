@@ -403,7 +403,7 @@ def ingest(seasons: list[int]) -> dict:
 
 def default_seasons() -> list[int]:
     cur = current_season_start()
-    prev_missing = not (DATA_DIR / f"fotmob_{_label(cur - 1)}.csv").exists()
+    prev_missing = not all((DATA_DIR / f"fotmob_{kind}{_label(cur - 1)}.csv").exists() for kind in ("", "teams_"))
     return [cur - 1, cur] if prev_missing else [cur]
 
 
