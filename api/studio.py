@@ -188,6 +188,33 @@ def find_positions(text: str) -> tuple[list[str], str]:
     return (found, t) if found else ([], text)
 
 
+def find_clubs(text: str, store: DataStore) -> tuple[list[str], str]:
+    """(the clubs named, the text without them). Read before player names, or Milan is Milan van Ewijk and Madrid a
+    misspelt Marí. A longer player name around the word wins: "Milan Škriniar", "Paris Brunner"."""
+    words = [(m.start(), m.end(), search_key(m.group(0))) for m in re.finditer(r"[^\W_]+(?:['’][^\W_]+)*", text)]
+    full, found = _name_index(store)["full"], {}
+    free = [True] * len(words)
+    spans = lambda n: ((i, " ".join(w[2] for w in words[i:i + n])) for i in range(len(words) - n + 1) if all(free[i:i + n]))      # noqa: E731
+    for n in range(min(6, len(words)), 0, -1):
+        for i, phrase in list(spans(n)):
+            if not all(free[i:i + n]) or phrase in LEAGUE_WORDS:
+                continue
+            if n > 1 and phrase in full:
+                free[i:i + n] = [False] * n
+                continue
+            if words[i][2] in ("at", "the", "in", "of", "for", "from", "and", "best", "top") or not (club := store.club(phrase)):
+                continue
+            if n == 1 and phrase in STOP:      # "nice chart of Saka", but "at Nice" and "Nice top scorers"
+                after = words[i + 1][2] if i + 1 < len(words) else ""
+                if not (i and (words[i - 1][2] in ("at", "for", "from", "of", "in") or text[words[i][0]].isupper())) and after not in ("top", "best", "scorers", "goals", "assists", "players", "strikers"):
+                    continue
+            free[i:i + n] = [False] * n
+            found[i] = (club, words[i][0], words[i + n - 1][1])
+    for _, a, b in sorted(found.values(), key=lambda f: -f[1]):
+        text = f"{text[:a]} the {text[b:]}"
+    return list(dict.fromkeys(found[i][0] for i in sorted(found))), text
+
+
 def find_players(text: str, store: DataStore) -> dict:
     """{players in typed order, notes, suggestions, rest: words nobody answers to}. Longest names first."""
     words = search_key(re.sub(r"['’]s\b", "", text)).split()
@@ -279,13 +306,14 @@ def _every(t: str) -> tuple[list[str], str]:
     return sorted(at, key=at.get), t
 
 
-def find_top(store: DataStore, text: str, stats: list[str], position: list[str], asked_for: dict | None = None, unknown: bool = False) -> dict | None:
+def find_top(store: DataStore, text: str, stats: list[str], position: list[str], asked_for: dict | None = None, unknown: bool = False,
+             clubs: list[str] | None = None) -> dict | None:
     """"top 10 scorers in La Liga", "young midfielders by interceptions" -> a leaderboard request, or None. asked_for:
     the conditions lists.read() found. unknown: a word is left that may be a name, so only a clear request counts."""
     t, want = " ".join(text.lower().split()), asked_for or lists.read("")
     leagues, _ = _every(t)
     leagues = [want["league"]] * bool(want["league"]) + leagues
-    club = next((c for w in _ngrams(search_key(t), 3) if w not in STOP and w not in LEAGUE_WORDS and (c := store.club(w))), None)
+    club = clubs[0] if clubs else None
     stat_words, narrowed = [s for s in stats if s in TOP_STATS], any(want[k] is not None for k in ("country", "born_from", "born_to", "max_value", "min_value", "over_age", "under_age"))
     clean = re.search(r"\bclean sheets?\b", t)
     named = bool(stat_words or want["cards"] or clean)
@@ -295,6 +323,8 @@ def find_top(store: DataStore, text: str, stats: list[str], position: list[str],
     notes = list(want["notes"])
     if len(leagues) > 1:
         notes.append(f"A list covers one league or all five, so this is {leagues[0]} and {_and(leagues[1:])} was left out.")
+    if clubs and len(clubs) > 1:
+        notes.append(f"A list covers one club at a time, so this is {club} and {_and(clubs[1:])} {'was' if len(clubs) == 2 else 'were'} left out.")
     age = re.search(r"\b(?:under|below|younger than|u)[ -]?(\d\d)s?\b", t)
     n = re.search(r"\btop (\d+)\b", t) or re.search(r"\b(\d+) (?:best|top|highest|cheapest|priciest|oldest|youngest|lowest|worst|most|players)\b", t)
     one_season = bool(want["season"] or want["competition"])
@@ -420,6 +450,8 @@ def parse(store: DataStore, text: str) -> dict:
     columns = set(store.players.columns)
     full = text
     text, missing = _cut(text, MISSING_STATS)
+    negated = lists.NEGATED.search(text)
+    clubs, text = find_clubs(text, store)
     want = lists.read(text)
     text = want["text"]
     position, text = find_positions(text)
@@ -430,22 +462,22 @@ def parse(store: DataStore, text: str) -> dict:
     stats = find_stats(text, columns)
     source = "rules"
     # club and league words are understood; what is left may be a name or a condition we don't know
-    understood = [w for k in LEAGUE_WORDS if re.search(rf"\b{k}\b", search_key(text)) for w in k.split()] + [w for g in _ngrams(" ".join(got["rest"]), 3) if g in LEAGUE_WORDS or store.club(g) for w in g.split()]
+    understood = [w for k in LEAGUE_WORDS if re.search(rf"\b{k}\b", search_key(text)) for w in k.split()] + [w for g in _ngrams(" ".join(got["rest"]), 3) if g in LEAGUE_WORDS for w in g.split()]
     unknown = [w for w in got["rest"] if w not in understood and not re.fullmatch(r"u\d\ds?", w)]
 
-    if not players and not suggestions and (top_ := find_top(store, text, stats, position, want, bool(unknown))):
+    if not players and not suggestions and (top_ := find_top(store, text, stats, position, want, bool(unknown), clubs)):
         said, named = top_.pop("notes"), top_.pop("named")
         nothing = lambda why: {"players": [], "stats": [], "chart": "bar", "notes": [*notes, why], "source": source, "suggestions": [], "top": None}      # noqa: E731
         if missing and not named:              # a list of goals is no answer to "most trophies"
             notes.pop(0)
             return nothing(f"We don't have {' or '.join('wages' if 'paid' in m else m for m in missing)}, so there is nothing to rank. Try 'top scorers' or 'most tackles'.")
-        if want["negated"]:                    # the list would show exactly what was meant to be left out
-            return nothing(f"Lists here can't leave anything out, so there is no chart for '{want['negated']}'. Ask for what you do want, e.g. 'top scorers in La Liga'.")
+        if negated:                    # the list would show exactly what was meant to be left out
+            return nothing(f"Lists here can't leave anything out, so there is no chart for '{negated.group(0)}'. Ask for what you do want, e.g. 'top scorers in La Liga'.")
         if (gone := _not_held(top_)):
             return nothing(gone)
         notes += said
         left = [*want["left_out"], *(f"'{w}'" for w in unknown[:3])]
-        plain = not named and not position and not any(top_[k] for k in ("country", "born_from", "born_to", "under_age", "over_age", "season", "competition"))
+        plain = not named and not position and not any(top_[k] for k in ("country", "born_from", "born_to", "under_age", "over_age", "season", "competition", "club"))
         if plain and re.search(r"\b(teams?|clubs?)\b", full, re.I):
             return nothing("Charts here compare players, not clubs. Try 'top scorers at Arsenal'.")
         if plain and left:                     # the part we can't follow was the whole question
@@ -479,8 +511,8 @@ def parse(store: DataStore, text: str) -> dict:
         except Exception:                      # model down or bad JSON: keep the rule-based result
             notes.append("The language model couldn't read this; showing what the rules found.")
 
-    if got["rest"] and source == "rules":
-        if understood and not players and not suggestions:
+    if (got["rest"] or clubs) and source == "rules":
+        if (understood or clubs) and not players and not suggestions:
             notes.append("Charts here compare players, not clubs. Try 'top scorers at Arsenal'.")
         if unknown:
             notes.append(f"Didn't recognise {', '.join(repr(w) for w in unknown[:3])}" + (", so that was ignored." if players else
@@ -631,7 +663,7 @@ def top(store: DataStore, stat: str, basis: str = "per90", limit: int = 10, posi
     seasons = lists.recorded_from(stat, ucl) if stat in SEASON_STATS else []
     if basis == "season":
         label = SEASON_STATS[stat][1]
-        when = f"in {lists.span(season)}" if past else "this season"
+        when = ("in the Champions League " if ucl and club else "") + (f"in {lists.span(season)}" if past else "this season")
         games = None if raw is None else raw["games"].max()
         shown = lists.span(season) if past else str(store.race["season"].iloc[0]) if store.race is not None and len(store.race) and "season" in store.race.columns else season or now or "This season"
         source = f"{shown}, {'Champions League' if ucl else 'league'} games only" + (f", up to {int(games)} played" if pd.notna(games) and games and not past else "")

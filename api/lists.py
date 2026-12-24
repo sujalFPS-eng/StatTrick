@@ -102,9 +102,9 @@ def _millions(cur, num, unit, words) -> float:
 
 def read(text: str) -> dict:
     """{text: what is left, plus the conditions found: season, competition, country, born_from, born_to, max_value,
-    min_value, over_age, under_age, negated: the words that ask to leave something out, left_out: phrases we understand but can't follow, notes}."""
+    min_value, over_age, under_age, left_out: phrases we understand but can't follow, notes}."""
     got = {"season": None, "competition": None, "country": None, "born_from": None, "born_to": None, "max_value": None, "min_value": None,
-           "over_age": None, "under_age": None, "negated": None, "left_out": [], "notes": [], "cards": None, "league": None}
+           "over_age": None, "under_age": None, "left_out": [], "notes": [], "cards": None, "league": None}
 
     def cut(pattern, act) -> None:
         nonlocal text
@@ -179,8 +179,6 @@ def read(text: str) -> dict:
         got["notes"].append("Read that price as roughly, within 10% either way.")
         money(cur, words)
 
-    if m := NEGATED.search(text):
-        got["negated"] = m.group(0)
     cut(AT_LEAST, lambda m: got["left_out"].append(f"'{m.group(1)}'"))
     cut(BORN, born)
     cut(PRICE_RANGE, price_range)
