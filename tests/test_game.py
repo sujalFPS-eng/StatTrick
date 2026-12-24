@@ -59,8 +59,8 @@ def test_trophy_cabinet_counts_what_fans_count():
            ["France U19", "UEFA U19 Championship", ["2016 Germany"]], ["Chelsea", "Florida Cup", ["2023"]], ["Chelsea", "Premier League Summer Series", ["2023"]]]
     assert bg.cabinet(won) == [["FIFA World Cup", 1], ["Ligue 1", 2], ["Coupe de France", 2]]
     same_name = [["Bayern München", "Super Cup", ["2020/2021"]], ["Salzburg", "Bundesliga", ["2018/2019"]], ["Bayern München", "Bundesliga", ["2020/2021"]], ["Somewhere", "Super Cup", ["2015"]],
-                 ["Manchester United", "Premier League Asia Trophy", ["2019"]], ["River Plate", "Trofeo de Campeones", ["2021"]]]
-    assert dict(map(tuple, bg.cabinet(same_name))) == {"Bundesliga": 1, "Austrian Bundesliga": 1, "German Super Cup": 1, "Super Cup": 1, "Trofeo de Campeones": 1}
+                 ["Manchester United", "Premier League Asia Trophy", ["2019"]], ["River Plate", "Trofeo de Campeones", ["2021"]], ["Brazil U23", "Summer Olympics", ["2020 Tokyo"]], ["Empoli", "Serie B", ["2020/2021"]]]
+    assert dict(map(tuple, bg.cabinet(same_name))) == {"Bundesliga": 1, "Austrian Bundesliga": 1, "German Super Cup": 1, "Super Cup": 1, "Trofeo de Campeones": 1, "Olympic gold": 1, "Serie B": 1}
     assert bg.cabinet([]) == [] and bg.cabinet(None) is None
 
 

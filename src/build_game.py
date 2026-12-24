@@ -55,10 +55,10 @@ TOGETHER_DAYS = 300                # teammates: at the same club for at least th
 TEAMMATES = 3
 # Pre-season tournaments and youth titles aren't trophies a fan would count
 MINOR = re.compile(r"Summer Series|Florida Cup|World Challenge|Audi Cup|Emirates Cup|Champions Cup \(ICC\)|International Champions Cup|Friendl"
-                   r"|Trofeo (?!de Campeones)|Trofeu|\bU-?\d\d\b|Youth|Primavera|Reserve|Premier League 2|\bB\b|Toulon|Maurice Revello"
+                   r"|Trofeo (?!de Campeones)|Trofeu|\bU-?\d\d\b|Youth|Primavera|Reserve|Premier League 2|Toulon|Maurice Revello"
                    r"|Asia Trophy|All-Star|Queensland|Algarve|Atlantic Cup|China Cup|King's Cup|Club Challenge|Premier League International Cup|Catalunya|Ib[eé]rica"
                    r"|Euroamericana|Torneo de Verano|Tipsport|Arena Cup|Cuadrangular|Preseason|Mobile Mini|Presidents Cup|Reg\. Cup|Senior Cup|Play-off|Qualif"
-                   r"|Juvenil|J[uú]nior|Gambardella|NextGen|Futures|Development League|MLS Next|Jeugd|Jugend|K19|Mladinska", re.I)
+                   r"|Juvenil|J[uú]nior|Gambardella|NextGen|Futures|Development League|MLS Next|Jeugd|Jugend|K19|Mladinska|Copa Sudamericana Championship", re.I)
 # FotMob gives many countries' trophies the same bare name. The club that won it says which one is meant.
 HOME = {club: nation for nation, clubs in {
     "German": "Bayern München|Borussia Dortmund|Bayer Leverkusen|RB Leipzig|Wolfsburg", "Austrian": "Salzburg|Sturm Graz|LASK",
@@ -80,10 +80,10 @@ BARE = {"Super Cup": "Super Cup", "Cup": "Cup", "League Cup": "League Cup", "Pre
         "Primera División": "league title", "Primera Division": "league title"}
 # These bare names mean the big league, unless a club from elsewhere won it
 BIG = {"Bundesliga": "German", "Premier League": None, "Serie A": None, "Ligue 1": None, "Championship": None}
-RENAME = {"Supercoppa": "Supercoppa Italiana", "UEFA Nations League A": "UEFA Nations League", "Série A": "Brazilian Série A", "FIFA Club World Cup": "Club World Cup",
+RENAME = {"Summer Olympics": "Olympic gold", "Supercoppa": "Supercoppa Italiana", "UEFA Nations League A": "UEFA Nations League", "Série A": "Brazilian Série A", "FIFA Club World Cup": "Club World Cup",
           "FIFA Intercontinental Cup": "Intercontinental Cup", "Copa America": "Copa América"}
 # What fans count first; anything else follows, most won first
-PRESTIGE = [r"^(FIFA )?World Cup$", r"^(UEFA )?Champions League$", r"^(UEFA )?(EURO|Euro|European Championship)\b", r"^(CONMEBOL )?Copa Am[eé]rica", r"Africa(n)? Cup of Nations",
+PRESTIGE = [r"^(FIFA )?World Cup$", r"^(UEFA )?Champions League$", r"^(UEFA )?(EURO|Euro|European Championship)\b", r"^(CONMEBOL )?Copa Am[eé]rica", r"Africa(n)? Cup of Nations", r"^Olympic gold$",
             r"^Premier League$", r"^La ?Liga$", r"^Serie A$", r"^Bundesliga$", r"^Ligue 1$", r"^(UEFA )?Europa League$", r"Copa Libertadores", r"^(UEFA )?(Europa )?Conference League$",
             r"^(?!.*(Super|Shield|Troph[ée]e|Recopa|League Cup|EFL|Second|2|Championship$|Club World|Intercontinental|Finalissima))"]   # leagues and main cups before one-off matches
 
@@ -171,7 +171,7 @@ def cabinet(trophies: list | None) -> list[list] | None:
         return None
     won: Counter = Counter()
     for team, name, seasons in trophies:
-        if not MINOR.search(name) and not YOUTH.search(team or ""):
+        if not MINOR.search(name) and (name == "Summer Olympics" or not YOUTH.search(team or "")):   # Olympic sides are under-23s
             won[competition(name, team)] += len(seasons)
     rank = lambda n: next((i for i, p in enumerate(PRESTIGE) if re.search(p, n)), len(PRESTIGE))               # noqa: E731
     return [[n, k] for n, k in sorted(won.items(), key=lambda x: (rank(x[0]), -x[1], x[0]))]
