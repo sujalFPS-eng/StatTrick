@@ -71,7 +71,7 @@ export default function Screener() {
         </div>
         {more && <div className="filters">
           <label className="field">{m.ask}: {m.show(f.min_score)}<input type="range" min={m.lo} max={m.hi} step={m.step} value={f.min_score} onChange={(e) => set("min_score", +e.target.value)} /></label>
-          <label className="field">Minutes since 2021-22: {f.min_minutes.toLocaleString("en-GB")} or more<input type="range" min={1500} max={6000} step={100} value={f.min_minutes} onChange={(e) => set("min_minutes", +e.target.value)} /></label>
+          <label className="field">Minutes since 2021-22: {f.min_minutes.toLocaleString("en-GB")} or more<input type="range" min={500} max={6000} step={100} value={f.min_minutes} onChange={(e) => set("min_minutes", +e.target.value)} /></label>
           <label className="field">Contract left today: {f.min_contract ? `${f.min_contract}+ years` : "any"}<input type="range" min={0} max={5} step={0.5} value={f.min_contract} onChange={(e) => set("min_contract", +e.target.value)} /></label>
           <label className="check"><input type="checkbox" checked={f.only_outside_band} onChange={(e) => set("only_outside_band", e.target.checked)} />Only cheaper than we'd call fair</label>
           {FORECASTS_ON && <label className="check"><input type="checkbox" checked={f.only_rising} onChange={(e) => set("only_rising", e.target.checked)} />Only forecast to rise</label>}

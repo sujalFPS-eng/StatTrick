@@ -43,6 +43,8 @@ export interface PlayerDetail {
   current_season: string | null;
   /** Minutes behind the detailed stats (carries, tackles, aerials…); under 450 they are left blank. */
   detail_minutes?: Num; detail_min_required?: number;
+  /** Under 1,500 league minutes: everything about the player is an early read. */
+  few_minutes?: boolean;
 }
 export interface StatPair { stat: string; target: number; clone: number }
 export interface Clone {

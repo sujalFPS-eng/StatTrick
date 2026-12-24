@@ -53,6 +53,7 @@ function PlayerView({ d }: { d: PlayerDetail }) {
       {d.current_season && !p.active_now && (
         <div className="notice">No top-five-league minutes in {d.current_season}. Last recorded season {p.last_season} at {p.squad}; club, value and contract may be out of date.</div>
       )}
+      {d.few_minutes && <div className="notice"><strong>Early numbers.</strong> {surname(p.player)} has played only {int(p.min)} league minutes in our data, about {Math.round((p.min ?? 0) / 90)} full matches. Our estimate and the stats can still change a lot.</div>}
       <div className="row">
         <section className="card hero" style={{ flex: "2 1 560px" }}>
           <svg viewBox="0 0 200 200" aria-hidden="true" style={{ position: "absolute", right: -40, bottom: -60, width: 320, opacity: 0.14 }}>
@@ -131,7 +132,7 @@ function PlayerView({ d }: { d: PlayerDetail }) {
 
 const thin = (d: PlayerDetail) => d.detail_minutes !== undefined && (d.detail_minutes ?? 0) < (d.detail_min_required ?? 450);
 /** Why there is nothing to rank. */
-const tooFew = (d: PlayerDetail) => `${d.detail_minutes ? `Only ${int(d.detail_minutes)} minutes` : "No minutes"} with detailed stats so far. We rank ${surname(d.profile.player)} on the rest after ${d.detail_min_required ?? 450} minutes.`;
+const tooFew = (d: PlayerDetail) => !d.detail_minutes && d.stats.some((s) => s.percentile != null) ? "Forward passes, forward runs and headers won are blank because nobody has published them since 2024-25." : `${d.detail_minutes ? `Only ${int(d.detail_minutes)} minutes` : "No minutes"} with detailed stats so far. We rank ${surname(d.profile.player)} on the rest after ${d.detail_min_required ?? 450} minutes.`;
 
 function ForecastCard({ p }: { p: PlayerDetail["profile"] }) {
   const chg = p.forecast_change_pct;

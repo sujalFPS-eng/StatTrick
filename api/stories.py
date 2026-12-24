@@ -22,7 +22,7 @@ from src.common import SURE_MATCHES
 
 log = logging.getLogger("stattrick.api")
 
-MIN_MINUTES = 900              # career minutes behind any player story
+MIN_MINUTES = 1500             # career minutes behind any player story: a newcomer's numbers are too early to headline
 MIN_ADV_SHARE = 0.2            # share of those minutes with detailed stats
 SCREENER_MINUTES = 1500        # the Screener's default
 BIG_PRICE_M = 50.0

@@ -128,6 +128,15 @@ def test_clones_are_recruitable_and_explained(client):
     assert "alike" in rows[0] and "differ" in rows[0]
 
 
+def test_newcomers_are_marked_and_never_move_the_yardstick():
+    df = make_players()
+    before = services.percentile(df, "xg_per90", 1.0, "ST")
+    extra = df[df["pos_clean"] == "ST"].assign(min=600.0, xg_per90=9.0)
+    assert services.percentile(pd.concat([df, extra]), "xg_per90", 1.0, "ST") == before
+    d = services.player_detail(get_store(), get_store().players["player"].iloc[0])
+    assert d["few_minutes"] is False
+
+
 def test_fit_and_form_and_value_history(client):
     f = client.get("/players/Club1 CM6/fit", params={"club": "Club2"}).json()
     assert 1 <= f["fit_score"] <= 99 and f["position_group"] == "MID"

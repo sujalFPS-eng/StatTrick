@@ -34,6 +34,7 @@ KEEPER_STATS = {"saves_per90", "psxg_net_per90"}
 GK_RANKED = RADAR_TEMPLATES["GK"]
 
 MIN_SQUAD = 11                 # below this we know a few of a club's players, not its squad
+FEW_MINUTES = 1500             # under this a player is a newcomer: shown, but not part of the yardstick others are ranked by
 MIN_CONFIDENCE = 30.0          # lookalikes resting on less shared data than this are guesses
 
 UNIT_TO_GROUP = {"GK": "GK", "DEF": "DEF", "MID": "MID", "ATT": "ATT"}
@@ -129,6 +130,8 @@ def percentile(df: pd.DataFrame, col: str, value, position: str | None = None):
     """Percentile within the position pool (all players if under 15 share it); None when unrecorded."""
     if value is None or pd.isna(value) or col not in df.columns or df[col].isnull().all():
         return None
+    if "min" in df.columns:                    # newcomers swing too much to rank the others by
+        df = df[_num(df["min"]) >= FEW_MINUTES]
     pool = df
     if position and "pos_clean" in df.columns:
         pool = df[df["pos_clean"] == position]
@@ -181,6 +184,7 @@ def player_detail(store: DataStore, player: str) -> dict:
         "why": why_price(row),
         "detail_minutes": None if pd.isna(row.get("detail_minutes")) else float(row["detail_minutes"]),
         "detail_min_required": DETAIL_MIN,
+        "few_minutes": bool(row.get("min", FEW_MINUTES) < FEW_MINUTES),
         "contracts_as_of": values_as_of(store),
         "current_season": store.current_season,
     }
