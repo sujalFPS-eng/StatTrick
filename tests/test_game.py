@@ -58,6 +58,9 @@ def test_trophy_cabinet_counts_what_fans_count():
     won = [["Paris", "Coupe de France", ["2019/2020", "2020/2021"]], ["Paris", "Ligue 1", ["2017/2018"]], ["Monaco", "Ligue 1", ["2016/2017"]], ["France", "FIFA World Cup", ["2018 Russia"]],
            ["France U19", "UEFA U19 Championship", ["2016 Germany"]], ["Chelsea", "Florida Cup", ["2023"]], ["Chelsea", "Premier League Summer Series", ["2023"]]]
     assert bg.cabinet(won) == [["FIFA World Cup", 1], ["Ligue 1", 2], ["Coupe de France", 2]]
+    same_name = [["Bayern München", "Super Cup", ["2020/2021"]], ["Salzburg", "Bundesliga", ["2018/2019"]], ["Bayern München", "Bundesliga", ["2020/2021"]], ["Somewhere", "Super Cup", ["2015"]],
+                 ["Manchester United", "Premier League Asia Trophy", ["2019"]], ["River Plate", "Trofeo de Campeones", ["2021"]]]
+    assert dict(map(tuple, bg.cabinet(same_name))) == {"Bundesliga": 1, "Austrian Bundesliga": 1, "German Super Cup": 1, "Super Cup": 1, "Trofeo de Campeones": 1}
     assert bg.cabinet([]) == [] and bg.cabinet(None) is None
 
 
@@ -77,6 +80,8 @@ def test_a_frozen_day_gains_new_kinds_of_fact_only(pool):
     day = bg.LAUNCH.isoformat()
     now = bg.schedule(richer, old, bg.LAUNCH)[day]
     assert now["trophies"] == [["Cup", 1]] and now["caps"] == 20
+    fixed = bg.schedule({i: {**p, "trophies": [["Austrian Cup", 1]]} for i, p in richer.items()}, {day: now}, bg.LAUNCH)[day]
+    assert fixed["trophies"] == [["Austrian Cup", 1]] and fixed["caps"] == 20
 
 
 @pytest.fixture(scope="module")

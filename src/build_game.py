@@ -55,10 +55,37 @@ TOGETHER_DAYS = 300                # teammates: at the same club for at least th
 TEAMMATES = 3
 # Pre-season tournaments and youth titles aren't trophies a fan would count
 MINOR = re.compile(r"Summer Series|Florida Cup|World Challenge|Audi Cup|Emirates Cup|Champions Cup \(ICC\)|International Champions Cup|Friendl"
-                   r"|Trofeo|Trofeu|\bU-?\d\d\b|Youth|Primavera|Reserve|Premier League 2|\bB\b|Toulon|Maurice Revello", re.I)
+                   r"|Trofeo (?!de Campeones)|Trofeu|\bU-?\d\d\b|Youth|Primavera|Reserve|Premier League 2|\bB\b|Toulon|Maurice Revello"
+                   r"|Asia Trophy|All-Star|Queensland|Algarve|Atlantic Cup|China Cup|King's Cup|Club Challenge|Premier League International Cup|Catalunya|Ib[eé]rica"
+                   r"|Euroamericana|Torneo de Verano|Tipsport|Arena Cup|Cuadrangular|Preseason|Mobile Mini|Presidents Cup|Reg\. Cup|Senior Cup|Play-off|Qualif"
+                   r"|Juvenil|J[uú]nior|Gambardella|NextGen|Futures|Development League|MLS Next|Jeugd|Jugend|K19|Mladinska", re.I)
+# FotMob gives many countries' trophies the same bare name. The club that won it says which one is meant.
+HOME = {club: nation for nation, clubs in {
+    "German": "Bayern München|Borussia Dortmund|Bayer Leverkusen|RB Leipzig|Wolfsburg", "Austrian": "Salzburg|Sturm Graz|LASK",
+    "Belgian": "Club Brugge|Union St.Gilloise|Genk|Royal Antwerp|Anderlecht|Gent|Standard Liège", "Dutch": "PSV Eindhoven|Feyenoord|Ajax|AZ Alkmaar",
+    "Portuguese": "FC Porto|Benfica|Sporting CP|Braga", "Scottish": "Celtic|Rangers|Ross County|St. Mirren|Heart of Midlothian|Hibernian",
+    "Swiss": "Young Boys|Basel|FC Zürich|Thun", "Greek": "Olympiacos|PAOK Thessaloniki|AEK Athens", "Turkish": "Beşiktaş|Galatasaray|Fenerbahçe|Trabzonspor|Konyaspor",
+    "Ukrainian": "Shakhtar Donetsk|Dynamo Kyiv", "Russian": "Zenit St. Petersburg|CSKA Moscow", "Croatian": "Dinamo Zagreb|Rijeka",
+    "Serbian": "FK Crvena Zvezda|Partizan Beograd", "Czech": "Slavia Prague|Sparta Prague|Viktoria Plzeň", "Slovak": "Žilina|Slovan Bratislava|Trenčín|FC VSS Košice",
+    "Polish": "Legia Warszawa|Lech Poznań", "Bulgarian": "Ludogorets Razgrad", "Hungarian": "Újpest", "Norwegian": "Rosenborg", "Swedish": "Helsingborg",
+    "Georgian": "Dinamo Tbilisi|Iberia 1999|Torpedo Kutaisi", "Cypriot": "APOEL Nicosia|AEK Larnaca", "Israeli": "Maccabi Tel Aviv", "Armenian": "Pyunik",
+    "Bosnian": "Zrinjski Mostar|FK Sarajevo", "Kosovan": "Ballkani", "Estonian": "Flora Tallinn", "Egyptian": "Al Ahly SC|Zamalek SC", "Saudi": "Al Ahli|Al Hilal",
+    "UAE": "Al-Ain|Al-Jazeera|Shabab Al-Ahli Dubai FC", "Ivorian": "ASEC Mimosas", "Congolese": "TP Mazembe", "Ecuadorian": "Independiente del Valle",
+    "Japanese": "Sanfrecce Hiroshima|Kawasaki Frontale|Yokohama F.Marinos|Urawa Red Diamonds|Kashima Antlers|Gamba Osaka", "Chinese": "Wuhan Three Towns|Guangzhou FC|Dalian Yingbo",
+    "Chilean": "Colo Colo|Universidad Católica|Universidad de Chile", "Uruguayan": "Nacional|Danubio|Club Atletico Peñarol|Defensor Sporting",
+    "Colombian": "Atlético Nacional|Junior FC|Santa Fe", "Northern Irish": "Linfield",
+}.items() for club in clubs.split("|")}
+BARE = {"Super Cup": "Super Cup", "Cup": "Cup", "League Cup": "League Cup", "Premiership": "Premiership", "Super League": "Super League", "Super League 1": "Super League",
+        "Super Liga": "SuperLiga", "Superliga": "Superliga", "1. Liga": "league title", "1. liga": "league title", "First Division A": "Pro League",
+        "Primera División": "league title", "Primera Division": "league title"}
+# These bare names mean the big league, unless a club from elsewhere won it
+BIG = {"Bundesliga": "German", "Premier League": None, "Serie A": None, "Ligue 1": None, "Championship": None}
+RENAME = {"Supercoppa": "Supercoppa Italiana", "UEFA Nations League A": "UEFA Nations League", "Série A": "Brazilian Série A", "FIFA Club World Cup": "Club World Cup",
+          "FIFA Intercontinental Cup": "Intercontinental Cup", "Copa America": "Copa América"}
 # What fans count first; anything else follows, most won first
 PRESTIGE = [r"^(FIFA )?World Cup$", r"^(UEFA )?Champions League$", r"^(UEFA )?(EURO|Euro|European Championship)\b", r"^(CONMEBOL )?Copa Am[eé]rica", r"Africa(n)? Cup of Nations",
-            r"^Premier League$", r"^La ?Liga$", r"^Serie A$", r"^Bundesliga$", r"^Ligue 1$", r"^(UEFA )?Europa League$", r"Copa Libertadores", r"^(UEFA )?(Europa )?Conference League$"]
+            r"^Premier League$", r"^La ?Liga$", r"^Serie A$", r"^Bundesliga$", r"^Ligue 1$", r"^(UEFA )?Europa League$", r"Copa Libertadores", r"^(UEFA )?(Europa )?Conference League$",
+            r"^(?!.*(Super|Shield|Troph[ée]e|Recopa|League Cup|EFL|Second|2|Championship$|Club World|Intercontinental|Finalissima))"]   # leagues and main cups before one-off matches
 
 YOUTH = re.compile(r"\bU-?\d\d\b|\bYouth\b|Primavera|\bJong\b|Castilla|Atl[eè]tic$|Futures|NXT|Next Gen|Futuro|\bB\b| II$|Reserves|Academy")
 GROUP = {"Goalkeeper": "GK", "Centre-Back": "DEF", "Left-Back": "DEF", "Right-Back": "DEF",
@@ -128,6 +155,16 @@ def initials(name: str) -> str:
     return " ".join(f"{w[0].upper()}." for w in re.split(r"[\s-]+", name) if w)
 
 
+def competition(name: str, team: str | None) -> str:
+    """The name a fan would use: 'Super Cup' won with Bayern München is the 'German Super Cup'."""
+    nation = HOME.get(team or "")
+    if name in BARE:
+        return f"{nation} {BARE[name]}" if nation else name
+    if name in BIG and nation and nation != BIG[name]:
+        return f"{nation} {name}"
+    return RENAME.get(name, name)
+
+
 def cabinet(trophies: list | None) -> list[list] | None:
     """[[competition, times won], ...], the biggest first. None = we don't know; [] = nothing won yet."""
     if trophies is None:
@@ -135,7 +172,7 @@ def cabinet(trophies: list | None) -> list[list] | None:
     won: Counter = Counter()
     for team, name, seasons in trophies:
         if not MINOR.search(name) and not YOUTH.search(team or ""):
-            won[name] += len(seasons)
+            won[competition(name, team)] += len(seasons)
     rank = lambda n: next((i for i, p in enumerate(PRESTIGE) if re.search(p, n)), len(PRESTIGE))               # noqa: E731
     return [[n, k] for n, k in sorted(won.items(), key=lambda x: (rank(x[0]), -x[1], x[0]))]
 
@@ -294,8 +331,9 @@ def schedule(pool: dict[int, dict], old: dict[str, dict], today: date, blocked: 
             continue
         if was and (d <= frozen or was["id"] in pool):
             # a player who grew out of a tier keeps the day: difficulty is a guide, a calendar that jumps isn't
-            # a frozen puzzle keeps every fact it has, and gains only kinds of fact it was built without
-            fresh = {k: v for k, v in pool.get(was["id"], {}).items() if was.get(k) is None}
+            # a frozen puzzle keeps every fact it has, and gains only kinds of fact it was built without;
+            # trophies are a plain list that no other clue depends on, so corrections to it always go in
+            fresh = {k: v for k, v in pool.get(was["id"], {}).items() if was.get(k) is None or (k == "trophies" and v is not None)}
             out[d.isoformat()] = {**was, **fresh} if d <= frozen else pool[was["id"]]
     used: dict[int, list[date]] = {}
     for iso, p in out.items():
