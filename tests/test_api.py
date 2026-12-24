@@ -38,6 +38,13 @@ def make_players(seed: int = 0) -> pd.DataFrame:
                    "actual_value_m": value, "predicted_value_m": value * float(rng.uniform(0.6, 1.6)),
                    "edge_z": float(rng.normal(0.5, 1)), "outside_band": int(rng.choice([-1, 0, 1])),
                    "match_method": "exact", "forecast_change_pct": float(rng.normal(0, 15))}
+            why = dict(zip(["base", "age", "output", "experience", "league", "position"], rng.normal(0.3, 0.2, 6)))
+            why["coverage"] = float(np.log1p(row["predicted_value_m"])) - sum(why.values())
+            row.update({f"why_{k}": v for k, v in why.items()})
+            row.update({"tm_sub_position": "Left-Back" if pos == "FULLBACK" else "Centre-Back",
+                        "pred_value_low_m": 0.8 * row["predicted_value_m"], "pred_value_high_m": 1.3 * row["predicted_value_m"],
+                        "adv_minutes_share": 0.8, "forecast_base_value_m": value, "forecast_low_m": 0.8 * value, "forecast_high_m": 1.2 * value,
+                        "forecast_value_m": value * (1 + row["forecast_change_pct"] / 100)})
             row["surplus_value_m"] = row["predicted_value_m"] - value
             row["surplus_pct"] = 100 * row["surplus_value_m"] / value
             for s in STATS:
@@ -175,6 +182,58 @@ def test_club_and_gaps(client):
     assert g["status"] in ("ok", "no_gaps", "no_profile")
     for gap in g["gaps"]:
         assert gap["gap"] > 0 and all(c["squad"] != "Club3" for c in gap["candidates"])
+
+
+def test_meta_says_how_far_the_data_reaches(client):
+    m = client.get("/meta").json()
+    assert m["values_as_of"] == "2026-01-01" and m["stats_rounds"] is None         # this race table has no games column
+
+
+def test_player_why_multiplies_out_to_the_model_price(client):
+    d = client.get("/players/Club1 CB1").json()
+    assert np.expm1(sum(d["why"].values())) == pytest.approx(d["profile"]["predicted_value_m"])
+
+
+def test_keeper_stats_need_a_keeper():
+    raw = make_players()
+    raw["saves_per90"] = raw["saves_per90"].fillna(0.0)                            # FBref gives outfielders 0, not blank
+    store = DataStore(players_raw=raw)
+    winger = {s["stat"]: s for s in services.player_detail(store, "Club1 WINGER8")["stats"]}
+    keeper = {s["stat"]: s for s in services.player_detail(store, "Club1 GK0")["stats"]}
+    assert winger["saves_per90"]["percentile"] is None and keeper["saves_per90"]["percentile"] is not None
+    mixed = services.compare(store, ["Club1 WINGER8", "Club1 GK0"])["percentiles_all"]
+    assert mixed["Club1 GK0"]["saves_per90"] is None                               # no wingers to rank a keeper's saves against
+
+
+def test_compare_percentiles_all(client):
+    r = client.get("/compare", params={"player": ["Club1 ST10", "Club2 WINGER8"]}).json()
+    assert set(r["percentiles_all"]) == {"Club1 ST10", "Club2 WINGER8"}
+    assert r["percentiles_all"]["Club1 ST10"]["saves_per90"] is None
+    assert 0 <= r["percentiles_all"]["Club2 WINGER8"]["xg_per90"] <= 100
+
+
+def test_team_and_gaps_additions(client):
+    t = client.get("/clubs/Club3", params={"active_only": False}).json()
+    assert {"Left-Back", "Centre-Back"} == {r["tm_sub_position"] for r in t["rows"]}
+    g = client.get("/clubs/Club3/gaps").json()
+    assert {m["pos_group"] for m in g["metrics"]} == {"GK", "DEF", "MID", "ATT"}
+    assert set(g["metrics"][0]) == {"pos_group", "metric", "gap", "club_z", "target_z", "club_value", "peer_mean"}
+    assert any(m["gap"] < 0 for m in g["metrics"])                                 # strengths too, not only gaps
+    assert {m["pos_group"] for m in client.get("/clubs/Club3/gaps", params={"unit": "DEF"}).json()["metrics"]} == {"DEF"}
+
+
+def test_race_names_link_by_first_name_and_surname_start():
+    link = services._name_linker(["Kylian Mbappé", "João Pedro", "Joao Pedro Silva", "Pedro Neto", "Vitinha"])
+    assert link("Kylian Mbappe-Lottin") == "Kylian Mbappé"
+    assert link("Joao Pedro") == "João Pedro"                                      # exact beats longer
+    assert link("Joao Pedro Santos") == "João Pedro"
+    assert link("Pedro Gomes") is None and link("Vitinha Ferreira") is None
+
+
+def test_studio_data_defaults_and_stat_limit(client):
+    r = client.get("/studio/data", params={"player": "Club1 WINGER8", "chart": "pizza"}).json()
+    assert r["chart"] == "pizza" and len(r["stats"]) == 13
+    assert client.get("/studio/data", params={"player": "Club1 WINGER8", "stat": ["xg_per90"] * 16}).status_code == 422
 
 
 def test_to_records_is_json_safe():

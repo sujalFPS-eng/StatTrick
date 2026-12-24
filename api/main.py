@@ -18,7 +18,7 @@ from pydantic import BaseModel, Field
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 
-from api import news, services, studio
+from api import news, services, stories, studio
 from api.store import DataStore, get_store
 
 log = logging.getLogger("stattrick.api")
@@ -162,9 +162,14 @@ def studio_parse(store: Store, body: StudioRequest, request: Request):
 
 
 @app.get("/studio/data")
-def studio_data(store: Store, player: Annotated[list[str], Query(max_length=4)], stat: Annotated[list[str], Query(max_length=10)],
-                chart: str = "bar"):
-    return studio.data(store, player, stat, chart)
+def studio_data(store: Store, player: Annotated[list[str], Query(max_length=4)],
+                stat: Annotated[list[str] | None, Query(max_length=studio.MAX_STATS)] = None, chart: str = "bar"):
+    return studio.data(store, player, stat or [], chart)
+
+
+@app.get("/stories")
+def story_ideas(store: Store):
+    return stories.stories(store)
 
 
 # -- News -------------------------------------------------------------------------------------------

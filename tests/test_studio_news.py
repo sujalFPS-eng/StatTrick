@@ -24,7 +24,8 @@ def store():
                      "ast_per90": 0.2, "prgp_per90": 3.0, "tkl_per90": 1.0, "int_per90": 0.5, "sot_per90": 1.0})
     tl = pd.DataFrame([{"pkey": "k0", "player": "Bukayo Saka", "season": s, "squad": "C0", "min": m, "xg_per90": x}
                        for s, m, x in [("2024-2025", 2500, 0.3), ("2025-2026", 2700, 0.4)]])
-    return DataStore(players_raw=pd.DataFrame(rows), timeline=tl)
+    vh = pd.DataFrame({"pkey": ["k0"] * 3, "date": pd.to_datetime(["2026-01-01", "2025-01-01", "2025-07-01"]), "value_m": [50.0, 40.0, None]})
+    return DataStore(players_raw=pd.DataFrame(rows), timeline=tl, value_history=vh)
 
 
 def test_parse_finds_full_names_surnames_and_stats(store):
@@ -56,8 +57,62 @@ def test_data_bar_radar_scatter_line(store):
     sc = studio.data(store, ["Bukayo Saka"], ["xg_per90", "prgc_per90"], "scatter")
     assert {p["player"] for p in sc["points"]} == {"Bukayo Saka", "Lamine Yamal", "Phil Foden"}   # same position pool
 
+    raw = store.players.assign(min=[3000.0, 3000.0, 30.0] + [3000.0] * 4)          # half an hour of football isn't a rate
+    few = DataStore(players_raw=raw)
+    names = lambda who: {p["player"] for p in studio.data(few, [who], ["xg_per90", "prgc_per90"], "scatter")["points"]}      # noqa: E731
+    assert "Phil Foden" not in names("Bukayo Saka") and "Phil Foden" in names("Phil Foden")
+    # a full career, but almost none of it with progressive carries recorded
+    few = DataStore(players_raw=store.players.assign(min=3000.0, adv_minutes_share=[1.0, 1.0, 0.01] + [1.0] * 4))
+    assert "Phil Foden" not in names("Bukayo Saka")
+    assert "Phil Foden" in {p["player"] for p in studio.data(few, ["Bukayo Saka"], ["xg_per90", "xag_per90"], "scatter")["points"]}
+
     line = studio.data(store, ["Bukayo Saka"], ["xg_per90"], "line")
     assert [p["value"] for p in line["series"][0]["points"]] == [0.3, 0.4]
+
+
+@pytest.mark.parametrize("text,chart,stats", [
+    ("Pizza for Saka", "pizza", None), ("Saka strengths and weaknesses", "pizza", None), ("Saka wheel", "pizza", None),
+    ("Where does Saka rank for xG", "swarm", ["xg_per90"]), ("Beeswarm of Saka tackles", "swarm", ["tkl_per90"]),
+    ("Saka shots compared to other wingers", "swarm", ["sh_per90"]),
+    ("Head to head Saka and Yamal", "butterfly", None), ("h2h Saka Yamal xG and xA", "butterfly", ["xg_per90", "xag_per90"]),
+    ("Saka market value history", "value", ["actual_value_m"]), ("Saka price over the years", "value", ["actual_value_m"]),
+    ("Saka vs Yamal on xG and xA", "bar", ["xg_per90", "xag_per90"]),              # two players: compare, not scatter
+    ("Scatter xG against xA for Saka and Yamal", "scatter", ["xg_per90", "xag_per90"]),
+    ("Saka xG vs xA", "scatter", ["xg_per90", "xag_per90"]),
+    ("Saka vs Yamal", "butterfly", None), ("Radar for Saka vs Yamal", "radar", None),
+    ("Saka xG over the seasons", "line", ["xg_per90"]), ("Saka xG percentile", "percentile", ["xg_per90"]),
+])
+def test_parse_chart_words(store, text, chart, stats):
+    r = studio.parse(store, text)
+    assert r["chart"] == chart and r["players"][0] == "Bukayo Saka"
+    assert r["stats"] == stats if stats else len(r["stats"]) >= 5
+
+
+def test_chart_words_match_whole_words_only():
+    assert studio.find_chart("Barcola", 1, 0) == "radar"                         # not "bar"
+
+
+def test_a_chart_that_does_not_suit_the_player_count_says_so(store):
+    one = studio.parse(store, "Head to head for Saka")
+    assert one["chart"] == "percentile" and "two players" in one["notes"][0]
+    three = studio.data(store, NAMES[:3], ["xg_per90"], "butterfly")
+    assert three["chart"] == "bar" and len(three["rows"]) == 3 and three["notes"]
+
+
+def test_data_pizza_swarm_butterfly_value(store):
+    pizza = studio.data(store, ["Lamine Yamal", "Phil Foden"], [], "pizza")
+    assert pizza["players"] == ["Lamine Yamal"] and pizza["notes"]
+    assert "saves_per90" not in pizza["stats"] and set(pizza["rows"][0]["percentiles"]) == set(pizza["stats"])
+
+    swarm = studio.data(store, ["Bukayo Saka"], ["prgc_per90", "xg_per90"], "swarm")
+    assert swarm["stats"] == ["prgc_per90"] and len(swarm["points"]) == 3 and swarm["points"][0]["x"] == 1.0
+
+    fly = studio.data(store, ["Bukayo Saka", "Kai Havertz"], ["prgc_per90"], "butterfly")
+    assert fly["basis_position"] == "WINGER" and [r["player"] for r in fly["rows"]] == ["Bukayo Saka", "Kai Havertz"]
+
+    value = studio.data(store, ["Bukayo Saka", "Rodri"], [], "value")
+    assert value["series"][0]["points"] == [{"date": "2025-01-01", "value": 40.0}, {"date": "2026-01-01", "value": 50.0}]
+    assert value["series"][1]["points"] == []
 
 
 FEED = """<?xml version="1.0"?><rss><channel>

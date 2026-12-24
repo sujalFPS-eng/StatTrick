@@ -1,42 +1,146 @@
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { enc, type Row } from "../lib/api";
-import { cell, isNumericCol, label } from "../lib/format";
+import { cell, eurSigned, HINTS, isNumericCol, label, POS_SHORT, posName } from "../lib/format";
 
+type Sort = { col: string; dir: "asc" | "desc" };
 interface Props {
   rows: Row[];
+  /** The first column stays put when the table scrolls. A "squad" column folds under the player's name. */
   cols: string[];
   headers?: Record<string, string>;
   caption?: string;
-  signed?: string[];          // columns coloured green when positive, red when negative
+  /** Columns where the sign matters: blue with "+", orange with "−". */
+  signed?: string[];
+  /** Clickable headers; on by default. Blanks always sort last. */
+  sort?: boolean;
+  /** Set this to say how the rows are already sorted (or to sort them). */
+  initialSort?: Sort;
+  /** Column -> value of a full bar. Signed columns draw from a centre line. */
+  bars?: Record<string, number>;
+  sticky?: boolean;
+  /** Columns kept behind "More columns". */
+  hidden?: string[];
+  /** Up to 4 columns for phones, first one included; a tap on the row shows the rest. */
+  phoneCols?: string[];
+  /** Row numbers in the current order. */
+  rank?: boolean;
+  onRemove?: (player: string) => void;
+  /** Checkbox column. */
+  selected?: string[]; onSelect?: (player: string, on: boolean) => void;
+  /** Own markup for a cell; return undefined for the default. */
+  render?: Record<string, (r: Row) => ReactNode | undefined>;
+  foldSquad?: boolean;
 }
 
-export default function DataTable({ rows, cols, headers = {}, caption, signed = [] }: Props) {
-  const present = cols.filter((c) => rows.some((r) => c in r));
+/** true below 640px, where tables show at most 4 columns. */
+function usePhone() {
+  const q = "(max-width: 640px)", [on, set] = useState(() => matchMedia(q).matches);
+  useEffect(() => { const m = matchMedia(q), f = () => set(m.matches); m.addEventListener("change", f); return () => m.removeEventListener("change", f); }, []);
+  return on;
+}
+
+export default function DataTable({ rows, cols, headers = {}, caption, signed = [], sort = true, initialSort, bars = {}, sticky = true, hidden = [], phoneCols, rank, onRemove, selected, onSelect, render = {}, foldSquad = true }: Props) {
+  const [by, setBy] = useState<Sort | null>(initialSort ?? null);
+  const [more, setMore] = useState(false);
+  const [open, setOpen] = useState<string | null>(null);
+  const phone = usePhone();
+  useEffect(() => { setBy(initialSort ?? null); }, [initialSort?.col, initialSort?.dir]);     // eslint-disable-line react-hooks/exhaustive-deps
+
+  const has = (c: string) => c in render || rows.some((r) => c in r);
+  const fold = foldSquad && cols[0] === "player" && cols.includes("squad");
+  const every = cols.filter((c) => has(c) && !(fold && c === "squad"));
+  const wide = every.filter((c) => more || !hidden.includes(c));
+  const shown = phone ? (phoneCols ?? every.slice(0, 4)).filter((c) => every.includes(c)) : wide, rest = phone ? every.filter((c) => !shown.includes(c)) : [];
+  const text = (c: string) => headers[c] ?? label(c);
+
+  const sorted = useMemo(() => {
+    if (!by) return rows;
+    const k = by.dir === "asc" ? 1 : -1;
+    return [...rows].sort((a, b) => {
+      const x = a[by.col] ?? null, y = b[by.col] ?? null;
+      if (x === null || y === null) return x === y ? 0 : x === null ? 1 : -1;
+      return k * (typeof x === "number" && typeof y === "number" ? x - y : String(x).localeCompare(String(y)));
+    });
+  }, [rows, by]);
+  const click = (c: string) => setBy((s) => (s?.col === c ? { col: c, dir: s.dir === "desc" ? "asc" : "desc" } : { col: c, dir: isNumericCol(c) || typeof rows.find((r) => r[c] != null)?.[c] === "number" ? "desc" : "asc" }));
+
+  // fade the side that is cut off, and let the keyboard scroll it
+  const wrap = useRef<HTMLDivElement>(null);
+  const [cut, setCut] = useState({ l: false, r: false });
+  const measure = () => {
+    const e = wrap.current;
+    if (e) { const l = e.scrollLeft > 2, r = e.scrollLeft + e.clientWidth < e.scrollWidth - 2; setCut((c) => (c.l === l && c.r === r ? c : { l, r })); }
+  };
+  useEffect(() => { measure(); const ro = new ResizeObserver(measure); if (wrap.current) ro.observe(wrap.current); return () => ro.disconnect(); }, [shown.length, rows]);
+
+  const num = (c: string) => isNumericCol(c) || (rows.some((r) => typeof r[c] === "number") && !(c in render));
+  const show = (c: string, r: Row): ReactNode => {
+    const v = r[c], own = render[c]?.(r);
+    if (own !== undefined) return own;
+    if (c === "player" && typeof v === "string") return <Link to={`/player/${enc(v)}`}>{v}</Link>;
+    if (c === "pos_clean" && v) return <abbr className="pos-chip" title={posName(v)}>{POS_SHORT[String(v)] ?? String(v)}</abbr>;
+    const s = signed.includes(c), t = s && c.endsWith("_m") ? eurSigned(v) : s && typeof v === "number" && !c.endsWith("_pct") ? `${v > 0 ? "+" : v < 0 ? "−" : ""}${cell(c, Math.abs(v))}` : cell(c, v);
+    const body = s && typeof v === "number" ? <span className={v > 0 ? "pos" : v < 0 ? "neg" : ""}>{t}</span> : t;
+    return bars[c] && typeof v === "number" ? <span className="bar-cell"><Bar v={v} max={bars[c]} signed={s} />{body}</span> : body;
+  };
+  const extra = (rank ? 1 : 0) + (onSelect ? 1 : 0) + (onRemove ? 1 : 0) + (rest.length ? 1 : 0);
+
   return (
-    <div className="table-wrap">
-      <table>
-        {caption && <caption className="sr-only">{caption}</caption>}
-        <thead>
-          <tr>{present.map((c) => <th key={c} className={isNumericCol(c) ? "num" : ""} scope="col">{headers[c] ?? label(c)}</th>)}</tr>
-        </thead>
-        <tbody>
-          {rows.map((r, i) => (
-            <tr key={`${r.player ?? i}`}>
-              {present.map((c) => {
-                const v = r[c];
-                const cls = [isNumericCol(c) ? "num" : "",
-                  signed.includes(c) && typeof v === "number" ? (v > 0 ? "pos" : v < 0 ? "neg" : "") : ""].join(" ");
-                return (
-                  <td key={c} className={cls}>
-                    {c === "player" && typeof v === "string" ? <Link to={`/player/${enc(v)}`}>{v}</Link> : cell(c, v)}
-                  </td>
-                );
-              })}
-            </tr>
-          ))}
-        </tbody>
-      </table>
+    <div className={`table-box${cut.l ? " cut-l" : ""}${cut.r ? " cut-r" : ""}`}>
+      <div className="table-wrap" ref={wrap} onScroll={measure} {...((cut.l || cut.r) && { tabIndex: 0, role: "region", "aria-label": caption ?? "Table" })}>
+        <table className={sticky ? "sticky" : ""}>
+          {caption && <caption className="sr-only">{caption}</caption>}
+          <thead><tr>
+            {onSelect && <th scope="col"><span className="sr-only">Select</span></th>}
+            {rank && <th scope="col" className="num">#</th>}
+            {shown.map((c, i) => {
+              const cls = [num(c) ? "num" : "", i === 0 ? "first" : ""].join(" ").trim();
+              return (
+                <th key={c} scope="col" className={cls} title={HINTS[c]} aria-sort={by?.col === c ? (by.dir === "asc" ? "ascending" : "descending") : undefined}>
+                  {sort ? <button type="button" onClick={() => click(c)}>{text(c)}<span aria-hidden="true" className="arrow">{by?.col === c ? (by.dir === "asc" ? "▲" : "▼") : ""}</span></button> : text(c)}
+                </th>
+              );
+            })}
+            {rest.length > 0 && <th scope="col"><span className="sr-only">More</span></th>}
+            {onRemove && <th scope="col"><span className="sr-only">Remove</span></th>}
+          </tr></thead>
+          <tbody>
+            {sorted.map((r, i) => {
+              const id = String(r.player ?? i), isOpen = open === id;
+              return (
+                <Fragment key={id}>
+                  <tr className={selected?.includes(id) ? "selected" : undefined}>
+                    {onSelect && <td><input type="checkbox" aria-label={`Select ${id}`} checked={selected?.includes(id) ?? false} onChange={(e) => onSelect(id, e.target.checked)} /></td>}
+                    {rank && <td className="num muted">{i + 1}</td>}
+                    {shown.map((c, k) => (
+                      <td key={c} className={[num(c) ? "num" : "", k === 0 ? "first" : ""].join(" ").trim()}>
+                        {show(c, r)}{k === 0 && fold && r.squad != null && <small>{String(r.squad)}</small>}
+                      </td>
+                    ))}
+                    {rest.length > 0 && <td className="num"><button type="button" className="icon-btn" aria-expanded={isOpen} aria-label={`More about ${id}`} onClick={() => setOpen(isOpen ? null : id)}>{isOpen ? "▴" : "▾"}</button></td>}
+                    {onRemove && <td className="num"><button type="button" className="icon-btn" aria-label={`Remove ${id}`} onClick={() => onRemove(id)}>✕</button></td>}
+                  </tr>
+                  {isOpen && rest.length > 0 && <tr className="detail"><td colSpan={shown.length + extra}><dl>{rest.map((c) => <div key={c}><dt>{text(c)}</dt><dd>{show(c, r)}</dd></div>)}</dl></td></tr>}
+                </Fragment>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      {!phone && hidden.some((c) => every.includes(c)) && <button type="button" className="btn-sm" aria-expanded={more} onClick={() => setMore(!more)}>{more ? "Fewer columns" : "More columns"}</button>}
     </div>
+  );
+}
+
+/** 56 by 6 bar. Signed: from a centre line, blue right and orange left. */
+function Bar({ v, max, signed }: { v: number; max: number; signed: boolean }) {
+  const f = Math.min(1, Math.abs(v) / (max || 1));
+  return (
+    <span className="mini-bar" aria-hidden="true">
+      <span style={signed ? { left: v < 0 ? `${50 - f * 50}%` : "50%", width: `${f * 50}%`, background: v < 0 ? "var(--over)" : "var(--under)" } : { left: 0, width: `${f * 100}%`, background: "var(--s1)" }} />
+      {signed && <i />}
+    </span>
   );
 }
 

@@ -1,31 +1,90 @@
-import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import PlayerSearch from "./PlayerSearch";
+import { Freshness } from "./PageHeader";
 import { enc, url, useApi, type Meta } from "../lib/api";
+import { useShortlist } from "../lib/shortlist";
 
-const NAV = [
-  ["/player", "Player"], ["/ballon-dor", "Ballon d'Or"], ["/studio", "Chart Studio"], ["/news", "News"], ["/replace", "Replace"], ["/screener", "Screener"], ["/compare", "Head-to-head"],
-  ["/gaps", "Gaps"], ["/team", "Team"], ["/shortlist", "Shortlist"], ["/methodology", "Methodology"],
-] as const;
+type Item = readonly [to: string, name: string];
+const MAIN: Item[] = [["/player", "Player"], ["/ballon-dor", "Ballon d'Or"], ["/studio", "Chart Studio"], ["/stories", "Stories"], ["/news", "News"]];
+const GROUPS: { name: string; items: Item[] }[] = [
+  { name: "Scouting", items: [["/screener", "Screener"], ["/replace", "Replace"], ["/compare", "Head-to-head"]] },
+  { name: "Clubs", items: [["/team", "Team"], ["/gaps", "Gaps"]] },
+];
+
+/** Opens on click; arrow keys move, Esc closes and returns to the button. */
+function Group({ name, items }: { name: string; items: Item[] }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const { pathname } = useLocation();
+  useEffect(() => setOpen(false), [pathname]);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
+    document.addEventListener("pointerdown", away);
+    return () => document.removeEventListener("pointerdown", away);
+  }, [open]);
+  const links = () => [...(box.current?.querySelectorAll<HTMLElement>(".menu a") ?? [])];
+  return (
+    <div className="nav-group" ref={box} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}
+         onKeyDown={(e) => {
+           if (e.key === "Escape" && open) { setOpen(false); box.current?.querySelector("button")?.focus(); }
+           if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+           e.preventDefault();
+           if (!open) { setOpen(true); requestAnimationFrame(() => links()[0]?.focus()); return; }
+           const l = links(), i = l.indexOf(document.activeElement as HTMLElement), n = l.length;
+           l[(i + (e.key === "ArrowDown" ? 1 : i < 0 ? 0 : -1) + n) % n]?.focus();
+         }}>
+      <button type="button" aria-expanded={open} className={items.some(([to]) => pathname.startsWith(to)) ? "active" : ""} onClick={() => setOpen(!open)}>{name} <span aria-hidden="true">▾</span></button>
+      {open && <div className="menu">{items.map(([to, n]) => <NavLink key={to} to={to}>{n}</NavLink>)}</div>}
+    </div>
+  );
+}
+
+function PhoneMenu({ close }: { close: () => void }) {
+  const panel = useRef<HTMLElement>(null);
+  useEffect(() => { panel.current?.querySelector("a")?.focus(); }, []);
+  return (
+    <nav id="phone-menu" className="phone-menu" aria-label="Main" ref={panel} onKeyDown={(e) => e.key === "Escape" && close()}>
+      {[{ name: "", items: MAIN }, ...GROUPS, { name: "More", items: [["/shortlist", "Shortlist"], ["/methodology", "How it works"]] as Item[] }].map((g) => (
+        <div key={g.name}>
+          {g.name && <div className="eyebrow">{g.name}</div>}
+          {g.items.map(([to, n]) => <NavLink key={to} to={to} onClick={close}>{n}</NavLink>)}
+        </div>
+      ))}
+    </nav>
+  );
+}
 
 export default function Layout() {
   const nav = useNavigate();
   const meta = useApi<Meta>(url("/meta"));
+  const saved = useShortlist().list.length;
+  const [menu, setMenu] = useState(false);
+  const menuBtn = useRef<HTMLButtonElement>(null);
+  const { pathname } = useLocation();
+  useEffect(() => setMenu(false), [pathname]);
   return (
     <div className="shell">
       <header className="topbar">
-        <NavLink to="/" className="brand">stattrick</NavLink>
+        <Link to="/" className="brand">stattrick</Link>
         <nav className="nav" aria-label="Main">
-          {NAV.map(([to, name]) => <NavLink key={to} to={to}>{name}</NavLink>)}
+          {MAIN.map(([to, name]) => <NavLink key={to} to={to}>{name}</NavLink>)}
+          {GROUPS.map((g) => <Group key={g.name} {...g} />)}
         </nav>
         <PlayerSearch className="search" onPick={(p) => nav(`/player/${enc(p)}`)} />
+        <NavLink to="/shortlist" className="saved" aria-label={`Shortlist, ${saved} saved`}><span aria-hidden="true">☆</span><span className="wide">Shortlist</span>{saved > 0 && <b>{saved}</b>}</NavLink>
+        <button type="button" className="menu-btn" ref={menuBtn} aria-expanded={menu} aria-controls="phone-menu" onClick={() => setMenu(!menu)}>{menu ? "Close" : "Menu"}</button>
+        {menu && <PhoneMenu close={() => { setMenu(false); menuBtn.current?.focus(); }} />}
       </header>
-      <main style={{ display: "flex", flexDirection: "column", gap: 22 }}>
+      <main>
         <Outlet />
       </main>
       <footer>
+        <Freshness /> <Link to="/methodology">How it works</Link><br />
         Tactical data from <a href="https://fbref.com/">FBref</a>, xG and xA from <a href="https://understat.com/">Understat</a>,
         values from <a href="https://www.transfermarkt.com/">Transfermarkt</a>.
-        {meta.data && <> {meta.data.players.toLocaleString("en-GB")} players · season {meta.data.current_season} · model built {meta.data.built_on ?? "weekly"}.</>}
+        {meta.data && <> {meta.data.players.toLocaleString("en-GB")} players. Model built {meta.data.built_on ?? "weekly"}.</>}
       </footer>
     </div>
   );

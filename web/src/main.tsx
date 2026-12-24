@@ -1,4 +1,4 @@
-import { StrictMode } from "react";
+import { lazy, StrictMode, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import "./styles.css";
@@ -14,6 +14,10 @@ import Methodology from "./pages/Methodology";
 import BallonDor from "./pages/BallonDor";
 import Studio from "./pages/Studio";
 import News from "./pages/News";
+import Stories from "./pages/Stories";
+
+// every chart on one page, for building and testing; not in the production bundle
+const Gallery = import.meta.env.DEV ? lazy(() => import("./pages/Gallery")) : null;
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
@@ -33,6 +37,8 @@ createRoot(document.getElementById("root")!).render(
           <Route path="methodology" element={<Methodology />} />
           <Route path="ballon-dor" element={<BallonDor />} />
           <Route path="studio" element={<Studio />} />
+          <Route path="stories" element={<Stories />} />
+          {Gallery && <Route path="__charts" element={<Suspense><Gallery /></Suspense>} />}
           <Route path="news" element={<News />} />
           <Route path="*" element={<div className="state">Page not found.</div>} />
         </Route>

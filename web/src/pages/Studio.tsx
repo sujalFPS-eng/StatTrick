@@ -3,7 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import { postJson, url, useApi, type ChartType, type Meta, type StudioData, type StudioSpec } from "../lib/api";
 import { label, short } from "../lib/format";
 import PlayerSearch from "../components/PlayerSearch";
-import { PoolScatter, Radar, SERIES, SeasonLines, StatBars } from "../components/charts";
+import { SERIES, StudioChart } from "../components/charts";
 import { downloadCsv } from "../components/DataTable";
 import { ErrorBox, Loading } from "../components/Status";
 
@@ -13,6 +13,10 @@ const CHARTS: { id: ChartType; name: string; hint: string }[] = [
   { id: "radar", name: "Radar", hint: "Percentiles against the first player's position" },
   { id: "scatter", name: "Scatter", hint: "Two stats across the whole position pool" },
   { id: "line", name: "Seasons", hint: "One stat season by season" },
+  { id: "pizza", name: "Pizza", hint: "One player's percentiles as a wheel" },
+  { id: "swarm", name: "Where they rank", hint: "One stat across the whole position" },
+  { id: "butterfly", name: "Head-to-head", hint: "Two players' percentiles face to face" },
+  { id: "value", name: "Value over time", hint: "Market price over the years" },
 ];
 const STATS = ["gls_per90", "ast_per90", "xg_per90", "xag_per90", "sh_per90", "sot_per90", "prgc_per90", "prgp_per90",
   "tkl_per90", "int_per90", "clr_per90", "blk_per90", "aer_won_per90", "saves_per90", "psxg_net_per90", "min",
@@ -23,7 +27,7 @@ const EXAMPLES = [
   "Radar for Declan Rice vs Rodri",
   "Cole Palmer goals per 90 over the seasons",
 ];
-const MAX_STATS: Record<ChartType, number> = { bar: 10, percentile: 10, radar: 10, scatter: 2, line: 1 };
+const MAX_STATS: Record<ChartType, number> = { bar: 15, percentile: 15, radar: 15, scatter: 2, line: 1, pizza: 15, swarm: 1, butterfly: 15, value: 1 };
 
 export default function Studio() {
   const [sp, setSp] = useSearchParams();
@@ -60,7 +64,7 @@ export default function Studio() {
     }
   };
 
-  const ready = players.length > 0 && stats.length > 0 && (chart !== "scatter" || stats.length === 2);
+  const ready = players.length > 0 && (stats.length > 0 || ["pizza", "swarm", "butterfly", "value"].includes(chart)) && (chart !== "scatter" || stats.length === 2);
   const res = useApi<StudioData>(ready ? url("/studio/data", { player: players, stat: stats, chart }) : null);
   const toggleStat = (s: string) => {
     if (stats.includes(s)) return setSpec(players, stats.filter((x) => x !== s), chart);
@@ -144,7 +148,7 @@ export default function Studio() {
               <button type="button" className="btn ghost" onClick={() => { const t = tableOf(res.data!); downloadCsv(t.rows, t.cols, "stattrick-chart.csv"); }}>Download CSV</button>
             </div>
           </div>
-          {showTable ? <ChartTable d={res.data} /> : <ChartView d={res.data} />}
+          {showTable ? <ChartTable d={res.data} /> : <StudioChart data={res.data} />}
         </section>
       )}
     </>
@@ -160,32 +164,20 @@ function title(d: StudioData) {
   return names;
 }
 
-function ChartView({ d }: { d: StudioData }) {
-  const rows = d.rows ?? [];
-  if (d.chart === "scatter") {
-    return <PoolScatter points={d.points ?? []} picked={d.players} pool={(d.positions ?? []).join(", ")} xLabel={label(d.stats[0])} yLabel={label(d.stats[1])} />;
-  }
-  if (d.chart === "line") {
-    return <SeasonLines series={d.series ?? []} statLabel={label(d.stats[0])} />;
-  }
-  if (d.chart === "radar") {
-    return <Radar axes={d.stats.map(short)} series={rows.map((r) => ({ name: r.player, values: d.stats.map((s) => r.percentiles[s] ?? 0) }))} />;
-  }
-  const pct = d.chart === "percentile";
-  return <StatBars mode={pct ? "percentile" : "value"} stats={d.stats.map((s) => ({ key: s, label: label(s) }))}
-                   rows={rows.map((r) => ({ player: r.player, values: pct ? r.percentiles : r.values }))} />;
-}
-
 function tableOf(d: StudioData): { cols: string[]; rows: Record<string, string | number | null>[] } {
   if (d.chart === "scatter") {
     return { cols: ["player", "squad", d.stats[0], d.stats[1]],
-      rows: (d.points ?? []).map((p) => ({ player: p.player, squad: p.squad, [d.stats[0]]: p.x, [d.stats[1]]: p.y })) };
+      rows: (d.points ?? []).map((p) => ({ player: p.player, squad: p.squad, [d.stats[0]]: p.x, [d.stats[1]]: p.y ?? null })) };
   }
-  if (d.chart === "line") {
-    const seasons = Array.from(new Set((d.series ?? []).flatMap((s) => s.points.map((p) => p.season)))).sort();
+  if (d.chart === "swarm") {
+    return { cols: ["player", "squad", d.stats[0]], rows: (d.points ?? []).map((p) => ({ player: p.player, squad: p.squad, [d.stats[0]]: p.x })) };
+  }
+  if (d.chart === "line" || d.chart === "value") {
+    const when = (p: { season?: string; date?: string }) => p.season ?? p.date ?? "";
+    const seasons = Array.from(new Set((d.series ?? []).flatMap((s) => s.points.map(when)))).sort();
     return { cols: ["season", ...(d.series ?? []).map((s) => s.player)],
       rows: seasons.map((season) => Object.fromEntries([["season", season],
-        ...(d.series ?? []).map((s) => [s.player, s.points.find((p) => p.season === season)?.value ?? null])])) };
+        ...(d.series ?? []).map((s) => [s.player, s.points.find((p) => when(p) === season)?.value ?? null])])) };
   }
   return { cols: ["player", "squad", ...d.stats, ...d.stats.map((s) => `${s}_percentile`)],
     rows: (d.rows ?? []).map((r) => ({ player: r.player, squad: r.squad,
@@ -195,7 +187,7 @@ function tableOf(d: StudioData): { cols: string[]; rows: Record<string, string |
 
 function ChartTable({ d }: { d: StudioData }) {
   const t = tableOf(d);
-  const rows = d.chart === "scatter" ? t.rows.filter((r) => d.players.includes(String(r.player))).concat(
+  const rows = d.chart === "scatter" || d.chart === "swarm" ? t.rows.filter((r) => d.players.includes(String(r.player))).concat(
     t.rows.filter((r) => !d.players.includes(String(r.player))).slice(0, 40)) : t.rows;
   const show = (v: unknown) => (typeof v === "number" ? (Math.abs(v) >= 100 ? v.toFixed(0) : v.toFixed(2)) : v == null ? "—" : String(v));
   return (
@@ -209,7 +201,7 @@ function ChartTable({ d }: { d: StudioData }) {
           ))}
         </tbody>
       </table>
-      {d.chart === "scatter" && t.rows.length > rows.length && <p className="small muted">Showing 40 of {t.rows.length - d.players.length} pool players; the CSV has all of them.</p>}
+      {(d.chart === "scatter" || d.chart === "swarm") && t.rows.length > rows.length && <p className="small muted">Showing 40 of {t.rows.length - d.players.length} pool players; the CSV has all of them.</p>}
     </div>
   );
 }

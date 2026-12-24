@@ -3,12 +3,12 @@ export const LABELS: Record<string, string> = {
   sh_per90: "Shots / 90", sot_per90: "Shots on target / 90", prgc_per90: "Prog. carries / 90",
   prgp_per90: "Prog. passes / 90", tkl_per90: "Tackles / 90", int_per90: "Interceptions / 90",
   clr_per90: "Clearances / 90", blk_per90: "Blocks / 90", aer_won_per90: "Aerials won / 90",
-  saves_per90: "Saves / 90", psxg_net_per90: "PSxG net / 90", min_per_app: "Minutes per app",
-  min: "Minutes", actual_value_m: "Market value", predicted_value_m: "Performance value",
-  pred_value_low_m: "Fair band floor", status_premium_m: "Status premium", forecast_value_m: "12-mo forecast",
-  forecast_change_pct: "Forecast change", surplus_value_m: "Surplus", surplus_pct: "Surplus %",
+  saves_per90: "Saves / 90", psxg_net_per90: "Goals prevented / 90", min_per_app: "Minutes per app",
+  min: "Minutes", actual_value_m: "Market price", predicted_value_m: "Model price",
+  pred_value_low_m: "Fair range from", status_premium_m: "Status premium", forecast_value_m: "In 12 months",
+  forecast_change_pct: "12-month change", surplus_value_m: "Surplus", surplus_pct: "Surplus %",
   contract_years_left: "Contract", age_clean: "Age", pos_clean: "Pos", squad: "Club", league: "League",
-  edge_z: "Edge", similarity: "Similarity", fit: "Club fit", player: "Player",
+  edge_z: "Gap score", similarity: "Similarity", fit: "Club fit", player: "Player",
 };
 
 /** Short names for radar and tile labels. */
@@ -16,12 +16,29 @@ export const SHORT: Record<string, string> = {
   gls_per90: "Goals", ast_per90: "Assists", xg_per90: "xG", xag_per90: "xA", sh_per90: "Shots",
   sot_per90: "On target", prgc_per90: "Carries", prgp_per90: "Prog. passes", tkl_per90: "Tackles",
   int_per90: "Interceptions", clr_per90: "Clearances", blk_per90: "Blocks", aer_won_per90: "Aerials",
-  saves_per90: "Saves", psxg_net_per90: "Shot-stopping",
+  saves_per90: "Saves", psxg_net_per90: "Goals prevented",
 };
 
 export const POSITIONS: Record<string, string> = {
-  GK: "Goalkeeper", CB: "Centre-back", FULLBACK: "Full-back", CDM: "Defensive mid", CM: "Central mid",
-  CAM: "Attacking mid", WINGER: "Winger", ST: "Striker",
+  GK: "Goalkeeper", CB: "Centre-back", FULLBACK: "Full-back", CDM: "Defensive midfielder", CM: "Central midfielder",
+  CAM: "Attacking midfielder", WINGER: "Winger", ST: "Striker",
+};
+export const POS_SHORT: Record<string, string> = { GK: "GK", CB: "CB", FULLBACK: "FB", CDM: "DM", CM: "CM", CAM: "AM", WINGER: "W", ST: "ST" };
+export const posName = (p: unknown) => POSITIONS[String(p)] ?? String(p ?? "");
+/** For prose: "wingers", "full-backs". */
+export const posPlural = (p: unknown) => `${posName(p).toLowerCase()}s`;
+export const UNITS: Record<string, string> = { GK: "Goalkeeping", DEF: "Defence", MID: "Midfield", ATT: "Attack" };
+/** Which unit a position belongs to, same as POS_GROUP in src/common.py. */
+export const POS_UNIT: Record<string, string> = { GK: "GK", CB: "DEF", FULLBACK: "DEF", CDM: "MID", CM: "MID", CAM: "MID", WINGER: "ATT", ST: "ATT" };
+
+/** What a column means, shown on hover in table headers. */
+export const HINTS: Record<string, string> = {
+  edge_z: "How far the price sits outside the fair range. Above 1 = clearly underpriced.",
+  surplus_value_m: "Model price minus market price.", surplus_pct: "Model price minus market price, as a share of the market price.",
+  predicted_value_m: "What the model thinks the player's age, minutes, output and league are worth.",
+  pred_value_low_m: "The bottom of the range the model calls fair.", status_premium_m: "What club, caps and contract add to the price on top of output.",
+  similarity: "How alike the playing style is. Not a measure of quality.", fit: "How well the player's style suits the club's unit, 1 to 99.",
+  min: "Career minutes in our data, not this season's.",
 };
 
 export const label = (c: string) => LABELS[c] ?? c.replace(/_/g, " ");
@@ -38,9 +55,15 @@ export function eur(v: unknown): string {
   if (Math.abs(v) >= 1) return `€${v.toFixed(1)}M`;
   return `€${(v * 1000).toFixed(0)}K`;
 }
-export const pct = (v: unknown, digits = 0) => (isNum(v) ? `${v > 0 ? "+" : ""}${v.toFixed(digits)}%` : "—");
+export const pct = (v: unknown, digits = 0) => (isNum(v) ? `${+v.toFixed(digits) === 0 ? "" : v > 0 ? "+" : "−"}${Math.abs(v).toFixed(digits)}%` : "—");
 export const num = (v: unknown, digits = 1) => (isNum(v) ? v.toFixed(digits) : "—");
 export const int = (v: unknown) => (isNum(v) ? Math.round(v).toLocaleString("en-GB") : "—");
+/** eur with a plus sign for gains. */
+export const eurSigned = (v: unknown) => (isNum(v) && v > 0 ? `+${eur(v)}` : eur(v));
+/** "2026-06-05" -> "June 2026". */
+export const monthYear = (d: string | null | undefined) => (d ? new Date(d).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" }) : "");
+/** "2026-2027" -> "2026-27". */
+export const season = (s: unknown) => String(s ?? "").replace(/^(\d{4})-\d{2}(\d{2})$/, "$1-$2");
 export const years = (v: unknown) => (isNum(v) ? `${v.toFixed(1)} yrs` : "—");
 
 /** Format any table cell by its column name. */

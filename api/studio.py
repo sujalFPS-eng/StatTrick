@@ -14,12 +14,21 @@ from difflib import get_close_matches
 import pandas as pd
 
 from api import llm
-from api.services import _num, percentile, radar_metrics, season_rollup
+from api.services import KEEPER_STATS, _num, radar_metrics, season_rollup, stat_percentile
 from api.store import DataStore, to_records
 from src.common import name_key
 
-CHART_TYPES = ["radar", "bar", "scatter", "percentile", "line"]
+CHART_TYPES = ["radar", "bar", "scatter", "percentile", "line", "pizza", "swarm", "butterfly", "value"]
 MAX_PLAYERS = 4
+MAX_STATS = 15
+FULL_CAREER_STATS = {"gls_per90", "ast_per90", "xg_per90", "xag_per90", "sh_per90", "sot_per90"}
+POOL_MIN_MINUTES = 450         # five full games: one clearance in a minute on the pitch is 90 per 90
+
+# "All recorded stats", in the order the pizza and butterfly group them. Keepers get their own list:
+# attacking stats are zero for nearly all of them, and a zero would rank as a high percentile.
+OUTFIELD_STATS = ["gls_per90", "xg_per90", "sh_per90", "sot_per90", "ast_per90", "xag_per90", "prgp_per90", "prgc_per90",
+                  "tkl_per90", "int_per90", "blk_per90", "clr_per90", "aer_won_per90"]
+KEEPER_PIZZA = ["saves_per90", "psxg_net_per90", "prgp_per90", "clr_per90", "aer_won_per90"]
 
 # words people type -> column. Longest aliases are tried first ("xg chain" before "xg").
 STAT_ALIASES = {
@@ -43,15 +52,25 @@ STAT_ALIASES = {
     "age_clean": ["age"],
     "min": ["minutes"],
 }
+# checked in this order: the more specific request wins
 CHART_WORDS = {
-    "radar": ["radar", "pizza", "spider", "profile"],
-    "scatter": ["scatter", " vs ", "against", "versus", "plot"],
+    "swarm": ["swarm", "beeswarm", "distribution", "where does", "where do", "rank among", "compared to other", "spread"],
+    "butterfly": ["head to head", "head-to-head", "h2h", "butterfly", "mirror"],
+    "pizza": ["pizza", "wheel", "strengths"],
     "line": ["over time", "seasons", "season by season", "trend", "career", "history"],
-    "percentile": ["percentile", "percentiles", "rank among", "how good"],
+    "scatter": ["scatter", "plot", "vs", "against", "versus"],
+    "percentile": ["percentile", "percentiles", "how good"],
+    "radar": ["radar", "spider", "profile"],
     "bar": ["bar", "bars", "side by side"],
 }
+VALUE_WORDS = re.compile(r"\b(value|price|worth)\b.*\b(over time|history|over the (years|seasons)|by season)\b"
+                         r"|\bhistory of .*\b(value|price)\b")
+VERSUS = ("vs", "against", "versus")          # between two players these mean "compare", not "scatter"
 STOP = {"the", "and", "with", "for", "on", "of", "in", "compare", "vs", "versus", "show", "me", "a", "an", "chart",
-        "this", "season", "per", "90", "between", "how", "does", "do", "plot", "players"}
+        "this", "season", "per", "90", "between", "how", "does", "do", "plot", "players", "where", "rank", "his", "her",
+        "their", "against", "other", "strikers", "wingers", "midfielders", "defenders", "keepers"}
+# chart and stat words are never surnames ("pizza" is one letter from "Piazza")
+STOP |= {w for words in (*CHART_WORDS.values(), *STAT_ALIASES.values()) for phrase in words for w in name_key(phrase).split()}
 
 
 def _alias_table(columns) -> list[tuple[str, str]]:
@@ -102,15 +121,45 @@ def find_players(text: str, names: list[str]) -> tuple[list[str], list[str]]:
 
 
 def find_chart(text: str, n_players: int, n_stats: int) -> str:
-    t = f" {text.lower()} "
-    for chart in ["line", "scatter", "percentile", "radar", "bar"]:
-        if any(w in t for w in CHART_WORDS[chart]):
-            if chart == "scatter" and n_stats < 2:
-                continue
+    t = " ".join(text.lower().split())
+    has = lambda w: re.search(r"(?<![a-z0-9])" + re.escape(w) + r"(?![a-z0-9])", t)      # noqa: E731
+    if VALUE_WORDS.search(t):
+        return "value"
+    for chart, words in CHART_WORDS.items():
+        hit = [w for w in words if has(w)]
+        if chart == "scatter" and (n_stats < 2 or (n_players >= 2 and all(w in VERSUS for w in hit))):
+            continue
+        if hit:
             return chart
+    if n_stats == 0 and n_players == 2:
+        return "butterfly"
     if n_stats >= 5 or (n_stats == 0 and n_players >= 1):
         return "radar"
     return "bar"
+
+
+def suit_chart(chart: str, n_players: int) -> tuple[str, list[str]]:
+    """The nearest chart that suits this many players, with a note when that isn't the one asked for."""
+    if chart == "butterfly" and n_players == 1:
+        return "percentile", ["Head-to-head needs two players, so this shows percentile bars."]
+    if chart == "butterfly" and n_players > 2:
+        return "bar", ["Head-to-head fits two players, so this shows bars."]
+    if chart == "pizza" and n_players > 1:
+        return chart, ["A pizza shows one player, so this uses the first."]
+    return chart, []
+
+
+def default_stats(store: DataStore, player: str, chart: str) -> list[str]:
+    """What to draw when no stat was named."""
+    row, cols = store.row(player), set(store.players.columns)
+    pos = str(row.get("pos_clean", "CM"))
+    if chart == "value":
+        return ["actual_value_m"]
+    if chart in ("pizza", "butterfly"):
+        want = [s for s in (KEEPER_PIZZA if pos == "GK" else OUTFIELD_STATS) if s in cols]
+        return [s for s in want if stat_percentile(store.players, s, row) is not None] or want
+    stats = radar_metrics(pos, cols)
+    return stats[:1] if chart in ("swarm", "line") else stats[:2] if chart == "scatter" else stats
 
 
 def _llm_parse(text: str, columns) -> dict:
@@ -143,28 +192,68 @@ def parse(store: DataStore, text: str) -> dict:
         except Exception:                      # model down or bad JSON: keep the rule-based result
             notes.append("The language model couldn't read this; showing what the rules found.")
 
-    chart = find_chart(text, len(players), len(stats))
-    if not stats and players:
-        pos = str(store.row(players[0]).get("pos_clean", "CM"))
-        stats = radar_metrics(pos, columns)
-    if chart == "scatter":
-        stats = stats[:2]
+    chart, more = suit_chart(find_chart(text, len(players), len(stats)), len(players))
+    if players:
+        notes += more
     if chart == "line":
         stats = [s for s in stats if s.endswith("_per90")][:1] or ["gls_per90"]
+    elif chart == "value":
+        stats = ["actual_value_m"]
+    elif players and (not stats or (chart == "pizza" and len(stats) < 3)):     # under three slices isn't a pizza
+        stats = default_stats(store, players[0], chart)
+    stats = stats[:{"scatter": 2, "swarm": 1}.get(chart, MAX_STATS)]
     if not players:
         notes.append("No player found. Try full names, e.g. 'Compare Bukayo Saka and Lamine Yamal on xA and carries'.")
-    return {"players": players[:MAX_PLAYERS], "stats": stats[:10], "chart": chart, "notes": notes, "source": source}
+    return {"players": players[:MAX_PLAYERS], "stats": stats, "chart": chart, "notes": notes, "source": source}
+
+
+def _pool(df: pd.DataFrame, players: list[str], stats: list[str]) -> pd.DataFrame:
+    """Who to draw around the chosen players: active this season, with POOL_MIN_MINUTES behind the stats shown.
+    Tackles, passes and the like are only recorded for part of a career (adv_minutes_share)."""
+    keep = df["active_now"].astype(bool)
+    if "min" in df.columns:
+        minutes = _num(df["min"])
+        if "adv_minutes_share" in df.columns and not set(stats) <= FULL_CAREER_STATS:
+            minutes = minutes * _num(df["adv_minutes_share"]).fillna(1.0)
+        keep &= minutes >= POOL_MIN_MINUTES
+    return df[keep | df["player"].isin(players)]
 
 
 def data(store: DataStore, players: list[str], stats: list[str], chart: str) -> dict:
-    """Values for a chart spec, straight from the database. Unknown names or columns are dropped."""
+    """Values for a chart spec, straight from the database. Unknown names or columns are dropped;
+    with no stats at all, the chart's own defaults are used."""
     df = store.players
     players = [p for p in players if store.row(p) is not None][:MAX_PLAYERS]
     stats = [s for s in stats if s in df.columns]
     chart = chart if chart in CHART_TYPES else "bar"
-    out = {"chart": chart, "players": players, "stats": stats}
+    chart, notes = suit_chart(chart, len(players))
+    if chart == "pizza":
+        players = players[:1]
+    if players and (not stats or chart == "value"):
+        stats = default_stats(store, players[0], chart)
+    stats = stats[:MAX_STATS]
+    out = {"chart": chart, "players": players, "stats": stats, "notes": notes}
     if not players or not stats:
         return {**out, "rows": []}
+
+    if chart == "value":
+        vh = store.value_history
+        series = []
+        for p in players:
+            pts = vh[vh["pkey"] == store.row(p).get("pkey")].sort_values("date")
+            pts = pts[_num(pts["value_m"]).notna()]
+            series.append({"player": p, "points": to_records(pts[["date", "value_m"]].rename(columns={"value_m": "value"}))})
+        return {**out, "series": series}
+
+    if chart == "swarm":
+        stat = stats[0]
+        positions = {str(store.row(p).get("pos_clean")) for p in players}
+        if stat in KEEPER_STATS:
+            positions &= {"GK"}
+            notes += [] if positions else ["Only goalkeepers have this stat."]
+        pool = _pool(df[df["pos_clean"].isin(positions) & _num(df[stat]).notna()], players, [stat])
+        return {**out, "stats": [stat], "positions": sorted(positions),
+                "points": to_records(pool[["player", "squad", "pos_clean", stat]].rename(columns={stat: "x"}))}
 
     if chart == "line":
         stat = stats[0]
@@ -184,9 +273,7 @@ def data(store: DataStore, players: list[str], stats: list[str], chart: str) -> 
     if chart == "scatter" and len(stats) >= 2:
         x, y = stats[:2]
         positions = {str(store.row(p).get("pos_clean")) for p in players}
-        pool = df[df["pos_clean"].isin(positions) & _num(df[x]).notna() & _num(df[y]).notna()]
-        if "active_now" in pool.columns:
-            pool = pool[pool["active_now"].astype(bool) | pool["player"].isin(players)]
+        pool = _pool(df[df["pos_clean"].isin(positions) & _num(df[x]).notna() & _num(df[y]).notna()], players, [x, y])
         return {**out, "positions": sorted(positions),
                 "points": to_records(pool[["player", "squad", "pos_clean", x, y]].rename(columns={x: "x", y: "y"}))}
 
@@ -197,6 +284,7 @@ def data(store: DataStore, players: list[str], stats: list[str], chart: str) -> 
         own = str(r.get("pos_clean", pos))
         rows.append({"player": p, "squad": r.get("squad"), "pos_clean": own,
                      "values": {s: (None if pd.isna(r.get(s)) else float(r.get(s))) for s in stats},
-                     # radar: everyone against the first player's position; percentile bars: own position
-                     "percentiles": {s: percentile(df, s, r.get(s), pos if chart == "radar" else own) for s in stats}})
+                     # radar and butterfly: everyone against the first player's position; the rest: their own
+                     "percentiles": {s: stat_percentile(df, s, r, pos if chart in ("radar", "butterfly") else own)
+                                     for s in stats}})
     return {**out, "basis_position": pos, "rows": rows}

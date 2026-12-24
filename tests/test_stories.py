@@ -1,0 +1,80 @@
+"""Story ideas tests. Synthetic data only: every number in a hook must be the one in the data."""
+import os
+
+os.environ.setdefault("DATABASE_URL", "sqlite://")
+os.environ["STATTRICK_PRELOAD"] = "0"
+
+import pandas as pd
+import pytest
+from fastapi.testclient import TestClient
+
+from api import stories
+from api.main import app
+from api.store import DataStore, set_store
+from src.similarity_engine import PlayerSimilarityEngine
+from tests.test_api import make_players
+
+
+def race():
+    rows = [{"player_name": f"Regular {i}", "team_title": "X", "games": 10, "g_plus_a": 5 + i % 3, "xG": 3.0, "xA": 2.0 + i % 3,
+             "season": "2026-2027"} for i in range(25)]
+    rows += [{"player_name": "Club1 ST10", "team_title": "Club1,Club2", "games": 11, "g_plus_a": 14, "xG": 5.0, "xA": 1.5, "season": "2026-2027"},
+             {"player_name": "Unlinked Man", "team_title": "X", "games": 9, "g_plus_a": 1, "xG": 5.0, "xA": 1.0, "season": "2026-2027"}]
+    return pd.DataFrame(rows)
+
+
+@pytest.fixture()
+def store():
+    raw = make_players()
+    raw["last_season"] = "2026-27"
+    i = raw.index[raw["player"] == "Club4 WINGER8"][0]
+    raw.loc[i, ["age_clean", "actual_value_m", "predicted_value_m", "pred_value_low_m", "edge_z", "outside_band"]] = [20.0, 8.0, 32.0, 19.0, 9.0, 1]
+    j = raw.index[raw["player"] == "Club5 WINGER8"][0]           # bigger gap, but no detailed stats behind it
+    raw.loc[j, ["age_clean", "edge_z", "outside_band", "adv_minutes_share"]] = [19.0, 12.0, 1, 0.0]
+    k = raw.index[raw["player"] == "Club6 CM6"][0]
+    raw.loc[k, ["actual_value_m", "forecast_base_value_m", "forecast_value_m", "forecast_change_pct"]] = [60.0, 60.0, 30.0, -50.0]
+    vh = pd.DataFrame({"pkey": raw.at[k, "pkey"], "date": pd.to_datetime(["2025-06-01", "2026-06-01"]), "value_m": [40.0, 60.0]})
+    return DataStore(players_raw=raw, race=race(), value_history=vh, sim_engine=PlayerSimilarityEngine(df=raw))
+
+
+def by_kind(store):
+    return {s["kind"]: s for s in stories.build(store)}
+
+
+def test_hooks_carry_the_data(store):
+    s = by_kind(store)
+    assert s["underpriced_u23"]["hook"] == "The model prices Club4 WINGER8 at €32M. The market says €8.0M."
+    assert s["hot"]["hook"] == "Club1 ST10 has 14 goals and assists from chances worth 6.5."
+    assert "Club1 / Club2" in s["hot"]["detail"] and s["hot"]["players"] == ["Club1 ST10"]
+    assert s["cold"]["hook"] == "Unlinked Man has 1 goal or assist from chances worth 6.0."
+    assert s["cold"]["players"] == [] and s["cold"]["link"] == "/ballon-dor"      # no page to link to
+    names = {p["name"] for p in s["hot"]["chart"]["points"]}
+    for k, hero in (("hot", "Club1 ST10"), ("cold", "Unlinked Man")):              # the chart marks the player the hook is about
+        assert s[k]["chart"]["highlight"][0] == hero and hero in names
+    assert s["faller"]["hook"] == "Club6 CM6 was valued at €60M in June 2026. Our forecast a year on: €30M."
+    assert s["faller"]["chart"]["series"][0]["forecast"]["date"] == "2027-06-01"
+    assert "riser" not in s                                                       # no value history to draw it from
+
+
+def test_every_story_is_complete(store):
+    got = stories.build(store)
+    assert len({s["id"] for s in got}) == len(got) >= 6
+    for s in got:
+        assert s["hook"] and s["detail"] and s["as_of"] and s["link"].startswith("/")
+        assert s["chart"]["type"] in {"dumbbell", "scatter", "butterfly", "value", "bars", "swarm"}
+
+
+def test_endpoint_computes_once_per_store(store, monkeypatch):
+    calls = []
+    build = stories.build
+    monkeypatch.setattr(stories, "build", lambda s: calls.append(1) or build(s))
+    set_store(store)
+    client = TestClient(app)
+    first = client.get("/stories").json()
+    assert client.get("/stories").json() == first and calls == [1]
+    assert first["stats_rounds"] == 11
+    set_store(None)
+
+
+def test_thin_data_skips_stories_instead_of_failing():
+    assert stories.build(DataStore(players_raw=pd.DataFrame([{"player": "A", "squad": "B", "league": "L", "pos_clean": "CM"}]))) == []
