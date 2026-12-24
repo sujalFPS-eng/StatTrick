@@ -69,7 +69,7 @@ export default function Layout() {
   return (
     <div className="shell">
       <header className="topbar">
-        <Link to="/" className="brand">stattrick</Link>
+        <Link to="/" className="brand"><img src="/favicon.svg" alt="" width="32" height="32" />stattrick</Link>
         <nav className="nav" aria-label="Main">
           {MAIN.map(([to, name]) => <NavLink key={to} to={to}>{name}</NavLink>)}
           {GROUPS.map((g) => <Group key={g.name} {...g} />)}
