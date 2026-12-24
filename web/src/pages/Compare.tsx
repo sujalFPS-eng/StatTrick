@@ -2,12 +2,14 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { enc, url, useApi, type Clone, type Compare as C, type PlayerDetail, type Row, type StudioData } from "../lib/api";
 import { live } from "../lib/flags";
 import { cell, eur, HINTS, label, posName, posPlural, short } from "../lib/format";
+import { statName } from "../lib/glossary";
 import { useUrlState } from "../lib/urlState";
 import PlayerSearch from "../components/PlayerSearch";
 import { Butterfly, Dumbbell, eurTick, HeatGrid, numTick, Pizza, Radar, SERIES, STAT_GROUP, surname, ValueLines, type ChartProps } from "../components/charts";
 import { useCut } from "../components/DataTable";
+import Words from "../components/Words";
 import PageHeader, { SiblingTabs } from "../components/PageHeader";
-import { ageOf, clubOf, ENOUGH, flyRows, nOf, pizzaSlices, PlotCard, plural, PRICES, SaveButton, score, sOf, STATS, useDates } from "../components/pages/bits";
+import { ageOf, clubOf, ENOUGH, flyRows, nOf, pizzaSlices, PlotCard, plural, PRICES, READ, SaveButton, score, sOf, STATS, useDates } from "../components/pages/bits";
 import { Busy, ErrorBox, Skeleton } from "../components/Status";
 
 const FACTS = live(["age_clean", "min", "contract_years_left", "actual_value_m", "predicted_value_m", "forecast_value_m"]);
@@ -37,14 +39,14 @@ export default function Compare() {
 
   return (
     <>
-      <PageHeader title="Head-to-head" tone="split" motif="halfway" finding={finding}
+      <PageHeader title="Compare players" eyebrow="Two to four players, stat by stat" tone="split" motif="halfway" finding={finding}
         actions={players.length < 4 && <PlayerSearch placeholder={many ? "Add another player" : "Add a player"} label="Add a player to compare" onPick={add} />}>
         {d && <ul className="versus">{d.players.map((p, i) => (
           <li key={names[i]} style={{ borderColor: SERIES[i] }}>
             <button type="button" className="icon-btn" aria-label={`Remove ${names[i]}`} onClick={() => setPlayers(players.filter((_, k) => k !== i))}>✕</button>
             <h2 className={names.length > 2 ? "tight" : ""}><Link to={`/player/${enc(names[i])}`}>{names[i]}</Link></h2>
             <div className="muted">{sOf(p, "squad")} · {posName(p.pos_clean)}, {ageOf(p.age_clean)}</div>
-            <div className="vs-price"><b>{eur(p.actual_value_m)}</b> <span className="muted">market price{p.priced_at && `, priced at ${p.priced_at}`}</span></div>
+            <div className="vs-price"><b>{eur(p.actual_value_m)}</b> <span className="muted">market price{p.priced_at && `, from their time at ${p.priced_at}`}</span></div>
           </li>
         ))}</ul>}
         {!players.length && <div className="chips">{EXAMPLES.map((e) => <Link key={e[0]} className="btn ghost" to={link(e)}>{e.map(surname).join(" v ")}</Link>)}</div>}
@@ -62,8 +64,8 @@ export default function Compare() {
               <div className="chips">{names.map((n) => <Link key={n} className="btn-sm" to={link([n])}>Compare {surname(n)} with similar players</Link>)}</div></section>}
           <div className="grid wide even">
             <ValueOverTime names={names} asOf={dates.values} />
-            <PlotCard id="prices" title="Price against output" question="What the market asks and what the model thinks their output is worth. The pale bar is the range the model calls fair." from={PRICES} asOf={dates.values} path={link(names)}
-              hook={priceHook(d)} draw={(p) => <Dumbbell rows={d.players.filter((r) => nOf(r, "actual_value_m") !== null && nOf(r, "predicted_value_m") !== null).map((r) => ({ name: sOf(r, "player"), sub: clubOf(r, p), a: nOf(r, "actual_value_m")!, b: nOf(r, "predicted_value_m")!, low: nOf(r, "pred_value_low_m"), high: nOf(r, "pred_value_high_m") }))} aLabel="Market price" bLabel="Model price" onPick={(n) => nav(`/player/${enc(n)}`)} {...p} />} />
+            <PlotCard id="prices" title="Market price and our estimate" question="Is either of them overpriced? The pale bar shows the prices we'd call fair." words={["actual_value_m", "predicted_value_m", "pred_value_low_m"]} from={PRICES} asOf={dates.values} path={link(names)}
+              hook={priceHook(d)} draw={(p) => <Dumbbell rows={d.players.filter((r) => nOf(r, "actual_value_m") !== null && nOf(r, "predicted_value_m") !== null).map((r) => ({ name: sOf(r, "player"), sub: clubOf(r, p), a: nOf(r, "actual_value_m")!, b: nOf(r, "predicted_value_m")!, low: nOf(r, "pred_value_low_m"), high: nOf(r, "pred_value_high_m") }))} aLabel="Market price" bLabel="Our estimate" onPick={(n) => nav(`/player/${enc(n)}`)} {...p} />} />
           </div>
           {alike && <Seasons key={String(keepers > 0)} names={names} asOf={dates.stats} choices={keepers ? KEEPER_STATS : SEASON_STATS} />}
           <SideBySide d={d} names={names} alike={alike} />
@@ -92,7 +94,7 @@ function leaderLine(d: C) {
 function priceHook(d: C) {
   const [a, b] = [...d.players].sort((x, y) => (nOf(y, "actual_value_m") ?? 0) - (nOf(x, "actual_value_m") ?? 0));
   const at = (r: Row) => `${eur(r.actual_value_m)}${r.priced_at ? ` (priced at ${r.priced_at})` : ""}`;
-  return `${sOf(a, "player")} costs ${at(a)}, ${sOf(b, "player")} ${at(b)}. The model says ${eur(a.predicted_value_m)} and ${eur(b.predicted_value_m)}`;
+  return `${sOf(a, "player")} costs ${at(a)}, ${sOf(b, "player")} ${at(b)}. Our estimates: ${eur(a.predicted_value_m)} and ${eur(b.predicted_value_m)}`;
 }
 
 /** Two players: bars face to face. Three or four: a coloured grid. The radar stays as another view. */
@@ -105,14 +107,13 @@ function Main({ d, names, mixed, basis, career, title = "Who is better at what",
     : two ? <Butterfly left={names[0]} right={names[1]} rows={rows} basis={basis} {...p} />
     : <HeatGrid scale="sequential" missing="Not recorded" rows={names.map((n) => ({ key: n, label: n, short: surname(n) }))} cols={p.width ? few : cols} value={(r, c) => d.percentiles_all[r]?.[c] ?? null} basis={`${basis}${mixed ? `, ${surname(names[0])}'s position` : ""}${p.width && few.length < cols.length ? `. ${few.length} of ${cols.length} stats shown` : ""}`} {...p} />;
   return (
-    <PlotCard id="stats" title={title} noShare={thin} from={`${STATS}, per 90 minutes`} asOf={career} path={`${link(names)}${radar ? "&view=radar" : ""}`} draw={draw}
-      question={<>{g ? `Widest gap: ${g.label.toLowerCase().replace(/^x([ga])$/, (_, x: string) => `x${x.toUpperCase()}`)}, where ${surname(g.l! > g.r! ? names[0] : names[1])} is ahead ${ord(Math.max(g.l!, g.r!))} to ${ord(Math.min(g.l!, g.r!))}. ` : ""}Percentiles compare everyone with {basis}{mixed ? `, ${surname(names[0])}'s position, so read other positions with care` : ""}.</>}
+    <PlotCard id="stats" title={title} noShare={thin} words={cols.map((c) => c.key)} read={`${two && !radar ? "The longer bar wins the row." : radar ? "The further out a line goes, the better." : "Each row is a player, each column a stat, and a stronger colour is better."} ${READ}`} from={`${STATS}, per full match`} asOf={career} path={`${link(names)}${radar ? "&view=radar" : ""}`} draw={draw}
+      question={<>{g ? `Widest gap: ${g.label.toLowerCase()}, where ${surname(g.l! > g.r! ? names[0] : names[1])} is ahead ${Math.round(Math.max(g.l!, g.r!))} to ${Math.round(Math.min(g.l!, g.r!))}. ` : ""}Scores are out of 100, against other {basis}{mixed ? `. That is ${surname(names[0])}'s position, so take care with players from another one` : ""}.</>}
       hook={two ? `${names[0]} or ${names[1]}: who is better at what?` : `${names.slice(0, -1).map(surname).join(", ")} and ${surname(names[names.length - 1])}, stat by stat`}
       note={radar && d.radar.dropped.length > 0 ? `Left off, not recorded for everyone: ${d.radar.dropped.map(short).join(", ")}.` : undefined}
       actions={<div className="seg small-seg"><button type="button" className={radar ? "" : "on"} aria-pressed={!radar} onClick={() => setRadar(false)}>{two ? "Face to face" : "Grid"}</button><button type="button" className={radar ? "on" : ""} aria-pressed={radar} onClick={() => setRadar(true)}>Radar</button></div>} />
   );
 }
-const ord = (n: number) => { const r = Math.round(n), t = r % 100; return `${r}${t > 10 && t < 14 ? "th" : ["th", "st", "nd", "rd"][r % 10] ?? "th"}`; };
 
 function ValueOverTime({ names, asOf }: { names: string[]; asOf?: string }) {
   const res = useApi<StudioData>(url("/studio/data", { player: names, chart: "value" })), s = res.data?.series ?? [];
@@ -128,7 +129,7 @@ function Seasons({ names, asOf, choices }: { names: string[]; asOf?: string; cho
   if (res.error) return <ErrorBox error={res.error} retry={res.retry} />;
   const s = res.data?.series ?? [], shown = res.data?.stats[0] ?? stat;
   return (
-    <PlotCard id="seasons" title="Season by season" question={`${label(shown)}, each league season. A gap in a line means nothing was recorded.`} from={STATS} asOf={asOf} path={`${link(names)}&stat=${stat}`} busy={res.loading} hook={`${names.map(surname).join(" v ")}: ${label(shown).replace(" / 90", " per 90")}, season by season`}
+    <PlotCard id="seasons" title="Season by season" words={[shown, "per90"]} question={`${label(shown)}, one point for each league season. A gap in a line means nothing was recorded.`} from={STATS} asOf={asOf} path={`${link(names)}&stat=${stat}`} busy={res.loading} hook={`${names.map(surname).join(" v ")}: ${label(shown)}, season by season`}
       actions={<div className="chips" role="group" aria-label="Stat">{choices.map((x) => <button key={x} type="button" className={`chip toggle ${x === stat ? "on" : ""}`} aria-pressed={x === stat} onClick={() => set({ stat: x })}>{short(x)}</button>)}</div>}
       draw={(p) => res.data ? <ValueLines kind="steps" series={s.map((x) => ({ name: x.player, points: x.points.map((q) => ({ x: q.season!, y: q.value })) }))} yLabel={label(shown)} yFormat={numTick} tipFormat={(v) => v.toFixed(2)} {...p} /> : <Skeleton height={300} />} />
   );
@@ -142,12 +143,13 @@ function SideBySide({ d, names, alike }: { d: C; names: string[]; alike: boolean
     <section className="card">
       <div className="chart-head"><div><h2>The numbers</h2><p>{alike ? "▲ marks the best of the row." : "Side by side for reference, not for ranking."}{(cut.l || cut.r) && <b> Swipe sideways to see all {names.length}.</b>}</p></div></div>
       <div className={className}><div className="table-wrap" ref={wrap} onScroll={measure} tabIndex={0} role="region" aria-label="The numbers"><table className="sticky facts">
-        <thead><tr><th className="first" scope="col">Per 90 unless noted</th>{names.map((n, i) => <th key={n} className="num" scope="col"><span className="swatch" style={{ background: SERIES[i] }} /> {surname(n)}</th>)}</tr></thead>
+        <thead><tr><th className="first" scope="col">Stats per full match</th>{names.map((n, i) => <th key={n} className="num" scope="col"><span className="swatch" style={{ background: SERIES[i] }} /> {surname(n)}</th>)}</tr></thead>
         <tbody>{[...stats, ...FACTS].map((f) => {
           const vs = d.players.map((p) => (f in STAT_GROUP && d.percentiles_all[sOf(p, "player")]?.[f] == null ? null : nOf(p, f))), nums = vs.filter((v): v is number => v !== null), top = Math.max(...nums), one = alike && f in STAT_GROUP && nums.length > 1 && nums.filter((v) => v === top).length === 1;
-          return <tr key={f}><td className="first" title={HINTS[f]}>{label(f).replace(" / 90", "")}{f === "contract_years_left" && <small className="muted"> recorded {month}</small>}</td>{vs.map((v, i) => <td key={names[i]} className="num">{v === null ? <span className="muted">not recorded</span> : one && v === top ? <strong>▲ {cell(f, v)}</strong> : cell(f, v)}</td>)}</tr>;
+          return <tr key={f}><td className="first" title={HINTS[f]}>{f in STAT_GROUP ? statName(f) : label(f)}{f === "contract_years_left" && <small className="muted"> recorded {month}</small>}</td>{vs.map((v, i) => <td key={names[i]} className="num">{v === null ? <span className="muted">not recorded</span> : one && v === top ? <strong>▲ {cell(f, v)}</strong> : cell(f, v)}</td>)}</tr>;
         })}</tbody>
       </table></div></div>
+      <Words title="What each line means" of={["per90", ...stats, "min", "actual_value_m", "predicted_value_m"]} />
     </section>
   );
 }
@@ -157,8 +159,8 @@ function Single({ name, onAdd }: { name: string; onAdd: (p: string) => void }) {
   if (!det) return <Skeleton height={420} />;
   return (
     <div className="split-7-5">
-      <PlotCard id="stats" title={`${surname(name)} so far`} question={`Percentiles among ${posPlural(det.profile.pos_clean)}.`} from={STATS} hook={`${name} against every other ${posName(det.profile.pos_clean).toLowerCase()}`} path={link([name])} draw={(p) => <Pizza name={name} basis={posPlural(det.profile.pos_clean)} slices={pizzaSlices(det)} {...p} />} />
-      <section className="card"><h2>Put them beside</h2><p className="muted" style={{ margin: 0 }}>{plural(like?.length ?? 0, "player")} with a similar style in the same position.</p>
+      <PlotCard id="stats" title={`${surname(name)} so far`} read={`Longer slices are better. ${READ}`} question={`Scores out of 100 against other ${posPlural(det.profile.pos_clean)}.`} from={STATS} hook={`${name} against every other ${posName(det.profile.pos_clean).toLowerCase()}`} path={link([name])} draw={(p) => <Pizza name={name} basis={posPlural(det.profile.pos_clean)} slices={pizzaSlices(det)} {...p} />} />
+      <section className="card"><h2>Compare with</h2><p className="muted" style={{ margin: 0 }}>{plural(like?.length ?? 0, "player")} with a similar style in the same position.</p>
         {(like ?? []).map((c) => <button key={c.player} type="button" className="pick-row" onClick={() => onAdd(c.player)}><span><strong>{c.player}</strong><small>{c.squad} · {eur(c.actual_value_m)}</small></span><span className="pos">{c.similarity?.toFixed(0)}% alike</span></button>)}
       </section>
     </div>

@@ -14,7 +14,7 @@ export default function RangeDots({ club, clubZ, targetZ, clubValue, average, fo
   const top = `${club} ${format(clubValue)}`, avg = `Average club ${format(average)}`;
   // under the line: the average, and the target beside it when there's room, else a row lower
   const tx = mid(X(targetZ), "Target"), ax = mid(X(0), avg), clash = Math.abs(tx - ax) < (textWidth("Target", 12, 600) + textWidth(avg, 12, 600)) / 2 + 10;
-  const marks: Mark[] = [{ x: X(clubZ), y: y - 8, h: 16, tip: { title: club, lines: [{ label: "a game each", value: format(clubValue) }, { label: "average club", value: format(average) }], note: `${Math.abs(clubZ - targetZ).toFixed(1)} standard deviations ${short ? "below" : "above"} target` } }];
+  const marks: Mark[] = [{ x: X(clubZ), y: y - 8, h: 16, tip: { title: club, lines: [{ label: "per full match each", value: format(clubValue) }, { label: "average club", value: format(average) }], note: `${short ? "Below" : "Above"} target` } }];
   return (
     <Frame c={c} H={hasTarget && clash ? 92 : 76} marks={marks} label={`${top}. ${avg}. ${short ? "Below" : "Above"} target.`}>
       {() => (

@@ -1,17 +1,17 @@
 import Frame, { legend, NoChart, T, type Mark } from "./Frame";
 import { arcPath, polar, textWidth, wrapText } from "./geometry";
-import { GROUP_ORDER, groupColor, ordinal, useChart, type ChartProps } from "./shared";
+import { GROUP_ORDER, groupColor, useChart, type ChartProps } from "./shared";
 
 export interface PizzaSlice { stat: string; label: string; group: string; pct: number | null; value?: number | null }
-const PHONE: Record<string, string> = { Interceptions: "Intercepts", Clearances: "Clears" };      // long words cost radius on a small screen
+const PHONE: Record<string, string> = { Interceptions: "Intercepts", Clearances: "Clears", "Expected goals": "Exp. goals", "Expected assists": "Exp. assists" };      // long words cost radius on a small screen
 /** Percentile wheel for one player: slice length = percentile. Give `basis` ("wingers") for the tooltips. */
 export default function Pizza({ slices, name, basis, onPick, ...size }: { slices: PizzaSlice[]; name: string; basis?: string; onPick?: (stat: string) => void } & ChartProps) {
   const c = useChart(size), { W, theme: t } = c;
-  if (slices.length < 3) return <NoChart>Too few recorded stats to draw a pizza.</NoChart>;
+  if (slices.length < 3) return <NoChart>Too few recorded stats to draw this.</NoChart>;
   const rank = (g: string) => (GROUP_ORDER.indexOf(g) + 1 || 99);
   const s = [...slices].sort((a, b) => rank(a.group) - rank(b.group)), n = s.length;
   const groups = [...new Set(s.map((x) => x.group))];
-  const lg = legend([...groups.map((g) => ({ label: g, color: groupColor(g, t) })), { label: "Average", color: t.axis, shape: "dash" as const }], W, t.ink2);
+  const lg = legend([...groups.map((g) => ({ label: g, color: groupColor(g, t) })), { label: "Middle player", color: t.axis, shape: "dash" as const }], W, t.ink2);
   const step = (2 * Math.PI) / n, ang = (i: number) => -Math.PI / 2 + (i + 0.5) * step;
   const edge = c.H ? 25 : 40;                                             // room for labels above and below
   const labels = s.map((x, i) => (W < 420 && !(c.H && Math.abs(Math.cos(ang(i))) < 0.3) ? wrapText(PHONE[x.label] ?? x.label, 60, 12, 500) : wrapText(x.label, 110, 12, 500)));
@@ -26,11 +26,11 @@ export default function Pizza({ slices, name, basis, onPick, ...size }: { slices
   const marks: Mark[] = s.map((x, i) => {
     const [px, py] = polar(cx, cy, Math.max(near, rv(x.pct ?? 40) - 10), ang(i));
     return { x: px - pill / 2, y: py - 11, w: pill, h: 22, pick: x.stat, tip: { title: x.label, lines: x.pct === null ? undefined : [
-      { label: `percentile${basis ? ` among ${basis}` : ""}`, value: ordinal(x.pct) }, ...(x.value != null ? [{ label: "per 90", value: x.value.toFixed(2) }] : [])],
+      { label: basis ? `out of 100 ${basis} beaten` : "score out of 100", value: String(Math.round(x.pct)) }, ...(x.value != null ? [{ label: "per full match", value: x.value.toFixed(2) }] : [])],
       note: x.pct === null ? "Not recorded" : undefined } };
   });
   return (
-    <Frame c={c} H={H} marks={marks} onPick={onPick} label={`${name}, percentiles${basis ? ` among ${basis}` : ""}: ${s.map((x) => `${x.label} ${x.pct ?? "not recorded"}`).join(", ")}`}>
+    <Frame c={c} H={H} marks={marks} onPick={onPick} label={`${name}, scores out of 100${basis ? ` against ${basis}` : ""}: ${s.map((x) => `${x.label} ${x.pct ?? "not recorded"}`).join(", ")}`}>
       {(on) => (
         <>
           {lg.node}

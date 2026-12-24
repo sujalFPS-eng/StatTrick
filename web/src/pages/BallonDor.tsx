@@ -27,8 +27,8 @@ interface Race {
 }
 const points = (r: RaceRow, key: string) => (r as unknown as Record<string, number | null>)[`points_${key}`] ?? 0;
 const nameOf = (r: RaceRow) => r.stattrick_player ?? r.player_name;
-// Understat's xG in this sentence leaves penalties out, while the charts here keep them in. FotMob's always has them.
-const why = (r: RaceRow) => r.npxG == null || r.npxG === r.xG ? r.why : r.why?.replace("expected goals and assists", "expected goals and assists without penalties");
+// "12.3 expected goals and assists" in plain words. Understat's number leaves penalties out, while the charts here keep them in. FotMob's always has them.
+const plain = (r: RaceRow, s: string | null) => s?.replace(/([\d.]+) expected goals and assists/, (_, n: string) => `chances worth ${n} goals and assists${r.npxG == null || r.npxG === r.xG ? "" : " without penalties"}`).replace(/^./, (c) => c.toUpperCase()) ?? null;
 
 export default function BallonDor() {
   const nav = useNavigate(), dates = useDates();
@@ -48,7 +48,7 @@ export default function BallonDor() {
 
   if (res.error) return <ErrorBox error={res.error} retry={res.retry} />;
   if (!d) return <><PageHeader title="Ballon d'Or race" tone="night" motif="circle" finding={null} /><Skeleton height={420} what="Loading the race" /></>;
-  if (!rows.length) return <EmptyState action={<Link className="btn" to="/screener">Open the screener</Link>}>The race table appears after the next weekly data run.</EmptyState>;
+  if (!rows.length) return <EmptyState action={<Link className="btn" to="/screener">Find bargains</Link>}>The race table appears after the next weekly data run.</EmptyState>;
 
   const [first, second] = rows, lead = first.score - second.score, yr = season(d.season);
   const open = (name: string) => { const r = rows.find((x) => nameOf(x) === name); if (r?.stattrick_player) nav(`/player/${enc(r.stattrick_player)}`); };
@@ -65,15 +65,15 @@ export default function BallonDor() {
   const xgi = (r: RaceRow) => r.xG + r.xA, byDiff = [...rows].sort((a, b) => (b.g_plus_a - xgi(b)) - (a.g_plus_a - xgi(a))), hot = byDiff[0], cold = byDiff[byDiff.length - 1];
   const named = [...new Set([hot, byDiff[1], cold, byDiff[byDiff.length - 2], ...rows.slice(0, 6)].map(nameOf))];
   const luck = (p: ChartProps) => <LabelledScatter points={rows.map((r) => ({ name: nameOf(r), sub: r.team_title, x: +xgi(r).toFixed(1), y: r.g_plus_a, tone: Math.abs(r.g_plus_a - xgi(r)) < 1 ? "fair" as const : r.g_plus_a > xgi(r) ? "under" as const : "over" as const }))}
-    labels={named} diagonal="As expected" sides={["Running hot", "Running cold"]} toneLabels={{ under: "More than expected", fair: "Within 1", over: "Fewer than expected" }} xLabel="Expected goals + assists" yLabel="Goals + assists" onPick={open} {...p} />;
+    labels={named} diagonal="As expected" sides={["Running hot", "Running cold"]} toneLabels={{ under: "More than expected", fair: "Within 1", over: "Fewer than expected" }} xLabel="Goals + assists their chances were worth" yLabel="Goals + assists they have" onPick={open} {...p} />;
   const rate = [...rows].sort((a, b) => b.g_plus_a_per90 - a.g_plus_a_per90).slice(0, 12);
-  const perGame = (p: ChartProps) => <HeadlineBars rows={rate.map((r) => ({ name: nameOf(r), sub: `${r.team_title} · ${r.time} min`, value: r.g_plus_a_per90, pick: nameOf(r) }))} valueLabel="Goals + assists per 90" format={(v) => v.toFixed(2)} highlight={rate.slice(0, 3).map(nameOf)} onPick={open} {...p} />;
+  const perGame = (p: ChartProps) => <HeadlineBars rows={rate.map((r) => ({ name: nameOf(r), sub: `${r.team_title} · ${r.time} min`, value: r.g_plus_a_per90, pick: nameOf(r) }))} valueLabel="Goals + assists per full match" format={(v) => v.toFixed(2)} highlight={rate.slice(0, 3).map(nameOf)} onPick={open} {...p} />;
   const leagues = [...new Set(rows.map((r) => r.league))];
-  const table = rows.filter((r) => !league || r.league === league).map((r) => ({ player: nameOf(r), squad: r.team_title, linked: !!r.stattrick_player, place: r.place, move: r.previous_rank == null ? null : r.previous_rank - r.rank, games: r.games, ga: r.g_plus_a, exp: +xgi(r).toFixed(1), ucl: r.ucl_g_plus_a, time: r.time, club: r.team == null ? null : Math.round(r.team), score: +r.score.toFixed(1), why: why(r), held: r.held_back })) as Row[];
+  const table = rows.filter((r) => !league || r.league === league).map((r) => ({ player: nameOf(r), squad: r.team_title, linked: !!r.stattrick_player, place: r.place, move: r.previous_rank == null ? null : r.previous_rank - r.rank, games: r.games, ga: r.g_plus_a, exp: +xgi(r).toFixed(1), ucl: r.ucl_g_plus_a, time: r.time, club: r.team == null ? null : Math.round(r.team), score: +r.score.toFixed(1), why: plain(r, r.why), held: plain(r, r.held_back) })) as Row[];
 
   return (
     <>
-      <PageHeader title="Ballon d'Or race" tone="night" motif="circle" eyebrow={`${yr}, our score so far${only ? `, ${only}` : ""}`} actions={<Freshness />}
+      <PageHeader title="Ballon d'Or race" tone="night" motif="circle" eyebrow={`Who is having the best season? ${yr}, our score so far${only ? `, ${only}` : ""}`} actions={<Freshness />}
         finding={`${nameOf(first)} leads ${surname(nameOf(second))} by ${lead < 0.05 ? "a hair" : `${lead.toFixed(1)} points`}, with ${first.g_plus_a} goals and assists in ${first.games} games.`}>
         <ol className="podium">
           {rows.slice(0, 3).map((r) => (
@@ -85,39 +85,39 @@ export default function BallonDor() {
             </li>
           ))}
         </ol>
-        {missing.length > 0 && <div className="small muted">Not counted yet: {missing.join("; ")}. {missing.length > 1 ? "They join" : "It joins"} the score once the weekly data run has them.{known ? ` Until then the score rests on ${known} of its 100 points.` : ""}</div>}
+        {missing.length > 0 && <div className="small muted">Not counted yet: {missing.join("; ")}. {missing.length > 1 ? "They join" : "It joins"} the score with a later update.{known ? ` Until then the score rests on ${known} of its 100 points.` : ""}</div>}
       </PageHeader>
 
-      <PlotCard id="race" title="What each score is made of" question={`${surname(nameOf(first))} ${advantage(first, second, parts)}`}
+      <PlotCard id="race" title="What each score is made of" read="Each colour is one part of the score, and the longest bar leads the race. The full recipe is further down this page." words={["race"]} question={`${surname(nameOf(first))} ${advantage(first, second, parts)}`}
         hook={by ? `Ballon d'Or race: our score has ${by}` : `Ballon d'Or race: ${nameOf(first)} leads with these weights`} from={STATS} asOf={asOf} path="/ballon-dor" draw={stack}
         actions={<button type="button" className="btn-sm" aria-pressed={all} onClick={() => set({ all: !all })}>{all ? "Top 10" : "All 30"}</button>}
         table={<DataTable rows={shown.map((r) => ({ player: nameOf(r), squad: r.team_title, ...Object.fromEntries(r.made.map((p) => [p.key, +p.points.toFixed(1)])), score: +r.score.toFixed(1) }))} cols={["player", "squad", ...parts.map((p) => p.key), "score"]} headers={{ ...Object.fromEntries(parts.map((p) => [p.key, p.label])), score: "Race Score" }} phoneCols={["player", parts[0]?.key, "score"]} rank />} />
 
       {d.team_data && (
         <section className="card">
-          <div className="chart-head"><div><h2>What if club success counted for more?</h2><p>Move the weight between the player's own season and their club's. The chart and table follow.</p></div>
+          <div className="chart-head"><div><h2>What if club success counted for more?</h2><p>Voters like winners. Drag the slider to decide how much the club's results should matter, and the chart and table change with it.</p></div>
             <div className="chart-actions"><button type="button" className="btn-sm" onClick={() => setShare(0)}>Player only</button><button type="button" className="btn-sm" disabled={share === null} onClick={() => setShare(null)}>Reset</button></div></div>
           <label className="field">Club success {share ?? usual}%, player {100 - (share ?? usual)}%<input type="range" min={0} max={100} value={share ?? usual} onChange={(e) => setShare(+e.target.value)} /></label>
         </section>
       )}
 
       <div className="split-7-5">
-        <PlotCard id="luck" title="Running hot or cold?" question={`Among the top 30 in the race: ${nameOf(hot)} has ${hot.g_plus_a} goals and assists from chances worth ${xgi(hot).toFixed(1)}. ${nameOf(cold)} has ${cold.g_plus_a} from ${xgi(cold).toFixed(1)}.`}
+        <PlotCard id="luck" title="Who is running hot, and who is out of luck?" read="Every dot is one player. On the line, they have exactly the goals and assists their chances deserved. Above it they have more, below it fewer." words={["chances", "xg_per90", "xag_per90"]} question={`Among the top 30 in the race: ${nameOf(hot)} has ${hot.g_plus_a} goals and assists from chances worth ${xgi(hot).toFixed(1)}. ${nameOf(cold)} has ${cold.g_plus_a} from ${xgi(cold).toFixed(1)}.`}
           hook={`${nameOf(hot)} has ${hot.g_plus_a} goals and assists from chances worth ${xgi(hot).toFixed(1)}`} from={STATS} asOf={dates.stats} path="/ballon-dor" draw={luck}
-          table={{ rows: table, cols: ["player", "squad", "ga", "exp"], headers: { ga: "Goals + assists", exp: "Expected (xG + xA)" } }} />
-        <PlotCard id="rate" title="Best rate per 90 minutes" question="Goals and assists per 90, among the top 30 in the race." hook={`${nameOf(rate[0])} has a goal or assist every ${Math.round(90 / rate[0].g_plus_a_per90)} minutes in the league`} from={STATS} asOf={dates.stats} path="/ballon-dor" draw={perGame} />
+          table={{ rows: table, cols: ["player", "squad", "ga", "exp"], headers: { ga: "Goals + assists", exp: "Chances worth" } }} />
+        <PlotCard id="rate" title="Most goals and assists per match" question="Goals and assists for every full match (90 minutes) played, among the top 30 in the race." hook={`${nameOf(rate[0])} has a goal or assist every ${Math.round(90 / rate[0].g_plus_a_per90)} minutes in the league`} from={STATS} asOf={dates.stats} path="/ballon-dor" draw={perGame} />
       </div>
 
       <section className="card">
         <div className="chart-head"><h2>The top 30</h2>
           <div className="chips" role="group" aria-label="League">{["", ...leagues].map((l) => <button key={l} type="button" className={`chip toggle ${league === l ? "on" : ""}`} aria-pressed={league === l} onClick={() => set({ league: l })}>{l || "All leagues"}</button>)}</div></div>
-        <DataTable rows={table} caption="Ballon d'Or race" initialSort={{ col: "score", dir: "desc" }}
+        <DataTable rows={table} caption="Ballon d'Or race" words={["race", "chances"]} initialSort={{ col: "score", dir: "desc" }}
           cols={["player", "squad", "score", ...(tracked && share === null ? ["move"] : []), "ga", "exp", ...(d.ucl_data ? ["ucl"] : []), "time", ...(d.team_data ? ["club"] : []), "why"]} phoneCols={["player", "ga", "score"]}
-          headers={{ score: "Race Score", move: "Move", ga: "G+A", exp: "Expected", ucl: "UCL G+A", time: "Minutes", club: "Club", why: "The case for and against" }}
+          headers={{ score: "Race Score", move: "Move", ga: "Goals + assists", exp: "Chances worth", ucl: "In the Champions League", time: "Minutes", club: "Club score", why: "The case for and against" }}
           render={{ player: (r) => <><span className="place-no">{r.place}</span>{r.linked ? <Link to={`/player/${enc(String(r.player))}`}>{r.player}</Link> : r.player}</>,
             move: (r) => { const m = r.move as number | null; return m === null ? <span className="muted">new</span> : m === 0 ? <span className="muted">–</span> : <span className={m > 0 ? "pos" : "neg"} aria-label={`${m > 0 ? "up" : "down"} ${Math.abs(m)}`}>{m > 0 ? "▲" : "▼"} {Math.abs(m)}</span>; },
             score: (r) => <span className="bar-cell"><span className="mini-bar" aria-hidden="true"><span style={{ left: 0, width: `${r.score}%`, background: "var(--s1)" }} /></span><strong>{(r.score as number).toFixed(1)}</strong></span>,
-            why: (r) => <span className="case">{r.why ? `${r.why}.` : ""}{r.held && <> <b>But:</b> {String(r.held).replace(/^./, (x) => x.toLowerCase())}.</>}</span> }} />
+            why: (r) => <span className="case">{r.why ? `${r.why}.` : ""}{r.held && <> <b>But:</b> {String(r.held).replace(/^(Only|No|Less|Few|Chances)\b/, (x) => x.toLowerCase())}.</>}</span> }} />
       </section>
 
       {dates2 ? (
@@ -126,19 +126,19 @@ export default function BallonDor() {
       ) : null}
 
       <div className="grid wide">
-        <ChartCard title="Where the 100 points come from" question="Each part is measured against the season's best player on it. Voters judge the player first, then the club's success, then fair play."
-          source={missing.length ? "Parts with no data yet are left out and the rest scaled up." : undefined}>
+        <ChartCard title="Where the 100 points come from" question="The best player on each part gets all its points, and the rest get a share. Voters judge the player first, then the club's success, then fair play."
+          source={missing.length ? "Parts with no data yet are left out, and the others count for more until then." : undefined}>
           <HeadlineBars rows={[...parts].sort((a, b) => b.points - a.points).map((p) => ({ name: p.label, sub: p.note, value: p.points }))} valueLabel="Points" format={(v) => v.toFixed(0)} />
         </ChartCard>
-        <ChartCard title="A goal counts for more in a stronger league" question="What a league goal is worth, with the strongest league at 1." source="From UEFA's five-year coefficients and Opta's club ratings. Champions League goals aren't adjusted: everyone there faces the same field.">
+        <ChartCard title="A goal counts for more in a stronger league" question="What a league goal is worth, with the strongest league at 1." source="Based on UEFA's ranking of leagues over five years and Opta's club ratings. Champions League goals aren't adjusted: everyone there faces the same field.">
           <HeadlineBars rows={Object.entries(d.league_weights).sort((a, b) => b[1] - a[1]).map(([name, value]) => ({ name, value }))} valueLabel="League weight" format={(v) => v.toFixed(2)} />
         </ChartCard>
       </div>
       {d.track_record && (
         <section className="card">
-          <div className="chart-head"><div><h2>Would it have picked the real winners?</h2><p>Run on the last {d.track_record.seasons.length} awards, the score puts the real winner first in {d.track_record.winners_first}.</p></div></div>
+          <div className="chart-head"><div><h2>Would it have picked the real winners?</h2><p>We ran the same score on the last {d.track_record.seasons.length} awards. It puts the real winner first in {d.track_record.winners_first}.</p></div></div>
           <ol className="track">{d.track_record.seasons.map((s) => <li key={s.award} className={s.winner_rank === 1 ? "hit" : ""}><span className="small">{s.award}</span><strong>{s.winner}</strong><span className="rk">{s.winner_rank ? `#${s.winner_rank}` : "–"}</span><span className="small">{s.winner_rank === 1 ? "Picked first" : "in our ranking"}</span></li>)}</ol>
-          <div className="small muted">The weights were tuned on these same awards, so read this as a fit, not a forecast. The score can't see World Cups or Euros, which swing the vote, and it gives deep midfielders less credit than voters do. Only players in the top five leagues with at least 30% of the busiest player's minutes are ranked: {d.contenders.toLocaleString("en-GB")} this season.{!dates2 && " A week-by-week chart appears after a second weekly update."}</div>
+          <div className="small muted">We chose the points with these same awards in mind, so this doesn't prove the score can predict the next one. The score can't see World Cups or Euros, which swing the vote, and it gives deep midfielders less credit than voters do. Only players in the top five leagues with at least 30% of the busiest player's minutes are ranked: {d.contenders.toLocaleString("en-GB")} this season.{!dates2 && " A week-by-week chart appears after a second weekly update."}</div>
         </section>
       )}
     </>

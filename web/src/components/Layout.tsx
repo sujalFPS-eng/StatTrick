@@ -10,8 +10,8 @@ import { useShortlist } from "../lib/shortlist";
 type Item = readonly [to: string, name: string];
 const MAIN: Item[] = [["/player", "Player"], ["/play", "Play"], ["/ballon-dor", "Ballon d'Or"], ["/studio", "Chart Studio"], ["/stories", "Stories"], ["/news", "News"]];
 const GROUPS: { name: string; items: Item[] }[] = [
-  { name: "Scouting", items: [["/screener", "Screener"], ["/replace", "Replace"], ["/compare", "Head-to-head"]] },
-  { name: "Clubs", items: [["/team", "Team"], ["/gaps", "Gaps"]] },
+  { name: "Find players", items: [["/screener", "Find bargains"], ["/replace", "Find a replacement"], ["/compare", "Compare players"]] },
+  { name: "Clubs", items: [["/team", "Squad and prices"], ["/gaps", "What a club needs"]] },
 ];
 
 /** Opens on click; arrow keys move, Esc closes and returns to the button. */
@@ -69,7 +69,7 @@ export default function Layout() {
   return (
     <div className="shell">
       <header className="topbar">
-        <Link to="/" className="brand">stattrick</Link>
+        <Link to="/" className="brand"><img src="/favicon.svg" alt="" width="32" height="32" />stattrick</Link>
         <nav className="nav" aria-label="Main">
           {MAIN.map(([to, name]) => <NavLink key={to} to={to}>{name}</NavLink>)}
           {GROUPS.map((g) => <Group key={g.name} {...g} />)}
@@ -83,10 +83,10 @@ export default function Layout() {
         <ShareProvider><Outlet /></ShareProvider>
       </main>
       <footer>
-        <Freshness /> <Link to="/methodology">How it works</Link><br />
+        <Freshness /> <Link to="/methodology">How it works</Link> · <Link to="/methodology#words">Every word explained</Link><br />
         This season's stats from <a href="https://www.fotmob.com/">FotMob</a>, earlier seasons from <a href="https://fbref.com/">FBref</a> and <a href="https://understat.com/">Understat</a>,
-        values from <a href="https://www.fotmob.com/">FotMob</a>.
-        {meta.data && <> {meta.data.players.toLocaleString("en-GB")} players{meta.data.built_on && <>, price model last run in {monthYear(meta.data.built_on)}</>}.</>}
+        market prices from <a href="https://www.fotmob.com/">FotMob</a>.
+        {meta.data && <> {meta.data.players.toLocaleString("en-GB")} players{meta.data.built_on && <>, estimates last updated in {monthYear(meta.data.built_on)}</>}.</>}
       </footer>
     </div>
   );

@@ -37,8 +37,8 @@ export function Grid({ t, x, y, X, Y, fx = numTick, fy = numTick, box, xLabel, y
           <g key={`x${v}`}><line x1={at} x2={at} y1={box.t} y2={box.b} stroke={t.grid} />{show && <T x={at} y={box.b + 14} anchor="middle" fill={t.ink2}>{s}</T>}</g>
         );
       })}
-      {xLabel && <T x={box.r} y={box.b + 33} anchor="end" weight={500} fill={t.ink2}>{`${xLabel}${x?.log ? " (log scale)" : ""} →`}</T>}
-      {yLabel && <T x={0} y={box.t - 14} weight={500} fill={t.ink2}>{`↑ ${yLabel}${y?.log ? " (log scale)" : ""}`}</T>}
+      {xLabel && <T x={box.r} y={box.b + 33} anchor="end" weight={500} fill={t.ink2}>{`${xLabel}${x?.log ? " (steps get bigger)" : ""} →`}</T>}
+      {yLabel && <T x={0} y={box.t - 14} weight={500} fill={t.ink2}>{`↑ ${yLabel}${y?.log ? " (steps get bigger)" : ""}`}</T>}
     </g>
   );
 }

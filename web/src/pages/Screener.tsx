@@ -13,9 +13,9 @@ import { Busy, EmptyState, ErrorBox, Skeleton } from "../components/Status";
 
 /** The three ways to rank: field, button, slider label, range, default threshold, axis. */
 const MODES = [
-  { key: "edge_z", name: "Gap score", ask: "Smallest gap score", lo: 0, hi: 4, step: 0.1, start: 1, axis: "Gap score", tick: numTick, show: (v: number) => num(v, 1), why: "how far the price sits below the fair range, so cheap players don't win just for being cheap" },
-  { key: "surplus_pct", name: "Gap in %", ask: "Smallest gap", lo: 0, hi: 200, step: 5, start: 20, axis: "Model price over market price, %", tick: (v: number) => `${numTick(v)}%`, show: (v: number) => pct(v), why: "the model price as a share of the market price" },
-  { key: "surplus_value_m", name: "Gap in €", ask: "Smallest gap", lo: 0, hi: 30, step: 1, start: 5, axis: "Model price minus market price", tick: eurTick, show: (v: number) => eur(v), why: "model price minus market price" },
+  { key: "edge_z", name: "Best bargains", ask: "Smallest bargain score", lo: 0, hi: 4, step: 0.1, start: 1, axis: "Bargain score", tick: numTick, show: (v: number) => num(v, 1), why: "a bigger gap between price and estimate, allowing for how sure we are" },
+  { key: "surplus_pct", name: "Gap in %", ask: "Smallest gap", lo: 0, hi: 200, step: 5, start: 20, axis: "Estimate above market price, %", tick: (v: number) => `${numTick(v)}%`, show: (v: number) => pct(v), why: "our estimate is further above the market price, as a share of it" },
+  { key: "surplus_value_m", name: "Gap in €", ask: "Smallest gap", lo: 0, hi: 30, step: 1, start: 5, axis: "Estimate minus market price", tick: eurTick, show: (v: number) => eur(v), why: "more euros between the market price and our estimate" },
 ];
 const COLS = live(["player", "squad", "pos_clean", "age_clean", "contract_years_left", "actual_value_m", "predicted_value_m", "edge_z", "surplus_value_m", "forecast_change_pct", "league", "pred_value_low_m", "surplus_pct", "priced_at"]);
 /** Blue dots: forecast to rise while forecasts are on, else a market price under the fair range. */
@@ -40,9 +40,9 @@ export default function Screener() {
     ...(f.position ? [[posPlural(f.position).replace(/^./, (c) => c.toUpperCase()), () => set("position", "")] as [string, () => void]] : []), ...(f.league ? [[f.league, () => set("league", "")] as [string, () => void]] : []),
     ...(f.stayed ? [[`Hide players who moved since ${dates.month}`, () => set("stayed", false)] as [string, () => void]] : []),
     ...(f.max_age < 36 ? [[`${f.max_age} or younger`, () => set("max_age", 36)] as [string, () => void]] : []), ...(f.max_value < 150 ? [[`Up to €${f.max_value}M`, () => set("max_value", 150)] as [string, () => void]] : []),
-    ...(f.min_score > m.lo ? [[`${m.name} ${m.show(f.min_score)} or more`, () => set("min_score", m.lo)] as [string, () => void]] : []), ...(f.min_minutes > 1500 ? [[`${f.min_minutes.toLocaleString("en-GB")}+ minutes since 2021-22`, () => set("min_minutes", 1500)] as [string, () => void]] : []),
-    ...(f.min_contract > 0 ? [[`${f.min_contract}+ years on contract`, () => set("min_contract", 0)] as [string, () => void]] : []), ...(f.only_outside_band ? [["Below fair range", () => set("only_outside_band", false)] as [string, () => void]] : []),
-    ...(f.only_exact ? [["Sure price match", () => set("only_exact", false)] as [string, () => void]] : []), ...(limits.only_rising ? [["Forecast to rise", () => set("only_rising", false)] as [string, () => void]] : []),
+    ...(f.min_score > m.lo ? [[`${m.key === "edge_z" ? "Bargain score" : "Gap of"} ${m.show(f.min_score)} or more`, () => set("min_score", m.lo)] as [string, () => void]] : []), ...(f.min_minutes > 1500 ? [[`${f.min_minutes.toLocaleString("en-GB")}+ minutes since 2021-22`, () => set("min_minutes", 1500)] as [string, () => void]] : []),
+    ...(f.min_contract > 0 ? [[`${f.min_contract}+ years on contract`, () => set("min_contract", 0)] as [string, () => void]] : []), ...(f.only_outside_band ? [["Cheaper than fair", () => set("only_outside_band", false)] as [string, () => void]] : []),
+    ...(f.only_exact ? [["Only prices we're sure of", () => set("only_exact", false)] as [string, () => void]] : []), ...(f.only_rising ? [["Forecast to rise", () => set("only_rising", false)] as [string, () => void]] : []),
   ];
   const hidden = [f.min_score > m.lo, f.min_minutes > 1500, f.min_contract > 0, f.only_outside_band, f.only_exact, limits.only_rising].filter(Boolean).length;
   const open = (p: string) => nav(`/player/${enc(p)}`);
@@ -52,9 +52,9 @@ export default function Screener() {
 
   return (
     <>
-      <PageHeader title="Screener" eyebrow="Priced below their output" tone="blue" motif="goal"
-        finding={res.error ? undefined : !d ? null : !best ? "Nobody matches these filters." : `${plural(d.matched, "player")} ${d.matched === 1 ? "matches" : "match"}. ${sOf(best, "player")} has the biggest gap: ${eur(best.actual_value_m)} price, ${eur(best.predicted_value_m)} on output${best.priced_at ? `, but priced while at ${best.priced_at}` : ""}.`}>
-        {d && best && <HeadStats items={[{ label: "Players", value: d.matched, note: d.matched > rows.length ? `the best ${rows.length} are drawn` : "all drawn below" }, { label: "Gap added up", value: eur(d.combined_edge_m), note: "model price over market price" }, { label: "Median age", value: ageOf(d.median_age), note: `${rows.filter(flagged).length} ${FORECASTS_ON ? "forecast to rise" : "below their fair range"}` }]} />}
+      <PageHeader title="Find bargains" eyebrow="Players who cost less than their performances suggest" tone="blue" motif="goal"
+        finding={res.error ? undefined : !d ? null : !best ? "Nobody matches these filters." : `${plural(d.matched, "player")} ${d.matched === 1 ? "matches" : "match"}. ${sOf(best, "player")} is top of the list: the market says ${eur(best.actual_value_m)}, our estimate is ${eur(best.predicted_value_m)}${best.priced_at ? `, but that price is from their time at ${best.priced_at}` : ""}.`}>
+        {d && best && <HeadStats items={[{ label: "Players", value: d.matched, note: d.matched > rows.length ? `the best ${rows.length} are drawn` : "all drawn below" }, { label: "All the gaps together", value: eur(d.combined_edge_m), note: "our estimates minus their prices" }, { label: "Typical age", value: ageOf(d.median_age), note: `${rows.filter((r) => (nOf(r, "forecast_change_pct") ?? 0) > 0).length} forecast to rise` }]} />}
       </PageHeader>
       <SiblingTabs group="scouting" />
 
@@ -73,9 +73,9 @@ export default function Screener() {
           <label className="field">{m.ask}: {m.show(f.min_score)}<input type="range" min={m.lo} max={m.hi} step={m.step} value={f.min_score} onChange={(e) => set("min_score", +e.target.value)} /></label>
           <label className="field">Minutes since 2021-22: {f.min_minutes.toLocaleString("en-GB")} or more<input type="range" min={1500} max={6000} step={100} value={f.min_minutes} onChange={(e) => set("min_minutes", +e.target.value)} /></label>
           <label className="field">Contract left today: {f.min_contract ? `${f.min_contract}+ years` : "any"}<input type="range" min={0} max={5} step={0.5} value={f.min_contract} onChange={(e) => set("min_contract", +e.target.value)} /></label>
-          <label className="check"><input type="checkbox" checked={f.only_outside_band} onChange={(e) => set("only_outside_band", e.target.checked)} />Only below their fair range</label>
-          {FORECASTS_ON && <label className="check"><input type="checkbox" checked={f.only_rising} onChange={(e) => set("only_rising", e.target.checked)} />Only forecast to rise</label>}
-          <label className="check"><input type="checkbox" checked={f.only_exact} onChange={(e) => set("only_exact", e.target.checked)} />Only sure price matches</label>
+          <label className="check"><input type="checkbox" checked={f.only_outside_band} onChange={(e) => set("only_outside_band", e.target.checked)} />Only cheaper than we'd call fair</label>
+          <label className="check"><input type="checkbox" checked={f.only_rising} onChange={(e) => set("only_rising", e.target.checked)} />Only forecast to rise</label>
+          <label className="check"><input type="checkbox" checked={f.only_exact} onChange={(e) => set("only_exact", e.target.checked)} />Only prices we're sure belong to the player</label>
         </div>}
         {chips.length > 0 && <div className="chips">{chips.map(([t, off]) => <button key={t} type="button" className="chip removable slim" aria-label={`Remove filter: ${t}`} onClick={off}>{t} <span aria-hidden="true">✕</span></button>)}</div>}
       </section>
@@ -86,16 +86,16 @@ export default function Screener() {
       {best && (
         <Busy on={res.loading}>
           <div className="split-7-5 screen">
-            <PlotCard id="map" title={title} question={`Higher means a bigger gap: ${shown.why}.`} note={moves} hook={lead ? `${sOf(lead, "player")} costs ${eur(lead.actual_value_m)}. The model says ${eur(lead.predicted_value_m)}` : `${title}: who stands out?`} from={PRICES} asOf={dates.values} path={path}
-              draw={(p) => <BubbleMap points={(p.width && lead ? safe : rows).filter((r) => nOf(r, "age_clean") !== null && nOf(r, shown.key) !== null).map((r) => ({ name: sOf(r, "player"), sub: `${clubOf(r)} · ${posName(r.pos_clean)}`, x: nOf(r, "age_clean")!, y: nOf(r, shown.key)!, size: nOf(r, "actual_value_m") ?? 0, flag: flagged(r) }))}
-                xLabel="Age" yLabel={shown.axis} yFormat={shown.tick} {...FLAG} corner="Younger, bigger gap" onPick={open} {...p} />} />
-            <PlotCard id="gaps" className="ten" title={`The ${ten.length > 1 ? `${ten.length} widest` : "widest"} price ${ten.length > 1 ? "gaps" : "gap"}`} question="From what the market asks to what the output is worth." note={moves} hook={safe.length > 2 ? `Is the market missing ${safe.slice(0, 2).map((r) => surname(sOf(r, "player"))).join(" and ")}? Wide price gaps${f.position ? ` among ${posPlural(f.position)}` : ""}${age}` : lead ? `Is the market missing ${sOf(lead, "player")}?` : `${title}: the widest gaps`} from={PRICES} asOf={dates.values} path={path}
-              draw={(p) => <Dumbbell rows={(p.width && lead ? safe.slice(0, 5) : ten).map((r) => ({ name: sOf(r, "player"), sub: clubOf(r, p), a: nOf(r, "actual_value_m")!, b: nOf(r, "predicted_value_m")! }))} aLabel="Market price" bLabel="Model price" onPick={open} {...p} />} />
+            <PlotCard id="map" title={title} question={`The higher the dot, the better the bargain: ${shown.why}.`} read="Every dot is one player. Young players sit on the left, bigger dots cost more. Pick a dot to open that player." words={[shown.key, "actual_value_m", "predicted_value_m"]} note={moves} hook={lead ? `${sOf(lead, "player")} costs ${eur(lead.actual_value_m)}. Our estimate: ${eur(lead.predicted_value_m)}` : `${title}: who stands out?`} from={PRICES} asOf={dates.values} path={path}
+              draw={(p) => <BubbleMap points={(p.width && lead ? safe : rows).filter((r) => nOf(r, "age_clean") !== null && nOf(r, shown.key) !== null).map((r) => ({ name: sOf(r, "player"), sub: `${clubOf(r)} · ${posName(r.pos_clean)}`, x: nOf(r, "age_clean")!, y: nOf(r, shown.key)!, size: nOf(r, "actual_value_m") ?? 0, flag: (nOf(r, "forecast_change_pct") ?? 0) > 0 }))}
+                xLabel="Age" yLabel={shown.axis} yFormat={shown.tick} flagLabel="Forecast to rise" corner="Younger, better bargain" onPick={open} {...p} />} />
+            <PlotCard id="gaps" className="ten" title={`The ${ten.length > 1 ? `${ten.length} widest` : "widest"} price ${ten.length > 1 ? "gaps" : "gap"}`} question="From the market price to our estimate. The longer the line, the bigger the bargain could be." words={["actual_value_m", "predicted_value_m"]} note={moves} hook={safe.length > 2 ? `Is the market missing ${safe.slice(0, 2).map((r) => surname(sOf(r, "player"))).join(" and ")}? Wide price gaps${f.position ? ` among ${posPlural(f.position)}` : ""}${age}` : lead ? `Is the market missing ${sOf(lead, "player")}?` : `${title}: the widest gaps`} from={PRICES} asOf={dates.values} path={path}
+              draw={(p) => <Dumbbell rows={(p.width && lead ? safe.slice(0, 5) : ten).map((r) => ({ name: sOf(r, "player"), sub: clubOf(r, p), a: nOf(r, "actual_value_m")!, b: nOf(r, "predicted_value_m")! }))} aLabel="Market price" bLabel="Our estimate" onPick={open} {...p} />} />
           </div>
           <section className="card">
             <div className="chart-head"><h2>{d!.matched > rows.length ? `Best ${rows.length} of ${d!.matched}` : `All ${rows.length}`}</h2>
-              <div className="chart-actions"><button type="button" className="btn-sm" onClick={() => downloadCsv(rows, COLS, "stattrick_screener.csv")}>Download CSV</button><button type="button" className="btn-sm primary" onClick={() => sl.add(ten.map((r) => sOf(r, "player")))}>☆ Shortlist the top {ten.length}</button></div></div>
-            <DataTable rows={rows} cols={COLS} hidden={["league", "pred_value_low_m", "surplus_pct", "priced_at"]} phoneCols={["player", "actual_value_m", "predicted_value_m", shown.key]} signed={["surplus_value_m", "surplus_pct", "forecast_change_pct", "edge_z"]} bars={{ edge_z: 4 }} initialSort={{ col: shown.key, dir: "desc" }} rank caption="Screener results" />
+              <div className="chart-actions"><button type="button" className="btn-sm" onClick={() => downloadCsv(rows, COLS, "stattrick_bargains.csv")}>Download CSV</button><button type="button" className="btn-sm primary" onClick={() => sl.add(ten.map((r) => sOf(r, "player")))}>☆ Shortlist the top {ten.length}</button></div></div>
+            <DataTable rows={rows} cols={COLS} hidden={["league", "pred_value_low_m", "surplus_pct", "priced_at"]} phoneCols={["player", "actual_value_m", "predicted_value_m", shown.key]} signed={["surplus_value_m", "surplus_pct", "forecast_change_pct", "edge_z"]} bars={{ edge_z: 4 }} initialSort={{ col: shown.key, dir: "desc" }} rank caption="Players found" />
           </section>
         </Busy>
       )}

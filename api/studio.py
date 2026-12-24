@@ -41,13 +41,13 @@ STAT_ALIASES = {
     "xag_per90": ["xa", "xag", "expected assists", "chance creation", "chances created", "key passes", "creativity", "creators", "playmaking"],
     "sh_per90": ["shots", "shooting", "shot volume"],
     "sot_per90": ["shots on target", "on target"],
-    "prgc_per90": ["carries", "progressive carries", "carrying", "dribbles", "dribbling", "dribblers", "dribbler", "ball carrying", "ball carriers"],
-    "prgp_per90": ["progressive passes", "passes", "passing", "passers", "passer", "progression"],
+    "prgc_per90": ["forward runs", "carries", "progressive carries", "carrying", "dribbles", "dribbling", "dribblers", "dribbler", "ball carrying", "ball carriers"],
+    "prgp_per90": ["forward passes", "progressive passes", "passes", "passing", "passers", "passer", "progression"],
     "tkl_per90": ["tackles", "tackling", "tacklers", "tackler"],
     "int_per90": ["interceptions", "interception"],
     "clr_per90": ["clearances", "clearance"],
-    "blk_per90": ["blocks", "blocking", "shots blocked"],
-    "aer_won_per90": ["aerials", "aerial duels", "headers", "aerial"],
+    "blk_per90": ["blocks", "blocking"],
+    "aer_won_per90": ["headers won", "aerials", "aerial duels", "headers", "aerial"],
     "saves_per90": ["saves", "shot stopping"],
     "psxg_net_per90": ["psxg", "goals prevented"],
     "actual_value_m": ["market value", "value", "valuable", "price", "transfermarkt", "worth", "expensive", "cost"],
@@ -119,8 +119,8 @@ SEASON_OF = {"gls_per90": "goals", "ast_per90": "assists", "xg_per90": "xg", "xa
 # Which positions Understat's letters can stand for ("F M S": forward, midfield, substitute)
 LETTERS = {"GK": {"GK"}, "D": {"CB", "FULLBACK"}, "M": {"CDM", "CM", "CAM", "WINGER"}, "F": {"ST", "WINGER"}}
 STAT_NAMES = {"gls_per90": "goals", "ast_per90": "assists", "xg_per90": "expected goals", "xag_per90": "expected assists", "sh_per90": "shots",
-              "sot_per90": "shots on target", "prgc_per90": "progressive carries", "prgp_per90": "progressive passes", "tkl_per90": "tackles",
-              "int_per90": "interceptions", "clr_per90": "clearances", "blk_per90": "shots blocked", "aer_won_per90": "aerial duels won",
+              "sot_per90": "shots on target", "prgc_per90": "forward runs", "prgp_per90": "forward passes", "tkl_per90": "tackles",
+              "int_per90": "interceptions", "clr_per90": "clearances", "blk_per90": "blocks", "aer_won_per90": "headers won",
               "saves_per90": "saves", "psxg_net_per90": "goals prevented", "actual_value_m": "market value"}
 
 
@@ -359,7 +359,7 @@ def parse(store: DataStore, text: str) -> dict:
         if top_["basis"] == "per90" and "this season" in text.lower():
             notes.append("This season's totals aren't in our data for this, so it ranks per-90 rates over recent seasons.")
         if not stats:
-            notes.append(f"No stat named, so this ranks {STAT_NAMES.get(top_['stat']) or SEASON_STATS[top_['stat']][1]}. Add one, e.g. 'best strikers by xG'.")
+            notes.append(f"No stat named, so this ranks {STAT_NAMES.get(top_['stat']) or SEASON_STATS[top_['stat']][1]}. Add one, e.g. 'best strikers by assists'.")
         return {"players": [], "stats": [top_["stat"]], "chart": "top", "notes": notes, "source": source, "suggestions": [], "top": top_}
 
     if not players and not suggestions and llm.available():
@@ -404,9 +404,9 @@ def parse(store: DataStore, text: str) -> dict:
             notes.append(f"This chart shows {'two stats' if chart == 'scatter' else 'one stat'} at a time, so {' and '.join(left)} "
                          f"{'was' if len(left) == 1 else 'were'} left out.")
         if re.search(r"\bthis season\b", text, re.I) and chart not in ("line", "value"):
-            notes.append("These are per-90 rates over recent seasons, with the latest counting most, not this season alone.")
+            notes.append("These numbers are per full match over recent seasons, with the latest counting most, not this season alone.")
     elif not suggestions and not notes:
-        notes.append("No player found. Try a name, e.g. 'Compare Bukayo Saka and Lamine Yamal on xA and carries', or 'top 10 scorers in La Liga'.")
+        notes.append("No player found. Try a name, e.g. 'Compare Bukayo Saka and Lamine Yamal on goals and assists', or 'top 10 scorers in La Liga'.")
     return {"players": players[:MAX_PLAYERS], "stats": stats, "chart": chart, "notes": notes, "source": source, "suggestions": suggestions,
             "top": None}
 
@@ -467,7 +467,7 @@ def top(store: DataStore, stat: str, basis: str = "per90", limit: int = 10, posi
         stat_label, tail = f"{label[:1].upper()}{label[1:]} this season", f"for {label} this season"
     else:
         if stat not in df.columns or stat not in STAT_NAMES:
-            notes.append("That stat isn't recorded, so this ranks goals per 90.")
+            notes.append("That stat isn't recorded, so this ranks goals per full match.")
             stat = "gls_per90"
         label, money = STAT_NAMES[stat], stat == "actual_value_m"
         rows = _pool(df, []).assign(value=lambda d: _num(d[stat]), linked=True).rename(columns={"min": "minutes"})
@@ -475,8 +475,8 @@ def top(store: DataStore, stat: str, basis: str = "per90", limit: int = 10, posi
             rows = rows[rows["detail_minutes"] >= TOP_DETAIL_MINUTES].assign(minutes=lambda d: d["detail_minutes"])
         if stat in KEEPER_STATS or stat not in (*GK_RANKED, "actual_value_m"):
             rows = rows[(rows["pos_clean"] == "GK") == (stat in KEEPER_STATS)]
-        stat_label = "Market value" if money else f"{label[:1].upper()}{label[1:]} per 90"
-        tail = "by market value" if money else f"for {label} per 90"
+        stat_label = "Market value" if money else f"{label[:1].upper()}{label[1:]} per full match"
+        tail = "by market value" if money else f"for {label} per full match"
         source = "FotMob" if money else "Recent seasons count more"
         if not money and stat in store.timeline.columns and len(rows) and "minutes" in rows.columns:
             on = store.timeline.loc[store.timeline[stat].notna(), "season"].astype(str)

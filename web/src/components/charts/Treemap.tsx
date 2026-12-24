@@ -8,7 +8,7 @@ export interface TreemapItem { name: string; group: string; value: number; tone:
 interface Props extends ChartProps { items: TreemapItem[]; format?: Format; toneLabels?: [string, string, string]; onPick?: (name: string) => void }
 const sum = (xs: TreemapItem[]) => xs.reduce((a, b) => a + b.value, 0);
 /** Who holds the squad's value: area = price, in blocks per unit. Names too long for their box become a number with a key below. */
-export default function Treemap({ items, format = eurTick, toneLabels = ["Priced above fair range", "Fair", "Priced below fair range"], onPick, ...size }: Props) {
+export default function Treemap({ items, format = eurTick, toneLabels = ["Dearer than fair", "Fair", "Cheaper than fair"], onPick, ...size }: Props) {
   const c = useChart(size), { W, theme: t } = c;
   const good = items.filter((i) => i.value > 0);
   if (!good.length) return <NoChart>No prices recorded.</NoChart>;

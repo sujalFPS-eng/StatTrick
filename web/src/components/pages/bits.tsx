@@ -21,7 +21,7 @@ export const plural = (k: number, one: string, many = `${one}s`) => `${k} ${k ==
 /** "Arsenal's", "Wolves'". */
 export const poss = (s: string) => `${s}'${s.endsWith("s") ? "" : "s"}`;
 
-export const PRICES = "FotMob prices, StatTrick model", STATS = "FotMob, FBref and Understat stats";
+export const PRICES = "Market prices from FotMob, estimates by StatTrick", STATS = "FotMob, FBref and Understat stats";
 /** How recent the numbers are, for captions and exports. */
 export function useDates() {
   const m = useApi<Meta>(url("/meta")).data;
@@ -85,7 +85,7 @@ export function PlayerTile({ r, stat, action }: { r: Row; stat?: { label: string
       <h3><Link to={`/player/${enc(name)}`}>{name}</Link></h3>
       <div className="small muted">{posName(r.pos_clean)}, {ageOf(r.age_clean)}</div>
       {stat && <div className="p-stat"><b>{stat.value}</b> {stat.label}</div>}
-      <div className="p-price"><span>{eur(r.actual_value_m)}</span><span aria-label="model price" className={up ? "pos" : "neg"}>→ {eur(r.predicted_value_m)}</span></div>
+      <div className="p-price" title="Market price, then our estimate"><span>{eur(r.actual_value_m)}</span><span aria-label="our estimate" className={up ? "pos" : "neg"}>→ {eur(r.predicted_value_m)}</span></div>
       {action ?? <SaveButton player={name} />}
     </article>
   );
@@ -99,10 +99,13 @@ export function HeadStats({ items }: { items: { label: string; value: ReactNode;
   return <dl className="head-stats">{items.map((i) => <div key={i.label}><dt>{i.label}</dt><dd>{i.value}</dd>{i.note && <dd className="note">{i.note}</dd>}</div>)}</dl>;
 }
 
+/** How to read anything scored against the same position. */
+export const READ = "Every number is a score out of 100: how many of 100 players in the same position this player beats. 50 is the middle, 90 and up is among the best. Recent seasons count more.";
+
 /** Stats as they read in a sentence. */
 export const NOUN: Record<string, string> = {
-  gls_per90: "goals", ast_per90: "assists", xg_per90: "xG", xag_per90: "xA", sh_per90: "shots", sot_per90: "shots on target", prgc_per90: "progressive carries", prgp_per90: "progressive passes",
-  tkl_per90: "tackles", int_per90: "interceptions", clr_per90: "clearances", blk_per90: "shots blocked", aer_won_per90: "aerial duels won", saves_per90: "saves", psxg_net_per90: "goals prevented",
+  gls_per90: "goals", ast_per90: "assists", xg_per90: "expected goals", xag_per90: "expected assists", sh_per90: "shots", sot_per90: "shots on target", prgc_per90: "forward runs", prgp_per90: "forward passes",
+  tkl_per90: "tackles", int_per90: "interceptions", clr_per90: "clearances", blk_per90: "blocks", aer_won_per90: "headers won", saves_per90: "saves", psxg_net_per90: "goals prevented",
 };
 
 const CLUB = "stattrick.club";
