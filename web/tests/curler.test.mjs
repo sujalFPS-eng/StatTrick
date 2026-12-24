@@ -1,7 +1,7 @@
 // The rules of the daily game. Run with: npm test
 import assert from "node:assert/strict";
 import test from "node:test";
-import { closest, fold, letter, points, search, season, shareText, stats, streak, titleFor } from "../src/lib/curler.ts";
+import { closest, fold, letter, points, search, season, shareText, stats, streak, titleFor, trophyText } from "../src/lib/curler.ts";
 
 const day = (i) => new Date(Date.UTC(2027, 0, 1 + i)).toISOString().slice(0, 10);
 const played = (idx, marks = "g", daily = true) => Object.fromEntries(idx.map((i) => [day(i), { marks, daily }]));
@@ -48,4 +48,8 @@ test("closest guess: most in common, latest on a tie", () => {
   const g = (id, o) => ({ correct: false, clue: null, answer: null, guess: { id, chips: { age: "older", position: false, country: false, club: false, ...o } } });
   assert.equal(closest([g(1, { club: true, position: true }), g(2, { club: true }), g(3, { country: true, position: true })]).id, 3);
   assert.equal(closest([]), null);
+});
+test("trophies read as a fan would say them", () => {
+  assert.equal(trophyText([["Champions League", 2], ["La Liga", 1]], 4), "2 × Champions League, La Liga");
+  assert.equal(trophyText([["A", 1], ["B", 1], ["C", 1]], 2), "A, B and 1 more");
 });

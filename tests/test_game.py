@@ -54,6 +54,31 @@ def test_twins_are_never_answers():
     assert bg.build_pool(people, seasons, {3}) == {}
 
 
+def test_trophy_cabinet_counts_what_fans_count():
+    won = [["Paris", "Coupe de France", ["2019/2020", "2020/2021"]], ["Paris", "Ligue 1", ["2017/2018"]], ["Monaco", "Ligue 1", ["2016/2017"]], ["France", "FIFA World Cup", ["2018 Russia"]],
+           ["France U19", "UEFA U19 Championship", ["2016 Germany"]], ["Chelsea", "Florida Cup", ["2023"]], ["Chelsea", "Premier League Summer Series", ["2023"]]]
+    assert bg.cabinet(won) == [["FIFA World Cup", 1], ["Ligue 1", 2], ["Coupe de France", 2]]
+    assert bg.cabinet([]) == [] and bg.cabinet(None) is None
+
+
+def test_teammates_overlapped_at_a_club_for_a_season():
+    def p(name, value, *stints):
+        return {"name": name, "known": True, "points": [["2015-01-01", value], ["2022-01-01", value]], "stints": [{"club": c, "from": f} for c, f in stints]}
+    people = {1: p("Me", 50, ("A", "2015-01-01"), ("B", "2018-01-01")), 2: p("Star", 90, ("A", "2015-01-01"), ("C", "2017-01-01")), 3: p("Passing", 99, ("C", "2015-01-01"), ("B", "2021-10-01")),
+              4: p("Before", 95, ("B", "2015-01-01"), ("C", "2018-01-01")), 5: p("Second", 80, ("A", "2015-01-01")), 6: p("Later", 10, ("B", "2019-01-01"))}
+    pool = {1: dict(people[1])}
+    bg.add_teammates(pool, people)
+    assert pool[1]["teammates"] == ["Star", "Second", "Later"]
+
+
+def test_a_frozen_day_gains_new_kinds_of_fact_only(pool):
+    old = bg.schedule(pool, {}, bg.LAUNCH)
+    richer = {i: {**p, "caps": 99, "trophies": [["Cup", 1]]} for i, p in pool.items()}
+    day = bg.LAUNCH.isoformat()
+    now = bg.schedule(richer, old, bg.LAUNCH)[day]
+    assert now["trophies"] == [["Cup", 1]] and now["caps"] == 20
+
+
 @pytest.fixture(scope="module")
 def pool():
     return {i: player(i, tier="ABC"[i % 3]) for i in range(1, 451)}
@@ -103,9 +128,9 @@ def test_nothing_gives_the_answer_away_before_the_end(client):
     c, day = client
     seen = [c.get("/game/puzzle", params={"date": day}).json()] + [c.post("/game/turn", json={"date": day, "turn": t, "guess": None}).json() for t in range(1, 6)]
     assert "Player1" not in json.dumps(seen) and all(r["answer"] is None for r in seen[1:])
-    assert [seen[0]["clue"]["kind"]] + [r["clue"]["kind"] for r in seen[1:]] == ["line", "build", "path", "season", "full_path", "initials"]
+    assert [seen[0]["clue"]["kind"]] + [r["clue"]["kind"] for r in seen[1:]] == ["line", "honours", "path", "season", "mates", "initials"]
     assert "New1" not in json.dumps(seen[:4])                                            # the hidden club stays hidden until turn 5
-    assert seen[2]["clue"]["foot" if "foot" in seen[2]["clue"] else "clubs"] == ["Old1", None]
+    assert seen[2]["clue"]["clubs"] == ["Old1", None] and seen[1]["clue"]["trophies"] is None          # not known: null, never "none"
     end = c.post("/game/turn", json={"date": day, "turn": 6, "guess": None}).json()
     assert end["answer"]["name"] == "Test Player1" and not end["correct"] and end["clue"] is None
 

@@ -4,12 +4,13 @@ export const minute = (turn: number) => turn * 15;                    // turn 1 
 
 export type Pt = [date: string, value: number];
 export interface LineClue { kind: "line"; points: Pt[]; moves: string[]; position: string; group: string }
-export interface BuildClue { kind: "build"; country: string; foot: string; height: number }
+/** trophies: [competition, times won], biggest first; [] = none yet, null = not known. */
+export interface HonoursClue { kind: "honours"; country: string; trophies: [string, number][] | null }
 export interface PathClue { kind: "path"; clubs: (string | null)[] }
-export interface FullPathClue { kind: "full_path"; clubs: string[] }
-export interface SeasonClue { kind: "season"; season: string; games: number; minutes: number; goals: number; assists: number; caps: number; intl_goals: number }
-export interface InitialsClue { kind: "initials"; initials: string }
-export type Clue = LineClue | BuildClue | PathClue | FullPathClue | SeasonClue | InitialsClue;
+export interface MatesClue { kind: "mates"; teammates: string[]; clubs: string[] }
+export interface SeasonClue { kind: "season"; season: string; games: number; minutes: number; goals: number; assists: number; caps: number; intl_goals: number; foot: string; height: number }
+export interface InitialsClue { kind: "initials"; initials: string; shirt: number | null }
+export type Clue = LineClue | HonoursClue | PathClue | MatesClue | SeasonClue | InitialsClue;
 export interface Puzzle { date: string; number: number; turns: number; clue: LineClue }
 export interface Chips { age: "older" | "younger" | "same"; position: boolean | null; group: string | null; country: boolean | null; country_name: string | null; club: boolean }
 export interface Guess { id: number; name: string; page: string | null; points: Pt[]; chips: Chips }
@@ -77,6 +78,9 @@ export function shareText(n: number, m: string, run: number, address: string): s
   return [`Curler ${puzzleName(n)} ${m.endsWith("g") ? `⚽ ${minute(m.length)}'` : "full time, no goal"}`, row, `${run > 1 ? `Streak ${run} · ` : ""}${address}`].join("\n");
 }
 
+/** "4 × La Liga, Champions League". */
+export const trophyText = (ts: [string, number][], most: number) => ts.slice(0, most).map(([n, k]) => (k > 1 ? `${k} × ${n}` : n)).join(", ") + (ts.length > most ? ` and ${ts.length - most} more` : "");
+
 /** The guess that had most in common with the answer; the later one on a tie. */
 export function closest(turns: TurnResult[]): Guess | null {
   const score = (c: Chips) => +(c.age === "same") + +(c.position === true) + +(c.country === true) + +c.club;
@@ -98,8 +102,14 @@ export function search(list: Candidate[], keys: string[], q: string, limit = 8):
 /* ---------- this browser's memory ---------- */
 const KEY = "stattrick.curler.v1", KEEP = 8;
 export const EMPTY: Save = { v: 1, games: {}, results: {} };
+const KINDS = new Set(["line", "honours", "path", "season", "mates", "initials"]);
+/** A game saved under an older set of clues can't be drawn any more: it starts again, and its result stays. */
+const current = (g: Game) => g.turns.every((t) => (!t.clue || KINDS.has(t.clue.kind)) && (!t.answer || t.answer.clues.every((c) => KINDS.has(c.kind))));
 export function load(): Save {
-  try { const s = JSON.parse(localStorage.getItem(KEY) ?? "null") as Save | null; return s?.v === 1 ? s : EMPTY; } catch { return EMPTY; }
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY) ?? "null") as Save | null;
+    return s?.v === 1 ? { ...s, games: Object.fromEntries(Object.entries(s.games).filter(([, g]) => current(g))) } : EMPTY;
+  } catch { return EMPTY; }
 }
 /** False when the browser refuses to store (private mode, full). */
 export function store(s: Save): boolean {

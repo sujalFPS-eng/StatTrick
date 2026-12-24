@@ -2,8 +2,8 @@ import { useCallback, useContext, useEffect, useMemo, useRef, useState, type Rea
 import { Link, useSearchParams } from "react-router-dom";
 import { API_URL, enc, url, useApi } from "../lib/api";
 import {
-  closest, isoDay, load, marks, minute, over, play, points as pointsOf, puzzleName, season, SEASON, shareText, stats, store, streak, titleFor, TURNS,
-  type Answer, type BuildClue, type Candidate, type Clue, type Game, type Guess, type LineClue, type FullPathClue, type PathClue, type Puzzle, type Result, type Save, type SeasonClue, type TurnResult,
+  closest, isoDay, load, marks, minute, over, play, points as pointsOf, puzzleName, season, SEASON, shareText, stats, store, streak, titleFor, trophyText, TURNS,
+  type Answer, type Candidate, type Clue, type Game, type Guess, type HonoursClue, type LineClue, type Puzzle, type Result, type Save, type SeasonClue, type TurnResult,
 } from "../lib/curler";
 import { eur, season as seasonName } from "../lib/format";
 import { CareerLine, ClueLines, type ChartProps } from "../components/charts";
@@ -18,8 +18,9 @@ const day = (iso: string, o: Intl.DateTimeFormatOptions = { day: "numeric", mont
 const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const last = (n: string) => n.split(" ").slice(-1)[0];
 const find = <K extends Clue["kind"]>(cs: Clue[], kind: K) => cs.find((c) => c.kind === kind) as Extract<Clue, { kind: K }> | undefined;
-const buildText = (c: BuildClue) => `${c.country}, ${c.height} cm, ${c.foot === "both" ? "two-footed" : `${c.foot}-footed`}`;
-const pathText = (c: PathClue | FullPathClue) => c.clubs.map((x) => x ?? "?").join(" → ");
+const footText = (f: string) => (f === "both" ? "two-footed" : `${f}-footed`);
+const honoursText = (c: HonoursClue) => (!c.trophies ? "" : c.trophies.length ? trophyText(c.trophies, 4) : "No major trophies yet");
+const pathText = (c: { clubs: (string | null)[] }) => c.clubs.map((x) => x ?? "?").join(" → ");
 
 /** The device's own calendar day; moves on by itself when midnight passes. */
 function useToday(): string {
@@ -63,7 +64,7 @@ function Pitch({ game, save, keep, today, run }: { game: Game; save: Save; keep:
   const done = over(game), answer = turns[turns.length - 1]?.answer ?? null, turnNo = turns.length + 1;
   const clues: Clue[] = [puzzle.clue, ...turns.flatMap((t) => (t.clue ? [t.clue] : []))], line = puzzle.clue;
   const guesses = turns.flatMap((t) => (t.guess ? [t.guess] : [])), latest = turns[turns.length - 1]?.guess ?? null;
-  const full = answer?.clues ?? clues, path = find(full, "full_path") ?? find(full, "path");
+  const full = answer?.clues ?? clues, path = find(full, "mates") ?? find(full, "path");
 
   const take = async (guess: number | null) => {
     if (lock.current || done) return;                                   // a double tap is one turn
@@ -94,7 +95,7 @@ function Pitch({ game, save, keep, today, run }: { game: Game; save: Save; keep:
       )}
       {done && answer && <div ref={results} tabIndex={-1} className="curl-end"><FullTime game={game} answer={answer} today={today} save={save} run={run} party={justWon} /></div>}
       <div className="curl-grid">
-        <ChartCard className="curl-chart" title={answer ? answer.name : "Who is this?"} question={answer ? "The whole career, club by club." : `${line.position}. ${count(line.moves.length, "spell")} at ${path ? "the clubs below" : "different clubs, numbered below the line"}.`} source={`${SOURCE}. Senior clubs since 2015; short loans can be missing.`}>
+        <ChartCard className="curl-chart" title={answer ? answer.name : "Who is this?"} question={answer ? "The whole career, club by club." : `${line.position}. ${count(line.moves.length, "spell")} at ${path ? "the clubs below" : "different clubs, numbered below the line"}.`} source={`${SOURCE}. Trophies: FotMob. Senior clubs since 2015; short loans can be missing.`}>
           <CareerLine name={answer?.name ?? "Mystery player"} points={line.points} moves={line.moves} clubs={path?.clubs} ghost={done ? null : latest} />
         </ChartCard>
         <section className="card curl-clues" aria-label="Clues">
@@ -124,14 +125,17 @@ function Clock({ turns, done }: { turns: TurnResult[]; done: boolean }) {
 
 function ClueRow({ clue: c, at, fresh }: { clue: Clue; at: number; fresh: boolean }) {
   const [title, body]: [string, ReactNode] = c.kind === "line" ? ["Position", c.position]
-    : c.kind === "build" ? ["Country and build", buildText(c)]
+    : c.kind === "honours" ? [c.trophies ? "Country and trophies" : "Country", <>{c.country}{c.trophies && <Trophies won={c.trophies} />}</>]
     : c.kind === "path" ? ["Clubs, with the longest stay hidden", <Path clubs={c.clubs} />]
-    : c.kind === "season" ? ["Best league season and caps", <SeasonText c={c} />]
-    : c.kind === "full_path" ? ["Every club", <Path clubs={c.clubs} />] : ["Initials", c.initials];
+    : c.kind === "season" ? ["Best league season, caps and build", <SeasonText c={c} />]
+    : c.kind === "mates" ? [c.teammates.length ? "Shared a club with, and every club" : "Every club", <>{c.teammates.join(", ")}<Path clubs={c.clubs} /></>]
+    : [c.shirt ? "Initials and shirt number" : "Initials", <>{c.initials}{c.shirt && <span className="curl-shirt">{c.shirt}</span>}</>];
   return <li className={fresh ? "fresh" : ""}><span className="at">{minute(at)}'</span><div><small>{title}</small><div className="what">{body}</div></div></li>;
 }
+const Trophies = ({ won }: { won: [string, number][] }) => (won.length === 0 ? <div className="muted small">No major trophies yet</div>
+  : <ul className="curl-won">{won.slice(0, 8).map(([n, k]) => <li key={n}><span aria-hidden="true">🏆</span> {n}{k > 1 && <b><span aria-hidden="true">×</span><span className="sr-only">won </span>{k}<span className="sr-only"> times</span></b>}</li>)}{won.length > 8 && <li>and {won.length - 8} more</li>}</ul>);
 const Path = ({ clubs }: { clubs: (string | null)[] }) => <ol className="curl-path">{clubs.map((c, i) => <li key={i} className={c ? "" : "hidden"}><i>{i + 1}</i>{c ?? "?"}{!c && <span className="sr-only"> hidden</span>}</li>)}</ol>;
-const SeasonText = ({ c }: { c: SeasonClue }) => <>{seasonName(c.season)}: {count(c.games, "game")}, {c.goals || c.assists ? `${count(c.goals, "goal")}, ${count(c.assists, "assist")}` : `${c.minutes.toLocaleString("en-GB")} minutes`}<br /><span className="muted small">{c.caps ? `${count(c.caps, "cap")}, ${count(c.intl_goals, "international goal")}` : "No caps"} (June 2026)</span></>;
+const SeasonText = ({ c }: { c: SeasonClue }) => <>{seasonName(c.season)}: {count(c.games, "game")}, {c.goals || c.assists ? `${count(c.goals, "goal")}, ${count(c.assists, "assist")}` : `${c.minutes.toLocaleString("en-GB")} minutes`}<br /><span className="muted small">{c.caps ? `${count(c.caps, "cap")}, ${count(c.intl_goals, "international goal")}` : "No caps"} (June 2026) · {c.height} cm, {footText(c.foot)}</span></>;
 
 function GuessRow({ g }: { g: Guess }) {
   const c = g.chips, chip = (ok: boolean | null, text: string) => <span className={`curl-chip ${ok === null ? "" : ok ? "yes" : "no"}`}><span aria-hidden="true">{ok === null ? "–" : ok ? "✓" : "✖"}</span> {text}</span>;
@@ -212,15 +216,15 @@ const base = (p: Puzzle) => ({ source: "Market value: FotMob estimates", path: `
 const slim = (p: ChartProps, share: number) => ({ ...p, height: Math.round((p.height ?? 700) * share) });
 /** The first three clues and no name anywhere: not in the picture, the file name or the link. */
 function challenge(p: Puzzle, a: Answer): ShareSpec {
-  const line = a.clues[0] as LineClue, build = find(a.clues, "build")!, path = find(a.clues, "path")!;
+  const line = a.clues[0] as LineClue, honours = find(a.clues, "honours")!, path = find(a.clues, "path")!;
   return { ...base(p), hook: "Can you name this player in 3 clues?", endLine: "Play today's Curler on StatTrick", fileName: `curler-${p.date}`,
     render: (r) => {
       const drawn = Math.min(1, r.progress / 0.5);
-      return <><CareerLine name="Mystery player" points={line.points} moves={line.moves} {...slim(r, 0.56)} progress={drawn} /><ClueLines from={0.5} {...r} height={undefined} lines={[{ label: "Clue 2", text: `${line.position}, ${buildText(build)}` }, { label: "Clue 3: the clubs, one hidden", text: pathText(path) }]} /></>;
+      return <><CareerLine name="Mystery player" points={line.points} moves={line.moves} {...slim(r, 0.56)} progress={drawn} /><ClueLines from={0.5} {...r} height={undefined} lines={[{ label: "Clue 2", text: [`${line.position}, ${honours.country}`, honoursText(honours)].filter(Boolean).join(". ") }, { label: "Clue 3: the clubs, one hidden", text: pathText(path) }]} /></>;
     } };
 }
 function reveal(p: Puzzle, a: Answer): ShareSpec {
-  const line = a.clues[0] as LineClue, path = find(a.clues, "full_path")!;
+  const line = a.clues[0] as LineClue, path = find(a.clues, "mates")!;
   return { ...base(p), hook: `It was ${a.name}`, endLine: "Play today's Curler on StatTrick", fileName: `curler-${p.date}-reveal`,
     render: (r) => <><CareerLine name={a.name} points={line.points} moves={line.moves} clubs={path.clubs} {...slim(r, 0.66)} progress={Math.min(1, r.progress / 0.7)} /><ClueLines from={0.7} {...r} height={undefined} lines={[{ label: "The clubs", text: pathText(path) }]} /></> };
 }

@@ -47,14 +47,15 @@ def number(day: str) -> int:
 
 
 def clues(p: dict) -> list[dict]:
+    """The six clues, vaguest first. A fact we don't have is null and the page leaves it out."""
     path = [s["club"] for s in p["stints"]]
     return [
         {"kind": "line", "points": p["points"], "moves": [s["from"] for s in p["stints"]], "position": p["position"], "group": p["group"]},
-        {"kind": "build", "country": p["country"], "foot": p["foot"], "height": p["height"]},
+        {"kind": "honours", "country": p["country"], "trophies": p.get("trophies")},
         {"kind": "path", "clubs": [None if c == p["hidden"] else c for c in path]},
-        {"kind": "season", **p["season"], "caps": p["caps"], "intl_goals": p["goals"]},
-        {"kind": "full_path", "clubs": path},
-        {"kind": "initials", "initials": p["initials"]},
+        {"kind": "season", **p["season"], "caps": p["caps"], "intl_goals": p["goals"], "foot": p["foot"], "height": p["height"]},
+        {"kind": "mates", "teammates": p.get("teammates") or [], "clubs": path},
+        {"kind": "initials", "initials": p["initials"], "shirt": p.get("shirt")},
     ]
 
 

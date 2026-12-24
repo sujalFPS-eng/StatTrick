@@ -14,6 +14,7 @@ each week refreshes the quarter of players fetched longest ago (plus any new one
 Outputs
   data/fotmob_values.csv            cache, one row per player (value, band, contract, ...)
   data/fotmob_value_history.csv.gz  one row per player per dated value
+  data/game_facts.json.gz           shirt number and trophies per player, for the daily game (src/build_game.py)
   data/players.csv                  rewritten in the Transfermarkt layout valuation_model.py reads,
   data/player_valuations.csv.gz     and the history layout market_forecast.py reads, once at least
                                     MIN_VALUED players have a value. international_caps and any
@@ -27,6 +28,7 @@ Usage:
 """
 from __future__ import annotations
 
+import gzip
 import json
 import re
 import shutil
@@ -52,6 +54,7 @@ REFRESH_SHARE = 0.25
 MIN_VALUED = 1_500
 CACHE = DATA_DIR / "fotmob_values.csv"
 HISTORY = DATA_DIR / "fotmob_value_history.csv.gz"
+FACTS = DATA_DIR / "game_facts.json.gz"
 
 # FotMob league label -> Transfermarkt competition id (players.csv keeps the TM layout)
 COMPETITION = {"Premier League": "GB1", "La Liga": "ES1", "Serie A": "IT1",
@@ -145,6 +148,30 @@ def parse_player_page(html: str) -> tuple[dict, list] | None:
     return row, [(d, v, t) for d, v, t, _, _ in history]
 
 
+def parse_facts(html: str) -> dict | None:
+    """{"shirt": 4, "trophies": [[team, competition, [seasons won]], ...]} from a player page. trophies is None
+    when the page has no trophy section to read, [] when the section is there and empty."""
+    m = re.search(r'<script id="__NEXT_DATA__"[^>]*>(.*?)</script>', html, flags=re.S)
+    if not m:
+        return None
+    data = json.loads(m.group(1))
+    shirt = None
+    for item in _find(data, "playerInformation") or []:
+        if isinstance(item, dict) and item.get("translationKey") == "shirt":
+            value = item.get("value") or {}
+            shirt = value.get("numberValue") or value.get("fallback") if isinstance(value, dict) else value
+    section, trophies = _find(data, "playerTrophies"), None
+    if isinstance(section, list):
+        trophies = [[t.get("teamName"), x.get("leagueName"), [str(w) for w in x["seasonsWon"]]]
+                    for t in section if isinstance(t, dict) for x in t.get("tournaments") or []
+                    if isinstance(x, dict) and x.get("leagueName") and x.get("seasonsWon")]
+    return {"shirt": int(shirt) if str(shirt or "").isdigit() else None, "trophies": trophies}
+
+
+def read_facts() -> dict[str, dict]:
+    return json.loads(gzip.decompress(FACTS.read_bytes())) if FACTS.exists() else {}
+
+
 # ---------------------------------------------------------------------------- selection
 def wanted_players() -> pd.DataFrame:
     """fotmob_id, league, minutes for everyone with MIN_MINUTES in the last two seasons."""
@@ -162,14 +189,16 @@ def wanted_players() -> pd.DataFrame:
     return df.drop_duplicates("fotmob_id")[["fotmob_id", "league", "start"]]
 
 
-def pick_batch(wanted: pd.DataFrame, cache: pd.DataFrame, refetch_all: bool) -> list:
+def pick_batch(wanted: pd.DataFrame, cache: pd.DataFrame, refetch_all: bool, facts: dict | None = None) -> list:
     if refetch_all or cache.empty:
         return list(wanted["fotmob_id"])
     known = cache.set_index("fotmob_id")["fetched_at"]
     new = [p for p in wanted["fotmob_id"] if p not in known.index]
     old = known[known.index.isin(wanted["fotmob_id"])].sort_values()
     n_old = max(1, int(len(wanted) * REFRESH_SHARE))
-    return new + list(old.index[:n_old])
+    batch = new + list(old.index[:n_old])
+    # players whose page was last read before trophies were kept: once, however recent their value is
+    return batch if facts is None else batch + [p for p in old.index[n_old:] if str(int(p)) not in facts]
 
 
 # ---------------------------------------------------------------------------- outputs
@@ -215,7 +244,8 @@ def ingest(refetch_all: bool = False) -> int:
         sys.exit("FATAL: no fotmob_YYZZ.csv files - run src/ingest_fotmob.py first.")
     cache = pd.read_csv(CACHE) if CACHE.exists() else pd.DataFrame(columns=["fotmob_id", "fetched_at"])
     hist = pd.read_csv(HISTORY) if HISTORY.exists() else pd.DataFrame(columns=["fotmob_id", "date", "value", "team_id"])
-    batch = pick_batch(wanted, cache, refetch_all)
+    facts = read_facts()
+    batch = pick_batch(wanted, cache, refetch_all, facts)
     print(f"{len(wanted):,} players wanted, {len(cache):,} cached, fetching {len(batch):,} pages")
     now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ")
     rows, points, failed = [], [], 0
@@ -224,6 +254,7 @@ def ingest(refetch_all: bool = False) -> int:
             try:
                 r = session.get(f"{SITE}/players/{int(pid)}/x", headers=HEADERS, timeout=40)
                 parsed = parse_player_page(r.text) if r.status_code == 200 else None
+                extra = parse_facts(r.text) if parsed else None
             except Exception as exc:                                       # noqa: BLE001
                 print(f"  {pid}: {type(exc).__name__}")
                 parsed = None
@@ -234,6 +265,8 @@ def ingest(refetch_all: bool = False) -> int:
             row, history = parsed
             rows.append({"fotmob_id": int(pid), **row, "fetched_at": now})
             points += [(int(pid), d, v, t) for d, v, t in history]
+            if extra:
+                facts[str(int(pid))] = extra
             if i % 250 == 0:
                 print(f"  {i:,}/{len(batch):,} pages ({failed} failed)")
     print(f"Fetched {len(rows):,} players, {failed} failed")
@@ -247,6 +280,10 @@ def ingest(refetch_all: bool = False) -> int:
         new_hist = pd.DataFrame(points, columns=["fotmob_id", "date", "value", "team_id"])
         hist = pd.concat([hist[~hist["fotmob_id"].isin(fresh["fotmob_id"])], new_hist], ignore_index=True)
         hist.to_csv(HISTORY, index=False, compression="gzip")
+        FACTS.write_bytes(gzip.compress(json.dumps(facts, ensure_ascii=False, separators=(",", ":")).encode(), mtime=0))
+        with_trophies = sum(bool(f["trophies"]) for f in facts.values())
+        print(f"Trophies and shirt numbers: {len(facts):,} players read, {with_trophies:,} have won something, "
+              f"{sum(f['trophies'] is None for f in facts.values()):,} without a trophy section")
 
     valued = cache[cache["fotmob_id"].isin(wanted["fotmob_id"]) & cache["market_value_in_eur"].notna()]
     print(f"{len(valued):,} of {len(wanted):,} wanted players have a FotMob value")
