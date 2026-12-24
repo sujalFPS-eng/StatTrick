@@ -77,7 +77,9 @@ def test_fotmob_fills_defensive_stats_fbref_no_longer_has(tmp_path, today):
     df["min_src"] = "fbref"
     f = fotmob_file(tmp_path / "fotmob_2526.csv",
                     [["William Saliba", "Arsenal", 3000, 34, 2, 1, 15, 1.8, 0.6, 45, 30, 120, "Premier League"]])
+    f_ids = pd.read_csv(f).assign(fotmob_id=555); f_ids.to_csv(f, index=False)
     out = vm.attach_understat(df, [f]).iloc[0]
+    assert out["fotmob_id"] == 555
     assert out["tkl"] == pytest.approx(45) and out["int"] == pytest.approx(30) and out["clr"] == pytest.approx(120)
     assert out["xg"] == pytest.approx(1.8) and out["xg_src"] == "fotmob"
     assert out["gls"] == 2                     # FBref's own values are never overwritten

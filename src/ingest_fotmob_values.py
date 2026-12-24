@@ -7,7 +7,8 @@ band and a dated history (SciSports' model, so the numbers differ from Transferm
 contract end, birth date, club and position. Decided 21 Dec 2026 to switch.
 
 Which players: everyone in data/fotmob_YYZZ.csv (season in progress and the one before) with at
-least MIN_MINUTES minutes, about 2,500 pages. Values change slowly, so after the first full run
+least MIN_MINUTES minutes, about 3,300 pages. (A 300-minute floor left 8% of the value model's
+pool unvalued on the first run, e.g. players injured for most of last season.) Values change slowly, so after the first full run
 each week refreshes the quarter of players fetched longest ago (plus any new ones).
 
 Outputs
@@ -46,7 +47,7 @@ HEADERS = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/
                          "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
            "Accept-Language": "en-US,en;q=0.9"}
 PAUSE_S = 1.0
-MIN_MINUTES = 300
+MIN_MINUTES = 1        # the value model's pool is anyone who played in the last two seasons
 REFRESH_SHARE = 0.25
 MIN_VALUED = 1_500
 CACHE = DATA_DIR / "fotmob_values.csv"
