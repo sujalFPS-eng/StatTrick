@@ -2,7 +2,8 @@
 
 A career is drawn as one line, the player's market value over the years. The clues come from data we
 already hold: FotMob's value history (its team ids give the clubs), Transfermarkt's June 2026 snapshot
-(country, height, foot, caps) and Understat's season files (goals, assists, games).
+(country, height, foot, caps), Understat's season files (goals, assists, games), FotMob's trophy lists and
+shirt numbers, and the same value history again for famous teammates (two careers at one club at one time).
 
 Outputs
   data/game_puzzles.json.gz   {date: puzzle}, a year ahead. A puzzle is frozen from FREEZE_DAYS before its
@@ -49,6 +50,15 @@ MAX_STINTS = 12
 SPIKE = 1.15                       # a point this far above both neighbours is an estimate glitch
 OPENING_DAYS = 7                   # the first week is all household names
 TIER_OF_WEEKDAY = "AABBCCB"        # Monday to Sunday: household names first, the hard ones at the weekend
+
+TOGETHER_DAYS = 300                # teammates: at the same club for at least this long
+TEAMMATES = 3
+# Pre-season tournaments and youth titles aren't trophies a fan would count
+MINOR = re.compile(r"Summer Series|Florida Cup|World Challenge|Audi Cup|Emirates Cup|Champions Cup \(ICC\)|International Champions Cup|Friendl"
+                   r"|Trofeo|Trofeu|\bU-?\d\d\b|Youth|Primavera|Reserve|Premier League 2|\bB\b|Toulon|Maurice Revello", re.I)
+# What fans count first; anything else follows, most won first
+PRESTIGE = [r"^(FIFA )?World Cup$", r"^(UEFA )?Champions League$", r"^(UEFA )?(EURO|Euro|European Championship)\b", r"^(CONMEBOL )?Copa Am[eé]rica", r"Africa(n)? Cup of Nations",
+            r"^Premier League$", r"^La ?Liga$", r"^Serie A$", r"^Bundesliga$", r"^Ligue 1$", r"^(UEFA )?Europa League$", r"Copa Libertadores", r"^(UEFA )?(Europa )?Conference League$"]
 
 YOUTH = re.compile(r"\bU-?\d\d\b|\bYouth\b|Primavera|\bJong\b|Castilla|Atl[eè]tic$|Futures|NXT|Next Gen|Futuro|\bB\b| II$|Reserves|Academy")
 GROUP = {"Goalkeeper": "GK", "Centre-Back": "DEF", "Left-Back": "DEF", "Right-Back": "DEF",
@@ -118,6 +128,47 @@ def initials(name: str) -> str:
     return " ".join(f"{w[0].upper()}." for w in re.split(r"[\s-]+", name) if w)
 
 
+def cabinet(trophies: list | None) -> list[list] | None:
+    """[[competition, times won], ...], the biggest first. None = we don't know; [] = nothing won yet."""
+    if trophies is None:
+        return None
+    won: Counter = Counter()
+    for team, name, seasons in trophies:
+        if not MINOR.search(name) and not YOUTH.search(team or ""):
+            won[name] += len(seasons)
+    rank = lambda n: next((i for i, p in enumerate(PRESTIGE) if re.search(p, n)), len(PRESTIGE))               # noqa: E731
+    return [[n, k] for n, k in sorted(won.items(), key=lambda x: (rank(x[0]), -x[1], x[0]))]
+
+
+def spells(p: dict) -> list[tuple]:
+    """(club, first day, last day) as ordinals."""
+    ends = [*[s["from"] for s in p["stints"][1:]], p["points"][-1][0]]
+    return [(s["club"], date.fromisoformat(s["from"][:10]).toordinal(), date.fromisoformat(e[:10]).toordinal()) for s, e in zip(p["stints"], ends)]
+
+
+def add_teammates(pool: dict[int, dict], players: dict[int, dict]) -> None:
+    """The most valuable players each answer shared a club with, one per club first so they don't all point the same way."""
+    at: dict[str, list] = {}
+    for i, p in players.items():
+        if p["known"]:
+            for club, a, b in spells(p):
+                at.setdefault(club, []).append((i, a, b))
+    peak = {i: max(v for _, v in p["points"]) for i, p in players.items()}
+    for i, p in pool.items():
+        days: Counter = Counter()
+        for club, a, b in spells(p):
+            for j, c, d in at.get(club, []):
+                if j != i and min(b, d) > max(a, c):
+                    days[(j, club)] += min(b, d) - max(a, c)
+        mates = sorted((k for k, n in days.items() if n >= TOGETHER_DAYS), key=lambda k: (-peak[k[0]], k))
+        picked: list[tuple] = []
+        for spread in (True, False):
+            for j, club in mates:
+                if len(picked) < TEAMMATES and j not in {x for x, _ in picked} and not (spread and club in {c for _, c in picked}):
+                    picked.append((j, club))
+        p["teammates"] = [players[j]["name"] for j, _ in sorted(picked, key=lambda k: -peak[k[0]])]
+
+
 # ---------------------------------------------------------------------------- bios and seasons
 def link_bios(values: pd.DataFrame, tm: pd.DataFrame) -> pd.DataFrame:
     """Transfermarkt's bio columns per fotmob_id: same name and birth date, else the only player born that day
@@ -163,7 +214,7 @@ def best_season(rows: pd.DataFrame, group: str) -> dict:
 
 
 # ---------------------------------------------------------------------------- everyone, then the answers
-def build_players(values: pd.DataFrame, history: pd.DataFrame, bios: pd.DataFrame) -> dict[int, dict]:
+def build_players(values: pd.DataFrame, history: pd.DataFrame, bios: pd.DataFrame, facts: dict[str, dict] | None = None) -> dict[int, dict]:
     names, out = club_names(values), {}
     groups = dict(tuple(history.groupby("fotmob_id")))
     for r in values.itertuples():
@@ -180,7 +231,8 @@ def build_players(values: pd.DataFrame, history: pd.DataFrame, bios: pd.DataFram
         out[int(r.fotmob_id)] = {
             "name": r.name, "club": now, "dob": r.date_of_birth, "position": r.sub_position if isinstance(r.sub_position, str) else None,
             "group": GROUP.get(r.sub_position), "country": text("country_of_citizenship"), "foot": text("foot"),
-            "height": num("height_in_cm"), "caps": num("international_caps"), "goals": num("international_goals"), **c}
+            "height": num("height_in_cm"), "caps": num("international_caps"), "goals": num("international_goals"),
+            "shirt": (extra := (facts or {}).get(str(int(r.fotmob_id)), {})).get("shirt"), "trophies": cabinet(extra.get("trophies")), **c}
     return out
 
 
@@ -209,7 +261,8 @@ def build_pool(players: dict[int, dict], seasons: pd.DataFrame, blocked: set[int
             pool[pid] = {"id": pid, "tier": t, "name": p["name"], "dob": p["dob"], "position": p["position"], "group": p["group"],
                          "country": p["country"], "foot": p["foot"], "height": p["height"], "caps": p["caps"], "goals": p["goals"],
                          "season": best_season(by_key[k], p["group"]), "points": p["points"], "stints": p["stints"],
-                         "hidden": hidden_stint(p["stints"], p["points"][-1][0]), "initials": initials(p["name"])}
+                         "hidden": hidden_stint(p["stints"], p["points"][-1][0]), "initials": initials(p["name"]),
+                         "shirt": p.get("shirt"), "trophies": p.get("trophies")}
     # the clubs, position and country of two players match: the clues can't tell them apart
     twins = Counter((tuple(s["club"] for s in p["stints"]), p["position"], p["country"]) for p in pool.values())
     return {i: p for i, p in pool.items() if twins[(tuple(s["club"] for s in p["stints"]), p["position"], p["country"])] == 1}
@@ -241,7 +294,9 @@ def schedule(pool: dict[int, dict], old: dict[str, dict], today: date, blocked: 
             continue
         if was and (d <= frozen or was["id"] in pool):
             # a player who grew out of a tier keeps the day: difficulty is a guide, a calendar that jumps isn't
-            out[d.isoformat()] = was if d <= frozen else pool[was["id"]]
+            # a frozen puzzle keeps every fact it has, and gains only kinds of fact it was built without
+            fresh = {k: v for k, v in pool.get(was["id"], {}).items() if was.get(k) is None}
+            out[d.isoformat()] = {**was, **fresh} if d <= frozen else pool[was["id"]]
     used: dict[int, list[date]] = {}
     for iso, p in out.items():
         used.setdefault(p["id"], []).append(date.fromisoformat(iso))
@@ -266,11 +321,14 @@ def main() -> int:
     values = pd.read_csv(DATA_DIR / "fotmob_values.csv").drop_duplicates("fotmob_id")
     history = pd.read_csv(DATA_DIR / "fotmob_value_history.csv.gz")
     tm = pd.read_csv(DATA_DIR / "transfermarkt_players.csv", low_memory=False)
-    players = build_players(values, history, link_bios(values, tm))
+    facts = read_gz(DATA_DIR / "game_facts.json.gz", {})
+    players = build_players(values, history, link_bios(values, tm), facts)
     blocked = set(read_json(DATA_DIR / "game_blocklist.json") or [])
     pool = build_pool(players, load_seasons(), blocked)
+    add_teammates(pool, players)
     sizes = Counter(p["tier"] for p in pool.values())
     print(f"{len(players):,} players to guess, {len(pool)} possible answers: " + ", ".join(f"{t} {sizes[t]}" for t in "ABC"))
+    print(f"Trophies known for {sum(p['trophies'] is not None for p in pool.values())}, teammates for {sum(bool(p['teammates']) for p in pool.values())}")
     if len(pool) < 100:
         print("Too few possible answers: keeping the calendar as it is.")
         return 1

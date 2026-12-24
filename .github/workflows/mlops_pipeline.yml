@@ -6,6 +6,11 @@ on:
     - cron: '0 5 * * 0,2-6'  # other days: stats, models and the race (market values skipped)
   workflow_dispatch:
 
+# One run at a time: a second one waits, then starts from the data the first one pushed (see the checkout's ref)
+concurrency:
+  group: pipeline
+  cancel-in-progress: false
+
 jobs:
   retrain-and-deploy:
     runs-on: ubuntu-latest
@@ -15,6 +20,8 @@ jobs:
     steps:
     - name: Checkout Repository
       uses: actions/checkout@v4
+      with:
+        ref: ${{ github.ref_name }}
 
     - name: Set up Python Environment
       uses: actions/setup-python@v5

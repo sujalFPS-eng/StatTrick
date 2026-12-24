@@ -80,3 +80,21 @@ def test_value_model_links_players_by_fotmob_id_before_names():
     tm["contract_exp"] = pd.to_datetime(tm["contract_expiration_date"])
     m = vm.match_transfermarkt(players, tm).iloc[0]
     assert m["match_method"] == "fotmob_id" and m["actual_value_m"] == pytest.approx(73.9)
+
+
+def test_trophies_and_shirt_number():
+    data = {"trophies": {"playerTrophies": [{"teamName": "Liverpool", "tournaments": [
+                {"leagueName": "Premier League", "seasonsWon": ["2024/2025", "2019/2020"], "seasonsRunnerUp": ["2021/2022"]},
+                {"leagueName": "Europa League", "seasonsWon": [], "seasonsRunnerUp": ["2015/2016"]}]}], "coachTrophies": []},
+            "playerInformation": [{"value": {"numberValue": 4, "fallback": 4}, "title": "Shirt", "translationKey": "shirt"}]}
+    html = '<script id="__NEXT_DATA__" type="application/json">%s</script>'
+    assert fv.parse_facts(html % json.dumps(data)) == {"shirt": 4, "trophies": [["Liverpool", "Premier League", ["2024/2025", "2019/2020"]]]}
+    assert fv.parse_facts(html % json.dumps({**data, "trophies": {"playerTrophies": []}}))["trophies"] == []
+    assert fv.parse_facts(page()) == {"shirt": None, "trophies": None}            # no section: unknown, not "never won anything"
+
+
+def test_players_read_before_trophies_were_kept_are_fetched_once():
+    wanted = pd.DataFrame({"fotmob_id": range(1, 9)})
+    cache = pd.DataFrame({"fotmob_id": range(1, 9), "fetched_at": ["2026-12-0%d" % d for d in range(1, 9)]})
+    assert fv.pick_batch(wanted, cache, False, {"3": {}, "4": {}}) == [1, 2, 5, 6, 7, 8]
+    assert fv.pick_batch(wanted, cache, False, {str(i): {} for i in range(1, 9)}) == [1, 2]

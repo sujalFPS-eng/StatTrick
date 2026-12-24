@@ -571,6 +571,10 @@ tr.pickable { cursor: pointer; }
 .curl-clues .fresh { animation: clue-in .25s ease-out; }
 @keyframes clue-in { from { opacity: 0; transform: translateY(-8px); } }
 .curl-clues .curl-path { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.curl-clues .curl-won { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.curl-won li { background: var(--bg); border-radius: 10px; padding: 4px 10px; font-size: 15px; }
+.curl-won b { margin-left: 6px; color: var(--blue); }
+.curl-shirt { display: inline-block; margin-left: 12px; min-width: 34px; padding: 3px 8px; border-radius: 9px 9px 5px 5px; background: var(--blue); color: #fff; text-align: center; }
 .curl-path li { display: inline-flex; align-items: center; gap: 6px; background: var(--bg); border-radius: 10px; padding: 4px 10px 4px 5px; font-size: 15px; }
 .curl-path i { font: 600 12px/20px Inter, sans-serif; min-width: 20px; text-align: center; border-radius: 6px; background: var(--blue-soft); color: var(--blue-dark); }
 .curl-path .hidden { background: var(--orange-soft); color: var(--orange-dark); }
