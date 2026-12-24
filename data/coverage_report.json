@@ -6,43 +6,43 @@
       "check": "Premier League match stats",
       "source": "FotMob",
       "status": "ok",
-      "detail": "updated 0 days ago, up to matchday 16"
+      "detail": "updated 0.1 days ago, up to matchday 16"
     },
     {
       "check": "La Liga match stats",
       "source": "FotMob",
       "status": "ok",
-      "detail": "updated 0 days ago, up to matchday 18"
+      "detail": "updated 0.1 days ago, up to matchday 18"
     },
     {
       "check": "Serie A match stats",
       "source": "FotMob",
       "status": "ok",
-      "detail": "updated 0 days ago, up to matchday 16"
+      "detail": "updated 0.1 days ago, up to matchday 16"
     },
     {
       "check": "Bundesliga match stats",
       "source": "FotMob",
       "status": "ok",
-      "detail": "updated 0 days ago, up to matchday 14"
+      "detail": "updated 0.1 days ago, up to matchday 14"
     },
     {
       "check": "Ligue 1 match stats",
       "source": "FotMob",
       "status": "ok",
-      "detail": "updated 0 days ago, up to matchday 14"
+      "detail": "updated 0.1 days ago, up to matchday 14"
     },
     {
       "check": "Champions League stats",
       "source": "FotMob",
       "status": "ok",
-      "detail": "updated 0 days ago, 790 players"
+      "detail": "updated 0.1 days ago, 790 players"
     },
     {
       "check": "Market values",
       "source": "FotMob",
       "status": "ok",
-      "detail": "3,187 players valued; newest fetch 0 days ago, oldest 0.1"
+      "detail": "3,187 players valued; newest fetch 0.1 days ago, oldest 0.1"
     },
     {
       "check": "FBref scrape",
