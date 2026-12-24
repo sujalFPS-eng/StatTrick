@@ -35,7 +35,7 @@ const READY: { p: string[]; s?: string[]; c: ChartType; title: string }[] = [
   { p: ["Bukayo Saka", "Lamine Yamal"], c: "butterfly", title: "Saka or Yamal: who does what better?" },
   { p: ["Pedri"], c: "pizza", title: "What makes Pedri special?" },
   { p: ["Erling Haaland", "Harry Kane"], s: ["xg_per90"], c: "swarm", title: "Who gets better chances, Haaland or Kane?" },
-  { p: ["Lamine Yamal", "Jude Bellingham", "Bukayo Saka"], c: "value", title: "Whose price climbed fastest?" },
+  { p: ["Lamine Yamal", "Jude Bellingham", "Bukayo Saka"], c: "value", title: "Who costs the most today?" },
   { p: ["Mohamed Salah"], s: ["xag_per90", "xg_per90"], c: "scatter", title: "Which wingers score and create?" },
   { p: ["Cole Palmer"], s: ["gls_per90"], c: "line", title: "Is Palmer still scoring as often?" },
 ];

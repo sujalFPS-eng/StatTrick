@@ -118,11 +118,12 @@ function Movers({ rows }: { rows: Row[] }) {
     <section className="card">
       <h2>Who to watch</h2>
       <ul className="movers">
-        {nOf(up, "forecast_change_pct")! > 0 && line("Forecast to rise most", up, pct(up.forecast_change_pct), true)}
-        {nOf(down, "forecast_change_pct")! < 0 && line("Forecast to fall most", down, pct(down.forecast_change_pct), false)}
-        {val && line("Biggest bargain by our estimate", val, eurSigned(nOf(val, "predicted_value_m")! - nOf(val, "actual_value_m")!), true)}
+        {up && nOf(up, "forecast_change_pct")! > 0 && line("Forecast to rise most", up, pct(up.forecast_change_pct), true)}
+        {down && nOf(down, "forecast_change_pct")! < 0 && line("Forecast to fall most", down, pct(down.forecast_change_pct), false)}
+        {val && line("Biggest bargain by our estimate", val, eurSigned(gap(val)), true)}
+        {dear && line("Costs most above our estimate", dear, eurSigned(gap(dear)), false)}
       </ul>
-      <div className="small muted">{chg.length ? `Forecasts are for ${forecast}.` : "The gap between the model price and the market price."}</div>
+      <div className="small muted">{chg.length ? `Forecasts are for ${forecast}.` : "The gap between our estimate and the market price."}</div>
     </section>
   );
 }
