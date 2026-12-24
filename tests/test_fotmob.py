@@ -137,3 +137,46 @@ def test_a_player_below_fotmobs_minutes_cutoff_has_unknown_stats_not_zero(tmp_pa
     _, u = _load_understat(path)
     assert u["tackles"].tolist()[0] == 0 and u.loc[1, ["shots", "tackles"]].isna().all()
     assert u["goals"].tolist() == [0, 5]
+
+
+def test_national_tournaments_are_fetched_only_while_they_matter(tmp_path, monkeypatch):
+    from datetime import date
+    monkeypatch.setattr(fm, "DATA_DIR", tmp_path)
+    (tmp_path / "national_tournaments.csv").write_text(
+        "season,tournament,edition,fotmob_id,starts,ends\n2026-2027,Asian Cup,2027,290,2027-01-07,2027-02-05\n")
+    due = lambda y, m, d: list(fm.national_due(2026, date(y, m, d)).get("tournament", []))   # noqa: E731
+    assert due(2027, 1, 6) == [] and due(2027, 1, 7) == ["Asian Cup"] == due(2027, 2, 14) and due(2027, 3, 1) == []
+
+
+def test_a_national_edition_never_picks_another_years_season():
+    props = {"stats": {"seasonStatLinks": [{"Name": "2026", "TournamentId": 111}, {"Name": "2027", "TournamentId": 222}]}}
+    assert fm.stat_season_path(props, 2026, "2027") == "222"
+    assert fm.stat_season_path({"stats": {"seasonStatLinks": props["stats"]["seasonStatLinks"][:1]}}, 2026, "2027") is None
+
+
+def test_a_wrong_competition_page_is_refused():
+    ok = {"details": {"name": "Asian Cup"}}
+    assert fm.page_is_for(ok, "Asian Cup") and not fm.page_is_for(ok, "Gold Cup")
+    assert fm.page_is_for({"details": {"name": "UEFA Nations League A"}}, "Nations League Finals")
+    assert fm.page_is_for({"details": {"name": "Copa America"}}, "Copa América")
+
+
+def test_one_failed_tournament_keeps_the_others(tmp_path, monkeypatch):
+    from datetime import date
+    monkeypatch.setattr(fm, "DATA_DIR", tmp_path)
+    monkeypatch.setattr(fm, "today", lambda: date(2027, 6, 25))
+    (tmp_path / "national_tournaments.csv").write_text(
+        "season,tournament,edition,fotmob_id,starts,ends\n2026-2027,Gold Cup,2027,298,2027-06-19,2027-07-11\n"
+        "2026-2027,Nations League Finals,2027,9806,2027-06-09,2027-06-20\n")
+    pd.DataFrame({"league": ["Asian Cup", "Gold Cup"], "player_name": ["A", "Old"], "goals": [1, 1]}).to_csv(
+        tmp_path / "fotmob_national_2627.csv", index=False)
+    got = {"Gold Cup": None, "Nations League Finals": pd.DataFrame({"league": ["Nations League Finals"], "player_name": ["B"], "goals": [6]})}
+    def fetch(s, i, name, start, edition=None):
+        if got[name] is None:
+            raise ConnectionError("down")
+        return got[name], {"saved": True}
+    monkeypatch.setattr(fm, "fetch_competition", fetch)
+    report = {}
+    fm.ingest_national(None, 2026, report, "now")
+    out = pd.read_csv(tmp_path / "fotmob_national_2627.csv").set_index("player_name")
+    assert set(out.index) == {"A", "Old", "B"} and pd.isna(out.loc["B", "goals"]) and "down" in report["Gold Cup"]["2026"]["error"]

@@ -12,23 +12,30 @@
       "winner_rank": 1,
       "top10_hits": 7,
       "top10_in_data": 10,
-      "order_quality": 0.858,
-      "summer_tournament": null
+      "order_quality": 0.857,
+      "tournaments": [
+        "Nations League Finals",
+        "Africa Cup of Nations"
+      ]
     },
     {
       "season": "2022-2023",
       "award": 2023,
       "winner": "Lionel Messi",
       "score_top3": [
-        "Erling Haaland",
-        "Kevin De Bruyne",
-        "Kylian Mbapp\u00e9"
+        "Lionel Messi",
+        "Kylian Mbapp\u00e9",
+        "Erling Haaland"
       ],
-      "winner_rank": 5,
-      "top10_hits": 6,
+      "winner_rank": 1,
+      "top10_hits": 7,
       "top10_in_data": 10,
-      "order_quality": 0.753,
-      "summer_tournament": "World Cup"
+      "order_quality": 0.915,
+      "tournaments": [
+        "World Cup",
+        "Nations League Finals",
+        "Gold Cup"
+      ]
     },
     {
       "season": "2023-2024",
@@ -39,11 +46,16 @@
         "Jude Bellingham",
         "Vin\u00edcius J\u00fanior"
       ],
-      "winner_rank": 27,
-      "top10_hits": 5,
+      "winner_rank": 6,
+      "top10_hits": 6,
       "top10_in_data": 10,
-      "order_quality": 0.527,
-      "summer_tournament": "Euro and Copa Am\u00e9rica"
+      "order_quality": 0.613,
+      "tournaments": [
+        "Asian Cup",
+        "Africa Cup of Nations",
+        "Euro",
+        "Copa Am\u00e9rica"
+      ]
     },
     {
       "season": "2024-2025",
@@ -52,13 +64,16 @@
       "score_top3": [
         "Ousmane Demb\u00e9l\u00e9",
         "Raphinha",
-        "Mohamed Salah"
+        "Bradley Barcola"
       ],
       "winner_rank": 1,
       "top10_hits": 6,
       "top10_in_data": 10,
-      "order_quality": 0.856,
-      "summer_tournament": null
+      "order_quality": 0.844,
+      "tournaments": [
+        "Nations League Finals",
+        "Gold Cup"
+      ]
     },
     {
       "season": "2025-2026",
@@ -66,16 +81,19 @@
       "winner": "Harry Kane",
       "score_top3": [
         "Harry Kane",
-        "Michael Olise",
-        "Luis D\u00edaz"
+        "Kylian Mbapp\u00e9",
+        "Michael Olise"
       ],
       "winner_rank": 1,
-      "top10_hits": 7,
+      "top10_hits": 6,
       "top10_in_data": 9,
-      "order_quality": 0.815,
-      "summer_tournament": "World Cup"
+      "order_quality": 0.905,
+      "tournaments": [
+        "Africa Cup of Nations",
+        "World Cup"
+      ]
     }
   ],
-  "winners_first": 3,
-  "mean_order_quality": 0.762
+  "winners_first": 4,
+  "mean_order_quality": 0.827
 }

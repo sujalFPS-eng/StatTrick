@@ -26,7 +26,7 @@ from sqlalchemy import text
 from src.common import DATA_DIR
 
 PATTERNS = ["*.json", "fotmob_*.csv", "fotmob_*.csv.gz", "understat_*.csv", "ballon_dor*.csv",
-            "ucl_finals.csv", "game_*.csv", "game_*.json", "game_*.json.gz", "stories*.csv", "stories*.json"]
+            "ucl_finals.csv", "national_tournaments.csv", "game_*.csv", "game_*.json", "game_*.json.gz", "stories*.csv", "stories*.json"]
 MAX_BYTES = 10_000_000
 STAMP = "_published_at"
 

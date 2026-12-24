@@ -19,6 +19,8 @@ Outputs (one row per player and club):
   data/fotmob_ucl_YYZZ.csv   Champions League, same columns, for the Ballon d'Or race.
   data/fotmob_teams_YYZZ.csv One row per club and competition (league, or "Champions League"): position,
                              played, points, ppg. For the club part of the Ballon d'Or race.
+  data/fotmob_national_YYZZ.csv National team tournaments of this season (data/national_tournaments.csv), from the
+                             day each one starts. team_title is the country.
   data/fotmob_health.json    per competition and season: players, newest matchday, stats found.
 
 A competition that fails or looks incomplete keeps its rows from the previous file, so one bad
@@ -37,7 +39,7 @@ import json
 import re
 import sys
 import time
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import quote
 
@@ -46,7 +48,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import pandas as pd
 import requests
 
-from src.common import DATA_DIR, current_season_start, read_json, write_json
+from src.common import DATA_DIR, current_season_start, name_key, read_json, today, write_json
 
 LEAGUES = {47: "Premier League", 87: "La Liga", 55: "Serie A", 54: "Bundesliga", 53: "Ligue 1"}
 UCL = {42: "Champions League"}
@@ -78,6 +80,8 @@ FALLBACK_WORD = {"total_tackle": "tackle", "interception": "interception",
 NOT_TOTALS = {"rating"}                  # averages: never multiplied by minutes
 CORE = {"goals", "expected_goals"}       # without these a competition's file is not saved
 MIN_PLAYERS = {**{k: 150 for k in LEAGUES}, **{k: 60 for k in UCL}}
+MIN_NATIONAL_PLAYERS = 20                # opening days of a tournament
+NATIONAL_SETTLE_DAYS = 10                # keep refreshing this long after a final
 
 
 def season_name(start: int) -> str:
@@ -97,11 +101,12 @@ def page_props(html: str) -> dict | None:
     return json.loads(m.group(1)).get("props", {}).get("pageProps")
 
 
-def stat_season_path(props: dict, start: int) -> str | None:
+def stat_season_path(props: dict, start: int, edition: str | None = None) -> str | None:
     """FotMob's id for one season of a competition, from the league page's seasonStatLinks.
     Returns the path piece used on data.fotmob.com ('27110', or '27110/<stage>' for split seasons)."""
     links = ((props or {}).get("stats") or {}).get("seasonStatLinks") or []
-    wanted = {season_name(start), str(start + 1), str(start)}
+    # a national tournament goes by its own year: "2026" would also match last summer's World Cup
+    wanted = {season_name(start), str(start + 1), str(start)} if edition is None else {edition, season_name(start)}
     for link in links:
         if str(link.get("Name")) in wanted and link.get("TournamentId"):
             return str(link["TournamentId"])
@@ -135,7 +140,14 @@ def teams_frame(rows: list[dict], label: str, start: int) -> pd.DataFrame | None
     return df
 
 
-def find_season_path(session: requests.Session, comp_id: int, start: int, tables: dict | None = None) -> str | None:
+def page_is_for(props: dict, tournament: str) -> bool:
+    """Is this league page about that tournament? Guards against a wrong id in national_tournaments.csv."""
+    name = name_key(((props or {}).get("details") or {}).get("name") or "")
+    return name_key(tournament).removesuffix(" finals") in name
+
+
+def find_season_path(session: requests.Session, comp_id: int, start: int, tables: dict | None = None,
+                     edition: str | None = None, tournament: str = "") -> str | None:
     """`tables`, when given, collects the standings shown on the same page: {comp_id: rows}."""
     url = f"{SITE}/leagues/{comp_id}/table/x?season={quote(season_name(start), safe='')}"
     r = _get(session, url)
@@ -143,10 +155,13 @@ def find_season_path(session: requests.Session, comp_id: int, start: int, tables
         print(f"    league page: HTTP {r.status_code}")
         return None
     props = page_props(r.text)
-    path = stat_season_path(props, start)
+    if edition is not None and not page_is_for(props, tournament):
+        print(f"    league page {comp_id} is not the {tournament}")
+        return None
+    path = stat_season_path(props, start, edition)
     if tables is not None:
         tables[comp_id] = table_rows(props)
-    if path is None:
+    if path is None and edition is None:
         # fall back to any stats file linked from the page for that season
         m = re.search(rf"{re.escape(DATA)}/{comp_id}/season/(\d+(?:/\w+)?)/", r.text)
         path = m.group(1) if m and start == current_season_start() else None
@@ -208,9 +223,9 @@ def linked_stat_files(html: str, comp_id: int, path: str) -> list[str]:
 
 
 def _fill_renamed(session, comp_id: int, start: int, path: str, missing: list, per_stat: dict,
-                  found: list) -> list:
+                  found: list, edition: str | None = None) -> list:
     """Retry missing stats under the file name the stats page now links to. Returns still-missing."""
-    url = f"{SITE}/leagues/{comp_id}/stats/x?season={quote(season_name(start), safe='')}"
+    url = f"{SITE}/leagues/{comp_id}/stats/x?season={quote(edition or season_name(start), safe='')}"
     r = _get(session, url)
     names = linked_stat_files(r.text, comp_id, path) if r.status_code == 200 else []
     print(f"    stats page links {len(names)} files")
@@ -233,10 +248,11 @@ def _fill_renamed(session, comp_id: int, start: int, path: str, missing: list, p
     return still
 
 
-def fetch_competition(session: requests.Session, comp_id: int, label: str, start: int, tables: dict | None = None):
+def fetch_competition(session: requests.Session, comp_id: int, label: str, start: int, tables: dict | None = None,
+                      edition: str | None = None):
     """(frame or None, health dict) for one competition-season."""
     health = {"saved": False}
-    path = find_season_path(session, comp_id, start, tables)
+    path = find_season_path(session, comp_id, start, tables, edition, label)
     if path is None:
         health["error"] = "season id not found on the league page"
         return None, health
@@ -257,14 +273,15 @@ def fetch_competition(session: requests.Session, comp_id: int, label: str, start
         per_stat[col] = to_totals(stat, title, rows)
         found.append(stat)
     if any(st in FALLBACK_WORD for st in missing):
-        missing = _fill_renamed(session, comp_id, start, path, missing, per_stat, found)
+        missing = _fill_renamed(session, comp_id, start, path, missing, per_stat, found, edition)
     health.update(stats_found=found, stats_missing=missing)
-    if not CORE <= set(found):
-        health["error"] = f"core stats missing: {sorted(CORE - set(found))}"
+    core = CORE if edition is None else {"goals"}         # smaller tournaments may have no xG
+    if not core <= set(found):
+        health["error"] = f"core stats missing: {sorted(core - set(found))}"
         return None, health
     df = build_frame(per_stat, label, start)
     health.update(players=int(len(df)), max_games=int(df["games"].max()) if len(df) else 0)
-    if len(df) < MIN_PLAYERS[comp_id]:
+    if len(df) < MIN_PLAYERS.get(comp_id, MIN_NATIONAL_PLAYERS):
         health["error"] = f"only {len(df)} players"
         return None, health
     health["saved"] = True
@@ -288,6 +305,45 @@ def merge_with_previous(frames: dict, path: Path) -> pd.DataFrame | None:
                 print(f"  {label}: kept {len(kept)} rows from the previous {path.name}")
                 parts.append(kept)
     return pd.concat(parts, ignore_index=True) if parts else None
+
+
+def national_due(start: int, on: date) -> pd.DataFrame:
+    """This season's national tournaments that are being played, or ended a few days ago."""
+    path = DATA_DIR / "national_tournaments.csv"
+    if not path.exists():
+        return pd.DataFrame()
+    t = pd.read_csv(path, dtype=str, keep_default_na=False)
+    t = t[t["season"] == f"{start}-{start + 1}"]
+    settled = (on - timedelta(days=NATIONAL_SETTLE_DAYS)).isoformat()
+    return t[(t["starts"] <= on.isoformat()) & (t["ends"] >= settled)]
+
+
+def ingest_national(session: requests.Session, start: int, report: dict, now: str) -> None:
+    path = DATA_DIR / f"fotmob_national_{_label(start)}.csv"
+    due = national_due(start, today())
+    if due.empty:
+        return
+    old = pd.read_csv(path) if path.exists() else pd.DataFrame(columns=["league"])
+    fresh = {}
+    for t in due.itertuples():
+        print(f"  {t.tournament} {t.edition} ...")
+        try:
+            df, health = fetch_competition(session, int(t.fotmob_id), t.tournament, start, edition=t.edition)
+        except Exception as exc:                                       # noqa: BLE001  the leagues matter more
+            df, health = None, {"saved": False, "error": f"{type(exc).__name__}: {str(exc)[:100]}"}
+        report.setdefault(t.tournament, {}).setdefault(str(start), {}).update(health, checked_at=now)
+        print(f"    {'OK' if df is not None else 'FAILED'}: {health}")
+        if df is None:
+            continue
+        if "assists" not in df.columns:
+            df["assists"] = 0.0
+        if t.tournament == "Nations League Finals":       # FotMob's totals cover the whole campaign, not the finals
+            df[["goals", "assists"]] = float("nan")
+        fresh[t.tournament] = df
+    if fresh:
+        out = pd.concat([old[~old["league"].isin(list(fresh))], *fresh.values()], ignore_index=True)
+        out.to_csv(path, index=False)
+        print(f"  saved {len(out):,} rows -> {path.name}")
 
 
 def ingest(seasons: list[int]) -> dict:
@@ -319,6 +375,10 @@ def ingest(seasons: list[int]) -> dict:
             if teams is not None:
                 teams.to_csv(teams_path, index=False)
                 print(f"  saved {len(teams):,} clubs -> {teams_path.name}")
+    write_json(DATA_DIR / "fotmob_health.json", report)
+    with requests.Session() as session:
+        for start in sorted({current_season_start() - 1, *seasons}):    # July finals belong to the season before
+            ingest_national(session, start, report, now)
     write_json(DATA_DIR / "fotmob_health.json", report)
     return report
 

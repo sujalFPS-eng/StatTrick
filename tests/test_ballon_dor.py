@@ -193,5 +193,75 @@ def test_backtest_on_the_last_five_awards():
     """Guards the weights: a change that orders past nominees worse fails here."""
     report = backtest()
     by_award = {s["award"]: s for s in report["seasons"]}
-    assert [by_award[y]["winner_rank"] for y in (2022, 2025, 2026)] == [1, 1, 1]
-    assert report["mean_order_quality"] >= 0.72
+    assert [by_award[y]["winner_rank"] for y in (2022, 2023, 2025, 2026)] == [1, 1, 1, 1]
+    assert by_award[2024]["winner_rank"] <= 8
+    assert report["mean_order_quality"] >= 0.80
+
+
+def cup(name="World Cup", winner="Spain", best="", **kw):
+    return {"season": "2026-2027", "tournament": name, "edition": "2026", "winner": winner, "runner_up": "France" if winner else "",
+            "semi_finalists": "", "quarter_finalists": "", "best_player": best, **kw}
+
+
+def caps(rows):
+    return pd.DataFrame(rows, columns=["tournament", "player_name", "nation", "goals", "assists"])
+
+
+def test_a_world_cup_joins_the_score_and_the_rest_makes_room():
+    race = bd.compute_race(players(), teams(), None, pd.DataFrame([cup(best="Rival")]),
+                           caps([("World Cup", "Rival", "Spain", 3, 1), ("World Cup", "Star", "France", 4, 1)]))
+    r = race.set_index("player_name")
+    assert r.loc["Rival", "part_national_output"] == r.loc["Rival", "part_national_run"] == 100
+    assert 0 < r.loc["Star", "part_national_run"] < 100
+    assert r.loc["Solid", "part_national_output"] == r.loc["Solid", "part_national_run"] == 0
+    before = bd.compute_race(players(), teams()).set_index("player_name")["race_score"]
+    assert before["Star"] - before["Rival"] > r.loc["Star", "race_score"] - r.loc["Rival", "race_score"]
+    assert "tournament" not in (r.loc["Solid", "held_back"] or "")
+    assert race.filter(like="points_").sum(axis=1).values == pytest.approx(race["race_score"].values)
+    assert sum(bd.part_weights(1.0).values()) == pytest.approx(1)
+
+
+def test_a_smaller_trophy_counts_less_and_only_the_best_tournament_counts():
+    asian = pd.DataFrame([cup("Asian Cup", winner="Japan")])
+    small = bd.compute_race(players(), teams(), None, asian, caps([("Asian Cup", "Rival", "Japan", 5, 0)])).set_index("player_name")
+    assert small.loc["Rival", "points_national_run"] < 100 * bd.NATIONAL_WEIGHTS["national_run"] * 0.5
+    both = bd.compute_race(players(), teams(), None, pd.DataFrame([cup(), cup("Asian Cup", winner="Japan")]),
+                           caps([("Asian Cup", "Rival", "Spain", 5, 0), ("World Cup", "Rival", "Spain", 1, 0),
+                                 ("World Cup", "Star", "France", 2, 0)])).set_index("player_name")
+    assert both.loc["Rival", "nt_tournament"] == "World Cup" and both.loc["Rival", "part_national_run"] == 100
+
+
+def test_no_tournament_yet_leaves_the_score_alone():
+    base = bd.compute_race(players(), teams())
+    same = bd.compute_race(players(), teams(), None, pd.DataFrame([cup("Asian Cup", winner="")]), caps([]))
+    assert same["race_score"].values == pytest.approx(base["race_score"].values)
+    assert {p["key"]: p["points"] for p in bd.available_parts(same)}["national_run"] == 0
+
+
+def test_a_tournament_still_being_played_counts_goals_but_no_result():
+    t = pd.DataFrame([cup("Copa Test", winner="").copy() | {"tournament": "Africa Cup of Nations", "runner_up": ""}])
+    race = bd.compute_race(players(), teams(), None, t, caps([("Africa Cup of Nations", "Star", "Egypt", 2, 0)]))
+    r = race.set_index("player_name")
+    assert r.loc["Star", "part_national_output"] == 100 and race["part_national_run"].isna().all()
+    assert race["race_score"].between(0, 100).all()
+
+
+def test_the_tournament_list_uses_known_trophies_and_real_dates():
+    t = pd.read_csv(bd.TOURNAMENTS_PATH, dtype=str, keep_default_na=False)
+    assert set(t["tournament"]) <= set(bd.NATIONAL_TROPHIES)
+    assert (pd.to_datetime(t["starts"]) <= pd.to_datetime(t["ends"])).all()
+    assert max(bd.NATIONAL_TROPHIES, key=bd.NATIONAL_TROPHIES.get) == "World Cup"
+
+
+def test_unknown_results_never_become_a_claim():
+    """AFCON is over but only its winner is known, and Nations League goals are unknown."""
+    t = pd.DataFrame([cup("Africa Cup of Nations", winner="Senegal") | {"runner_up": ""},
+                      cup(bd.FINALS_ONLY, winner="Spain") | {"semi_finalists": "Italy;Belgium"}])
+    n = caps([("Africa Cup of Nations", "Star", "Egypt", 2, 0), (bd.FINALS_ONLY, "Rival", "Spain", None, None),
+              (bd.FINALS_ONLY, "Solid", "Malta", None, None)])
+    race = bd.compute_race(players(), teams(), None, t, n).set_index("player_name")
+    assert pd.isna(race.loc["Star", "part_national_run"]) and pd.isna(race.loc["Star", "nt_stage"])
+    assert pd.isna(race.loc["Solid", "nt_tournament"])            # Malta wasn't at the finals
+    text = " ".join(race["why"].fillna("") + race["held_back"].fillna(""))
+    assert "went out early" not in text and "o goals or assists at the" not in text
+    assert race["race_score"].between(0, 100).all()

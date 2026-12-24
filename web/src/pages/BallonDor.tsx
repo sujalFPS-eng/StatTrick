@@ -17,15 +17,18 @@ interface RaceRow {
   stattrick_player: string | null; previous_rank: number | null;
 }
 type Aspect = "individual" | "team" | "fair_play";
-interface Part { key: string; aspect: Aspect; label: string; note: string; points: number; has_data: boolean }
+interface Part { key: string; aspect: Aspect; label: string; note: string; points: number; has_data: boolean; national?: boolean }
+interface Tournament { name: string; starts: string; ends: string; counted: boolean }
 interface TrackSeason { award: number; winner: string; winner_rank: number | null }
 interface Race {
   points_known?: number; season: string | null; team_data: boolean; ucl_data: boolean; contenders: number;
   parts: Part[]; league_weights: Record<string, number>;
+  national?: { trophies: Record<string, number>; points: number; this_season: Tournament[] };
   track_record: { seasons: TrackSeason[]; winners_first: number } | null;
   rows: RaceRow[]; history: { player: string; points: { date: string; rank: number; race_score: number }[] }[];
 }
 const points = (r: RaceRow, key: string) => (r as unknown as Record<string, number | null>)[`points_${key}`] ?? 0;
+const day = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 const nameOf = (r: RaceRow) => r.stattrick_player ?? r.player_name;
 // "12.3 expected goals and assists" in plain words. Understat's number leaves penalties out, while the charts here keep them in. FotMob's always has them.
 const plain = (r: RaceRow, s: string | null) => s?.replace(/([\d.]+) expected goals and assists/, (_, n: string) => `chances worth ${n} goals and assists${r.npxG == null || r.npxG === r.xG ? "" : " without penalties"}`).replace(/^./, (c) => c.toUpperCase()) ?? null;
@@ -52,8 +55,9 @@ export default function BallonDor() {
 
   const [first, second] = rows, lead = first.score - second.score, yr = season(d.season);
   const open = (name: string) => { const r = rows.find((x) => nameOf(x) === name); if (r?.stattrick_player) nav(`/player/${enc(r.stattrick_player)}`); };
-  const missing = d.parts.filter((p) => !p.has_data).map((p) => p.label.replace(/^(Club|League|All)/, (m) => m.toLowerCase()));
+  const missing = d.parts.filter((p) => !p.has_data && !p.national).map((p) => p.label.replace(/^(Club|League|All)/, (m) => m.toLowerCase()));
   const known = d.points_known != null && d.points_known < 99.5 ? Math.round(d.points_known) : 0;
+  const ahead = d.national?.this_season.filter((t) => !t.counted && t.starts > new Date().toISOString().slice(0, 10)) ?? [], inScore = d.national?.this_season.filter((t) => t.counted) ?? [], summerCup = d.national?.this_season.some((t) => ["World Cup", "Euro"].includes(t.name));
   const tracked = rows.some((r) => r.previous_rank != null), dates2 = new Set(d.history.flatMap((h) => h.points.map((p) => p.date))).size > 1;
   const sumOf = (a: Aspect) => d.parts.filter((p) => p.aspect === a).reduce((t, p) => t + p.points, 0), usual = Math.round((100 * sumOf("team")) / ((sumOf("team") + sumOf("individual")) || 1));
 
@@ -95,9 +99,9 @@ export default function BallonDor() {
 
       {d.team_data && (
         <section className="card">
-          <div className="chart-head"><div><h2>What if club success counted for more?</h2><p>Voters like winners. Drag the slider to decide how much the club's results should matter, and the chart and table change with it.</p></div>
+          <div className="chart-head"><div><h2>What if winning counted for more?</h2><p>We start at {usual}% for team success. With anything from 38% to 50%, our score puts four of the last five real winners first. Drag the slider to try your own split, and the chart and table change with it.</p></div>
             <div className="chart-actions"><button type="button" className="btn-sm" onClick={() => setShare(0)}>Player only</button><button type="button" className="btn-sm" disabled={share === null} onClick={() => setShare(null)}>Reset</button></div></div>
-          <label className="field">Club success {share ?? usual}%, player {100 - (share ?? usual)}%<input type="range" min={0} max={100} value={share ?? usual} onChange={(e) => setShare(+e.target.value)} /></label>
+          <label className="field">{inScore.length ? "Club and country success" : "Club success"} {share ?? usual}%, player {100 - (share ?? usual)}%<input type="range" min={0} max={100} value={share ?? usual} onChange={(e) => setShare(+e.target.value)} /></label>
         </section>
       )}
 
@@ -126,7 +130,7 @@ export default function BallonDor() {
       ) : null}
 
       <div className="grid wide">
-        <ChartCard title="Where the 100 points come from" question="The best player on each part gets all its points, and the rest get a share. Voters judge the player first, then the club's success, then fair play."
+        <ChartCard title="Where the 100 points come from" question="The best player on each part gets all its points, and the rest get a share. Voters judge the player first, then what the team won, then fair play."
           source={missing.length ? "Parts with no data yet are left out, and the others count for more until then." : undefined}>
           <HeadlineBars rows={[...parts].sort((a, b) => b.points - a.points).map((p) => ({ name: p.label, sub: p.note, value: p.points }))} valueLabel="Points" format={(v) => v.toFixed(0)} />
         </ChartCard>
@@ -134,11 +138,18 @@ export default function BallonDor() {
           <HeadlineBars rows={Object.entries(d.league_weights).sort((a, b) => b[1] - a[1]).map(([name, value]) => ({ name, value }))} valueLabel="League weight" format={(v) => v.toFixed(2)} />
         </ChartCard>
       </div>
+      {d.national && (
+        <ChartCard title="What each national team trophy is worth" question={`A World Cup can move ${d.national.points} of the 100 points. The others count for less, with the World Cup at 1.`}
+          source="Our own call, based on how much FIFA's ranking lets each tournament count and on how strong its teams are. Only a player's best tournament of the season counts.">
+          <HeadlineBars rows={Object.entries(d.national.trophies).sort((a, b) => b[1] - a[1]).map(([name, value]) => { const t = d.national!.this_season.find((x) => x.name === name); return { name, sub: t ? (t.counted ? "In this season's score" : ahead.includes(t) ? `Joins from ${day(t.starts)}` : "Results not in yet") : "Not played this season", value }; })} valueLabel="Trophy weight" format={(v) => v.toFixed(2)} />
+        </ChartCard>
+      )}
+      {ahead.length > 0 && <p className="small muted">{summerCup ? "" : "There is no World Cup or Euro this season. The 2026 World Cup counted towards the 2026 award. "}Goals, assists and results at the next national tournament, the {ahead[0].name}, join the score once it starts on {day(ahead[0].starts)}.</p>}
       {d.track_record && (
         <section className="card">
           <div className="chart-head"><div><h2>Would it have picked the real winners?</h2><p>We ran the same score on the last {d.track_record.seasons.length} awards. It puts the real winner first in {d.track_record.winners_first}.</p></div></div>
           <ol className="track">{d.track_record.seasons.map((s) => <li key={s.award} className={s.winner_rank === 1 ? "hit" : ""}><span className="small">{s.award}</span><strong>{s.winner}</strong><span className="rk">{s.winner_rank ? `#${s.winner_rank}` : "–"}</span><span className="small">{s.winner_rank === 1 ? "Picked first" : "in our ranking"}</span></li>)}</ol>
-          <div className="small muted">We chose the points with these same awards in mind, so this doesn't prove the score can predict the next one. The score can't see World Cups or Euros, which swing the vote, and it gives deep midfielders less credit than voters do. Only players in the top five leagues with at least 30% of the busiest player's minutes are ranked: {d.contenders.toLocaleString("en-GB")} this season.{!dates2 && " A week-by-week chart appears after a second weekly update."}</div>
+          <div className="small muted">National team tournaments count here too. We chose the points with these same awards in mind, so this doesn't prove the score can predict the next one. It gives deep midfielders less credit than voters do. Only players in the top five leagues with at least 30% of the busiest player's minutes are ranked: {d.contenders.toLocaleString("en-GB")} this season.{!dates2 && " A week-by-week chart appears after a second weekly update."}</div>
         </section>
       )}
     </>
