@@ -5,8 +5,8 @@ carries its outlet and a link to the original article. Feeds are fetched at most
 REFRESH_S seconds and kept in memory. Each item is tagged with the StatTrick players it
 mentions (full-name match), so a player page can show its own news.
 
-Soccer only: every outlet feed is that outlet's soccer feed, the Google searches ask for soccer
-and exclude American football, and `is_soccer` drops whatever still gets through.
+Soccer only: every outlet feed is that outlet's soccer feed, the Google searches exclude
+American football, and `is_soccer` drops whatever still gets through.
 
 The optional daily roundup asks Gemini to summarise the transfer items it is given, citing
 each sentence as [n]. Citations are checked: a sentence citing an item that doesn't exist is
@@ -35,18 +35,18 @@ FEEDS = {
     "ESPN": "https://www.espn.com/espn/rss/soccer/news",
 }
 GOOGLE_NEWS = "https://news.google.com/rss/search?q={q}&hl=en-GB&gl=GB&ceid=GB:en"
-# "football" alone also means the NFL and US college football, so searches name soccer leagues instead.
 SOCCER_TERMS = ["soccer", "Premier League", "La Liga", "Serie A", "Bundesliga", "Ligue 1"]
 NOT_SOCCER = '-NFL -NCAA -quarterback -"college football" -"transfer portal"'
+# "football" also means the NFL and US college football, so those are excluded. Naming leagues here
+# instead would lean towards the Premier League; without when:7d, old window explainers come back.
+TRANSFER_QUERY = f"football transfer {NOT_SOCCER} when:7d"
 
 
-def _soccer_query(what: str, extra: str | None = None) -> str:
-    """A Google News query for `what` in a soccer context. `extra` is one more accepted context, e.g. a club."""
-    terms = ([extra.replace('"', "")] if extra else []) + SOCCER_TERMS
-    return f"{what} ({' OR '.join(f'{chr(34)}{t}{chr(34)}' for t in terms)}) {NOT_SOCCER}"
-
-
-TRANSFER_QUERY = _soccer_query("transfer")
+def _player_query(name: str, club: str | None = None) -> str:
+    """A Google News query for a player, alongside their club or a soccer term so namesakes don't match."""
+    terms = ([club.replace('"', "")] if club else []) + SOCCER_TERMS
+    context = " OR ".join(f'"{t}"' for t in terms)
+    return f'"{name}" ({context}) {NOT_SOCCER}'
 REFRESH_S = 30 * 60
 ROUNDUP_S = 6 * 3600
 TIMEOUT_S = 10
@@ -180,7 +180,7 @@ class NewsCache:
         return dedupe(items)
 
     def player(self, name: str, club: str | None = None) -> list[dict]:
-        q = urllib.parse.quote(_soccer_query(f'"{name}"', club))
+        q = urllib.parse.quote(_player_query(name, club))
         return dedupe([dict(i) for i in self._get(f"google:{name_key(name)}", GOOGLE_NEWS.format(q=q), None)])
 
     def roundup(self, transfer_items: list[dict]) -> dict:
