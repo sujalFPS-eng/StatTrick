@@ -17,12 +17,15 @@ and `api/game.py` serves it. To pull a wrong or unfair answer, add its FotMob id
 
 ## Core Architecture & Engine Capabilities
 
-### 1. Fair-Value Modeling (`XGBoost`, out-of-fold)
-A gradient-boosted regression pipeline trained on multi-season, deduplicated player
+### 1. Fair-Value Modeling (`XGBoost` + `LightGBM` + `CatBoost`, out-of-fold)
+The average of three gradient-boosted regressions trained on multi-season, deduplicated player
 timelines to predict a player's market value from tactical output, age, position and
 contract length.
 * **Log-space optimisation:** targets ln(1 + value), so errors are evaluated proportionally
   rather than in flat euros.
+* **Inputs:** career per-90s, each of the last three seasons on its own, FotMob match rating and chance stats,
+  Understat build-up stats, age, position, league. No club name: how strong the club is goes only into the second,
+  "market profile" model, whose gap to the first is the price a player's status adds.
 * **Recency weighting:** derived from the calendar (not a hard-coded year), so the pipeline
   doesn't need an annual manual edit.
 * **Out-of-fold predictions:** every player is scored by a model that never trained on him
@@ -30,20 +33,21 @@ contract length.
   memorising its own training rows.
 * **Conformalised quantile bands:** the 15th/85th percentile "fair value band" is calibrated
   on out-of-fold residuals so its coverage matches its nominal rate.
-* **Current calibration** (regenerated `2026-09-28`): **1,971 qualified players**,
-  out-of-fold **R² = 0.64 (EUR) / 0.75 (log)**, **MAE = €6.43M**, **70% band coverage**
+* **Current calibration** (regenerated `2026-12-24`): **2,040 qualified players**,
+  out-of-fold **R² = 0.78 (EUR) / 0.83 (log)**, **MAE = €5.80M**, **70% band coverage**
   against a 70% nominal target. See `data/model_metrics.json` after any run.
 
 ### 2. Tactical Similarity & Cloning Index
 An on-demand similarity engine (no precomputed N×N matrix) that finds statistical clones for
 replacing outgoing talent or sourcing budget alternatives.
-* **Profile:** 15 time-decayed per-90s (current season 1.0, then 0.85, 0.65, 0.45, 0.25, 0.10)
+* **Profile:** 18 time-decayed per-90s (current season 1.0, then 0.85, 0.65, 0.45, 0.25, 0.10)
   plus one role stat, recency-weighted minutes per appearance, so an impact sub and an everyday
   starter with similar per-90s are less likely to be clones.
 * **Minutes shrinkage:** each per-90 is pulled toward the position average by sample size
   (empirical Bayes, prior strength estimated per stat from Poisson noise), so a 1,600-minute
   player can't look like a perfect clone by chance.
-* **Score:** 80% profile shape (cosine) and 20% level (distance), with position weights at half
+* **Score:** 65% profile shape (cosine) and 35% level (distance), with stats weighted by how well they tell players
+  apart from one season to the next, position weights at half
   strength (passing matters more for a fullback's clone than his aerial rate, and so on) and a
   light role weight.
 * **Per-clone scores:** `Confidence` (share of the comparison resting on observed, well-sampled
@@ -51,32 +55,43 @@ replacing outgoing talent or sourcing budget alternatives.
   clone stays in the target's top 10 across 40 resamples, each nudging every profile by about as
   much as its sample size allows).
 * **Validation:** `python src/validate_clones.py` builds each player's profile from earlier
-  seasons and checks whether his own test season (2024-25, 982 players) is among its closest
+  seasons and checks whether his own test season (2026-27 so far, 553 players) is among its closest
   matches; results go to `data/clone_validation.json` and the app's Methodology tab.
 
   | Engine | Own season ranked 1st | In top 10 | Median rank |
   |---|---|---|---|
-  | Before Oct 2026 | 6.8% | 27.8% | 35 |
-  | + minutes shrinkage | 12.1% | 36.8% | 20 |
-  | Current settings | 12.5% | 40.4% | 17 |
+  | Original | 3.8% | 23.0% | 30 |
+  | Before Dec 2026 | 3.3% | 23.7% | 29 |
+  | Current settings | 9.9% | 37.6% | 17 |
 
-* **Tuning:** `python src/validate_clones.py --tune` grid-searches the shape/level blend, position
-  emphasis and role weight (96 combinations) on 2023-24 and reports them on 2024-25. The search
-  alone would drop position weighting and the role stat (best: 13.3% / 40.0% / 17); the current
-  settings keep half the position emphasis and a light role weight on purpose, because a scout
-  wants someone who does the same job, not just the most identifiable statistical twin.
+  Half a season is a harder test than a full one: on 2024-25 the current settings reach 42.5% in the top 10.
+
+* **Tuning:** the stat weights and the blend were learned on 2023-24 and 2024-25 only, so 2026-27 is a fair test.
+  `python src/validate_clones.py --tune` grid-searches the blend, position emphasis and role weight. Half the position
+  emphasis and a light role weight are kept on purpose: a scout wants someone who does the same job.
 * **Known limits:** tactical role and team style are not modelled (per-90s are not
   possession-adjusted), so a clone from a very different side may play a different role.
 
-### 3. System Fit & Tactical Portability
-Evaluates how a target's profile translates to an acquiring club's tactical identity.
-* **Position-grouped club profiles:** a striker is compared to the club's attacking cohort,
-  not a whole-squad average that a back four's clearances would otherwise dominate.
-* **Minutes-weighted aggregation** within each position group.
-* **K-Means clustering** per position group into up to four archetypes: *Positional
-  Dominance & High Tilt*, *Compact Low-Block & Resiliency*, *Vertical Transition & Direct
-  Counter*, *Balanced Mid-Block & Pragmatic*, matched to K-Means centroids by a greedy
-  1-to-1 cosine assignment.
+### 3. Club Fit
+Ranks every Big 5 club for a player: 80 means a better fit than 80 of 100 clubs.
+* **Three parts** (`src/club_fit.py`): *style* (per-90 profile against the club's players in the same unit, on average
+  and against the closest one), *level* (price against the unit's, and the current club's level against theirs) and
+  *league* (already there or not).
+* **Weights learned from real transfers** with a conditional logit: which club was joined, among all clubs, using only
+  what was known before that season. Goalkeepers are not covered.
+* **Validation:** `python src/validate_fit.py` tests on later summers than it learns from (2024 to 2026, 984 moves);
+  results go to `data/fit_validation.json` and the app's Methodology tab.
+
+  | Score | Real club ranked above | Real club in the top 10% |
+  |---|---|---|
+  | Guessing | 50% | 10% |
+  | Before Dec 2026 (style only) | 56% | 17% |
+  | Current | 77% | 41% |
+
+* **Known limits:** it describes the moves clubs tend to make, not whether a move works out. Squad needs, wages and
+  contracts are not in it.
+* **Club styles:** K-Means per position group names each unit's style (*Positional Dominance & High Tilt*, *Compact
+  Low-Block & Resiliency*, *Vertical Transition & Direct Counter*, *Balanced Mid-Block & Pragmatic*) for the Gaps tab.
 
 ### 4. Automated MLOps Data Pipeline
 GitHub Actions maintains a live, weekly-updating scouting database.
@@ -148,7 +163,9 @@ GitHub Actions maintains a live, weekly-updating scouting database.
 │   ├── market_forecast.py          # 12-month market value forecast (off: FORECASTS_ON in common.py)
 │   ├── similarity_engine.py        # clone engine: shrinkage, role volume, stability
 │   ├── validate_clones.py          # out-of-sample check and tuning of the clone engine
-│   └── system_fit.py               # position-grouped club clustering & fit scoring
+│   └── system_fit.py               # club styles per position group, and the fit lookup
+│   ├── club_fit.py                 # club fit score, learned from real transfers
+│   ├── validate_fit.py             # tests club fit on later summers
 ├── tests/
 │   ├── test_similarity_engine.py   # clone engine (pytest, synthetic data, no database)
 │   └── test_understat_refresh.py   # Understat fallback for stale FBref rows

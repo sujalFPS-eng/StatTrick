@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { enc, getJson, url, useApi, type Clone, type Fit, type Meta, type PlayerDetail, type Row, type SearchHit, type StudioData, type ValueHistory } from "../lib/api";
 import { FORECASTS_ON, NEW_PRICES, PRICE_NOTE } from "../lib/flags";
-import { eur, int, label, monthYear, pct, POS_UNIT, posName, posPlural, season, short, UNITS, years } from "../lib/format";
+import { eur, int, label, monthYear, pct, POS_UNIT, posName, posPlural, season, short, years } from "../lib/format";
 import { statName, TERMS } from "../lib/glossary";
 import { useShortlist } from "../lib/shortlist";
 import { useUrlState } from "../lib/urlState";
@@ -161,7 +161,10 @@ function FitCard({ player, home }: { player: string; home: string }) {
       <h2>Club fit</h2>
       <div className="big-num" style={{ fontSize: 72, color: "#FF9A4D" }}>{fit.data ? (fit.data.fit_score == null ? "—" : Math.round(fit.data.fit_score)) : "…"}</div>
       <div className="muted" style={{ lineHeight: 1.5 }}>
-        {fit.data ? (fit.data.fit_score == null ? `Not enough players with minutes in this position at ${club} to judge a fit.` : <>{fit.data.target_squad}'s {(UNITS[fit.data.position_group ?? ""] ?? "unit").toLowerCase()} plays <strong style={{ color: "#fff" }}>{fit.data.archetype}</strong>. {fit.data.tier}.</>) : " "}
+        {fit.data ? (fit.data.fit_score == null ? `${fit.data.tier}.` : <>
+          <strong style={{ color: "#fff" }}>{fit.data.tier}.</strong> {fit.data.target_squad} suit this player better than {Math.round(fit.data.fit_score)} of 100 clubs, going by the transfers clubs really make.
+          <ul style={{ margin: "8px 0", paddingLeft: 18 }}>{fit.data.reasons?.map((r) => <li key={r}>{r}</li>)}</ul>
+          {!!fit.data.best_clubs?.length && <>Best fits elsewhere: {fit.data.best_clubs.join(", ")}.</>}</>) : " "}
       </div>
       <label className="field" style={{ color: "#C3CADB", marginTop: "auto" }}>
         Try another club

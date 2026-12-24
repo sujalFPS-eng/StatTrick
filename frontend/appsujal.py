@@ -1420,7 +1420,7 @@ with tab1:
 
     with sub_style:
         section_heading("Statistical clones", "Closest tactical output to your target")
-        st.info("**What is a clone?** A player whose statistical profile is closest to your target's: 15 per-90 "
+        st.info("**What is a clone?** A player whose statistical profile is closest to your target's: 18 per-90 "
                 "stats over up to six seasons (recent seasons count more) plus minutes per appearance, so a starter "
                 "isn't matched with an impact sub. Small samples are pulled toward their position's average, so a "
                 "player with few minutes can't look like a perfect match by chance. "
@@ -1509,6 +1509,9 @@ with tab1:
                     fit_data["tier"],
                     fit_data["fit_score"],
                 )
+                if fit_data["fit_score"] is not None:
+                    st.caption(f"{fit_data['target_squad']} suit this player better than {fit_data['fit_score']:.0f} of 100 clubs, "
+                               f"going by past transfers. " + ". ".join(fit_data["reasons"]) + ".")
 
                 try:
                     api_key = st.secrets["GEMINI_API_KEY"]
@@ -1660,7 +1663,7 @@ with tab1:
 
             with col_scatter:
                 st.markdown('<div class="panel-title">Chart studio · plot any two metrics</div>', unsafe_allow_html=True)
-                available_axes = [c for c in ["actual_value_m", "predicted_value_m", "surplus_value_m"] + engine.feature_cols if c in df_master.columns]
+                available_axes = [c for c in ["actual_value_m", "predicted_value_m", "surplus_value_m"] + engine.feature_cols if c in df_master.columns and not c.endswith("_p90")]
                 drop1, drop2 = st.columns(2)
                 mx = drop1.selectbox("X-Axis", available_axes, format_func=label, index=0)
                 my = drop2.selectbox("Y-Axis", available_axes, format_func=label, index=3 if len(available_axes) > 3 else 0)
@@ -1686,7 +1689,7 @@ with tab_replace:
     section_heading("Replace a player", "The same profile, cheaper, and suited to your club")
     st.info("**How this works:** choose the player you need to replace in the sidebar, and the club doing the buying here. StatTrick finds "
             "the closest statistical matches, then keeps only those you could plausibly sign: active this season, "
-            "within budget and age, and not already at your club. Each is scored for fit to your club's style.")
+            "within budget and age, and not already at your club. Each also gets a club fit score: how well your club suits the player by style, price level and league.")
     rp_squads = sorted(system_engine.club_profiles["squad"].unique().tolist())
     rp1, rp2 = st.columns(2)
     rp_player = target                      # the player chosen in the sidebar
@@ -2189,14 +2192,14 @@ with tab5:
 
     _cv = read_json(DATA_DIR / "clone_validation.json", default={}) or {}
     _set = _cv.get("settings", {})
-    _blend = float(_set.get("blend", 0.2))
+    _blend = float(_set.get("blend", 0.35))
     _clone_text = (
-        "Each player is 15 per-90 stats plus one role stat, minutes per appearance (an everyday starter plays "
+        "Each player is 18 per-90 stats plus one role stat, minutes per appearance (an everyday starter plays "
         "about 85, an impact sub about 25). Seasons are weighted 1.0 for the current one, then 0.85, 0.65, 0.45, "
         "0.25 and 0.10, and each per-90 is weighted by minutes as well. A rate built on few minutes is then pulled "
         "toward the position's average, more strongly the fewer minutes behind it. How strongly is estimated "
         "separately for each stat from how much players really differ on it (goals need far more minutes to "
-        "trust than progressive passes). Stats are standardised and weighted for the target's position. The score "
+        "trust than tackles). Stats are standardised and weighted for the target's position. The score "
         f"is {1 - _blend:.0%} profile shape (cosine similarity) and {_blend:.0%} level (distance), so a player with "
         "the right mix of actions but a fraction of the output is not a near-perfect clone. Missing stats are "
         "filled with the position average and lower the Confidence and Data Coverage scores.\n\n"
@@ -2212,7 +2215,7 @@ with tab5:
             f"player's profile from earlier seasons was matched against everyone's {_cv.get('holdout')} profile, "
             f"and the right answer is his own season. It came out as the closest match for {_now['top1']:.0%} of "
             f"players and in the top 10 for {_now['top10']:.0%} (median rank {_now['median_rank']:.0f}). The engine "
-            f"before October 2026, with no minutes adjustment or tuning, managed {_orig['top1']:.0%}, "
+            f"before October 2026, with older stats and no minutes adjustment or tuning, managed {_orig['top1']:.0%}, "
             f"{_orig['top10']:.0%} and {_orig['median_rank']:.0f}. Picking at random would put him in the top 10 "
             f"about {10 / max(_cv.get('players', 1), 1):.0%} of the time.")
     _tun = _cv.get("tuning")

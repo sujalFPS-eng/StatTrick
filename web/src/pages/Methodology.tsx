@@ -13,6 +13,7 @@ interface Variant { players: number; top1: number; top5: number; top10: number }
 interface M {
   model_metrics: Record<string, unknown> & { band_coverage_15_85?: number; forecast?: Forecast };
   feature_importance: { models?: Record<string, { factors: { name: string; perm_r2_drop: number }[] }> };
+  fit_validation?: { results?: Record<string, { moves: number; beats: number }> };
   clone_validation: { holdout?: string; players?: number; variants?: Record<string, Variant> };
 }
 /** Readable names for the raw figures; anything not listed keeps its own name. */
@@ -30,7 +31,7 @@ const p100 = (v: number) => `${Math.round(v * 100)}%`;
 
 export default function Methodology() {
   const res = useApi<M>(url("/methodology")), d = res.data;
-  const fc = d?.model_metrics.forecast, f = FORECASTS_ON && fc?.available !== false ? fc : undefined, factors = d?.feature_importance.models?.A?.factors ?? [], variants = d?.clone_validation.variants ?? {}, clones = variants["current settings"] ?? Object.values(variants)[0], cover = d?.model_metrics.band_coverage_15_85;
+  const fc = d?.model_metrics.forecast, f = FORECASTS_ON && fc?.available !== false ? fc : undefined, factors = d?.feature_importance.models?.A?.factors ?? [], variants = d?.clone_validation.variants ?? {}, fitTest = d?.fit_validation?.results?.["new score"], clones = variants["current settings"] ?? Object.values(variants)[0], cover = d?.model_metrics.band_coverage_15_85;
   const said = f && (f.within_25pct >= 0.495 && f.within_25pct < 0.55 ? "Half" : p100(f.within_25pct)), year = f?.backtest.match(/(\d{4})\s*$/)?.[1], luck = { value: 10 / (clones?.players || 1), label: "By luck" };
   const top = [...factors].sort((a, b) => b.perm_r2_drop - a.perm_r2_drop).slice(0, 2).map((x) => (FACTOR_LABELS[x.name] ?? x.name).toLowerCase());
   const all = d ? [...Object.entries(d.model_metrics), ...Object.entries(f ?? {})].filter(([k, v]) => k !== "forecast" && k !== "available" && show(k, v) !== null) : [];
@@ -45,8 +46,8 @@ export default function Methodology() {
             <h2>The three ideas behind StatTrick</h2>
             <div className="explain">
               <div><h3>Our price estimate</h3><p>We look at thousands of players and learn what age, minutes, performance, position and league usually cost. Then we price each player without looking at their own market price. The fair range is where about 7 in 10 real prices should land. Club, international caps and contract are worked out separately, as the extra for club and fame.</p></div>
-              <div><h3>Playing style</h3><p>Two players are alike when they are strong and weak at the same things. That counts for 80% of a style match, and how good they are for 20%. Recent seasons count more. With few minutes to go on, we treat a player as closer to average for their position.</p></div>
-              <div><h3>Club fit</h3><p>Each club's defence, midfield and attack gets a style from the players with 400 or more minutes. Fit compares a player's style with that unit's, from 1 to 99. It says nothing about how good the player is.</p></div>
+              <div><h3>Playing style</h3><p>Two players are alike when they are strong and weak at the same things. That counts for about two thirds of a style match, and how much they do for one third. Recent seasons count more. With few minutes to go on, we treat a player as closer to average for their position.</p></div>
+              <div><h3>Club fit</h3><p>Each club's defence, midfield and attack gets a style from the players with 400 or more minutes. Club fit then ranks every club for a player by three things: similar style, similar price level, and whether the player already knows the league. A score of 80 means a better fit than 80 of 100 clubs. The weights were learned from real transfers{fitTest ? `, and checked on ${fitTest.moves.toLocaleString("en-GB")} later ones: the club a player really joined ranked above ${Math.round(100 * fitTest.beats)}% of the others, where guessing gives 50%` : ""}. It shows what clubs tend to do, not whether a move would work out.</p></div>
             </div>
           </section>
           <section className="card word-list" id="words">

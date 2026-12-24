@@ -1,58 +1,54 @@
 {
-  "holdout": "2024-2025",
-  "players": 982,
-  "run_on": "2026-10-10",
+  "holdout": "2026-2027",
+  "players": 553,
+  "run_on": "2026-12-24",
   "variants": {
     "original": {
-      "players": 982,
-      "top1": 0.0682,
-      "top5": 0.1925,
-      "top10": 0.278,
-      "median_rank": 35.0,
-      "mrr": 0.1389,
-      "clone_overlap@10": 0.0957
+      "players": 553,
+      "top1": 0.038,
+      "top5": 0.1465,
+      "top10": 0.2297,
+      "median_rank": 30.0,
+      "mrr": 0.1084,
+      "clone_overlap@10": 0.1181
     },
-    "+ minutes shrinkage": {
-      "players": 982,
-      "top1": 0.1212,
-      "top5": 0.278,
-      "top10": 0.3676,
-      "median_rank": 20.0,
-      "mrr": 0.2058,
-      "clone_overlap@10": 0.1729
+    "before December 2026": {
+      "players": 553,
+      "top1": 0.0325,
+      "top5": 0.123,
+      "top10": 0.2369,
+      "median_rank": 29.0,
+      "mrr": 0.0998,
+      "clone_overlap@10": 0.1266
     },
     "current settings": {
-      "players": 982,
-      "top1": 0.1253,
-      "top5": 0.2923,
-      "top10": 0.4043,
+      "players": 553,
+      "top1": 0.0995,
+      "top5": 0.2622,
+      "top10": 0.3761,
       "median_rank": 17.0,
-      "mrr": 0.216,
-      "clone_overlap@10": 0.1702
-    },
-    "tuned (this run)": {
-      "players": 982,
-      "top1": 0.1334,
-      "top5": 0.2912,
-      "top10": 0.4002,
-      "median_rank": 17.0,
-      "mrr": 0.2224,
-      "clone_overlap@10": 0.1756
+      "mrr": 0.1931,
+      "clone_overlap@10": 0.1703
     }
   },
   "settings": {
-    "blend": 0.2,
+    "blend": 0.35,
     "emphasis": 0.5,
-    "role_weight": 0.25
-  },
-  "tuning": {
-    "season": "2023-2024",
-    "players": 811,
-    "best": {
-      "blend": 0.2,
-      "emphasis": 0.0,
-      "role_weight": 0.0
-    },
-    "grid_size": 96
+    "role_weight": 0.25,
+    "stat_weights": {
+      "gls": 0.55,
+      "ast": 0.3,
+      "xg": 2.5,
+      "xag": 0.7,
+      "sh": 1.4,
+      "sot": 0.2,
+      "tkl": 0.7,
+      "blk": 1.4,
+      "saves": 2.0,
+      "psxg_net": 0.4,
+      "npxg_p90": 2.5,
+      "xgc_p90": 2.5,
+      "xgb_p90": 1.4
+    }
   }
 }
