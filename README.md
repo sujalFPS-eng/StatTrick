@@ -173,7 +173,8 @@ the database. Parsing is limited to `STUDIO_RATE_PER_MIN` requests per IP per mi
 
 **News** (`GET /news`, `/news/roundup`, `/players/{player}/news`) reads public RSS feeds (BBC
 Sport, The Guardian, Sky Sports, ESPN) and Google News, refreshed every 30 minutes, so every
-item carries its outlet and a link. With `GEMINI_API_KEY` set, `/news/roundup` adds a short
+item carries its outlet and a link. It is soccer only: the outlet feeds are their soccer feeds, and
+`is_soccer` drops NFL and other-sport stories that a Google News search returns. With `GEMINI_API_KEY` set, `/news/roundup` adds a short
 summary in which each sentence cites the numbered headlines it uses; sentences without a valid
 citation are dropped.
 
