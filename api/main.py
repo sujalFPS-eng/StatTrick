@@ -184,7 +184,7 @@ def story_ideas(store: Store):
 # -- Curler, the daily game ---------------------------------------------------------------------------
 # No Store here: the game reads its own files, so it keeps working while the database is waking up.
 class GameTurn(BaseModel):
-    date: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+    date: str = Field(pattern=game.KEY)
     turn: int = Field(ge=1, le=game.TURNS)
     guess: int | None = None
 
