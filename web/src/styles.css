@@ -41,7 +41,7 @@ main, .stack { display: flex; flex-direction: column; gap: 22px; min-width: 0; }
 
 /* header */
 .topbar { display: flex; align-items: center; gap: 12px; position: relative; }
-.brand { font-family: var(--display); font-weight: 700; font-size: 24px; color: var(--ink); margin-right: 4px; }
+.brand { display: inline-flex; align-items: center; gap: 9px; font-family: var(--display); font-weight: 700; font-size: 24px; color: var(--ink); margin-right: 4px; }
 .brand:hover { color: var(--ink); }
 .nav { display: flex; gap: 2px; background: var(--card); padding: 6px; border-radius: 26px; }
 .nav a, .nav button { padding: 10px 13px; border-radius: 999px; color: var(--ink-2); font-size: 14px; font-weight: 500; white-space: nowrap; border: none; background: none; cursor: pointer; }
