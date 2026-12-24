@@ -111,3 +111,51 @@ def test_roundup_drops_uncited_sentences(monkeypatch):
 
 def test_roundup_without_key():
     assert news.build_roundup(news.parse_feed(FEED)) == {"available": False, "sentences": [], "sources": []}
+
+
+def _item(title, link="https://news.google.com/rss/articles/x", source="Reuters", summary=""):
+    return {"title": title, "link": link, "source": source, "summary": summary}
+
+
+@pytest.mark.parametrize("title,source", [
+    ("NFL trade rumours: receiver on the move", "Reuters"),
+    ("Dallas Cowboys sign free agent", "Reuters"),
+    ("Quarterback agrees contract extension", "Reuters"),
+    ("College football transfer portal tracker", "ESPN"),
+    ("Ohio State football lands transfer", "Local Paper"),
+    ("Receiver signs new deal", "NFL.com"),
+    ("Fast bowler signs Indian Premier League cricket deal", "Reuters"),
+])
+def test_other_sports_are_dropped_from_searches(title, source):
+    assert not news.is_soccer(_item(title, source=source))
+
+
+@pytest.mark.parametrize("title", [
+    "Eagles agree fee for Lens defender",                       # Crystal Palace, not Philadelphia
+    "Saints sign striker on loan",
+    "Bayern Munich open contract talks",
+    "Boxing Day fixtures: the deals that could follow",
+    "Premier League stadium to host NFL game",
+])
+def test_soccer_stories_are_kept(title):
+    assert news.is_soccer(_item(title))
+
+
+def test_other_sport_links_are_dropped_from_outlet_feeds():
+    assert not news.is_soccer(_item("Star signs", "https://www.espn.com/nfl/story/_/id/1/star"), searched=False)
+    assert not news.is_soccer(_item("Star wins", "https://www.skysports.com/darts/news/12040/1/star"), searched=False)
+    assert news.is_soccer(_item("Rugby Town sign Smith", "https://www.skysports.com/football/news/11095/1/x"), searched=False)
+
+
+def test_feed_and_player_searches_are_soccer_only():
+    urls = []
+
+    def fetch(url):
+        urls.append(url)
+        return FEED.replace("Match report: Saka scores twice", "NFL: quarterback signs")
+    c = news.NewsCache(fetch=fetch)
+    c.player("Bukayo Saka", "Arsenal")
+    assert "%22Arsenal%22%20OR%20%22soccer%22" in urls[0] and "-NFL" in urls[0]
+    assert [i["title"] for i in c.player("Bukayo Saka", "Arsenal")] == ["Arsenal agree deal for Lamine Yamal"]
+    c.general()
+    assert "https://www.skysports.com/rss/11095" in urls and not any("12040" in u for u in urls)
