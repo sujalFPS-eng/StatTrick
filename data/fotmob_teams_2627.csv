@@ -1,0 +1,133 @@
+team,position,played,points,ppg,league,season
+Arsenal,1,16,37,2.3125,Premier League,2026-2027
+Manchester City,2,16,31,1.9375,Premier League,2026-2027
+Brighton & Hove Albion,3,16,30,1.875,Premier League,2026-2027
+Liverpool,4,16,29,1.8125,Premier League,2026-2027
+Leeds United,5,16,27,1.6875,Premier League,2026-2027
+Brentford,6,16,25,1.5625,Premier League,2026-2027
+Aston Villa,7,16,25,1.5625,Premier League,2026-2027
+Newcastle United,8,16,25,1.5625,Premier League,2026-2027
+Hull City,9,16,24,1.5,Premier League,2026-2027
+Chelsea,10,16,23,1.4375,Premier League,2026-2027
+AFC Bournemouth,11,16,23,1.4375,Premier League,2026-2027
+Tottenham Hotspur,12,16,20,1.25,Premier League,2026-2027
+Nottingham Forest,13,16,18,1.125,Premier League,2026-2027
+Everton,14,16,18,1.125,Premier League,2026-2027
+Coventry City,15,16,16,1.0,Premier League,2026-2027
+Sunderland,16,16,14,0.875,Premier League,2026-2027
+Fulham,17,16,13,0.8125,Premier League,2026-2027
+Crystal Palace,18,16,12,0.75,Premier League,2026-2027
+Ipswich Town,19,16,12,0.75,Premier League,2026-2027
+Manchester United,20,16,11,0.6875,Premier League,2026-2027
+Barcelona,1,18,51,2.8333,La Liga,2026-2027
+Real Madrid,2,18,43,2.3889,La Liga,2026-2027
+Atlético Madrid,3,18,38,2.1111,La Liga,2026-2027
+Real Betis,4,17,31,1.8235,La Liga,2026-2027
+Sevilla,5,17,29,1.7059,La Liga,2026-2027
+Athletic Club,6,17,27,1.5882,La Liga,2026-2027
+Villarreal,7,17,27,1.5882,La Liga,2026-2027
+Real Sociedad,8,18,25,1.3889,La Liga,2026-2027
+Deportivo Alavés,9,17,24,1.4118,La Liga,2026-2027
+Espanyol,10,17,21,1.2353,La Liga,2026-2027
+Rayo Vallecano,11,17,21,1.2353,La Liga,2026-2027
+Racing Santander,12,17,21,1.2353,La Liga,2026-2027
+Deportivo A Coruña,13,17,19,1.1176,La Liga,2026-2027
+Osasuna,14,17,19,1.1176,La Liga,2026-2027
+Valencia,15,17,17,1.0,La Liga,2026-2027
+Getafe,16,17,16,0.9412,La Liga,2026-2027
+Celta Vigo,17,17,14,0.8235,La Liga,2026-2027
+Levante,18,17,13,0.7647,La Liga,2026-2027
+Elche,19,17,12,0.7059,La Liga,2026-2027
+Málaga,20,17,5,0.2941,La Liga,2026-2027
+Lazio,1,16,42,2.625,Serie A,2026-2027
+Inter,2,16,37,2.3125,Serie A,2026-2027
+Milan,3,16,35,2.1875,Serie A,2026-2027
+Roma,4,16,33,2.0625,Serie A,2026-2027
+Como,5,16,33,2.0625,Serie A,2026-2027
+Juventus,6,16,27,1.6875,Serie A,2026-2027
+Frosinone,7,16,27,1.6875,Serie A,2026-2027
+Bologna,8,16,25,1.5625,Serie A,2026-2027
+Atalanta,9,16,23,1.4375,Serie A,2026-2027
+Napoli,10,16,21,1.3125,Serie A,2026-2027
+Torino,11,16,19,1.1875,Serie A,2026-2027
+Monza,12,16,19,1.1875,Serie A,2026-2027
+Cagliari,13,16,17,1.0625,Serie A,2026-2027
+Genoa,14,16,17,1.0625,Serie A,2026-2027
+Sassuolo,15,16,15,0.9375,Serie A,2026-2027
+Lecce,16,16,13,0.8125,Serie A,2026-2027
+Fiorentina,17,16,12,0.75,Serie A,2026-2027
+Udinese,18,16,12,0.75,Serie A,2026-2027
+Venezia,19,16,11,0.6875,Serie A,2026-2027
+Parma,20,16,11,0.6875,Serie A,2026-2027
+Bayer Leverkusen,1,14,31,2.2143,Bundesliga,2026-2027
+Freiburg,2,14,30,2.1429,Bundesliga,2026-2027
+Borussia Dortmund,3,14,30,2.1429,Bundesliga,2026-2027
+Bayern München,4,14,29,2.0714,Bundesliga,2026-2027
+RB Leipzig,5,14,25,1.7857,Bundesliga,2026-2027
+Augsburg,6,14,21,1.5,Bundesliga,2026-2027
+Elversberg,7,14,20,1.4286,Bundesliga,2026-2027
+Eintracht Frankfurt,8,14,20,1.4286,Bundesliga,2026-2027
+Hoffenheim,9,14,19,1.3571,Bundesliga,2026-2027
+Werder Bremen,10,14,19,1.3571,Bundesliga,2026-2027
+1. FC Köln,11,14,17,1.2143,Bundesliga,2026-2027
+Mainz 05,12,14,17,1.2143,Bundesliga,2026-2027
+VfB Stuttgart,13,14,17,1.2143,Bundesliga,2026-2027
+Hamburger SV,14,14,17,1.2143,Bundesliga,2026-2027
+Paderborn,15,14,13,0.9286,Bundesliga,2026-2027
+Schalke 04,16,14,13,0.9286,Bundesliga,2026-2027
+Union Berlin,17,14,7,0.5,Bundesliga,2026-2027
+Borussia Mönchengladbach,18,14,6,0.4286,Bundesliga,2026-2027
+Paris Saint-Germain,1,14,35,2.5,Ligue 1,2026-2027
+Marseille,2,14,26,1.8571,Ligue 1,2026-2027
+Paris FC,3,14,24,1.7143,Ligue 1,2026-2027
+Lyon,4,14,23,1.6429,Ligue 1,2026-2027
+Monaco,5,14,23,1.6429,Ligue 1,2026-2027
+Rennes,6,14,23,1.6429,Ligue 1,2026-2027
+Lille,7,14,22,1.5714,Ligue 1,2026-2027
+Lorient,8,14,22,1.5714,Ligue 1,2026-2027
+Brest,9,14,21,1.5,Ligue 1,2026-2027
+Lens,10,14,20,1.4286,Ligue 1,2026-2027
+Nice,11,14,20,1.4286,Ligue 1,2026-2027
+Toulouse,12,14,18,1.2857,Ligue 1,2026-2027
+Le Mans,13,14,15,1.0714,Ligue 1,2026-2027
+Troyes,14,14,14,1.0,Ligue 1,2026-2027
+Strasbourg,15,14,13,0.9286,Ligue 1,2026-2027
+Auxerre,16,14,13,0.9286,Ligue 1,2026-2027
+Angers,17,14,11,0.7857,Ligue 1,2026-2027
+Le Havre,18,14,8,0.5714,Ligue 1,2026-2027
+Real Madrid,1,6,18,3.0,Champions League,2026-2027
+Barcelona,2,6,15,2.5,Champions League,2026-2027
+Paris Saint-Germain,3,6,14,2.3333,Champions League,2026-2027
+Como,4,6,13,2.1667,Champions League,2026-2027
+Real Betis,5,6,13,2.1667,Champions League,2026-2027
+Borussia Dortmund,6,6,13,2.1667,Champions League,2026-2027
+Liverpool,7,6,12,2.0,Champions League,2026-2027
+Sporting CP,8,6,11,1.8333,Champions League,2026-2027
+Arsenal,9,6,11,1.8333,Champions League,2026-2027
+Aston Villa,10,6,10,1.6667,Champions League,2026-2027
+Manchester City,11,6,10,1.6667,Champions League,2026-2027
+Galatasaray,12,6,10,1.6667,Champions League,2026-2027
+Inter,13,6,9,1.5,Champions League,2026-2027
+FC Porto,14,6,9,1.5,Champions League,2026-2027
+Club Brugge,15,6,9,1.5,Champions League,2026-2027
+Villarreal,16,6,9,1.5,Champions League,2026-2027
+Fenerbahçe,17,6,9,1.5,Champions League,2026-2027
+Bayern München,18,6,8,1.3333,Champions League,2026-2027
+Atlético Madrid,19,6,8,1.3333,Champions League,2026-2027
+Manchester United,20,6,8,1.3333,Champions League,2026-2027
+Shakhtar Donetsk,21,6,7,1.1667,Champions League,2026-2027
+LASK,22,6,7,1.1667,Champions League,2026-2027
+VfB Stuttgart,23,6,7,1.1667,Champions League,2026-2027
+Viking,24,6,7,1.1667,Champions League,2026-2027
+Napoli,25,6,7,1.1667,Champions League,2026-2027
+RB Leipzig,26,6,7,1.1667,Champions League,2026-2027
+Lille,27,6,7,1.1667,Champions League,2026-2027
+Bodø/Glimt,28,6,7,1.1667,Champions League,2026-2027
+Roma,29,6,6,1.0,Champions League,2026-2027
+Lens,30,6,6,1.0,Champions League,2026-2027
+PSV Eindhoven,31,6,5,0.8333,Champions League,2026-2027
+Slavia Prague,32,6,4,0.6667,Champions League,2026-2027
+AEK Athens,33,6,4,0.6667,Champions League,2026-2027
+Feyenoord,34,6,3,0.5,Champions League,2026-2027
+Sabah FK,35,6,3,0.5,Champions League,2026-2027
+Slovan Bratislava,36,6,0,0.0,Champions League,2026-2027

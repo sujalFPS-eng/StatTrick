@@ -50,13 +50,16 @@
         "saves",
         "_goals_prevented",
         "clean_sheet",
-        "rating"
+        "rating",
+        "yellow_card",
+        "red_card"
       ],
       "stats_missing": [],
       "players": 466,
       "max_games": 16,
-      "checked_at": "2026-12-24T00:01Z",
-      "saved_at": "2026-12-24T00:01Z"
+      "checked_at": "2026-12-24T02:47Z",
+      "saved_at": "2026-12-24T02:47Z",
+      "table_clubs": 20
     }
   },
   "La Liga": {
@@ -110,13 +113,16 @@
         "saves",
         "_goals_prevented",
         "clean_sheet",
-        "rating"
+        "rating",
+        "yellow_card",
+        "red_card"
       ],
       "stats_missing": [],
-      "players": 506,
+      "players": 508,
       "max_games": 18,
-      "checked_at": "2026-12-24T00:01Z",
-      "saved_at": "2026-12-24T00:01Z"
+      "checked_at": "2026-12-24T02:47Z",
+      "saved_at": "2026-12-24T02:47Z",
+      "table_clubs": 20
     }
   },
   "Serie A": {
@@ -170,13 +176,16 @@
         "saves",
         "_goals_prevented",
         "clean_sheet",
-        "rating"
+        "rating",
+        "yellow_card",
+        "red_card"
       ],
       "stats_missing": [],
       "players": 512,
       "max_games": 16,
-      "checked_at": "2026-12-24T00:01Z",
-      "saved_at": "2026-12-24T00:01Z"
+      "checked_at": "2026-12-24T02:47Z",
+      "saved_at": "2026-12-24T02:47Z",
+      "table_clubs": 20
     }
   },
   "Bundesliga": {
@@ -230,13 +239,16 @@
         "saves",
         "_goals_prevented",
         "clean_sheet",
-        "rating"
+        "rating",
+        "yellow_card",
+        "red_card"
       ],
       "stats_missing": [],
-      "players": 434,
+      "players": 435,
       "max_games": 14,
-      "checked_at": "2026-12-24T00:01Z",
-      "saved_at": "2026-12-24T00:01Z"
+      "checked_at": "2026-12-24T02:47Z",
+      "saved_at": "2026-12-24T02:47Z",
+      "table_clubs": 18
     }
   },
   "Ligue 1": {
@@ -290,13 +302,16 @@
         "saves",
         "_goals_prevented",
         "clean_sheet",
-        "rating"
+        "rating",
+        "yellow_card",
+        "red_card"
       ],
       "stats_missing": [],
       "players": 444,
       "max_games": 14,
-      "checked_at": "2026-12-24T00:01Z",
-      "saved_at": "2026-12-24T00:01Z"
+      "checked_at": "2026-12-24T02:47Z",
+      "saved_at": "2026-12-24T02:47Z",
+      "table_clubs": 18
     }
   },
   "Champions League": {
@@ -350,13 +365,16 @@
         "saves",
         "_goals_prevented",
         "clean_sheet",
-        "rating"
+        "rating",
+        "yellow_card",
+        "red_card"
       ],
       "stats_missing": [],
-      "players": 788,
+      "players": 790,
       "max_games": 6,
-      "checked_at": "2026-12-24T00:01Z",
-      "saved_at": "2026-12-24T00:01Z"
+      "checked_at": "2026-12-24T02:47Z",
+      "saved_at": "2026-12-24T02:47Z",
+      "table_clubs": 36
     }
   }
 }

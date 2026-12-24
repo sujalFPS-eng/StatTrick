@@ -6,43 +6,43 @@
       "check": "Premier League match stats",
       "source": "FotMob",
       "status": "ok",
-      "detail": "updated 0.1 days ago, up to matchday 16"
+      "detail": "updated 0 days ago, up to matchday 16"
     },
     {
       "check": "La Liga match stats",
       "source": "FotMob",
       "status": "ok",
-      "detail": "updated 0.1 days ago, up to matchday 18"
+      "detail": "updated 0 days ago, up to matchday 18"
     },
     {
       "check": "Serie A match stats",
       "source": "FotMob",
       "status": "ok",
-      "detail": "updated 0.1 days ago, up to matchday 16"
+      "detail": "updated 0 days ago, up to matchday 16"
     },
     {
       "check": "Bundesliga match stats",
       "source": "FotMob",
       "status": "ok",
-      "detail": "updated 0.1 days ago, up to matchday 14"
+      "detail": "updated 0 days ago, up to matchday 14"
     },
     {
       "check": "Ligue 1 match stats",
       "source": "FotMob",
       "status": "ok",
-      "detail": "updated 0.1 days ago, up to matchday 14"
+      "detail": "updated 0 days ago, up to matchday 14"
     },
     {
       "check": "Champions League stats",
       "source": "FotMob",
       "status": "ok",
-      "detail": "updated 0.1 days ago, 788 players"
+      "detail": "updated 0 days ago, 790 players"
     },
     {
       "check": "Market values",
       "source": "FotMob",
       "status": "ok",
-      "detail": "3,187 players valued; newest fetch 0.1 days ago, oldest 0.1"
+      "detail": "3,187 players valued; newest fetch 0 days ago, oldest 0.1"
     },
     {
       "check": "FBref scrape",
@@ -53,8 +53,8 @@
     {
       "check": "2025-2026 model stats",
       "source": "all",
-      "status": "ok",
-      "detail": "missing for most players: prgc, prgp, aer_won (no free source for progressive passes/carries or aerials)"
+      "status": "warning",
+      "detail": "missing for most players: prgc, prgp, aer_won, psxg_net (no free source for progressive passes/carries or aerials)"
     },
     {
       "check": "2026-2027 model stats",
@@ -69,19 +69,19 @@
       "stats": {
         "gls": 1.0,
         "ast": 1.0,
-        "xg": 0.98,
-        "xag": 0.98,
+        "xg": 0.981,
+        "xag": 0.981,
         "sh": 0.995,
         "sot": 0.998,
         "prgc": 0.0,
         "prgp": 0.0,
-        "tkl": 0.957,
+        "tkl": 0.564,
         "int": 0.998,
-        "clr": 0.957,
-        "blk": 0.957,
+        "clr": 0.562,
+        "blk": 0.548,
         "aer_won": 0.0,
         "saves": 1.0,
-        "psxg_net": 0.985
+        "psxg_net": 0.495
       }
     },
     "2026-2027": {
@@ -91,17 +91,17 @@
         "ast": 1.0,
         "xg": 0.981,
         "xag": 0.981,
-        "sh": 0.904,
-        "sot": 0.972,
+        "sh": 0.715,
+        "sot": 0.715,
         "prgc": 0.0,
         "prgp": 0.0,
-        "tkl": 0.972,
-        "int": 0.972,
-        "clr": 0.972,
-        "blk": 0.972,
+        "tkl": 0.731,
+        "int": 0.727,
+        "clr": 0.731,
+        "blk": 0.708,
         "aer_won": 0.0,
-        "saves": 0.986,
-        "psxg_net": 0.986
+        "saves": 0.667,
+        "psxg_net": 0.667
       }
     }
   }
