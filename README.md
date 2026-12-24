@@ -8,6 +8,13 @@ data (FBref) with financial transfer valuations (Transfermarkt).
 > app fixes it carries and why each one mattered. Numbers below are regenerated from a
 > live run of the patched pipeline, not hand-typed.
 
+## Curler, the daily player puzzle
+
+`/play` in the web app. One career drawn as a market-value line, six clues, one player a day.
+`src/build_game.py` builds the calendar a year ahead (weekly data refreshes never change a published day)
+and `api/game.py` serves it. To pull a wrong or unfair answer, add its FotMob id to
+`data/game_blocklist.json`. A club that has no name yet goes into `data/game_clubs.json`.
+
 ## Core Architecture & Engine Capabilities
 
 ### 1. Fair-Value Modeling (`XGBoost`, out-of-fold)

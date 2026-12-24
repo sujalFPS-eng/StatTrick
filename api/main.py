@@ -22,7 +22,7 @@ from pydantic import BaseModel, Field  # noqa: E402
 from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
 from fastapi.middleware.gzip import GZipMiddleware  # noqa: E402
 
-from api import news, services, stories, studio  # noqa: E402
+from api import game, news, services, stories, studio  # noqa: E402
 from api.store import DataStore, get_store  # noqa: E402
 
 log = logging.getLogger("stattrick.api")
@@ -179,6 +179,34 @@ def studio_data(store: Store, player: Annotated[list[str] | None, Query(max_leng
 @app.get("/stories")
 def story_ideas(store: Store):
     return stories.stories(store)
+
+
+# -- Curler, the daily game ---------------------------------------------------------------------------
+# No Store here: the game reads its own files, so it keeps working while the database is waking up.
+class GameTurn(BaseModel):
+    date: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+    turn: int = Field(ge=1, le=game.TURNS)
+    guess: int | None = None
+
+
+@app.get("/game/players")
+def game_players():
+    return game.guessable()
+
+
+@app.get("/game/puzzle")
+def game_puzzle(date: str):
+    return _guard(game.puzzle, date)
+
+
+@app.get("/game/calendar")
+def game_calendar():
+    return game.calendar()
+
+
+@app.post("/game/turn")
+def game_turn(body: GameTurn):
+    return _guard(game.turn, body.date, body.turn, body.guess)
 
 
 # -- News -------------------------------------------------------------------------------------------

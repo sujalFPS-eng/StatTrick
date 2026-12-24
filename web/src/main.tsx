@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import "./styles.css";
 import Layout from "./components/Layout";
+import { Skeleton } from "./components/Status";
 import Player, { DefaultPlayer } from "./pages/Player";
 import Replace from "./pages/Replace";
 import Screener from "./pages/Screener";
@@ -16,6 +17,7 @@ import Studio from "./pages/Studio";
 import News from "./pages/News";
 import Stories from "./pages/Stories";
 
+const Play = lazy(() => import("./pages/Play"));
 // every chart on one page, for building and testing; not in the production bundle
 const Gallery = import.meta.env.DEV ? lazy(() => import("./pages/Gallery")) : null;
 
@@ -27,6 +29,7 @@ createRoot(document.getElementById("root")!).render(
           <Route index element={<Navigate to="/player" replace />} />
           <Route path="player" element={<DefaultPlayer />} />
           <Route path="player/:name" element={<Player />} />
+          <Route path="play" element={<Suspense fallback={<Skeleton what="Loading the puzzle" />}><Play /></Suspense>} />
           <Route path="replace" element={<Replace />} />
           <Route path="screener" element={<Screener />} />
           <Route path="compare" element={<Compare />} />

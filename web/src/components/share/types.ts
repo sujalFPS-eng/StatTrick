@@ -13,6 +13,8 @@ export interface ShareSpec {
   asOf?: string;
   /** In-app path that rebuilds this chart for "Copy link". Defaults to the current address. */
   path?: string;
+  /** What the clip ends on, unless the visitor has set their own line. */
+  endLine?: string;
   /** Without extension. */
   fileName?: string;
   /** The same chart at export size. The caller sets the theme with ChartThemeContext. */
