@@ -14,6 +14,7 @@ from fastapi.testclient import TestClient
 from api import game
 from api.main import app
 from src import build_game as bg
+from src import game_people as gp
 
 NAMES = {1: "Alpha", 2: "Beta", 3: "Gamma", 9: None}
 
@@ -192,14 +193,22 @@ def test_tomorrows_puzzle_stays_shut(client):
 
 def test_clubs_from_before_2015(client, pool):
     known = {"7": {"name": "Old Hand", "clubs": ["First", "Hidden"]}}
-    assert bg.early_clubs(known, 7, "1988-01-01", "2014-12-31") == ["First", "Hidden"]
-    assert bg.early_clubs(known, 8, "1988-01-01", "2014-12-31") is None and bg.early_clubs(known, 9, "2003-01-01", "2019-06-30") == []     # not looked up is not "none"
+    assert bg.early_clubs(known, 7) == ["First", "Hidden"]
+    assert bg.early_clubs(known, 8) is None                         # not looked up is not "none"
     path, mates = (next(c for c in game.clues({**player(1), "hidden": "Hidden", "early": ["First", "Hidden"]}) if c["kind"] == k) for k in ("path", "mates"))
     assert path["early"] == ["First", None] and mates["early"] == ["First", "Hidden"]
     day = (bg.LAUNCH + timedelta(days=1)).isoformat()
     old = bg.schedule(pool, {}, bg.LAUNCH)
     fixed = bg.schedule({i: {**p, "early": ["First"]} for i, p in pool.items()}, old, bg.LAUNCH)
     assert fixed[day]["early"] == ["First"] and fixed[day]["id"] == old[day]["id"]                      # reaches a frozen day
+
+
+def test_a_title_nobody_could_settle_is_left_out_in_every_game():
+    """FotMob gives Lukaku the 2012 Champions League; the legends' list says "not sure"."""
+    p = {**player(1), "club": "New1", "early": [], "shirt": None, "trophies": [["Champions League", 1], ["FA Cup", 1]]}
+    assert bg.settled(p["trophies"], ["Champions League"]) == [["FA Cup", 1]] and bg.settled(None, ["Champions League"]) is None
+    who = gp.person(p, {"stints": [], "also": [], "unsure": ["Champions League"]})
+    assert gp.fits(who, "trophy", "Champions League") is None and gp.fits(who, "trophy", "FA Cup") is True
 
 
 def test_a_date_that_is_no_date_is_refused(client):
@@ -227,7 +236,7 @@ def test_the_published_calendar_is_playable():
     assert len(cal) > 300 and len(more) > 50
     for day, p in [*cal.items(), *more.items()]:
         assert str(p["id"]) in everyone, day
-        assert p.get("legend") or p["early"] is not None, f"{p['name']}: look up their clubs before 2015 for game_early_clubs.json"
+        assert p.get("legend") or p["early"] is not None, f"{p['name']}: look up their first clubs for game_early_clubs.json"
         assert len(p["stints"]) >= 2 and p["hidden"] in {s["club"] for s in p["stints"]} and all(s["club"] for s in p["stints"]), day
         assert p["country"] and p["height"] > 150, day
         if p.get("legend"):

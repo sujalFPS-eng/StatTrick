@@ -14,11 +14,12 @@ TODAY_BALLON = {"Lionel Messi", "Cristiano Ronaldo", "Luka Modrić", "Karim Benz
 
 def person(p: dict, early: dict | None = None) -> dict:
     """One of today's players. early: their Wikidata career."""
-    won = None if p["trophies"] is None else {t for t, _ in p["trophies"]}
+    doubt = set((early or {}).get("unsure", []))         # one rule for every game: a title the legends' list can't settle is "not sure"
+    won = None if p["trophies"] is None else {t for t, _ in p["trophies"]} - doubt
     ballon = ["Ballon d'Or"] if p["name"] in TODAY_BALLON else []
     return {"name": p["name"], "dob": p["dob"], "group": p["group"], "country": p["country"], "also": (early or {}).get("also", []), "height": p["height"], "caps": p["caps"], "shirt": p["shirt"],
             "goals": p["goals"], "club": p["club"], "clubs": sorted({s["club"] for s in p["stints"]} | {s["club"] for s in (early or {}).get("stints", [])} | set(p.get("early") or [])),
-            "won": [t for t in TROPHIES if t in (won or ())] + ballon, "unsure": [t for t in TROPHIES if t != "Ballon d'Or"] if won is None else [], "legend": False, "star": False}
+            "won": [t for t in TROPHIES if t in (won or ())] + ballon, "unsure": [t for t in TROPHIES if t != "Ballon d'Or" and (won is None or t in doubt)], "legend": False, "star": False}
 
 
 def legend(p: dict) -> dict:
