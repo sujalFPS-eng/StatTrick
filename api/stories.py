@@ -32,7 +32,7 @@ CLONE_MIN_SIMILARITY = 85.0
 CLONE_MAX_AGE = 28             # nobody replaces a star with a 33-year-old
 MIN_RACE_MINUTES = 450         # five full games this season before finishing means anything
 
-CLUB_NAMES = {"Paris S-G": "PSG", "Manchester Utd": "Manchester United", "Gladbach": "Mönchengladbach"}      # as a commentator says them
+CLUB_NAMES = {"Paris Saint-Germain": "PSG", "Borussia Mönchengladbach": "Mönchengladbach"}      # as a commentator says them
 
 _lock = threading.Lock()
 

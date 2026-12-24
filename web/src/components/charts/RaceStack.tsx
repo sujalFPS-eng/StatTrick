@@ -7,8 +7,9 @@ export interface RacePart { key: string; label: string; points: number }
 export interface RaceStackRow { name: string; club?: string; parts: RacePart[]; total: number; pick?: string }
 interface Props extends ChartProps { rows: RaceStackRow[]; max?: number; totalLabel?: string; onPick?: (id: string) => void }
 
-/** Series colours for the first five parts, then two greys for any more. */
-const partColor = (i: number, t: ChartTheme) => t.series[i] ?? [t.axis, t.context][(i - t.series.length) % 2];
+/** Series colours for the first five parts, then these: eight parts, ten in a season with a World Cup, and no two may look alike. */
+const MORE = ["#C2357A", "#947000"], LAST = "#8A5A3C";
+const partColor = (i: number, t: ChartTheme) => t.series[i] ?? [...MORE, t.axis, LAST, t.context][(i - t.series.length) % 5];
 
 /** What each total is made of: one stacked bar per player. Any number of parts, in the order first seen. */
 export default function RaceStack({ rows: all, max = 100, totalLabel = "Race Score", onPick, ...size }: Props) {

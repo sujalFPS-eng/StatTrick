@@ -113,45 +113,56 @@ def make_pkey(name: pd.Series, born: pd.Series) -> pd.Series:
 
 
 # --------------------------------------------------------------------------- clubs
-# Canonical label = the FBref spelling. Keys are name_key() of the variants.
+# The one list of club names: pages, charts, videos and the search all read it. The label is the name a fan
+# writes, never a source's abbreviation; keys are name_key() of every other way to write it.
 _CLUB_ALIASES = {
-    "newcastle": "Newcastle Utd", "newcastle united": "Newcastle Utd",
-    "manchester united": "Manchester Utd", "man utd": "Manchester Utd",
+    "newcastle": "Newcastle United", "newcastle united": "Newcastle United",
+    "manchester united": "Manchester United", "man utd": "Manchester United",
     "man city": "Manchester City",
-    "paris sg": "Paris S-G", "paris s g": "Paris S-G", "paris saint germain": "Paris S-G", "psg": "Paris S-G",
+    "paris sg": "Paris Saint-Germain", "paris s g": "Paris Saint-Germain", "paris saint germain": "Paris Saint-Germain", "psg": "Paris Saint-Germain",
     "west ham united": "West Ham", "tottenham hotspur": "Tottenham", "spurs": "Tottenham",
-    "nottingham": "Nott'ham Forest", "nottingham forest": "Nott'ham Forest", "nottham forest": "Nott'ham Forest",
-    "eintracht frankfurt": "Eint Frankfurt", "frankfurt": "Eint Frankfurt",
+    "nottingham": "Nottingham Forest", "nottingham forest": "Nottingham Forest", "nottham forest": "Nottingham Forest",
+    "eintracht frankfurt": "Eintracht Frankfurt", "frankfurt": "Eintracht Frankfurt",
     "stade rennais fc": "Rennes", "stade rennais": "Rennes",
     # Understat spellings
-    "alaves": "Alavés", "borussia m gladbach": "Gladbach", "fc cologne": "Köln",
+    "alaves": "Alavés", "borussia m gladbach": "Borussia Mönchengladbach", "fc cologne": "Köln",
     "fc heidenheim": "Heidenheim", "parma calcio 1913": "Parma", "rasenballsport leipzig": "RB Leipzig",
-    "real oviedo": "Oviedo", "verona": "Hellas Verona", "vfb stuttgart": "Stuttgart",
-    "coventry": "Coventry City", "deportivo la coruna": "Dep. A Coruña", "hull": "Hull City",
-    "ipswich": "Ipswich Town", "malaga": "Málaga", "paderborn": "Paderborn 07",
-    "racing santander": "Racing Sant",
-    "real betis": "Betis", "sheffield united": "Sheffield Utd",
-    "st pauli": "St Pauli", "fc st pauli": "St Pauli",
+    "real oviedo": "Real Oviedo", "verona": "Hellas Verona", "vfb stuttgart": "Stuttgart",
+    "coventry": "Coventry City", "deportivo la coruna": "Deportivo A Coruña", "hull": "Hull City",
+    "ipswich": "Ipswich Town", "malaga": "Málaga", "paderborn": "Paderborn",
+    "racing santander": "Racing Santander",
+    "real betis": "Real Betis", "sheffield united": "Sheffield United",
+    "st pauli": "St. Pauli", "fc st pauli": "St. Pauli",
     "brighton and hove albion": "Brighton", "brighton hove albion": "Brighton",
     "wolverhampton wanderers": "Wolves", "leeds": "Leeds United",
     "ac milan": "Milan", "inter milan": "Inter", "internazionale": "Inter",
-    "borussia monchengladbach": "Gladbach", "monchengladbach": "Gladbach",
+    "borussia monchengladbach": "Borussia Mönchengladbach", "monchengladbach": "Borussia Mönchengladbach",
     "bayern munchen": "Bayern Munich", "fc bayern munchen": "Bayern Munich", "afc bournemouth": "Bournemouth",
-    "borussia dortmund": "Dortmund", "bayer leverkusen": "Leverkusen",
+    "borussia dortmund": "Borussia Dortmund", "bayer leverkusen": "Bayer Leverkusen",
     "atletico de madrid": "Atlético Madrid", "atletico madrid": "Atlético Madrid",
     "athletic bilbao": "Athletic Club", "celta de vigo": "Celta Vigo",
     "1 fc koln": "Köln", "fc koln": "Köln", "koln": "Köln",
     "olympique lyonnais": "Lyon", "olympique de marseille": "Marseille", "as monaco": "Monaco",
     # FotMob's spellings up to 2025-26
-    "fc augsburg": "Augsburg", "bayer 04 leverkusen": "Leverkusen", "1 fc union berlin": "Union Berlin",
-    "1 fsv mainz 05": "Mainz 05", "dsc arminia bielefeld": "Arminia", "arminia bielefeld": "Arminia", "fc schalke 04": "Schalke 04",
+    "fc augsburg": "Augsburg", "bayer 04 leverkusen": "Bayer Leverkusen", "1 fc union berlin": "Union Berlin",
+    "1 fsv mainz 05": "Mainz 05", "dsc arminia bielefeld": "Arminia Bielefeld", "arminia bielefeld": "Arminia Bielefeld", "fc schalke 04": "Schalke 04",
     "sv werder bremen": "Werder Bremen", "sport club freiburg": "Freiburg", "sc freiburg": "Freiburg",
     "tsg 1899 hoffenheim": "Hoffenheim", "tsg hoffenheim": "Hoffenheim", "vfl wolfsburg": "Wolfsburg", "vfl bochum 1848": "Bochum",
-    "vfl bochum": "Bochum", "1 fc heidenheim 1846": "Heidenheim", "sv darmstadt 98": "Darmstadt 98", "darmstadt": "Darmstadt 98",
+    "vfl bochum": "Bochum", "1 fc heidenheim 1846": "Heidenheim", "sv darmstadt 98": "Darmstadt", "darmstadt": "Darmstadt",
     "spvgg greuther furth": "Greuther Fürth", "1 fc nurnberg": "Nürnberg", "hannover 96": "Hannover 96",
-    "granada cf": "Granada", "real valladolid": "Valladolid", "st etienne": "Saint-Étienne", "deportivo alaves": "Alavés",
-    "deportivo a coruna": "Dep. A Coruña", "racing de santander": "Racing Sant", "valencia cf": "Valencia",
-    "ingolstadt": "FC Ingolstadt 04", "sc paderborn 07": "Paderborn 07",
+    "granada cf": "Granada", "real valladolid": "Real Valladolid", "st etienne": "Saint-Étienne", "deportivo alaves": "Alavés",
+    "deportivo a coruna": "Deportivo A Coruña", "racing de santander": "Racing Santander", "valencia cf": "Valencia",
+    "ingolstadt": "Ingolstadt", "sc paderborn 07": "Paderborn",
+    # FBref's and older labels of ours: still in the database, in shared links and in saved files
+    "newcastle utd": "Newcastle United", "sheffield utd": "Sheffield United", "eint frankfurt": "Eintracht Frankfurt", "dep a coruna": "Deportivo A Coruña",
+    "racing sant": "Racing Santander", "betis": "Real Betis", "gladbach": "Borussia Mönchengladbach", "dortmund": "Borussia Dortmund", "bvb": "Borussia Dortmund",
+    "leverkusen": "Bayer Leverkusen", "arminia": "Arminia Bielefeld", "oviedo": "Real Oviedo", "valladolid": "Real Valladolid", "fc ingolstadt 04": "Ingolstadt",
+    "darmstadt 98": "Darmstadt", "paderborn 07": "Paderborn",
+    # As fans type them
+    "manchester utd": "Manchester United", "man united": "Manchester United", "man u": "Manchester United", "nottm forest": "Nottingham Forest", "notts forest": "Nottingham Forest",
+    "paris st germain": "Paris Saint-Germain", "bayern": "Bayern Munich", "borussia moenchengladbach": "Borussia Mönchengladbach", "cologne": "Köln",
+    "atleti": "Atlético Madrid", "atletico": "Atlético Madrid", "bilbao": "Athletic Club", "barca": "Barcelona", "fc barcelona": "Barcelona",
+    "deportivo de la coruna": "Deportivo A Coruña", "la coruna": "Deportivo A Coruña", "juve": "Juventus", "as roma": "Roma", "ssc napoli": "Napoli", "inter milano": "Inter",
 }
 _CANON_BY_KEY = {name_key(v): v for v in _CLUB_ALIASES.values()}
 
@@ -162,6 +173,20 @@ def canon_club(name) -> str:
     raw = str(name).strip()
     k = name_key(raw)
     return _CLUB_ALIASES.get(k) or _CANON_BY_KEY.get(k) or raw
+
+
+def canon_label(name) -> str:
+    """A name that ends in its club, as two namesakes are told apart: "Vitinha (Paris S-G)" -> "Vitinha (Paris Saint-Germain)"."""
+    return re.sub(r" \((.+)\)$", lambda m: f" ({canon_club(m.group(1))})", str(name))
+
+
+def club_aliases() -> dict[str, list[str]]:
+    """{label: the other ways to write it}, for searches."""
+    out: dict[str, list[str]] = {}
+    for key, label in _CLUB_ALIASES.items():
+        if key != name_key(label):
+            out.setdefault(label, []).append(key)
+    return out
 
 
 # --------------------------------------------------------------------------- leagues

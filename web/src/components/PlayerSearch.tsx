@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { getJson, url, useApi, type Meta, type SearchHit } from "../lib/api";
+import { findClubs } from "../lib/clubs";
 import { eur } from "../lib/format";
 
 interface Props {
@@ -11,14 +12,11 @@ interface Props {
   className?: string;
 }
 
-const plain = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
-
 /** Typeahead over /players, and clubs when asked for: accent-insensitive, keyboard navigable (arrows, Enter, Escape). */
 export default function PlayerSearch({ onPick, onClub, placeholder = "Search players", label = "Search players", className = "" }: Props) {
   const [q, setQ] = useState("");
   const [found, setHits] = useState<SearchHit[]>([]);
-  const all = useApi<Meta>(onClub ? url("/meta") : null).data?.clubs ?? [], typed = plain(q);
-  const clubs = typed.length < 2 ? [] : all.filter((c) => plain(c).split(" ").some((_, i, ws) => ws.slice(i).join(" ").startsWith(typed))).slice(0, 3);
+  const meta = useApi<Meta>(onClub ? url("/meta") : null).data, clubs = findClubs(meta?.clubs ?? [], meta?.club_aliases ?? {}, q);
   const hits = [...clubs.map((c) => ({ name: c, sub: "Club", go: () => onClub?.(c) })), ...found.map((h) => ({ name: h.player, sub: `${h.squad} · ${eur(h.actual_value_m)}`, go: () => onPick(h.player) }))];
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
@@ -33,7 +31,7 @@ export default function PlayerSearch({ onPick, onClub, placeholder = "Search pla
     let live = true;
     timer.current = window.setTimeout(() => {
       getJson<SearchHit[]>(url("/players", { q: q.trim(), limit: 8 }))
-        .then((h) => { if (live) { setHits(h); setActive(0); setOpen(true); if (!h.length) setNone(`No player called "${q.trim()}" in the top five leagues.`); } })
+        .then((h) => { if (live) { setHits(h); setActive(0); setOpen(true); if (!h.length) setNone(`No player${onClub ? " or club" : ""} called "${q.trim()}" in the top five leagues.`); } })
         .catch(() => { if (live) { setHits([]); setOpen(true); setNone("Search isn't answering. Try again in a few seconds."); } });
     }, 180);
     return () => { live = false; };

@@ -123,9 +123,9 @@ def _famous():
     """name, club, position, value; plus what Transfermarkt calls them."""
     who = [("Martin Ødegaard", "Arsenal", "CAM", 65, "Martin Ødegaard"), ("Jens Odgaard", "Bologna", "ST", 8, "Jens Odgaard"),
            ("Gabriel Magalhães", "Arsenal", "CB", 75, "Gabriel"), ("Tiago Gabriel", "Lecce", "CB", 15, "Tiago Gabriel"), ("Gabriel Jesus", "Barcelona", "ST", 17, "Gabriel Jesus"),
-           ("Jude Bellingham", "Real Madrid", "CAM", 140, "Jude Bellingham"), ("Jobe Bellingham", "Dortmund", "CM", 30, "Jobe Bellingham"),
-           ("Bruno Fernandes", "Manchester Utd", "CAM", 40, "Bruno Fernandes"), ("Bruno Guimarães", "Newcastle Utd", "CM", 80, "Bruno Guimarães"), ("Enzo Fernández", "Chelsea", "CM", 80, "Enzo Fernández"),
-           ("Ben White", "Arsenal", "FULLBACK", 30, "Ben White"), ("Morgan Gibbs-White", "Nott'ham Forest", "CAM", 60, "Morgan Gibbs-White"),
+           ("Jude Bellingham", "Real Madrid", "CAM", 140, "Jude Bellingham"), ("Jobe Bellingham", "Borussia Dortmund", "CM", 30, "Jobe Bellingham"),
+           ("Bruno Fernandes", "Manchester United", "CAM", 40, "Bruno Fernandes"), ("Bruno Guimarães", "Newcastle United", "CM", 80, "Bruno Guimarães"), ("Enzo Fernández", "Chelsea", "CM", 80, "Enzo Fernández"),
+           ("Ben White", "Arsenal", "FULLBACK", 30, "Ben White"), ("Morgan Gibbs-White", "Nottingham Forest", "CAM", 60, "Morgan Gibbs-White"),
            ("Vinicius Júnior", "Real Madrid", "WINGER", 140, "Vinicius Junior"), ("Kevin De Bruyne", "Napoli", "CM", 8, "Kevin De Bruyne"),
            ("Alexander Isak", "Liverpool", "ST", 100, "Alexander Isak"), ("Florian Wirtz", "Liverpool", "CAM", 120, "Florian Wirtz"),
            ("Bukayo Saka", "Arsenal", "WINGER", 110, "Bukayo Saka"), ("Cole Palmer", "Chelsea", "CAM", 100, "Cole Palmer"), ("David Raya", "Arsenal", "GK", 40, "David Raya")]

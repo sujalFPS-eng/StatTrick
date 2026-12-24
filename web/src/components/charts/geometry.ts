@@ -61,9 +61,13 @@ export function wrapText(s: string, max: number, size = 12, weight = 400, lines 
 
 const PARTICLES = new Set(["van", "von", "de", "der", "den", "di", "da", "del", "della", "dos", "do", "el", "la", "le", "ter", "ten", "mac", "al"]);
 const SUFFIXES = new Set(["júnior", "junior", "jr", "jr.", "neto", "filho"]);
-/** "Virgil van Dijk" -> "van Dijk", "Vinicius Júnior" -> "Vinicius Júnior", "Pedri" -> "Pedri". */
+/** Players nobody calls by their last word. João Pedro, Igor Thiago and the like go by both. */
+const CALLED: Record<string, string> = { "Estêvão Willian": "Estêvão", "João Pedro": "João Pedro", "Igor Thiago": "Igor Thiago", "Luis Henrique": "Luis Henrique", "Luiz Henrique": "Luiz Henrique", "Juan Jesus": "Juan Jesus" };
+/** "Virgil van Dijk" -> "van Dijk", "Vinicius Júnior" -> "Vinicius Júnior", "Lee Kang-in" -> "Lee", "Pedri" -> "Pedri". */
 export function surname(name: string): string {
-  const w = name.trim().split(/\s+/);
+  const w = name.replace(/ \(.+\)$/, "").trim().split(/\s+/), known = CALLED[w.join(" ")];
+  if (known) return known;
+  if (w.length === 2 && /^\p{Lu}\p{Ll}+-\p{Ll}+$/u.test(w[1])) return w[0];          // Korean names put the family name first: Kim Min-jae
   let i = w.length - 1;
   if (i > 0 && SUFFIXES.has(w[i].toLowerCase())) i--;
   while (i > 1 && PARTICLES.has(w[i - 1].toLowerCase())) i--;

@@ -17,6 +17,7 @@ import src.system_fit as system_fit
 from api import services
 from api.main import app
 from api.store import DataStore, get_store, set_store, to_records
+from src.common import canon_club, canon_label, club_aliases
 from src.similarity_engine import PlayerSimilarityEngine
 
 CLUBS = [f"Club{i}" for i in range(10)]
@@ -306,6 +307,26 @@ def test_search_folds_letters_and_offers_close_spellings():
     assert find("oreilly") == find("O'Reilly") == find("o reilly") == ["Nico O’Reilly"]
     assert find("Hoilund") == ["Rasmus Højlund"] and find("zzzzzz") == []
     assert services.player_detail(store, "rasmus hojlund")["profile"]["player"] == "Rasmus Højlund"
+
+
+def test_names_in_either_order_and_clubs_by_any_name():
+    raw = people()
+    raw.loc[[0, 1, 2], "player"] = ["Lee Kang-in", "Lee Jae-sung", "Vitinha (Paris S-G)"]
+    raw.loc[[0, 1, 2, 3], "squad"] = ["Paris S-G", "Nott'ham Forest", "Racing de Santander", "Dep. A Coruña"]
+    raw["player"] = raw["player"].map(canon_label)
+    store = DataStore(players_raw=raw)
+    find = lambda q: [r["player"] for r in services.search_players(store, q)]      # noqa: E731
+    assert find("Kang In Lee") == find("kang-in lee") == find("Lee Kang In") == ["Lee Kang-in"] and store.find("Kang In Lee") == "Lee Kang-in"
+    assert find("in kang zz") == [] and store.find("in") is None
+    assert store.find("Vitinha (Paris S-G)") == "Vitinha (Paris Saint-Germain)"       # links and saved lists from before
+    for typed, club in [("psg", "Paris Saint-Germain"), ("Paris S-G", "Paris Saint-Germain"), ("nottm forest", "Nottingham Forest"), ("Racing Sant", "Racing Santander"), ("Deportivo La Coruña", "Deportivo A Coruña")]:
+        assert store.club(typed) == club
+    assert "man utd" in services.meta(store)["club_aliases"]["Manchester United"]
+
+
+def test_every_other_club_name_leads_to_one_label():
+    for label, others in club_aliases().items():
+        assert canon_club(label) == label and all(canon_club(o) == label for o in others)
 
 
 def test_player_and_club_names_in_any_case(client):

@@ -1,5 +1,5 @@
 import Frame, { NoChart, T, type Mark } from "./Frame";
-import { barPath, fitName, fitText } from "./geometry";
+import { barPath, fitName, fitText, textWidth } from "./geometry";
 import { fitRows, GROUP_ORDER, useChart, type ChartProps } from "./shared";
 
 /** l and r are percentiles (null = not recorded); lv and rv the raw per-90 values. */
@@ -9,7 +9,7 @@ interface Props extends ChartProps { left: string; right: string; rows: Butterfl
 export default function Butterfly({ left, right, rows: all, basis, onPick, ...size }: Props) {
   const c = useChart(size), { W, theme: t } = c;
   if (!all.length) return <NoChart>No shared stats to compare.</NoChart>;
-  const snug = c.fixed && !!c.H, phone = W < 480 && !snug, mid = phone ? 6 : snug ? 106 : 140, tip = 32, half = (W - mid) / 2 - tip;
+  const snug = c.fixed && !!c.H, phone = W < 480 && !snug, mid = phone ? 6 : snug ? Math.min(W * 0.4, Math.max(106, ...all.map((r) => textWidth(r.label, 13, 600) + 10))) : 140, tip = 32, half = (W - mid) / 2 - tip;
   const headed = new Set(all.map((r) => r.group ?? "")).size, one = phone ? 40 : snug ? 17 : 26, foot = basis ? 22 : 0;
   // an export drops the group names before it drops rows, and then keeps the biggest differences
   const whole = !snug || 40 + headed * 34 + all.length * 26 + foot <= c.H!, fit = fitRows(c, all.length, one, 32 + foot, 48), rowH = !whole ? fit.rowH : snug ? 26 : one, bh = snug ? Math.min(24, rowH * 0.64) : 14;
@@ -54,7 +54,7 @@ export default function Butterfly({ left, right, rows: all, basis, onPick, ...si
               <g key={row.label}>
                 {on === i && <rect x={0} y={ry} width={W} height={rowH} rx="6" fill={t.soft} fillOpacity="0.4" />}
                 {side(row.l, row.r, -1, 0)}{side(row.r, row.l, 1, 1)}
-                <T x={W / 2} y={phone ? ry + 10 : cy} anchor="middle" weight={whole ? 500 : 600} size={phone ? 12 : 13} fill={t.ink}>{fitText(row.label, phone ? W - 20 : mid - 8, phone ? 12 : 13, 500)}</T>
+                <T x={W / 2} y={phone ? ry + 10 : cy} anchor="middle" weight={whole ? 500 : 600} size={phone ? 12 : 13} fill={t.ink}>{fitText(row.label, phone ? W - 20 : mid - 8, phone ? 12 : 13, whole ? 500 : 600)}</T>
               </g>
             );
           })}

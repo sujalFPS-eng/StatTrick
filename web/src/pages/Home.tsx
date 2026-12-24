@@ -30,18 +30,25 @@ export default function Home() {
         <Now place={PLACES.stories} to={top && `/stories?story=${enc(top.id)}`} tone="orange" kicker="Story from the numbers" title={top ? top.hook : story.loading ? null : "What do the numbers say this week?"} text={`${story.data && story.data.stories.length > 1 ? `One of ${story.data.stories.length} stories` : "Stories"} you can save as a picture or a clip.`} go="Read it" />
       </div>
 
-      <section className="home-tools" aria-labelledby="tools">
-        <h2 id="tools">What do you want to do?</h2>
-        <div className="tool-groups">
-          {TOOLS.map((g) => (
-            <div key={g.name}>
-              <h3>{g.name}</h3>
-              {g.items.map((p) => <Link key={p.to} to={p.to} className="tool"><b>{p.name}</b><span>{p.ask}</span></Link>)}
-            </div>
-          ))}
-        </div>
-      </section>
+      <Tools title="What do you want to do?" />
     </>
+  );
+}
+
+/** Every page as a link, by the question it answers. */
+export function Tools({ title }: { title: string }) {
+  return (
+    <section className="home-tools" aria-labelledby="tools">
+      <h2 id="tools">{title}</h2>
+      <div className="tool-groups">
+        {TOOLS.map((g) => (
+          <div key={g.name}>
+            <h3>{g.name}</h3>
+            {g.items.map((p) => <Link key={p.to} to={p.to} className="tool"><b>{p.name}</b><span>{p.ask}</span></Link>)}
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }
 

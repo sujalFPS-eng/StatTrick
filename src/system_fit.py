@@ -6,7 +6,7 @@ Fixes vs. the original:
     are now built PER POSITION GROUP (GK / DEF / MID / ATT) and a player is compared to his
     own group's profile, not the whole-squad blend.
   - Squad labels go through common.canon_club first, so "Newcastle" / "Newcastle United" /
-    "Newcastle Utd" (previously 3 separate "clubs" in club_profiles) collapse into one.
+    "Newcastle United" (previously 3 separate "clubs" in club_profiles) collapse into one.
   - K-Means runs on attacking-mid-block features common to every group; archetype matching
     is unchanged (still a 1:1 greedy match to the theoretical profiles) but is now computed
     per position group so a "high-press CB corps" can be labelled independently of the
