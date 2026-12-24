@@ -35,12 +35,13 @@ def prices_before(year: int) -> pd.Series:
 
 def moves(ps: pd.DataFrame, positions: pd.Series, year: int) -> pd.DataFrame:
     """One row per (player who moved in the summer of `year`, club he could have joined); joined = 1 for the real one."""
-    from src.valuation_model import aggregate_players, classify_role
+    from src.valuation_model import aggregate_players, classify_role, nationalities
     pool = aggregate_players(ps[ps["season_start"] < year])
     pool = pool[(pool["min"] >= MIN_MINUTES) & (pool["last_season_start"] == year - 1)].reset_index(drop=True)
     pool["pos_clean"] = pool["pkey"].map(positions).fillna(pool.apply(classify_role, axis=1))
     pool = pool[pool["pos_clean"].map(POS_GROUP) != "GK"].reset_index(drop=True)
     pool["actual_value_m"] = pool["fotmob_id"].map(prices_before(year))
+    pool["past_clubs"], pool["nationality"] = pool["career_squads"].map("|".join), nationalities(pool)
     after = (ps[ps["season_start"] == year].sort_values("min").drop_duplicates("pkey", keep="last")
              .set_index("pkey")["squad"])
     fit = ClubFit(pool)
@@ -94,7 +95,8 @@ def main() -> None:
     d = pd.concat([moves(ps, positions, y) for y in range(first, cur + 1)], ignore_index=True)
 
     tests = range(cur - TEST_SUMMERS + 1, cur + 1)
-    parts = {"new score": FEATURES, "style only": PARTS["style"], "level only": PARTS["level"]}
+    parts = {"new score": FEATURES, "style only": PARTS["style"], "level only": PARTS["level"],
+             "before nationality and past clubs": FEATURES[:8]}
     held = {name: [] for name in parts}
     for y in tests:                                          # learned on the summers before, never on this one
         for name, feats in parts.items():

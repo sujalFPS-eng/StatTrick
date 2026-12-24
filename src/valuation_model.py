@@ -40,6 +40,7 @@ from src.common import FORECASTS_ON, infer_live_season_start, read_json, season_
 from src.identity import link_fotmob_ids, load_bios
 from src.similarity_engine import STYLE_COLS
 from src.market_forecast import build_market_forecast
+from src.price_net import PriceModel
 
 MIN_CAREER_MINUTES = 1500      # deduplicated minutes across all seasons
 NEWCOMER_MINUTES = 450         # enough for a player seen this season: below it the price model is close to guessing
@@ -528,9 +529,12 @@ def build_player_seasons() -> pd.DataFrame:
 
 
 # ---------------------------------------------------------------------------- aggregate
-def aggregate_players(ps: pd.DataFrame) -> pd.DataFrame:
+def aggregate_players(ps: pd.DataFrame, now: int | None = None) -> pd.DataFrame:
+    """now: start year of the season to look back from (default: the one in progress)."""
+    now = current_season_start() if now is None else now
     ps = ps.copy()
-    ps["w90"] = (ps["min"] / 90.0) * ps["season"].map(season_weight)
+    weight = ps["season"].map(lambda s: season_weight(s, now))
+    ps["w90"] = (ps["min"] / 90.0) * weight
 
     # eff_min = recency-weighted minutes: how much evidence the decayed per-90s rest on. The clone
     # engine uses it to shrink small samples toward the position average.
@@ -550,7 +554,7 @@ def aggregate_players(ps: pd.DataFrame) -> pd.DataFrame:
     # (progressive passes mark the full event feed; xG alone can now come from Understat)
     # role volume: recency-weighted minutes per appearance (everyday starter ~85, impact sub ~25)
     has_mp = ps["mp"].notna() & (ps["mp"] > 0)
-    ps["_w"] = ps["season"].map(season_weight)
+    ps["_w"] = weight
     ps["_mpa_num"] = np.where(has_mp, ps["_w"] * ps["min"], 0.0)
     ps["_mpa_den"] = np.where(has_mp, ps["_w"] * ps["mp"], 0.0)
     agg["_mpa_num"] = ("_mpa_num", "sum")
@@ -569,7 +573,7 @@ def aggregate_players(ps: pd.DataFrame) -> pd.DataFrame:
     out["min_per_app"] = (out.pop("_mpa_num") / mpa_den.where(mpa_den > 0)).clip(upper=90.0)
     out["has_advanced"] = out[[f"{a}_per90" for a in ADVANCED]].notna().all(axis=1).astype(int)
     out["adv_minutes_share"] = (out.pop("_xg_min") / out["min"]).round(3)
-    out["adv_seasons_ago"] = current_season_start() - out["adv_last_season_start"]      # NaN = never
+    out["adv_seasons_ago"] = now - out["adv_last_season_start"]      # NaN = never
     out["xg_last_season"] = out.pop("xg_last_season_start").map(
         lambda y: f"{int(y)}-{int(y) + 1}" if pd.notna(y) else None)
 
@@ -615,6 +619,14 @@ def _prep_tm(active_only: bool = True) -> pd.DataFrame:
     tm["contract_exp"] = pd.to_datetime(tm["contract_expiration_date"], errors="coerce")
     return tm
 
+
+
+def nationalities(players: pd.DataFrame) -> pd.Series:
+    """Citizenship from the Transfermarkt list, by name and birth year ("" when unknown)."""
+    tm = pd.read_csv(DATA_DIR / "transfermarkt_players.csv", usecols=["name", "date_of_birth", "last_season", "country_of_citizenship"])
+    tm = tm.dropna(subset=["name", "date_of_birth", "country_of_citizenship"]).sort_values("last_season")
+    tm["key"] = tm["name"].map(name_key) + "|" + tm["date_of_birth"].astype(str).str[:4]
+    return players["pkey"].map(tm.drop_duplicates("key", keep="last").set_index("key")["country_of_citizenship"]).fillna("")
 
 
 def _surname_match(nk: str, born, squad: str, by_year: dict) -> pd.DataFrame:
@@ -803,10 +815,12 @@ def _feature_family(col: str) -> str:
     return col
 
 
-def _oof_with_contribs(X: pd.DataFrame, y: np.ndarray, cv, perm_repeats: int = 3):
+def _oof_with_contribs(X: pd.DataFrame, y: np.ndarray, cv, perm_repeats: int = 3, model=None):
     """Out-of-fold predictions PLUS out-of-fold SHAP contributions: each player's explanation
     comes from the same fold model that priced him, so the factors sum exactly to his estimate.
-    Also returns feature importances measured on the same held-out folds (see _importances)."""
+    Also returns feature importances measured on the same held-out folds (see _importances).
+    model(train rows, held-out rows) -> a fitted model; the default is the three trees."""
+    model_for = model or (lambda tr, te: Blend().fit(X.iloc[tr], y[tr]))
     oof = np.zeros(len(y))
     contrib = np.zeros((len(y), X.shape[1] + 1))       # last column = baseline
     fams = [_feature_family(c) for c in X.columns]
@@ -818,7 +832,7 @@ def _oof_with_contribs(X: pd.DataFrame, y: np.ndarray, cv, perm_repeats: int = 3
     gain = dict.fromkeys(dict.fromkeys(fams), 0.0)
     rng = np.random.default_rng(42)
     for tr, te in cv.split(X):
-        model = Blend().fit(X.iloc[tr], y[tr])
+        model = model_for(tr, te)
         X_te = X.iloc[te]
         oof[te] = model.predict(X_te)
         contrib[te] = model.contributions(X_te)
@@ -941,10 +955,10 @@ class Blend:
         return np.mean([g / max(g.sum(), 1e-9) for g in gains], axis=0)
 
 
-def recent_form(ps: pd.DataFrame, df: pd.DataFrame) -> pd.DataFrame:
+def recent_form(ps: pd.DataFrame, df: pd.DataFrame, now: int | None = None) -> pd.DataFrame:
     """What the career averages hide, one row per player in df: minutes, xG + xA and goals + assists in each of the
     last three seasons, how early and how much he has played, and FotMob's match rating and chance stats."""
-    cur, out = current_season_start(), pd.DataFrame(index=df.index)
+    cur, out = current_season_start() if now is None else now, pd.DataFrame(index=df.index)
     total = lambda v: v.sum(min_count=1)                                  # noqa: E731 - all blank stays blank
     s = ps.groupby(["pkey", "season_start"]).agg(min=("min", "sum"), gls=("gls", total), ast=("ast", total),
                                                  xg=("xg", total), xag=("xag", total))
@@ -966,6 +980,40 @@ def recent_form(ps: pd.DataFrame, df: pd.DataFrame) -> pd.DataFrame:
     for c in ("eff_min", "min_per_app", "n_seasons", "npxg_p90", "kp_p90"):
         out[c] = df[c]
     return out.astype(float)
+
+
+def past_prices(ps: pd.DataFrame, positions: pd.Series, columns) -> dict | None:
+    """What stats were worth at the end of each past season: the lessons the price network starts from. One row per
+    player and season, his profile as it stood then (same columns as today's) and FotMob's price that June. positions:
+    pkey -> pos_clean, where known."""
+    path = DATA_DIR / "fotmob_value_history.csv.gz"
+    if not path.exists() or "fotmob_id" not in ps.columns:
+        return None
+    prices = pd.read_csv(path, usecols=["fotmob_id", "date", "value"]).sort_values("date")
+    prices["date"] = prices["date"].astype(str)
+    out = []
+    for year in range(int(ps["season_start"].min()) + 1, current_season_start()):
+        then = ps[ps["season_start"] <= year]
+        a = aggregate_players(then, year)
+        a = a[((a["min"] >= MIN_CAREER_MINUTES) & (a["last_season_start"] >= year - (RECENT_SEASONS - 1)))
+              | ((a["min"] >= NEWCOMER_MINUTES) & (a["last_season_start"] == year))]
+        june = prices[prices["date"].between(f"{year + 1}-01-01", f"{year + 1}-06-30")].drop_duplicates("fotmob_id", keep="last")
+        a["price"] = a["fotmob_id"].map(june.set_index("fotmob_id")["value"]) / 1e6
+        a = a[a["price"] > MIN_MARKET_VALUE_M].reset_index(drop=True)
+        if a.empty:
+            continue
+        a["pos_clean"] = a["pkey"].map(positions).fillna(a.apply(classify_role, axis=1))
+        a["age_clean"] = year + 1.5 - a["born"]
+        x = pd.concat([a, recent_form(then, a, year).drop(columns=["npxg_p90", "kp_p90"]),
+                       pd.get_dummies(a["league"], prefix="league"), pd.get_dummies(a["pos_clean"], prefix="pos_clean")], axis=1)
+        x = x.loc[:, ~x.columns.duplicated()].reindex(columns=columns).apply(pd.to_numeric, errors="coerce").astype(float)
+        dummies = [c for c in columns if c.startswith(("league_", "pos_clean_"))]
+        x[dummies] = x[dummies].fillna(0.0)
+        out.append((x, np.log1p(a["price"].to_numpy()), a["pkey"].to_numpy()))
+    if not out:
+        return None
+    X, y, k = zip(*out)
+    return {"X": pd.concat(X, ignore_index=True), "y": np.concatenate(y), "pkey": np.concatenate(k)}
 
 
 def club_context(df: pd.DataFrame) -> pd.DataFrame:
@@ -1097,13 +1145,23 @@ def build_valuation_model():
     new = (df["min"] < MIN_CAREER_MINUTES).to_numpy()
 
     # ---- OUT-OF-FOLD predictions: nobody is priced by a model that has seen his price
-    print(f"Training the value model (XGBoost + LightGBM + CatBoost) on {len(df):,} players...")
+    history, pkeys = past_prices(ps, df.set_index("pkey")["pos_clean"], X.columns), df["pkey"].to_numpy()
+    lessons = 0 if history is None else len(history["y"])
+    print(f"Training the value model (XGBoost, LightGBM, CatBoost and our network) on {len(df):,} players, "
+          f"after {lessons:,} past prices...")
     cv = KFold(n_splits=5, shuffle=True, random_state=42)
     importances = {}                                   # model -> feature importances (held-out folds)
 
+    parts = {"trees": np.zeros(len(df)), "network": np.zeros(len(df))}
+
+    def _price_model(tr, te):                          # past prices of the players it will price stay out
+        m = PriceModel().fit(X.iloc[tr], y_log[tr], history, without=set(pkeys[te]))
+        parts["trees"][te], parts["network"][te] = m.trees.predict(X.iloc[te]), m.net.predict(X.iloc[te])
+        return m
+
     def _train_and_conformalize(X_matrix, name):
         print(f"  -> Training Model {name} ({X_matrix.shape[1]} features)...")
-        oof_log, why, imp = _oof_with_contribs(X_matrix, y_log, cv)
+        oof_log, why, imp = _oof_with_contribs(X_matrix, y_log, cv, model=_price_model)
         importances[name.split()[0]] = {**imp, "n_features": int(X_matrix.shape[1]),
                                         "oof_r2_log": round(float(r2_score(y_log, oof_log)), 3)}
         try:
@@ -1207,6 +1265,9 @@ def build_valuation_model():
     if "league" not in out.columns and "league" in df.columns:
         out["league"] = df["league"].values
         
+    # for club fit: where he has played before, and his nationality
+    out["past_clubs"] = ["|".join(s for s in c if s != now) for c, now in zip(out["career_squads"], out["squad"])]
+    out["nationality"] = nationalities(out)
     out = out.drop(columns=["latest_squads", "latest_leagues", "career_squads", "contract_exp", "last_season_start", "adv_last_season_start",
                             "tm_player_id"], errors="ignore")
     
@@ -1223,6 +1284,7 @@ def build_valuation_model():
         "xg_coverage_current_season": round(float(cur_rows["xg"].notna().mean()), 3),
         "smearing_factor": round(smear, 4),
         "by_minutes": groups,
+        "model_parts_r2_log": {k: round(float(r2_score(y_log, p)), 3) for k, p in parts.items()},
         "forecast": forecast_metrics,
     }
 

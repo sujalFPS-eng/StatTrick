@@ -28,7 +28,7 @@ export const TERMS: Record<string, [name: string, text: string]> = {
   surplus_pct: ["Gap in %", "The same gap as a share of the market price. +100% means our estimate is twice the price."],
   status_premium_m: ["Extra for club and fame", "What the club, international caps and contract length add to our estimate. It can also be below zero."],
   similarity: ["Style match", "How alike two players' stats look. 100% would be the same style. It doesn't say who is better."],
-  fit: ["Club fit", "How well the club suits the player, going by past transfers. 80 means a better fit than 80 of 100 clubs. It looks at playing style, price level and league. It is no promise that a move would work, and goalkeepers aren't covered."],
+  fit: ["Club fit", "How well the club suits the player, going by past transfers. 80 means a better fit than 80 of 100 clubs. It looks at playing style, price level, league, past clubs and nationality. It is no promise that a move would work, and goalkeepers aren't covered."],
   min: ["Minutes", "League minutes since 2021-22, where our data starts."],
   contract_years_left: ["Contract left", "Years left today, going by the contracts on record at the last price update. Deals signed since aren't in it."],
   race: ["Race Score", "Our own score out of 100 for the season so far. It adds up goals, chances, match ratings, minutes, club results and discipline. It is not a vote."],

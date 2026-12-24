@@ -17,8 +17,8 @@ and `api/game.py` serves it. To pull a wrong or unfair answer, add its FotMob id
 
 ## Core Architecture & Engine Capabilities
 
-### 1. Fair-Value Modeling (`XGBoost` + `LightGBM` + `CatBoost`, out-of-fold)
-The average of three gradient-boosted regressions trained on multi-season, deduplicated player
+### 1. Fair-Value Modeling (three boosted models + our own network, out-of-fold)
+The estimate is 60% the average of `XGBoost`, `LightGBM` and `CatBoost`, 40% StatTrick's own neural network, all trained on multi-season, deduplicated player
 timelines to predict a player's market value from tactical output, age, position and
 contract length.
 * **Log-space optimisation:** targets ln(1 + value), so errors are evaluated proportionally
@@ -26,6 +26,20 @@ contract length.
 * **Inputs:** career per-90s, each of the last three seasons on its own, FotMob match rating and chance stats,
   Understat build-up stats, age, position, league. No club name: how strong the club is goes only into the second,
   "market profile" model, whose gap to the first is the price a player's status adds.
+* **Our own network** (`src/price_net.py`, plain numpy): first learns from about 6,700 player-seasons of 2022 to 2025
+  with the price each player had that June, then fine-tunes on today's prices. A player's own past prices are kept out
+  of the model that prices him.
+
+  | Same held-out players | R² (log) | Average miss |
+  |---|---|---|
+  | Plain k-nearest neighbours | 0.49 | €9.2M |
+  | Linear (ridge) | 0.74 | €6.9M |
+  | Random forest | 0.77 | €6.4M |
+  | Gaussian process | 0.78 | €6.4M |
+  | XGBoost, LightGBM, CatBoost averaged | 0.81 | €5.6M |
+  | Our network alone | 0.81 | €5.5M |
+  | All together (in the app) | **0.82** | **€5.4M** |
+
 * **Recency weighting:** derived from the calendar (not a hard-coded year), so the pipeline
   doesn't need an annual manual edit.
 * **Out-of-fold predictions:** every player is scored by a model that never trained on him
@@ -39,8 +53,8 @@ contract length.
 
   | | Players | R² (log) | MAE | Band coverage |
   |---|---|---|---|---|
-  | Regulars | 2,040 | 0.84 | €5.7M | 70% |
-  | Newcomers | 384 | 0.57 | €4.8M | 70% |
+  | Regulars | 2,040 | 0.85 | €5.5M | 70% |
+  | Newcomers | 384 | 0.58 | €4.7M | 70% |
 
   See `data/model_metrics.json` after any run.
 
@@ -83,7 +97,7 @@ replacing outgoing talent or sourcing budget alternatives.
 Ranks every Big 5 club for a player: 80 means a better fit than 80 of 100 clubs.
 * **Three parts** (`src/club_fit.py`): *style* (per-90 profile against the club's players in the same unit, on average
   and against the closest one), *level* (price against the unit's, and the current club's level against theirs) and
-  *league* (already there or not).
+  *ties* (already in the league, played for the club before, teammates of the same nationality).
 * **Weights learned from real transfers** with a conditional logit: which club was joined, among all clubs, using only
   what was known before that season. Goalkeepers are not covered.
 * **Validation:** `python src/validate_fit.py` tests on later summers than it learns from (2024 to 2026, 984 moves);
@@ -93,7 +107,11 @@ Ranks every Big 5 club for a player: 80 means a better fit than 80 of 100 clubs.
   |---|---|---|
   | Guessing | 50% | 10% |
   | Before Dec 2026 (style only) | 56% | 17% |
-  | Current | 77% | 41% |
+  | Style, level and league | 77% | 41% |
+  | Current | 81% | 48% |
+
+  Boosted trees, a random forest, learning-to-rank and a neural network on the same facts all land within a point or
+  below, so the simple, readable model stays.
 
 * **Known limits:** it describes the moves clubs tend to make, not whether a move works out. Squad needs, wages and
   contracts are not in it.
@@ -165,7 +183,8 @@ GitHub Actions maintains a live, weekly-updating scouting database.
 │   ├── ingest_historical.py        # multi-season scraper
 │   ├── ingest_understat.py         # xG / xA backfill from Understat
 │   ├── ingest_valuations.py        # Transfermarkt snapshot -> data/players.csv
-│   ├── valuation_model.py          # dedup, aggregate, TM match, OOF XGBoost
+│   ├── valuation_model.py          # dedup, aggregate, price match, out-of-fold value model
+│   ├── price_net.py                # our own price network, and its blend with the trees
 │   ├── identity.py                 # one FotMob id per person: splits namesakes, merges spellings
 │   ├── market_forecast.py          # 12-month market value forecast (off: FORECASTS_ON in common.py)
 │   ├── similarity_engine.py        # clone engine: shrinkage, role volume, stability

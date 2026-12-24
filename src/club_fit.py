@@ -2,11 +2,11 @@
 
 The old score compared a player's style with a club's average style. On 984 real moves between Big 5 clubs (summers
 of 2024 to 2026) it put the club that signed the player ahead of 56% of the others; guessing gives 50%. Three things
-together do far better (77%, see src/validate_fit.py and data/fit_validation.json):
+together do far better (81%, see src/validate_fit.py and data/fit_validation.json):
 
   style   how the player's per-90 stats compare with the club's players in the same unit: their average and the closest one
   level   the price against the unit's, and the current club's level against theirs, as clubs buy near their own level
-  league  whether the player is already in that league
+  ties    already in that league, played for the club before, or shares a nationality with its players
 
 The weights come from a conditional logit: for each past move, how likely is the club really joined among all
 clubs, given only what was known before that season. The score ranks the club among all clubs for that
@@ -21,18 +21,18 @@ from src.common import POS_GROUP
 
 STYLE_STATS = ["xg_per90", "xag_per90", "sh_per90", "tkl_per90", "int_per90", "clr_per90", "blk_per90",
                "ast_per90", "gls_per90", "npxg_p90", "kp_p90", "xgc_p90", "xgb_p90"]
-FEATURES = ["style", "near", "dist", "price_gap", "price_gap2", "club_gap", "club_gap2", "league"]
-PARTS = {"style": FEATURES[:3], "level": FEATURES[3:7], "league": FEATURES[7:]}
+FEATURES = ["style", "near", "dist", "price_gap", "price_gap2", "club_gap", "club_gap2", "league", "been_there", "compatriots"]
+PARTS = {"style": FEATURES[:3], "level": FEATURES[3:7], "ties": FEATURES[7:]}
 # Written by hand from the last run of src/validate_fit.py, which prints them
-WEIGHTS = {"style": 0.1381, "near": 0.585, "dist": 0.0786, "price_gap": -0.1122, "price_gap2": -0.5463,
-           "club_gap": 0.3712, "club_gap2": -0.2993, "league": 1.4518}
+WEIGHTS = {"style": 0.1501, "near": 0.5692, "dist": 0.0487, "price_gap": -0.1, "price_gap2": -0.5472, "club_gap": 0.4038,
+           "club_gap2": -0.3141, "league": 1.0752, "been_there": 2.8385, "compatriots": 2.5633}
 MIN_UNIT_PLAYERS = 3                # a club's unit needs this many players to be judged
 UNIT_PLAYERS = {"DEF": "defenders", "MID": "midfielders", "ATT": "attackers"}
 
 
 class ClubFit:
-    """df: one row per player with squad, league, pos_clean, min, actual_value_m and the style stats. With a
-    last_season column, only players seen this season count as part of a club (once most of them have played)."""
+    """df: one row per player with squad, league, pos_clean, min, actual_value_m and the style stats. Optional:
+    past_clubs ("A|B") and nationality. With a last_season column, only players seen this season count as part of a club (once most of them have played)."""
 
     def __init__(self, df: pd.DataFrame, weights: dict | None = None):
         self.df = df = df.reset_index(drop=True)
@@ -45,6 +45,8 @@ class ClubFit:
         self.Z = ((X - by.transform("mean")) / sd.where(sd > 0)).fillna(0).clip(-3, 3).to_numpy()
         self.price = np.log1p(num("actual_value_m")).to_numpy()
         self.mins = num("min").fillna(0).clip(lower=1).to_numpy()
+        text = lambda c: df[c].fillna("").astype(str).to_numpy() if c in df.columns else np.full(len(df), "")        # noqa: E731
+        self.nation, self.past = text("nationality"), [set(p.split("|")) for p in text("past_clubs")]
         self.squad, self.league = df["squad"].astype(str).to_numpy(), df["league"].astype(str).to_numpy()
         here = np.ones(len(df), dtype=bool)
         if "last_season" in df.columns:
@@ -72,9 +74,12 @@ class ClubFit:
                 continue
             style = np.average(self.Z[unit], axis=0, weights=self.mins[unit])
             price_gap = self.price[i] - mean(self.price[unit])
+            mates = squad[squad != i]
+            same = self.mins[mates][self.nation[mates] == self.nation[i]].sum() / self.mins[mates].sum() if self.nation[i] else 0.0
             club_gap = mean(self.price[squad[squad != i]]) - home_level
             rows.append((club, cos(style), cos(self.Z[unit]).max(), -np.linalg.norm(z - style), price_gap, price_gap ** 2,
-                         club_gap, club_gap ** 2, float(self.league[unit[0]] == self.league[i])))
+                         club_gap, club_gap ** 2, float(self.league[unit[0]] == self.league[i]),
+                         float(club != self.squad[i] and club in self.past[i]), same))
         f = pd.DataFrame(rows, columns=["squad", *FEATURES]).set_index("squad")
         return f.fillna(f.mean()).fillna(0.0)
 
@@ -84,7 +89,7 @@ class ClubFit:
         push, n = f * self.w, max(len(f), 1)
         pct = lambda s: (100 * (s.rank() - 0.5) / n).clip(1, 99)                               # noqa: E731
         return pd.DataFrame({"score": pct(push.sum(axis=1)), "style": pct(push[PARTS["style"]].sum(axis=1)),
-                             "level": pct(push[PARTS["level"]].sum(axis=1)), "price_gap": f["price_gap"], "league": f["league"]})
+                             "level": pct(push[PARTS["level"]].sum(axis=1)), **{c: f[c] for c in ("price_gap", "league", "been_there", "compatriots")}})
 
 
 def tier(score: float) -> str:
@@ -93,11 +98,13 @@ def tier(score: float) -> str:
 
 
 def reasons(row: pd.Series, club: str, group: str, league: str) -> list[str]:
-    """The three parts in plain words."""
+    """The parts in plain words."""
     who = UNIT_PLAYERS.get(group, "players")
     style = "Plays a lot like" if row["style"] >= 70 else "Plays differently from" if row["style"] < 30 else "Plays a bit like"
     price = ("Costs more than most of" if row["price_gap"] > 0.5 else
              "Costs less than most of" if row["price_gap"] < -0.5 else "Costs about as much as")
     the_league = f"the {league}" if league in ("Premier League", "Bundesliga") else league
     return [f"{style} {club}'s {who}", f"{price} them",
-            f"Already plays in {the_league}" if row["league"] else f"Would be new to {the_league}"]
+            f"Already plays in {the_league}" if row["league"] else f"Would be new to {the_league}",
+            *(["Has played there before"] if row.get("been_there") else []),
+            *(["Would join several players from the same country"] if row.get("compatriots", 0) >= 0.15 else [])]

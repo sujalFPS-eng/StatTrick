@@ -12,13 +12,13 @@
       "moves": 984,
       "beats": 0.562,
       "margin": 0.019,
-      "top10pct": 0.165
+      "top10pct": 0.163
     },
     "new score": {
       "moves": 984,
-      "beats": 0.772,
+      "beats": 0.805,
       "margin": 0.014,
-      "top10pct": 0.405
+      "top10pct": 0.481
     },
     "style only": {
       "moves": 984,
@@ -30,37 +30,45 @@
       "moves": 984,
       "beats": 0.682,
       "margin": 0.015,
-      "top10pct": 0.212
+      "top10pct": 0.211
+    },
+    "before nationality and past clubs": {
+      "moves": 984,
+      "beats": 0.772,
+      "margin": 0.014,
+      "top10pct": 0.405
     }
   },
   "by_summer": {
     "2024": {
       "moves": 343,
-      "beats": 0.757,
+      "beats": 0.788,
       "margin": 0.025,
-      "top10pct": 0.364
+      "top10pct": 0.426
     },
     "2025": {
       "moves": 341,
-      "beats": 0.788,
-      "margin": 0.023,
-      "top10pct": 0.434
+      "beats": 0.814,
+      "margin": 0.022,
+      "top10pct": 0.493
     },
     "2026": {
       "moves": 300,
-      "beats": 0.77,
-      "margin": 0.026,
-      "top10pct": 0.42
+      "beats": 0.813,
+      "margin": 0.025,
+      "top10pct": 0.53
     }
   },
   "weights": {
-    "style": 0.1381,
-    "near": 0.585,
-    "dist": 0.0786,
-    "price_gap": -0.1122,
-    "price_gap2": -0.5463,
-    "club_gap": 0.3712,
-    "club_gap2": -0.2993,
-    "league": 1.4518
+    "style": 0.1501,
+    "near": 0.5692,
+    "dist": 0.0487,
+    "price_gap": -0.1,
+    "price_gap2": -0.5472,
+    "club_gap": 0.4038,
+    "club_gap2": -0.3141,
+    "league": 1.0752,
+    "been_there": 2.8385,
+    "compatriots": 2.5633
   }
 }
