@@ -79,8 +79,9 @@ def season_start(season: str) -> int:
 _WEIGHTS = {0: 1.00, 1: 0.85, 2: 0.65, 3: 0.45, 4: 0.25, 5: 0.10}
 
 
-def season_weight(season: str) -> float:
-    ago = current_season_start() - season_start(season)
+def season_weight(season: str, now: int | None = None) -> float:
+    """now: start year of the season to look back from (default: the one in progress)."""
+    ago = (current_season_start() if now is None else now) - season_start(season)
     return _WEIGHTS.get(ago, 0.05 if ago > 5 else 1.0)
 
 

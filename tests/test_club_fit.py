@@ -65,3 +65,13 @@ def test_learning_finds_what_drives_the_moves():
     w = learn(d)
     assert w["style"] == pytest.approx(2.0, abs=0.35) and w["price_gap2"] == pytest.approx(-1.0, abs=0.3)
     assert score(d, w)["beats"] > 0.85 > 0.6 > score(d, {"near": 1.0})["beats"]
+
+
+def test_past_clubs_and_compatriots_pull():
+    df = players().assign(past_clubs="", nationality="Spain")
+    df.loc[df["squad"] == "Club4", "nationality"] = "Brazil"
+    df.loc[0, ["past_clubs", "nationality"]] = ["Club5|Elsewhere", "Brazil"]
+    f = ClubFit(df).features(0)
+    assert f["been_there"].to_dict() == {f"Club{c}": float(c == 5) for c in range(6)}
+    assert f.loc["Club4", "compatriots"] == 1 and f.loc["Club1", "compatriots"] == 0
+    assert ClubFit(players()).features(0)[["been_there", "compatriots"]].to_numpy().sum() == 0      # older tables
