@@ -174,6 +174,20 @@ def radar_metrics(position: str, available) -> list[str]:
     return valid[:5]
 
 
+def range_share(df: pd.DataFrame, price) -> float | None:
+    """Of the players whose market price is in the same fifth as this one, the share inside our fair range. It is 7 in 10
+    overall, but lower for the dearest: the market pays extra for fame, which our estimate leaves out."""
+    if price is None or pd.isna(price) or not {"actual_value_m", "pred_value_low_m", "pred_value_high_m"} <= set(df.columns):
+        return None
+    real, low, high = (_num(df[c]) for c in ("actual_value_m", "pred_value_low_m", "pred_value_high_m"))
+    known = low.notna() & high.notna() & real.notna()
+    if known.sum() < 100:
+        return None
+    ends = real[known].quantile([0.2, 0.4, 0.6, 0.8]).to_numpy()
+    same = known & (np.searchsorted(ends, real) == np.searchsorted(ends, price))
+    return float(((real >= low) & (real <= high))[same].mean())
+
+
 def player_detail(store: DataStore, player: str) -> dict:
     row = _require(store, player)
     df = store.players
@@ -185,6 +199,7 @@ def player_detail(store: DataStore, player: str) -> dict:
                    "percentile": stat_percentile(df, s, row)} for s in stats],
         "radar": [{"stat": s, "percentile": stat_percentile(df, s, row)} for s in radar_metrics(pos, df.columns)],
         "why": why_price(row),
+        "range_share": range_share(df, row.get("actual_value_m")),
         "detail_minutes": None if pd.isna(row.get("detail_minutes")) else float(row["detail_minutes"]),
         "detail_min_required": DETAIL_MIN,
         "few_minutes": bool(row.get("min", FEW_MINUTES) < FEW_MINUTES),
