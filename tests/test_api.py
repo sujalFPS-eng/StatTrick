@@ -243,7 +243,9 @@ def test_to_records_is_json_safe():
 
 def test_ballon_dor(client):
     r = client.get("/ballon-dor").json()
-    assert r["season"] == "2026-2027" and r["team_data"] is True
+    assert r["season"] == "2026-2027" and r["team_data"] is True and r["ucl_data"] is False
+    assert {"key", "aspect", "label", "points", "has_data", "note"} <= set(r["parts"][0])
+    assert r["league_weights"]["Premier League"] == 1 and len(r["track_record"]["seasons"]) == 5
     first, second = r["rows"]
     assert first["stattrick_player"] == "Fermín López"          # matched despite the missing accents
     assert second["stattrick_player"] is None

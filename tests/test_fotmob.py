@@ -113,3 +113,15 @@ def test_renamed_stat_file_is_found_on_the_stats_page():
             '<a href="https://data.fotmob.com/stats/47/season/36781/won_tackle_team.json"></a>'
             '<a href="https://data.fotmob.com/stats/47/season/27110/won_tackle.json"></a>')
     assert fm.linked_stat_files(html, 47, "36781") == ["total_tackle", "won_tackle_team"]
+
+
+def test_standings_are_found_wherever_the_page_nests_them():
+    def row(name, pts):
+        return {"name": name, "played": 17, "pts": pts, "idx": 1}
+    table = {"home": [row("Home table", 1)], "all": [row("Arsenal", 40), row("Chelsea", 34)]}
+    props = {"details": {"name": "x"}, "table": [{"data": {"leagueId": 47, "table": table}}]}
+    df = fm.teams_frame(fm.table_rows(props), "Premier League", 2026)
+    assert list(df["team"]) == ["Arsenal", "Chelsea"] and list(df["position"]) == [1, 2]
+    assert df["ppg"].iloc[0] == pytest.approx(40 / 17, abs=1e-3)
+    assert fm.teams_frame(fm.table_rows({"details": {}}), "Premier League", 2026) is None
+    assert fm.table_rows(None) == []

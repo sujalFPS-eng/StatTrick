@@ -5,6 +5,9 @@ carries its outlet and a link to the original article. Feeds are fetched at most
 REFRESH_S seconds and kept in memory. Each item is tagged with the StatTrick players it
 mentions (full-name match), so a player page can show its own news.
 
+Soccer only: every outlet feed is that outlet's soccer feed, the Google searches exclude
+American football, and `is_soccer` drops whatever still gets through.
+
 The optional daily roundup asks Gemini to summarise the transfer items it is given, citing
 each sentence as [n]. Citations are checked: a sentence citing an item that doesn't exist is
 dropped, so every claim links back to a real article.
@@ -27,17 +30,50 @@ from src.common import name_key
 FEEDS = {
     "BBC Sport": "https://feeds.bbci.co.uk/sport/football/rss.xml",
     "The Guardian": "https://www.theguardian.com/football/rss",
-    "Sky Sports": "https://www.skysports.com/rss/12040",
+    # 11095 is Sky's football feed. 12040 is every sport (NFL, darts, cricket, ...).
+    "Sky Sports": "https://www.skysports.com/rss/11095",
     "ESPN": "https://www.espn.com/espn/rss/soccer/news",
 }
 GOOGLE_NEWS = "https://news.google.com/rss/search?q={q}&hl=en-GB&gl=GB&ceid=GB:en"
-TRANSFER_QUERY = "football transfer"
+SOCCER_TERMS = ["soccer", "Premier League", "La Liga", "Serie A", "Bundesliga", "Ligue 1"]
+NOT_SOCCER = '-NFL -NCAA -quarterback -"college football" -"transfer portal"'
+# "football" also means the NFL and US college football, so those are excluded. Naming leagues here
+# instead would lean towards the Premier League; without when:7d, old window explainers come back.
+TRANSFER_QUERY = f"football transfer {NOT_SOCCER} when:7d"
+
+
+def _player_query(name: str, club: str | None = None) -> str:
+    """A Google News query for a player, alongside their club or a soccer term so namesakes don't match."""
+    terms = ([club.replace('"', "")] if club else []) + SOCCER_TERMS
+    context = " OR ".join(f'"{t}"' for t in terms)
+    return f'"{name}" ({context}) {NOT_SOCCER}'
 REFRESH_S = 30 * 60
 ROUNDUP_S = 6 * 3600
 TIMEOUT_S = 10
 UA = {"User-Agent": "StatTrick news reader (+https://github.com/sujalFPS-eng/StatTrick)"}
 TRANSFER_WORDS = re.compile(r"\b(transfer|sign|signs|signed|signing|bid|loan|deal|fee|move|moves|talks|target|"
                             r"agree|agreed|swap|release clause|contract|extension|medical|here we go|window)\b", re.I)
+# Sections in article links, e.g. espn.com/nfl/story/... or skysports.com/darts/news/...
+OTHER_SPORT_PATH = re.compile(
+    r"/(nfl|american-football|college-football|ncf|ncaa|us-sports?|nba|wnba|basketball|mlb|baseball|nhl|ice-hockey|"
+    r"cricket|rugby|rugby-union|rugby-league|tennis|golf|boxing|mma|ufc|wwe|darts|snooker|f1|formula-?1|motorsport|"
+    r"racing|horse-racing|cycling|athletics|netball|olympics)(/|$)", re.I)
+OTHER_SPORT = re.compile(
+    r"\b(nfl|super bowl|quarterbacks?|touchdowns?|linebackers?|wide receivers?|running backs?|tight ends?|cornerbacks?|"
+    r"american football|college football|state football|transfer portal|ncaa|redshirt|pro football|247sports|on3|"
+    # NFL clubs by full name: the nicknames alone are also Palace (Eagles), Southampton (Saints), Kaizer Chiefs...
+    r"arizona cardinals|atlanta falcons|baltimore ravens|buffalo bills|carolina panthers|chicago bears|"
+    r"cincinnati bengals|cleveland browns|dallas cowboys|denver broncos|detroit lions|green bay packers|"
+    r"houston texans|indianapolis colts|jacksonville jaguars|kansas city chiefs|las vegas raiders|"
+    r"los angeles (?:chargers|rams)|miami dolphins|minnesota vikings|new england patriots|new orleans saints|"
+    r"new york (?:giants|jets)|philadelphia eagles|pittsburgh steelers|san francisco 49ers|seattle seahawks|"
+    r"tampa bay buccaneers|tennessee titans|washington commanders|"
+    r"nba|wnba|basketball|mlb|baseball|nhl|ice hockey|cricket(?:er)?|rugby|tennis|golf(?:er)?|boxing(?! day)|boxer|"
+    r"ufc|mma|wwe|darts|snooker|formula (?:1|one)|f1|nascar)\b", re.I)
+SOCCER = re.compile(
+    r"\b(soccer|footballers?|(?<!indian )premier league(?! darts)|la ?liga|serie a|bundesliga|ligue 1|"
+    r"champions league|europa league|conference league|uefa|fifa|fa cup|carabao cup|efl|wsl|mls|"
+    r"midfield(?:er)?s?|goalkeepers?|centre-backs?)\b", re.I)
 TAG_RE = re.compile(r"<[^>]+>")
 
 
@@ -68,6 +104,21 @@ def parse_feed(xml_text: str, outlet: str | None = None) -> list[dict]:
         items.append({"title": title, "link": link, "source": source, "published": published,
                       "summary": _clean(it.findtext("description"))[:300]})
     return items
+
+
+def is_soccer(item: dict, searched: bool = True) -> bool:
+    """False for a story about another sport.
+
+    A link filed under another sport always fails. Wording is only checked for Google News
+    results (`searched`), because outlets' soccer feeds are already sorted by an editor; there, a soccer
+    word outweighs another sport's, so "Premier League stadium to host NFL game" stays.
+    """
+    if OTHER_SPORT_PATH.search(urllib.parse.urlsplit(item["link"]).path):
+        return False
+    if not searched:
+        return True
+    text = f"{item['title']} {item.get('summary', '')}"
+    return not OTHER_SPORT.search(f"{text} {item['source']}") or bool(SOCCER.search(text))
 
 
 def is_transfer(item: dict) -> bool:
@@ -113,6 +164,7 @@ class NewsCache:
                 return hit[1]
         try:
             items = parse_feed(self._fetch(url), outlet)
+            items = [it for it in items if is_soccer(it, searched=outlet is None)]
         except Exception:                      # one dead feed must not break the page
             items = hit[1] if hit else []
         with self._lock:
@@ -127,8 +179,8 @@ class NewsCache:
         items += [dict(i) for i in self._get("google:transfers", GOOGLE_NEWS.format(q=q), None)]
         return dedupe(items)
 
-    def player(self, name: str) -> list[dict]:
-        q = urllib.parse.quote(f'"{name}"')
+    def player(self, name: str, club: str | None = None) -> list[dict]:
+        q = urllib.parse.quote(_player_query(name, club))
         return dedupe([dict(i) for i in self._get(f"google:{name_key(name)}", GOOGLE_NEWS.format(q=q), None)])
 
     def roundup(self, transfer_items: list[dict]) -> dict:

@@ -192,8 +192,8 @@ def news_roundup(store: Store):
 
 @app.get("/players/{player}/news")
 def player_news(store: Store, player: str, limit: Annotated[int, Query(ge=1, le=50)] = 15):
-    _guard(services._require, store, player)
-    return {"items": news_cache.player(player)[:limit]}
+    club = _guard(services._require, store, player).get("squad")
+    return {"items": news_cache.player(player, club if isinstance(club, str) else None)[:limit]}
 
 
 @app.get("/methodology")

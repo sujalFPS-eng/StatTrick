@@ -3,6 +3,8 @@ import pandas as pd
 import pytest
 
 from src import ballon_dor as bd
+from src.backtest_ballon_dor import INPUTS, SEASONS, backtest
+from src.common import DATA_DIR, name_key
 from src.ingest_understat import teams_frame
 
 
@@ -21,7 +23,19 @@ def players():
 
 
 def teams():
-    return pd.DataFrame({"team": ["Top FC", "Mid FC", "Low FC"], "ppg": [2.5, 1.5, 0.5]})
+    return pd.DataFrame({"team": ["Top FC", "Mid FC", "Low FC"], "ppg": [2.5, 1.5, 0.5], "league": "L"})
+
+
+def ucl_teams(played):
+    """League tables plus a Champions League table: Top FC 1st, Mid FC 12th."""
+    cl = pd.DataFrame({"team": ["Top FC", "Mid FC"], "position": [1, 12], "played": played, "ppg": [2.4, 1.2],
+                       "league": "Champions League"})
+    return pd.concat([teams(), cl], ignore_index=True)
+
+
+def ucl_players(top_games, mid_games):
+    return pd.DataFrame({"player_name": ["Star", "Rival"], "team_title": ["Top FC", "Mid FC"],
+                         "games": [top_games, mid_games], "goals": [6, 3], "assists": [2, 1]})
 
 
 def test_minutes_bar_drops_cameos():
@@ -33,18 +47,18 @@ def test_team_success_breaks_a_tie_in_output():
     race = bd.compute_race(players(), teams()).set_index("player_name")
     assert race.loc["Star", "individual"] == pytest.approx(race.loc["Rival", "individual"])
     assert race.loc["Star", "rank"] < race.loc["Rival", "rank"]
-    assert race.loc["Star", "team"] == 100 and race.loc["Rival", "team"] == 50
+    assert race.loc["Star", "part_league_form"] == 100 and race.loc["Rival", "part_league_form"] == pytest.approx(50)
 
 
 def test_mid_season_mover_gets_the_mean_of_his_clubs():
     race = bd.compute_race(players(), teams()).set_index("player_name")
-    assert race.loc["Mover", "team"] == pytest.approx(50.0)        # (100 + 0) / 2
+    assert race.loc["Mover", "part_league_form"] == pytest.approx(50.0)        # (100 + 0) / 2
 
 
 def test_without_team_data_the_score_is_individual_only():
     race = bd.compute_race(players(), None)
     assert race["team"].isna().all()
-    assert (race["race_score"] == race["individual"]).all()
+    assert race["race_score"].values == pytest.approx(race["individual"].values)      # no cards in this data
     assert list(race["rank"]) == list(range(1, len(race) + 1))
     assert race["race_score"].between(0, 100).all()
 
@@ -72,3 +86,112 @@ def test_teams_frame_sums_match_history_and_ranks_by_points():
     assert df.loc["Beta", "xG"] == pytest.approx(2.9)
     assert set(df["season"]) == {"2026-2027"}
     assert teams_frame({}, "Premier League", 2026) is None
+
+
+def test_weights_follow_the_awards_own_order():
+    assert sum(bd.PART_WEIGHTS.values()) == pytest.approx(1)
+    assert bd.WEIGHTS["individual"] > bd.WEIGHTS["team"] > bd.WEIGHTS["fair_play"] > 0
+
+
+def test_same_output_counts_for_more_in_a_stronger_league():
+    df = players().iloc[:2].copy()
+    df["league"] = ["Premier League", "Ligue 1"]
+    race = bd.compute_race(df).set_index("player_name")
+    assert race.loc["Star", "part_output"] == 100
+    assert race.loc["Rival", "part_output"] == pytest.approx(100 * bd.LEAGUE_WEIGHTS["Ligue 1"])
+    order = sorted(bd.LEAGUE_WEIGHTS, key=bd.LEAGUE_WEIGHTS.get, reverse=True)
+    assert order[0] == "Premier League" and order[-1] == "Ligue 1" and bd.LEAGUE_WEIGHTS[order[0]] == 1
+
+
+def test_a_move_between_leagues_is_one_contender():
+    df = players().iloc[[0, 0, 1]].copy()
+    df["id"] = [1, 1, 2]
+    df["league"] = ["Premier League", "Ligue 1", "Premier League"]
+    df["team_title"] = ["Top FC", "Low FC", "Mid FC"]
+    df["time"] = [900, 900, 1800]
+    race = bd.compute_race(df, teams()).set_index("player_name")
+    assert len(race) == 2
+    assert race.loc["Star", "g_plus_a"] == 60 and race.loc["Star", "time"] == 1800
+    assert race.loc["Star", "league_weight"] == pytest.approx((1 + bd.LEAGUE_WEIGHTS["Ligue 1"]) / 2)
+    assert race.loc["Star", "part_league_form"] == pytest.approx(50)
+
+
+def test_points_add_up_to_the_score_whatever_data_is_missing():
+    for t, u in [(None, None), (teams(), None), (ucl_teams([6, 6]), ucl_players(6, 6))]:
+        race = bd.compute_race(players(), t, u)
+        points = race[[c for c in race.columns if c.startswith("points_")]].sum(axis=1)
+        assert points.values == pytest.approx(race["race_score"].values)
+        assert race["race_score"].between(0, 100).all()
+        assert sum(p["points"] for p in bd.available_parts(race)) == pytest.approx(100, abs=0.5)
+
+
+def test_champions_league_run_before_and_during_the_knockouts():
+    before = bd.compute_race(players(), ucl_teams([6, 6]), ucl_players(6, 6)).set_index("player_name")
+    assert before.loc["Star", "part_ucl_run"] == 100 and before.loc["Rival", "part_ucl_run"] == pytest.approx(50)
+    # Top FC skipped the play-off: 11 matches = quarter-final. Mid FC played it: 12 matches = last 16.
+    after = bd.compute_race(players(), ucl_teams([8, 8]), ucl_players(11, 12)).set_index("player_name")
+    assert after.loc["Star", "ucl_stage"] == "QF" and after.loc["Rival", "ucl_stage"] == "R16"
+    assert after.loc["Star", "part_ucl_output"] == 100 and after.loc["Rival", "part_ucl_output"] == 50
+    assert after.loc["Solid", "ucl_g_plus_a"] == 0
+
+
+def test_top_eight_clubs_are_not_punished_while_others_play_the_play_off():
+    race = bd.compute_race(players(), ucl_teams([8, 8]), ucl_players(8, 9)).set_index("player_name")
+    assert race.loc["Star", "ucl_stage"] == "R16" and race.loc["Rival", "ucl_stage"] == "PO"
+    assert race.loc["Star", "part_ucl_run"] == 100 > race.loc["Rival", "part_ucl_run"]
+
+
+def test_finals_file_names_the_winner(tmp_path, monkeypatch):
+    path = tmp_path / "finals.csv"
+    path.write_text("season,winner,runner_up\n2026-2027,Mid FC,Top FC\n")
+    monkeypatch.setattr(bd, "UCL_FINALS_PATH", path)
+    t = ucl_teams([8, 8]).assign(season="2026-2027")
+    race = bd.compute_race(players(), t, ucl_players(14, 17)).set_index("player_name")
+    assert race.loc["Rival", "part_ucl_run"] == 100 and race.loc["Star", "part_ucl_run"] == 70
+    assert race.loc["Rival", "why"].count("won the Champions League") <= 1
+
+
+def test_the_sentence_names_the_club_that_had_the_run():
+    race = bd.compute_race(players(), ucl_teams([8, 8]), ucl_players(15, 8)).set_index("player_name")
+    mover = race.loc["Mover"]                              # Top FC (final) and Low FC (not in the competition)
+    assert mover["part_ucl_run"] == pytest.approx(50)
+    r = mover.copy()
+    r["team_title"] = "Low FC,Top FC"
+    assert bd._strength_text("ucl_run", r) == "Top FC reached the Champions League final"
+
+
+def test_a_row_without_a_club_does_not_stop_the_race():
+    df = players()
+    df.loc[2, "team_title"] = None
+    assert len(bd.compute_race(df, teams())) == 4
+
+
+def test_backtest_names_all_match_the_league_data():
+    ucl = pd.read_csv(INPUTS / "ucl_players.csv")
+    for start in SEASONS:
+        names = set(pd.read_csv(DATA_DIR / f"understat_{bd.season_label(start)}.csv")["player_name"].map(name_key))
+        wanted = ucl[ucl["season"] == f"{start}-{start + 1}"]["player_name"]
+        assert not [n for n in wanted if name_key(n) not in names]
+
+
+def test_cards_cost_fair_play_and_ratings_feed_all_round_play():
+    df = players().assign(yellow_cards=[0, 4, 0, 0, 0], red_cards=[0, 1, 0, 0, 0], rating=[8.0, 7.0, 7.0, None, 9.9])
+    race = bd.compute_race(df).set_index("player_name")
+    assert race.loc["Star", "part_fair_play"] == 100
+    assert race.loc["Rival", "part_fair_play"] == pytest.approx(100 - 20 * 7 / 2)
+    assert race.loc["Star", "part_allround"] == 100 and race.loc["Rival", "part_allround"] == pytest.approx(50)
+    assert pd.isna(race.loc["Mover", "part_allround"]) and race.loc["Mover", "race_score"] > 0
+
+
+def test_every_top_contender_has_a_reason():
+    race = bd.compute_race(players(), ucl_teams([6, 6]), ucl_players(6, 6))
+    assert race["why"].notna().all()
+    assert "in the Champions League" in race.set_index("player_name").loc["Star", "why"]
+
+
+def test_backtest_on_the_last_five_awards():
+    """Guards the weights: a change that orders past nominees worse fails here."""
+    report = backtest()
+    by_award = {s["award"]: s for s in report["seasons"]}
+    assert [by_award[y]["winner_rank"] for y in (2022, 2025, 2026)] == [1, 1, 1]
+    assert report["mean_order_quality"] >= 0.72
