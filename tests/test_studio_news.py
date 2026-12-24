@@ -508,3 +508,44 @@ def test_news_of_a_player_who_shares_his_name(title, kept):
         return FEED.replace("Arsenal agree deal for Lamine Yamal", title)
     got = news.NewsCache(fetch=fetch).player("Vitinha (Paris Saint-Germain)", "Paris Saint-Germain", ["vitinha", "vitinha paris saint germain"], ["Paris Saint-Germain"])
     assert (title in [i["title"] for i in got]) is kept and "%22Vitinha%22" in urls[0]
+
+
+@pytest.fixture(scope="module")
+def every_club(famous):
+    """The famous names plus a striker at every club in our season files."""
+    import re as _re
+    from src.common import DATA_DIR, canon_club
+    names = {canon_club(c) for f in DATA_DIR.glob("fotmob_2[0-9][0-9][0-9].csv") for c in pd.read_csv(f)["team_title"].dropna().unique()}
+    old = famous.players.drop(columns="priced_at")
+    more = [{**old.iloc[0].to_dict(), "player": n, "tm_match_name": n, "squad": c, "pos_clean": "ST", "actual_value_m": 1.0, "pkey": f"c{i}", "dob": "2001-01-01"}
+            for i, (c, n) in enumerate(zip(sorted(names), [f"Zq{_re.sub('[^a-z]', '', c.lower())} Xw{i}" for i, c in enumerate(sorted(names))]))]
+    trap = [{**more[0], "player": n, "tm_match_name": n, "squad": "Arsenal", "pkey": f"t{i}"} for i, n in enumerate(
+        ["Milan van Ewijk", "Unai Vencedor Paris", "Pablo Marí", "Paris Brunner", "Philipp Sander", "Andriy Lunin", "Timo Werner", "Gleison Bremer", "Lautaro Valenti"])]
+    return DataStore(players_raw=pd.concat([old, pd.DataFrame(more + trap)], ignore_index=True), race=famous.race)
+
+
+def test_every_club_is_known(every_club):
+    clubs = [c for c in every_club.players["squad"].unique()]
+    assert len(clubs) > 90
+    wrong = []
+    for c in clubs:
+        for text in (f"top scorers at {c}", f"top scorers at {c}".lower(), f"{c} top scorers last season", f"best {c} strikers by goals"):
+            r = studio.parse(every_club, text)
+            if not r["top"] or r["top"]["club"] != c or any("left out" in n for n in r["notes"]):
+                wrong.append((text, r["players"], r["notes"]))
+    assert wrong == []
+
+
+def test_club_words_inside_a_name_stay_the_player(every_club):
+    assert studio.parse(every_club, "Milan van Ewijk tackles")["players"] == ["Milan van Ewijk"]
+    assert studio.parse(every_club, "Paris Brunner goals")["players"] == ["Paris Brunner"]
+    assert studio.parse(every_club, "Real Madrid Vinicius Jr goals")["players"] == ["Vinicius Júnior"]
+    assert studio.parse(every_club, "nice chart of Saka")["players"] == ["Bukayo Saka"]
+    r = studio.parse(every_club, "top scorers at Real Madrid and Barcelona")
+    assert r["top"]["club"] == "Real Madrid" and any("Barcelona was left out" in n for n in r["notes"])
+    assert studio.parse(every_club, "top scorers at psg")["top"]["club"] == "Paris Saint-Germain"
+
+
+def test_a_club_list_names_the_champions_league(famous):
+    r = studio.top(famous, "goals", "season", season="2024-2025", competition="ucl", club="Barcelona")
+    assert "Barcelona for goals in the Champions League in 2024-25" in r["title"]
