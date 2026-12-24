@@ -338,11 +338,11 @@ def test_feed_and_player_searches_are_soccer_only():
 
     def fetch(url):
         urls.append(url)
-        return FEED.replace("Match report: Saka scores twice", "NFL: quarterback signs")
+        return FEED.replace("Match report: Saka scores twice", "NFL: quarterback signs").replace("Arsenal agree deal for Lamine Yamal", "Arsenal agree new deal for Saka")
     c = news.NewsCache(fetch=fetch)
     c.player("Bukayo Saka", "Arsenal")
     assert "%22Arsenal%22%20OR%20%22soccer%22" in urls[0] and "-NFL" in urls[0]
-    assert [i["title"] for i in c.player("Bukayo Saka", "Arsenal")] == ["Arsenal agree deal for Lamine Yamal"]
+    assert [i["title"] for i in c.player("Bukayo Saka", "Arsenal")] == ["Arsenal agree new deal for Saka"]
     c.general()
     assert "https://www.skysports.com/rss/11095" in urls and not any("12040" in u for u in urls)
 
@@ -365,3 +365,109 @@ def test_fotmob_ages_and_positions_place_players_without_a_page(famous):
     young = studio.top(store, "goals", basis="season", under_age=21)
     assert [r["player"] for r in young["rows"]] == ["Kid A"] and young["left_out"] == 0
     assert [r["player"] for r in studio.top(store, "goals", basis="season", position=["ST"])["rows"]] == ["Old B"]
+
+
+# ---------------------------------------------------------------- the tester's findings, 24 December 2026
+@pytest.mark.parametrize("text,want", [
+    ("top scorers last season", {"stat": "goals", "basis": "season", "season": "2025-2026"}),
+    ("top scorers in 2023-24", {"stat": "goals", "season": "2023-2024"}), ("top scorers 23/24", {"stat": "goals", "season": "2023-2024"}),
+    ("top scorers in the Champions League", {"stat": "goals", "basis": "season", "competition": "ucl", "season": None}),
+    ("top scorers in the 2024/25 Champions League", {"competition": "ucl", "season": "2024-2025"}),
+    ("top scorers born in 2005", {"stat": "goals", "born_from": 2005, "born_to": 2005}), ("top scorers born after 2005", {"born_from": 2006, "born_to": None}),
+    ("best Spanish midfielders", {"country": "Spain", "position": ["CM", "CDM", "CAM"]}), ("best players from Brazil by assists", {"country": "Brazil", "stat": "assists"}),
+    ("top scorers in the Spanish league", {"country": None, "league": "La Liga"}), ("top scorers in the English Premier League", {"country": None, "league": "Premier League"}),
+    ("young midfielders in Bundesliga by interceptions", {"stat": "int_per90", "under_age": 23.0, "league": "Bundesliga", "position": ["CM", "CDM", "CAM"]}),
+    ("players worth under 20 million", {"stat": "actual_value_m", "max_value": 20.0, "order": "desc"}), ("strikers under €20m by goals", {"stat": "goals", "max_value": 20.0, "position": ["ST"]}),
+    ("strikers worth between 10 and 20 million", {"min_value": 10.0, "max_value": 20.0}), ("cheapest strikers", {"stat": "actual_value_m", "order": "asc", "position": ["ST"]}),
+    ("oldest players", {"stat": "age_clean", "order": "desc"}), ("youngest players in La Liga", {"stat": "age_clean", "order": "asc", "league": "La Liga"}),
+    ("strikers over 30", {"over_age": 30.0}), ("most yellow cards", {"stat": "yellow_cards", "basis": "season"}), ("most red cards in 2023-24", {"stat": "red_cards", "season": "2023-2024"}),
+])
+def test_conditions_are_followed(famous, text, want):
+    r = studio.parse(famous, text)
+    assert r["chart"] == "top" and {k: r["top"][k] for k in want} == want
+    assert not any("can't follow" in n or "Didn't recognise" in n for n in r["notes"])
+
+
+@pytest.mark.parametrize("text,left", [
+    ("top scorers in the Europa League", "Europa League"), ("top scorers since 2020", "since 2020"), ("best strikers of all time", "all time"),
+    ("top scorers in La Liga and Serie A", "Serie A"), ("best left footed strikers", "left footed"), ("top wibble scorers", "'wibble'"), ("best passers last season", "2025-26"),
+])
+def test_conditions_we_cannot_follow_are_said(famous, text, left):
+    r = studio.parse(famous, text)
+    assert r["chart"] == "top" and any(left in n and "left out" in n for n in r["notes"])
+
+
+@pytest.mark.parametrize("text,said", [
+    ("most trophies", "trophies"), ("best African players", "African"), ("top scorers in 2005-06", "2005-06"), ("most xG in 2018-19", "2020-21"),
+    ("top 10 teams", "not clubs"), ("premier league table", "not clubs"), ("wibble strikers", "'wibble'"), ("compare two players", ""),
+])
+def test_no_list_is_better_than_the_wrong_one(famous, text, said):
+    r = studio.parse(famous, text)
+    assert r["top"] is None and r["players"] == [] and said in " ".join(r["notes"]) and r["notes"]
+
+
+def test_a_season_is_not_dropped_from_a_player_chart_in_silence(famous):
+    assert "2023-24 was left out" in " ".join(studio.parse(famous, "Saka goals in 2023-24")["notes"])
+
+
+def test_past_seasons_and_the_champions_league(famous):
+    r = studio.top(famous, "goals", "season", season="2023-2024")
+    assert r["title"] == "Harry Kane led the top five leagues for goals in 2023-24: 36" and "2023-2024" in r["seasons"]
+    r = studio.top(famous, "goals", "season", season="2024-2025", competition="ucl", limit=3)
+    assert "led the Champions League for goals in 2024-25: 13" in r["title"] and {x["player"] for x in r["rows"][:2]} == {"Raphinha", "Serhou Guirassy"}
+    part = studio.top(famous, "goals", "season", season="2012-2013")
+    assert "the Bundesliga" in part["title"] and "For 2012-13 we only have the Bundesliga." in part["notes"]
+    assert studio.top(famous, "xg", "season", season="2017-2018")["rows"] == []
+    moved = studio.top(famous, "goals", "season", season="2018-2019", limit=25)["rows"]      # one row for a player with two leagues that season
+    assert len({x["player"] for x in moved}) == len(moved)
+
+
+def test_lowest_first_and_price_limits(famous):
+    cheap = studio.top(famous, "actual_value_m", order="asc", limit=3)
+    assert cheap["title"].startswith("The cheapest players in the top five leagues: ") and [x["value"] for x in cheap["rows"]] == sorted(x["value"] for x in cheap["rows"])
+    some = studio.top(famous, "actual_value_m", max_value=50, min_value=20, limit=25)
+    assert some["rows"] and all(20 <= x["value"] <= 50 for x in some["rows"]) and "worth €20M to €50M" in some["title"]
+    old = studio.top(famous, "age_clean", limit=3)
+    assert old["title"].startswith("The oldest players in the top five leagues: ") and old["rows"][0]["value"] >= old["rows"][1]["value"]
+
+
+def test_nationality_comes_from_our_own_data(famous):
+    r = studio.top(famous, "actual_value_m", country="England", limit=25)
+    assert "English players" in r["title"] and "Bukayo Saka" in {x["player"] for x in r["rows"]} and "Lamine Yamal" not in {x["player"] for x in r["rows"]}
+
+
+def test_list_address_carries_every_condition(famous):
+    from fastapi.testclient import TestClient
+    from api.main import app
+    from api.store import get_store
+    app.dependency_overrides[get_store] = lambda: famous
+    try:
+        c = TestClient(app)
+        r = c.get("/studio/data", params={"chart": "top", "stat": "goals", "basis": "season", "season": "2024-2025", "competition": "ucl"})
+        assert r.status_code == 200 and "2024-25" in r.json()["title"]
+        assert c.get("/studio/data", params={"chart": "top", "stat": "goals", "season": "../x"}).status_code == 422
+    finally:
+        app.dependency_overrides.pop(get_store)
+
+
+@pytest.mark.parametrize("title,kept", [
+    ("Beto Avila: the batting champion", False), ("Zé Beto returns to Brazil", False), ("Beto stuck in transfer limbo", True), ("Everton's Beto voted best player", True),
+    ("Everton news: fan views on summer transfers", False), ("Beto Makes Honest Everton Claim", True), ("CONFIRMED: Beto signs for Everton FC", False), ("Beto signs for Fiorentina", True),
+])
+def test_player_news_is_about_the_player(title, kept):
+    feed = FEED.replace("Arsenal agree deal for Lamine Yamal", title)
+    got = [i["title"] for i in news.NewsCache(fetch=lambda _: feed).player("Beto", "Fiorentina", before=["Udinese", "Everton"])]
+    assert (title in got) is kept
+
+
+@pytest.mark.parametrize("title,kept", [("CONFIRMED: Thibaut Courtois signs for Real Madrid", False), ("Thibaut Courtois signs new Real Madrid contract until 2028", True),
+                                        ("Thibaut Courtois: 2026-27 stats, goals and injuries", False), ("Courtois becomes latest Madrid player to sign new deal", True)])
+def test_old_transfers_are_not_news(title, kept):
+    feed = FEED.replace("Arsenal agree deal for Lamine Yamal", title)
+    got = [i["title"] for i in news.NewsCache(fetch=lambda _: feed).player("Thibaut Courtois", "Real Madrid", before=["Real Madrid"])]
+    assert (title in got) is kept
+
+
+def test_headlines_are_linked_by_nickname(famous):
+    items = [_item("Arsenal may reignite Vinicius Jr interest"), _item("Bukayo Saka's new deal"), _item("Gabriel wins it")]
+    assert [i["players"] for i in news.tag_players(items, famous.names)] == [["Vinicius Júnior"], ["Bukayo Saka"], []]

@@ -25,6 +25,7 @@ from email.utils import parsedate_to_datetime
 import requests
 
 from api import llm
+from api.store import search_key
 from src.common import name_key
 
 FEEDS = {
@@ -125,13 +126,78 @@ def is_transfer(item: dict) -> bool:
     return bool(TRANSFER_WORDS.search(f"{item['title']} {item.get('summary', '')}"))
 
 
-def tag_players(items: list[dict], names: list[str]) -> list[dict]:
-    """Add `players`: StatTrick players whose full name appears in the title or summary."""
-    keys = [(n, f" {name_key(n)} ") for n in names if len(name_key(n).split()) >= 2]
+def _plain(text: str) -> str:
+    """A text as space-padded search words; "Saka's" counts as "Saka"."""
+    return f" {search_key(re.sub(r"['’]s\b", "", text))} "
+
+
+def tag_players(items: list[dict], names: list[str] | dict[str, list[str]]) -> list[dict]:
+    """Add `players`: StatTrick players named in the title or summary. `names` may be store.names, a player's every
+    spelling, so "Vinicius Jr" is Vinicius Júnior. A name of one word is too loose to go by, and so is one that two
+    players share."""
+    spellings = names if isinstance(names, dict) else {n: [n] for n in names}
+    owners: dict[str, set[str]] = {}
+    for n, known in spellings.items():
+        for k in {search_key(x) for x in known}:
+            if len(k.split()) >= 2:
+                owners.setdefault(k, set()).add(n)
+    keys = [(next(iter(who)), f" {k} ") for k, who in owners.items() if len(who) == 1]
     for it in items:
-        text = f" {name_key(it['title'] + ' ' + it.get('summary', ''))} "
-        it["players"] = [n for n, k in keys if k in text]
+        text = _plain(f"{it['title']} . {it.get('summary', '')}")
+        it["players"] = list(dict.fromkeys(n for n, k in keys if k in text))
     return items
+
+
+WORD_RE = re.compile(r"[^\W_]+(?:[-'’.][^\W_]+)*")
+# Sites that keep a page per player: these are not stories, and Google dates them by their last refresh.
+PROFILE_PAGE = re.compile(r"\b(stats, goals|player profile|goals and injuries|transfer history|detailed stats)\b", re.I)
+JOINS = re.compile(r"\b(?:signs? for|joins?|completes? (?:his )?(?:move|transfer|switch) to|(?:move|transfer|switch) to) (.+)", re.I)
+
+
+def names_player(item: dict, names: list[str], clubs: list[str]) -> bool:
+    """Is this story about the player? A full name of two words or more is enough. One word ("Beto", or a surname) also
+    fits namesakes, so there no other name may be attached: "Beto Avila" and "Zé Beto" are other people. In A Headline
+    Like This every word looks like a name, so a one-word name needs a club of theirs in it."""
+    keys = [search_key(n) for n in names]
+    full = {k for k in keys if len(k.split()) >= 2}
+    # headlines say "Courtois", but "Vinicius" and "Bernardo": the last word there is Júnior or Silva
+    usual = {k.split()[0 if k.split()[-1] in ("junior", "jr", "santos", "silva") else -1] for k in full}
+    short = {k for k in keys if k and " " not in k} | {w for w in usual if len(w) > 3}
+    own = {w for k in full for w in k.split()}
+    text = f"{item['title']} . {item.get('summary', '')}"
+    plain = _plain(text)
+    if any(f" {k} " in plain for k in full):
+        return True
+    at_club = any(f" {max(search_key(c).split(), key=len, default='?')} " in plain for c in clubs)
+    words = list(WORD_RE.finditer(text))
+    named = lambda w: w.group(0)[:1].isupper()      # noqa: E731
+    title = list(WORD_RE.finditer(item["title"]))
+    shouted = sum(map(named, title)) > 0.6 * len(title)
+    for i, w in enumerate(words):
+        if re.sub(r"s$", "", search_key(w.group(0))) not in short and search_key(w.group(0)) not in short:
+            continue
+        gap = lambda a, b: text[a.end():b.start()]      # noqa: E731
+        before = words[i - 1] if i and gap(words[i - 1], w) == " " else None
+        after = words[i + 1] if i + 1 < len(words) and gap(w, words[i + 1]) == " " else None
+        known = lambda x: search_key(x.group(0)) in own or x.group(0).endswith(("'s", "’s")) or any(search_key(x.group(0)) in search_key(c).split() for c in clubs)      # noqa: E731
+        if (shouted and (at_club or full)) or not any(x is not None and named(x) and len(x.group(0)) > 1 and not known(x) and x.group(0).lower() not in COMMON for x in (before, after)):
+            return True
+    return False
+
+
+COMMON = {"the", "a", "is", "was", "and", "for", "to", "in", "on", "how", "why", "will", "can", "has", "confirmed", "official", "exclusive", "striker", "goalkeeper",
+          "midfielder", "defender", "winger", "forward", "captain", "star", "premier", "champions", "serie", "report", "watch", "when", "what", "as", "but", "with", "if"}
+
+
+def is_old_page(item: dict, names: list[str], clubs: list[str]) -> bool:
+    """A profile page, or the announcement of a move the player made in an earlier season, which Google
+    keeps giving a fresh date ("CONFIRMED: Thibaut Courtois signs for Real Madrid", December 2026).
+    clubs: where the player was before this season began, their present club included if they already played there."""
+    title = search_key(item["title"])
+    if PROFILE_PAGE.search(item["title"]) or (item.get("source") == "Transfermarkt" and len(title.split()) <= max(len(search_key(n).split()) for n in names) + 1):
+        return True
+    m = JOINS.search(item["title"])
+    return bool(m) and any(re.match(rf"{re.escape(search_key(c))}\b", search_key(m.group(1))) for c in clubs if search_key(c))
 
 
 def dedupe(items: list[dict]) -> list[dict]:
@@ -179,9 +245,12 @@ class NewsCache:
         items += [dict(i) for i in self._get("google:transfers", GOOGLE_NEWS.format(q=q), None)]
         return dedupe(items)
 
-    def player(self, name: str, club: str | None = None) -> list[dict]:
+    def player(self, name: str, club: str | None = None, spellings: list[str] | None = None, before: list[str] | None = None) -> list[dict]:
+        """Stories about one player. spellings: other names they go by; before: the clubs they had in earlier seasons."""
         q = urllib.parse.quote(_player_query(name, club))
-        return dedupe([dict(i) for i in self._get(f"google:{name_key(name)}", GOOGLE_NEWS.format(q=q), None)])
+        items = [dict(i) for i in self._get(f"google:{name_key(name)}", GOOGLE_NEWS.format(q=q), None)]
+        names, clubs = [name, *(spellings or [])], list(dict.fromkeys([*([club] if club else []), *(before or [])]))
+        return dedupe([i for i in items if names_player(i, names, clubs) and not is_old_page(i, names, before or [])])
 
     def roundup(self, transfer_items: list[dict]) -> dict:
         with self._lock:

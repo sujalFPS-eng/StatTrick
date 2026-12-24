@@ -42,8 +42,19 @@ const READY: { p: string[]; s?: string[]; c: ChartType; title: string }[] = [
 const query = (p: string[], s: string[], c: ChartType) => `${[...p.map((x) => `player=${enc(x)}`), ...s.map((x) => `stat=${x}`)].join("&")}&chart=${c}`;
 
 /** The address of a top list, as /studio/data reads it. */
-const topQuery = (t: TopSpec) => { const q = new URLSearchParams({ chart: "top", stat: t.stat, basis: t.basis, limit: String(t.limit) }); t.position.forEach((p) => q.append("position", p)); if (t.league) q.set("league", t.league); if (t.club) q.set("club", t.club); if (t.under_age) q.set("under_age", String(t.under_age)); return q; };
-const readTop = (sp: URLSearchParams): TopSpec => ({ stat: sp.get("stat") ?? "goals", basis: sp.get("basis") === "per90" ? "per90" : "season", limit: Number(sp.get("limit")) || 10, position: sp.getAll("position"), league: sp.get("league"), club: sp.get("club"), under_age: Number(sp.get("under_age")) || null });
+const TEXTS = ["season", "competition", "country"] as const, NUMBERS = ["born_from", "born_to", "over_age", "max_value", "min_value"] as const;
+const topQuery = (t: TopSpec) => {
+  const q = new URLSearchParams({ chart: "top", stat: t.stat, basis: t.basis, limit: String(t.limit) });
+  t.position.forEach((p) => q.append("position", p));
+  for (const k of ["league", "club", "under_age", ...TEXTS, ...NUMBERS] as const) if (t[k]) q.set(k, String(t[k]));
+  if (t.order === "asc") q.set("order", "asc");
+  return q;
+};
+const readTop = (sp: URLSearchParams): TopSpec => ({
+  stat: sp.get("stat") ?? "goals", basis: sp.get("basis") === "per90" ? "per90" : "season", limit: Number(sp.get("limit")) || 10, position: sp.getAll("position"), league: sp.get("league"), club: sp.get("club"),
+  under_age: Number(sp.get("under_age")) || null, order: sp.get("order") === "asc" ? "asc" : "desc", season: sp.get("season"), competition: sp.get("competition") === "ucl" ? "ucl" : null, country: sp.get("country"),
+  ...Object.fromEntries(NUMBERS.map((k) => [k, Number(sp.get(k)) || null])),
+});
 type Suggestion = NonNullable<StudioSpec["suggestions"]>[number];
 
 export default function Studio() {
@@ -66,7 +77,7 @@ export default function Studio() {
       const spec = await postJson<StudioSpec>("/studio/parse", { text: q });
       if (spec.chart === "top" && spec.top) open(topQuery(spec.top).toString(), spec.notes);
       else if (spec.players.length) setSpec(spec.players, spec.stats, spec.chart, spec.notes);
-      else setNotes(spec.notes);
+      else open("", spec.notes);                       // the last chart doesn't answer this question
       setUnsure((spec.suggestions ?? []).filter((x) => x.options.some((o) => o !== x.picked)));
     } catch (x) { setErr((x as Error).message); } finally { setBusy(false); }
   };
@@ -175,14 +186,29 @@ export default function Studio() {
 }
 
 /** One ranked list with its own controls: who leads for what, where and among whom. */
-const SEASON: [string, string][] = [["goals", "Goals"], ["assists", "Assists"], ["g_plus_a", "Goals + assists"], ["xg", "Expected goals (xG)"], ["xa", "Expected assists (xA)"]];
+const SEASON: [string, string][] = [["goals", "Goals"], ["assists", "Assists"], ["g_plus_a", "Goals + assists"], ["xg", "Expected goals (xG)"], ["xa", "Expected assists (xA)"], ["shots", "Shots"], ["tackles", "Tackles"], ["interceptions", "Interceptions"], ["clearances", "Clearances"],
+  ["yellow_cards", "Yellow cards"], ["red_cards", "Red cards"], ["cards", "Yellow and red cards"], ["saves", "Saves"], ["clean_sheets", "Clean sheets"]];
+/** The per-match stat whose explanation in the glossary also fits the season total. */
+const WORD: Record<string, string> = { goals: "gls_per90", assists: "ast_per90", xg: "xg_per90", xa: "xag_per90", shots: "sh_per90", shots_on_target: "sot_per90", tackles: "tkl_per90", interceptions: "int_per90", clearances: "clr_per90", blocks: "blk_per90", saves: "saves_per90", goals_prevented: "psxg_net_per90" };
+const years = (s: string) => `${s.slice(0, 4)}-${s.slice(-2)}`;
+/** The conditions that have no control of their own, as chips to take off. */
+const extras = (t: TopSpec): [string, Partial<TopSpec>][] => [
+  ...(t.club ? [[`${t.club} only`, { club: null }] as [string, Partial<TopSpec>]] : []),
+  ...(t.country ? [[`From ${t.country}`, { country: null }] as [string, Partial<TopSpec>]] : []),
+  ...(t.born_from || t.born_to ? [[t.born_from === t.born_to ? `Born in ${t.born_from}` : `Born ${t.born_from ? `${t.born_from} or later` : ""}${t.born_from && t.born_to ? ", " : ""}${t.born_to ? `${t.born_to} or earlier` : ""}`, { born_from: null, born_to: null }] as [string, Partial<TopSpec>]] : []),
+  ...(t.over_age ? [[`Aged ${t.over_age} or older`, { over_age: null }] as [string, Partial<TopSpec>]] : []),
+  ...(t.max_value || t.min_value ? [[`Worth ${t.min_value ? `${eur(t.min_value)} ` : ""}${t.min_value && t.max_value ? "to " : t.min_value ? "or more" : "up to "}${t.max_value ? eur(t.max_value) : ""}`, { max_value: null, min_value: null }] as [string, Partial<TopSpec>]] : []),
+  ...(t.order === "asc" ? [["Lowest first", { order: "desc" }] as [string, Partial<TopSpec>]] : []),
+];
 const showTop = (stat: string, v: number) => (stat.endsWith("_m") ? eur(v) : stat.endsWith("_per90") ? v.toFixed(2) : Number.isInteger(v) ? String(v) : v.toFixed(1));
 const topUrl = (t: TopSpec) => `${url("/studio/data")}?${topQuery(t)}`;
 const topBars = (d: TopData, p: ChartProps, onPick?: (n: string) => void) => <HeadlineBars rows={d.rows.map((r) => ({ name: r.player, sub: r.squad, value: r.value, pick: r.linked ? r.player : undefined }))} valueLabel={d.stat_label} format={(v) => showTop(d.stats[0], v)} highlight={d.rows.slice(0, 1).map((r) => r.player)} onPick={onPick} {...p} />;
 
 function Top({ spec, meta, onChange, onPlayer }: { spec: TopSpec; meta: Meta | null; onChange: (t: TopSpec) => void; onPlayer: (p: string) => void }) {
   const nav = useNavigate(), dates = useDates(), res = useApi<TopData>(topUrl(spec)), d = res.data?.chart === "top" ? res.data : null, set = (x: Partial<TopSpec>) => onChange({ ...spec, ...x });
-  const price = spec.stat.endsWith("_m"), asOf = !d ? undefined : price ? dates.values : d.basis === "season" ? dates.stats : dates.career, from = price ? "FotMob" : d?.basis === "season" ? "League games only, FotMob stats" : FROM;
+  const price = spec.stat.endsWith("_m"), age = spec.stat === "age_clean", old = !!spec.season && !d?.source?.startsWith(spec.season);   // a finished season
+  const asOf = !d ? undefined : price ? dates.values : d.basis === "season" ? (old ? undefined : dates.stats) : dates.career, from = price || age ? "FotMob" : d?.basis === "season" ? `${old ? `${years(spec.season!)}, ` : ""}${spec.competition ? "Champions League" : "league"} games only, FotMob stats`.replace(/^l/, "L") : FROM;
+  const totals = SEASON.some(([k]) => k === spec.stat) || spec.basis === "season";
   const table = d ? { rows: d.rows.map((r) => ({ player: r.player, squad: r.squad, value: r.value, minutes: r.minutes ?? null })), cols: ["player", "squad", "value", "minutes"], headers: { value: d.stat_label, minutes: "Minutes" } } : null;
   const per90 = Object.keys(STAT_GROUP).filter((s) => !meta || meta.stat_columns.includes(s));
   return (
@@ -193,7 +219,7 @@ function Top({ spec, meta, onChange, onPlayer }: { spec: TopSpec; meta: Meta | n
         <Busy on={res.loading}>
           {d.notes.length > 0 && <div className="notice" role="status">{d.notes.map((n) => <div key={n}>{n}</div>)}</div>}
           {!d.rows.length ? <EmptyState>Nobody matches. Try another league, position or age.</EmptyState> : (
-            <ChartCard title={d.title} words={[({ goals: "gls_per90", assists: "ast_per90", xg: "xg_per90", xa: "xag_per90" } as Record<string, string>)[spec.stat] ?? spec.stat, ...(d.basis === "per90" && !price ? ["per90"] : [])]} question={`${d.stat_label}${d.basis === "per90" && !price ? ", among players with enough minutes" : ""}. ${plural(d.rows.length, "player")} shown.`} source={[from, asOf].filter(Boolean).join(" · ")} table={<DataTable {...table!} rank caption={d.title} render={{ value: (r) => showTop(spec.stat, r.value as number), player: (r) => (d.rows.find((x) => x.player === r.player)?.linked ? undefined : r.player) }} />}
+            <ChartCard title={d.title} words={[WORD[spec.stat] ?? spec.stat, ...(d.basis === "per90" && !price && !age ? ["per90"] : [])]} question={`${d.stat_label}${d.basis === "per90" && !price && !age ? ", among players with enough minutes" : ""}. ${plural(d.rows.length, "player")} shown.`} source={[from, asOf].filter(Boolean).join(" · ")} table={<DataTable {...table!} rank caption={d.title} render={{ value: (r) => showTop(spec.stat, r.value as number), player: (r) => (d.rows.find((x) => x.player === r.player)?.linked ? undefined : r.player) }} />}
                        actions={<button type="button" className="btn-sm" onClick={() => downloadCsv(table!.rows, table!.cols, "stattrick-top.csv")}>CSV</button>}
                        share={{ hook: d.title, source: from, asOf, path: `/studio?${topQuery(spec)}&shared=1`, render: (p) => topBars(d, p) }}>
               {topBars(d, {}, (n) => d.rows.find((r) => r.player === n)?.linked && nav(`/player/${enc(n)}`))}
@@ -204,17 +230,18 @@ function Top({ spec, meta, onChange, onPlayer }: { spec: TopSpec; meta: Meta | n
       <section className="card">
         <h2>Change the list</h2>
         <div className="filters">
-          <label className="field">Stat<select value={spec.stat} onChange={(e) => set({ stat: e.target.value, basis: SEASON.some(([k]) => k === e.target.value) ? "season" : "per90" })}>
-            <optgroup label="This season, totals">{SEASON.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</optgroup>
+          <label className="field">Stat<select value={spec.stat} onChange={(e) => set({ stat: e.target.value, order: "desc", ...(SEASON.some(([k]) => k === e.target.value) ? { basis: "season" } : { basis: "per90", season: null, competition: null }) })}>
+            <optgroup label="One season, totals">{[...SEASON, ...(totals && !SEASON.some(([k]) => k === spec.stat) ? [[spec.stat, statName(WORD[spec.stat] ?? spec.stat)]] : [])].map(([k, n]) => <option key={k} value={k}>{n}</option>)}</optgroup>
             <optgroup label="Per full match, recent seasons count more">{per90.map((k) => <option key={k} value={k}>{statName(k)}</option>)}</optgroup>
-            <optgroup label="Price"><option value="actual_value_m">Market price</option></optgroup>
+            <optgroup label="Price and age"><option value="actual_value_m">Market price</option><option value="age_clean">Age</option></optgroup>
           </select></label>
-          <label className="field">League<select value={spec.league ?? ""} onChange={(e) => set({ league: e.target.value || null, club: null })}><option value="">All five leagues</option>{meta?.leagues.map((l) => <option key={l}>{l}</option>)}</select></label>
+          {totals && (d?.seasons?.length ?? 0) > 1 && <label className="field">Season<select value={spec.season ?? ""} onChange={(e) => set({ season: e.target.value || null })}><option value="">This season</option>{d!.seasons!.filter((s) => s !== meta?.current_season || s === spec.season).map((s) => <option key={s} value={s}>{years(s)}</option>)}</select></label>}
+          <label className="field">Competition<select value={spec.competition ?? spec.league ?? ""} onChange={(e) => set(e.target.value === "ucl" ? { competition: "ucl", league: null, club: null } : { competition: null, league: e.target.value || null, club: null })}><option value="">All five leagues</option>{meta?.leagues.map((l) => <option key={l}>{l}</option>)}{totals && <option value="ucl">Champions League</option>}</select></label>
           <label className="field">Position<select value={spec.position.length === 1 ? spec.position[0] : spec.position.length ? "several" : ""} onChange={(e) => set({ position: e.target.value ? [e.target.value] : [] })}><option value="">Any position</option>{spec.position.length > 1 && <option value="several" disabled>{spec.position.map(posName).join(", ")}</option>}{meta?.positions.map((p) => <option key={p} value={p}>{posName(p)}</option>)}</select></label>
           <label className="field">Age<select value={spec.under_age ?? ""} onChange={(e) => set({ under_age: +e.target.value || null })}><option value="">Any age</option>{[...new Set([...(spec.under_age ? [spec.under_age] : []), 19, 21, 23, 25])].sort().map((a) => <option key={a} value={a}>Under {a}</option>)}</select></label>
           <label className="field">How many<select value={spec.limit} onChange={(e) => set({ limit: +e.target.value })}>{[...new Set([spec.limit, 5, 10, 15, 20])].sort((a, b) => a - b).map((n) => <option key={n} value={n}>Top {n}</option>)}</select></label>
         </div>
-        {spec.club && <div className="chips"><button type="button" className="chip removable slim" onClick={() => set({ club: null })}>{spec.club} only <span aria-hidden="true">✕</span></button></div>}
+        {extras(spec).length > 0 && <div className="chips">{extras(spec).map(([name, off]) => <button key={name} type="button" className="chip removable slim" aria-label={`Remove: ${name}`} onClick={() => set(off)}>{name} <span aria-hidden="true">✕</span></button>)}</div>}
         <div className="field find">Or chart one player<PlayerSearch placeholder="Type a player's name" label="Chart one player" onPick={onPlayer} /></div>
       </section>
     </>

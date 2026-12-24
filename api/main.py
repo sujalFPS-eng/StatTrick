@@ -172,9 +172,13 @@ def studio_parse(store: Store, body: StudioRequest, request: Request):
 def studio_data(store: Store, player: Annotated[list[str] | None, Query(max_length=4)] = None,
                 stat: Annotated[list[str] | None, Query(max_length=studio.MAX_STATS)] = None, chart: str = "bar",
                 basis: str = "per90", limit: Annotated[int, Query(ge=3, le=25)] = 10, position: Annotated[list[str] | None, Query()] = None,
-                league: str | None = None, club: str | None = None, under_age: float | None = None):
+                league: str | None = None, club: str | None = None, under_age: float | None = None,
+                season: Annotated[str | None, Query(pattern=r"^20\d\d-20\d\d$")] = None, competition: Literal["ucl"] | None = None,
+                country: str | None = None, born_from: int | None = None, born_to: int | None = None, over_age: float | None = None,
+                max_value: float | None = None, min_value: float | None = None, order: Literal["asc", "desc"] = "desc"):
     if chart == "top":
-        return studio.top(store, (stat or [""])[0], basis, limit, position or [], league, club, under_age)
+        return studio.top(store, (stat or [""])[0], basis, limit, position or [], league, club, under_age, season, competition, country,
+                          born_from, born_to, over_age, max_value, min_value, order)
     return studio.data(store, player or [], stat or [], chart)
 
 
@@ -339,7 +343,7 @@ news_cache = news.NewsCache()
 
 @app.get("/news")
 def news_feed(store: Store, transfers_only: bool = True, limit: Annotated[int, Query(ge=1, le=100)] = 40):
-    items = news.tag_players(news_cache.general(), store.players["player"].dropna().astype(str).tolist())
+    items = news.tag_players(news_cache.general(), store.names)
     if transfers_only:
         items = [i for i in items if news.is_transfer(i)]
     return {"items": items[:limit], "sources": sorted({i["source"] for i in items})}
@@ -355,7 +359,10 @@ def news_roundup(store: Store):
 def player_news(store: Store, player: str, limit: Annotated[int, Query(ge=1, le=50)] = 15):
     row = _guard(services._require, store, player)
     club = row.get("squad")
-    return {"items": news_cache.player(row["player"], club if isinstance(club, str) else None)[:limit]}
+    tl = store.timeline
+    before = tl[(tl["pkey"] == row.get("pkey")) & (tl["season"].astype(str) < str(store.current_season))]["squad"].dropna().unique().tolist() \
+        if {"pkey", "season", "squad"} <= set(tl.columns) else []
+    return {"items": news_cache.player(row["player"], club if isinstance(club, str) else None, store.names.get(row["player"]), before)[:limit]}
 
 
 @app.get("/methodology")

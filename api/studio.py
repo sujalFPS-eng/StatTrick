@@ -17,10 +17,11 @@ from difflib import get_close_matches
 
 import pandas as pd
 
-from api import llm
+from api import lists, llm
 from api.news import OTHER_SPORT, SOCCER
 from api.services import GK_RANKED, KEEPER_STATS, _name_linker, _num, clubs_now, comparable, radar_metrics, season_rollup, stat_percentile
 from api.store import DETAIL_MIN, DETAILED_STATS, DataStore, profile_seasons, search_key, to_records
+from src.common import canon_club
 
 CHART_TYPES = ["radar", "bar", "scatter", "percentile", "line", "pizza", "swarm", "butterfly", "value"]      # plus "top", which has no players
 MAX_PLAYERS = 4
@@ -50,9 +51,9 @@ STAT_ALIASES = {
     "aer_won_per90": ["headers won", "aerials", "aerial duels", "headers", "aerial"],
     "saves_per90": ["saves", "shot stopping"],
     "psxg_net_per90": ["psxg", "goals prevented"],
-    "actual_value_m": ["market value", "value", "valuable", "price", "transfermarkt", "worth", "expensive", "cost"],
+    "actual_value_m": ["market value", "value", "valuable", "price", "transfermarkt", "worth", "expensive", "cost", "cheapest", "cheap", "priciest"],
     "predicted_value_m": ["model value", "performance value", "fair value"],
-    "age_clean": ["age"],
+    "age_clean": ["age", "oldest", "youngest"],
     "min": ["minutes"],
 }
 # checked in this order: the more specific request wins
@@ -68,7 +69,10 @@ CHART_WORDS = {
     "bar": ["bar", "bars", "side by side"],
 }
 VERSUS = ("vs", "against", "versus")          # between two players these mean "compare", not "scatter"
-TOP_WORDS = re.compile(r"\b(top|best|most|highest|leading|leaders?|leaderboard|ranking|(goal)?scorers?|who (has|is|scored|leads?|made|won))\b")
+TOP_WORDS = re.compile(r"\b(top|best|most|cheapest|priciest|oldest|youngest|fewest|lowest|least|worst|highest|leading|leaders?|leaderboard|ranking|(goal)?scorers?|who (has|is|scored|leads?|made|won))\b")
+# "midfielders by interceptions", "young players", "players worth under 20 million": a list without the word "top"
+LIST_WORDS = re.compile(r"\b(players|footballers|young|teenage|teenagers?|wonderkids?|under[- ]?\d\d|u\d\d)\b")
+LOWEST_WORDS = re.compile(r"\b(cheapest|cheap|fewest|lowest|least|worst)\b")
 SEASON_WORDS = re.compile(r"\b(this (season|year)|(goal)?scorers?|scored|golden boot|most (goals|assists)|so far|right now|currently)\b")
 
 STOP = set("""the and with for on of in compare compared vs versus show me my a an chart charts graph this that season seasons per 90 between how
@@ -79,13 +83,14 @@ STOP = set("""the and with for on of in compare compared vs versus show me my a 
  across among about like its it be we i he she football soccer league leagues europe european world club team teams young youngest old oldest
  aged age years olds plus or not no yes performance analysis analyse overview report card recent form game games match matches minutes video
  nice cool hey hi both just only side also still today change changed
- since dropped rise risen fall fallen""".split())
+ since dropped rise risen fall fallen cheapest priciest fewest least million millions euros teenage teenager teenagers wonderkid wonderkids
+ footballers anyone someone everyone recorded totals sorted ranked ranks ordered using based among""".split())
 # chart and stat words are never surnames ("pizza" is one letter from "Piazza")
 STOP |= {w for words in (*CHART_WORDS.values(), *STAT_ALIASES.values()) for phrase in words for w in search_key(phrase).split()}
 
 # Asked for often, never recorded here: say so instead of drawing something else in silence.
-MISSING_STATS = ["yellow cards", "yellow card", "red cards", "red card", "bookings", "cards", "pass accuracy", "pass completion", "possession",
-                 "clean sheets", "clean sheet", "touches", "highest paid", "best paid", "top paid", "distance covered", "distance", "top speed", "sprints", "fouls", "offsides", "corners",
+MISSING_STATS = ["pass accuracy", "pass completion", "possession",
+                 "touches", "highest paid", "best paid", "top paid", "distance covered", "distance", "top speed", "sprints", "fouls", "offsides", "corners",
                  "big chances", "penalties", "free kicks", "duels won", "duels", "crosses", "long balls", "motm", "trophies", "wages", "salary",
                  "match rating", "ratings", "rating", "heatmap", "heat map", "shot map", "nutmegs", "own goals"]
 # Famous enough to be typed, and not in a top-five league, so a near match would be the wrong person.
@@ -96,6 +101,7 @@ ELSEWHERE = ["lionel messi", "leo messi", "messi", "cristiano ronaldo", "ronaldo
 LEAGUE_WORDS = {"premier league": "Premier League", "epl": "Premier League", "prem": "Premier League", "la liga": "La Liga", "laliga": "La Liga",
                 "serie a": "Serie A", "bundesliga": "Bundesliga", "ligue 1": "Ligue 1", "ligue un": "Ligue 1", "england": "Premier League",
                 "spain": "La Liga", "italy": "Serie A", "germany": "Bundesliga", "france": "Ligue 1"}
+IN_TITLES = {"Premier League": "the Premier League", "Bundesliga": "the Bundesliga"}
 # Tried in this order on text without hyphens, so the specific phrase wins: "centre forwards" before "forwards".
 POSITION_WORDS = {
     "(centre|center|central) ?(backs?|hal(f|ves)|defen[cs]e|defen[cs]ers?|defenders?)|cbs?": ["CB"],
@@ -112,16 +118,18 @@ POSITION_WORDS = {
 POSITION_NAMES = {"GK": "goalkeepers", "CB": "centre-backs", "FULLBACK": "full-backs", "CDM": "defensive midfielders", "CM": "central midfielders",
                   "CAM": "attacking midfielders", "WINGER": "wingers", "ST": "strikers", "CB,FULLBACK": "defenders", "CAM,CDM,CM": "midfielders",
                   "ST,WINGER": "forwards"}
-# This season's totals come from the Ballon d'Or race table. id -> (its column, what it is)
-SEASON_STATS = {"goals": ("goals", "goals"), "assists": ("assists", "assists"), "g_plus_a": ("g_plus_a", "goals + assists"),
-                "xg": ("xG", "expected goals"), "xa": ("xA", "expected assists")}
-SEASON_OF = {"gls_per90": "goals", "ast_per90": "assists", "xg_per90": "xg", "xag_per90": "xa"}
+# One season's totals: this season's from the Ballon d'Or race table where it has them, the rest from FotMob's season files.
+SEASON_STATS = lists.TOTALS
+SEASON_OF = {"gls_per90": "goals", "ast_per90": "assists", "xg_per90": "xg", "xag_per90": "xa", "sh_per90": "shots", "sot_per90": "shots_on_target",
+             "tkl_per90": "tackles", "int_per90": "interceptions", "clr_per90": "clearances", "blk_per90": "blocks", "saves_per90": "saves",
+             "psxg_net_per90": "goals_prevented"}
 # Which positions Understat's letters can stand for ("F M S": forward, midfield, substitute)
 LETTERS = {"GK": {"GK"}, "D": {"CB", "FULLBACK"}, "M": {"CDM", "CM", "CAM", "WINGER"}, "F": {"ST", "WINGER"}}
 STAT_NAMES = {"gls_per90": "goals", "ast_per90": "assists", "xg_per90": "expected goals", "xag_per90": "expected assists", "sh_per90": "shots",
               "sot_per90": "shots on target", "prgc_per90": "forward runs", "prgp_per90": "forward passes", "tkl_per90": "tackles",
               "int_per90": "interceptions", "clr_per90": "clearances", "blk_per90": "shots blocked", "aer_won_per90": "headers won",
               "saves_per90": "saves", "psxg_net_per90": "goals prevented", "actual_value_m": "market value"}
+TOP_STATS = {**STAT_NAMES, "age_clean": "age"}
 
 
 def _alias_table(columns) -> list[tuple[str, str]]:
@@ -261,25 +269,89 @@ def _cut(text: str, phrases) -> tuple[str, list[str]]:
     return text, hit
 
 
-def find_top(store: DataStore, text: str, stats: list[str], position: list[str]) -> dict | None:
-    """"top 10 scorers in La Liga", "best xG among strikers under 23" -> a leaderboard request, or None."""
-    t = " ".join(text.lower().split())
-    if not TOP_WORDS.search(t):
+def _every(t: str) -> tuple[list[str], str]:
+    """(the leagues named, in the order typed; the text without them)."""
+    at = {}
+    for k, v in sorted(LEAGUE_WORDS.items(), key=lambda x: -len(x[0])):
+        if m := re.search(rf"\b{k}\b", t):
+            at.setdefault(v, m.start())
+            t = re.sub(rf"\b{k}\b", lambda x: " " * len(x.group(0)), t)
+    return sorted(at, key=at.get), t
+
+
+def find_top(store: DataStore, text: str, stats: list[str], position: list[str], asked_for: dict | None = None, unknown: bool = False) -> dict | None:
+    """"top 10 scorers in La Liga", "young midfielders by interceptions" -> a leaderboard request, or None. asked_for:
+    the conditions lists.read() found. unknown: a word is left that may be a name, so only a clear request counts."""
+    t, want = " ".join(text.lower().split()), asked_for or lists.read("")
+    leagues, _ = _every(t)
+    leagues = [want["league"]] * bool(want["league"]) + leagues
+    club = next((c for w in _ngrams(search_key(t), 3) if w not in STOP and w not in LEAGUE_WORDS and (c := store.club(w))), None)
+    stat_words, narrowed = [s for s in stats if s in TOP_STATS], any(want[k] is not None for k in ("country", "born_from", "born_to", "max_value", "min_value", "over_age"))
+    clean = re.search(r"\bclean sheets?\b", t)
+    named = bool(stat_words or want["cards"] or clean)
+    if not (TOP_WORDS.search(t) or (not unknown and (position or narrowed or (LIST_WORDS.search(t) and (named or leagues or club or not re.search(r"\bplayers\b", t)))
+                                                    or (named and (leagues or club or want["season"] or want["competition"]))))):
         return None
-    league = next((v for k, v in LEAGUE_WORDS.items() if re.search(rf"\b{k}\b", t)), None)
-    club = next((c for w in _ngrams(search_key(t), 3) if w not in STOP and (c := store.club(w))), None)
+    notes = list(want["notes"])
+    if len(leagues) > 1:
+        notes.append(f"A list covers one league or all five, so this is {leagues[0]} and {_and(leagues[1:])} was left out.")
     age = re.search(r"\b(?:under|below|younger than|u)[ -]?(\d\d)s?\b", t)
-    n = re.search(r"\btop (\d+)\b", t) or re.search(r"\b(\d+) (?:best|top|highest)\b", t)
-    asked = [s for s in stats if s in STAT_NAMES]
-    default = "gls_per90" if not position else "psxg_net_per90" if position == ["GK"] else radar_metrics(position[0], store.players.columns)[0]
-    stat = asked[0] if asked else default
-    totals = SEASON_WORDS.search(t) or (asked and stat in ("gls_per90", "ast_per90"))        # "top 5 assists" is a count
-    season = bool(totals) and not re.search(r"\bper (90|game|match)\b", t) and stat in SEASON_OF and store.race is not None and len(store.race) > 0
+    n = re.search(r"\btop (\d+)\b", t) or re.search(r"\b(\d+) (?:best|top|highest|cheapest|priciest|oldest|youngest|lowest|worst|most|players)\b", t)
+    one_season = bool(want["season"] or want["competition"])
+
+    # which stat
+    order = "asc" if LOWEST_WORDS.search(t) or re.search(r"\byoungest\b", t) else "desc"
+    limit_on_price = want["max_value"] is not None or want["min_value"] is not None
+    if limit_on_price and len(stat_words) > 1:
+        stat_words = [s for s in stat_words if s != "actual_value_m"]          # "strikers worth under 20 million by goals"
+    default = "actual_value_m" if limit_on_price else "gls_per90" if not position else "psxg_net_per90" if position == ["GK"] else radar_metrics(position[0], store.players.columns)[0]
+    if one_season and not stat_words and default not in SEASON_OF:
+        default = "tkl_per90" if set(position) <= {"CB", "FULLBACK", "CDM"} else "g_plus_a" if "gls_per90" in store.players.columns else default
+    stat = want["cards"] or ("clean_sheets" if clean else stat_words[0] if stat_words else default)
+    if re.search(r"\b(oldest|youngest)\b", t) and "age_clean" in stat_words:
+        stat = "age_clean"
+    dropped = [TOP_STATS[s] for s in stat_words if s != stat]
+
+    # totals of one season, or per match over recent ones
+    totals = one_season or SEASON_WORDS.search(t) or stat in SEASON_STATS or (stat_words and stat in ("gls_per90", "ast_per90"))        # "top 5 assists" is a count
+    per_match = re.search(r"\bper (90|game|match)\b", t)
+    if order == "asc" and stat not in SEASON_STATS and not one_season:
+        totals = False                       # hundreds of players have no goals yet
+    season = bool(totals) and (stat in SEASON_STATS or stat in SEASON_OF) and (one_season or stat in SEASON_STATS or not per_match) and (one_season or _has_season(store, SEASON_OF.get(stat, stat)))
     if season:
-        stat = "g_plus_a" if {"gls_per90", "ast_per90"} <= set(asked) else SEASON_OF[stat]
+        both = {"gls_per90", "ast_per90"} <= set(stat_words) and not want["cards"]
+        dropped = [d for d in dropped if not both or d not in ("goals", "assists")]
+        stat = "g_plus_a" if both else SEASON_OF.get(stat, stat)
+        if per_match:
+            notes.append("This counts totals for one season, not numbers per match.")
+    elif one_season:
+        when = " and ".join([lists.span(want["season"])] * bool(want["season"]) + ["the Champions League"] * bool(want["competition"]))
+        notes.append(f"{'Prices here are' if stat == 'actual_value_m' else 'Ages here are' if stat == 'age_clean' else f'We have {TOP_STATS[stat]}'} "
+                     f"{'only today’s' if not stat.endswith('_per90') else 'only over recent league seasons together'}, so {when} was left out.")
+    if dropped:
+        notes.append(f"A list ranks one stat, so {_and(dropped)} {'was' if len(dropped) == 1 else 'were'} left out.")
+    if want["competition"] and season and leagues:
+        notes.append(f"The Champions League list covers every club in it, so {leagues[0]} was left out.")
+        leagues = []
     return {"stat": stat, "basis": "season" if season else "per90", "limit": min(25, max(3, int(n.group(1)))) if n else 10, "position": position,
-            "league": league, "club": club,
-            "under_age": float(age.group(1)) if age else 20.0 if "teenage" in t else 23.0 if re.search(r"\b(young|wonderkids?)\b", t) else None}
+            "league": leagues[0] if leagues else None, "club": club, "notes": notes, "named": named or limit_on_price,
+            "under_age": float(age.group(1)) if age else 20.0 if "teenage" in t else 23.0 if re.search(r"\b(young|wonderkids?)\b", t) else None,
+            "order": order, **{k: want[k] if season else None for k in ("season", "competition")},
+            **{k: want[k] for k in ("country", "born_from", "born_to", "over_age", "max_value", "min_value")}}
+
+
+def _this_season(store: DataStore) -> str | None:
+    if store.race is not None and len(store.race) and "season" in store.race.columns:
+        return str(store.race["season"].iloc[0])
+    return next(iter(lists.season_files()), None)
+
+
+def _has_season(store: DataStore, stat: str) -> bool:
+    """Is this counted for the season under way?"""
+    if store.race is not None and len(store.race) and SEASON_STATS[stat][0] in store.race.columns:
+        return True
+    df = lists.season_totals(now) if (now := _this_season(store)) else None
+    return df is not None and SEASON_STATS[stat][0] in df
 
 
 def _ngrams(key: str, most: int):
@@ -346,21 +418,51 @@ def parse(store: DataStore, text: str) -> dict:
         return {"players": [], "stats": [], "chart": "bar", "source": "rules", "suggestions": [], "top": None,
                 "notes": ["StatTrick only covers soccer. Try 'top 10 scorers in La Liga'."]}
     columns = set(store.players.columns)
+    full = text
     text, missing = _cut(text, MISSING_STATS)
+    want = lists.read(text)
+    text = want["text"]
     position, text = find_positions(text)
-    got = find_players(text, store)
+    got = find_players(re.sub(r"\bclean sheets?\b", " ", text, flags=re.I), store)
     players, notes, suggestions = got["players"], got["notes"], got["suggestions"]
     if missing:
         notes.insert(0, f"We don't have {' or '.join('wages' if 'paid' in m else m for m in missing)}, so that was left out.")
     stats = find_stats(text, columns)
     source = "rules"
+    # club and league words are understood; what is left may be a name or a condition we don't know
+    understood = [w for k in LEAGUE_WORDS if re.search(rf"\b{k}\b", search_key(text)) for w in k.split()] + [w for g in _ngrams(" ".join(got["rest"]), 3) if g in LEAGUE_WORDS or store.club(g) for w in g.split()]
+    unknown = [w for w in got["rest"] if w not in understood]
 
-    if not players and not suggestions and (top_ := find_top(store, text, stats, position)):
-        if top_["basis"] == "per90" and "this season" in text.lower():
+    if not players and not suggestions and (top_ := find_top(store, text, stats, position, want, bool(unknown))):
+        said, named = top_.pop("notes"), top_.pop("named")
+        nothing = lambda why: {"players": [], "stats": [], "chart": "bar", "notes": [*notes, why], "source": source, "suggestions": [], "top": None}      # noqa: E731
+        if missing and not named:              # a list of goals is no answer to "most trophies"
+            notes.pop(0)
+            return nothing(f"We don't have {' or '.join('wages' if 'paid' in m else m for m in missing)}, so there is nothing to rank. Try 'top scorers' or 'most tackles'.")
+        if (gone := _not_held(top_)):
+            return nothing(gone)
+        notes += said
+        left = [*want["left_out"], *(f"'{w}'" for w in unknown[:3])]
+        plain = not named and not position and not any(top_[k] for k in ("country", "born_from", "born_to", "under_age", "over_age", "season", "competition"))
+        if plain and re.search(r"\b(teams?|clubs?)\b", full, re.I):
+            return nothing("Charts here compare players, not clubs. Try 'top scorers at Arsenal'.")
+        if plain and left:                     # the part we can't follow was the whole question
+            return nothing(f"A list here can't follow {_and(left)}. Try a league, a position, a nationality or an age, e.g. 'best Spanish midfielders'.")
+        if left:
+            notes.append(f"A list here can't follow {_and(left)}, so that was left out.")
+        if top_["basis"] == "per90" and "this season" in text.lower() and top_["stat"].endswith("_per90"):
             notes.append("This season's totals aren't in our data for this, so it ranks per-90 rates over recent seasons.")
-        if not stats:
-            notes.append(f"No stat named, so this ranks {STAT_NAMES.get(top_['stat']) or SEASON_STATS[top_['stat']][1]}. Add one, e.g. 'best strikers by assists'.")
+        if not named:
+            notes.append(f"No stat named, so this ranks {SEASON_STATS[top_['stat']][1] if top_['stat'] in SEASON_STATS else TOP_STATS[top_['stat']]}. Add one, e.g. 'best strikers by assists'.")
         return {"players": [], "stats": [top_["stat"]], "chart": "top", "notes": notes, "source": source, "suggestions": [], "top": top_}
+
+    if players:
+        dropped = [*([lists.span(want["season"])] if want["season"] else []), *(["the Champions League"] if want["competition"] else [])]
+        if dropped:
+            notes.append(f"Player charts use recent league seasons together, so {_and(dropped)} was left out. Lists can do it: 'top scorers in {dropped[0]}'.")
+        if want["cards"]:
+            notes.append(f"We only have {SEASON_STATS[want['cards']][1]} for lists, e.g. 'most yellow cards in La Liga', so that was left out.")
+    text = full                                # "over the last 3 years" says which chart suits the players
 
     if not players and not suggestions and llm.available():
         try:
@@ -376,11 +478,7 @@ def parse(store: DataStore, text: str) -> dict:
             notes.append("The language model couldn't read this; showing what the rules found.")
 
     if got["rest"] and source == "rules":
-        words, clubs = " ".join(got["rest"]), []
-        for w in _ngrams(words, 3):            # club and league words are understood, just not needed here
-            clubs += w.split() if w in LEAGUE_WORDS or store.club(w) else []
-        unknown = [w for w in got["rest"] if w not in clubs]
-        if clubs and not players and not suggestions:
+        if understood and not players and not suggestions:
             notes.append("Charts here compare players, not clubs. Try 'top scorers at Arsenal'.")
         if unknown:
             notes.append(f"Didn't recognise {', '.join(repr(w) for w in unknown[:3])}" + (", so that was ignored." if players else
@@ -411,6 +509,19 @@ def parse(store: DataStore, text: str) -> dict:
             "top": None}
 
 
+def _not_held(top_: dict) -> str | None:
+    """Why there is no list for that season, or None."""
+    if top_["basis"] != "season" or not top_["season"]:
+        return None
+    ucl, stat = top_["competition"] == "ucl", top_["stat"]
+    held = lists.recorded_from(stat, ucl)
+    if top_["season"] in held or not held:
+        return None
+    what, where = SEASON_STATS[stat][1], " in the Champions League" if ucl else ""
+    return f"We don't have {what}{where} for {lists.span(top_['season'])}. We have them from {lists.span(held[-1])} to {lists.span(held[0])}" \
+           + (f", without {_and([lists.span(x) for x in gaps])}." if (gaps := [x for x in lists.season_files(ucl) if held[-1] < x < held[0] and x not in held]) else ".")
+
+
 def _pool(df: pd.DataFrame, players: list[str]) -> pd.DataFrame:
     """Who to draw around the chosen players: active this season with a few games behind them (the store has
     already blanked stats that rest on fewer)."""
@@ -424,98 +535,213 @@ def _and(names: list[str]) -> str:
     return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"
 
 
-def _fits(rows: pd.DataFrame, position: list[str], under_age: float | None) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """(the rows that fit, those that might). Players without a StatTrick page have no age, and only a rough
-    position letter: enough for "defenders", not for "strikers"."""
+def _fits(rows: pd.DataFrame, position: list[str], under_age: float | None, over_age: float | None = None, country: str | None = None,
+          born_from: int | None = None, born_to: int | None = None, max_value: float | None = None, min_value: float | None = None) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """(the rows that fit, those that might). Players without a StatTrick page may have no age, nationality or price, and
+    only a rough position letter: enough for "defenders", not for "strikers"."""
     yes, no = pd.Series(True, index=rows.index), pd.Series(False, index=rows.index)
+
+    def need(known, good):
+        nonlocal yes, no
+        yes, no = yes & known & good, no | (known & ~good)
+
     if position:
         letters = rows["letters"] if "letters" in rows.columns else pd.Series(None, index=rows.index)
         can = [{p} if isinstance(p, str) else set().union(*(LETTERS.get(x, set()) for x in str(t).split())) for p, t in zip(rows["pos_clean"], letters)]
         yes &= pd.Series([bool(c) and c <= set(position) for c in can], index=rows.index)
         no |= pd.Series([bool(c) and not c & set(position) for c in can], index=rows.index)
+    age = _num(rows["age_clean"])
     if under_age:
-        age = _num(rows["age_clean"])
-        yes, no = yes & (age < under_age), no | (age >= under_age)
+        need(age.notna(), age < under_age)
+    if over_age:
+        need(age.notna(), age >= over_age)
+    if country:
+        need(rows["country"].notna(), rows["country"] == country)
+    if born_from or born_to:
+        year = _num(rows["born_year"])
+        need(year.notna(), (year >= (born_from or 0)) & (year <= (born_to or 9999)))
+    if max_value is not None or min_value is not None:
+        price = _num(rows["price"])
+        need(price.notna(), (price <= (max_value if max_value is not None else float("inf"))) & (price >= (min_value or 0)))
     return rows[yes], rows[~yes & ~no]
 
 
+def _season_rows(store: DataStore, stat: str, season: str | None, ucl: bool, league: str | None) -> pd.DataFrame | None:
+    """One season's totals, a row per player: fotmob_id, name, squad (the club then), league, value, minutes."""
+    now, col = _this_season(store), SEASON_STATS[stat][0]
+    df = store.players
+    if not ucl and season in (None, now) and store.race is not None and len(store.race) and col in store.race.columns:
+        r = store.race.reset_index(drop=True)
+        link = r["player_name"].map(_name_linker(df["player"], store.names))
+        get = lambda c: r[c] if c in r.columns else pd.Series(None, index=r.index, dtype=object)      # noqa: E731
+        return pd.DataFrame({"fotmob_id": _num(get("fotmob_id")), "name": r["player_name"], "_link": link, "squad": clubs_now(store, link, r["team_title"]), "letters": get("position"),
+                             "league": get("league"), "value": _num(r[col]), "minutes": _num(get("time")), "games": _num(get("games")),
+                             "known_position": get("fotmob_position"), "known_age": _num(get("fotmob_age"))})
+    f = lists.season_totals(season or now, ucl) if season or now else None
+    if f is None or col not in f:
+        return None
+    f = f[f["league"] == league] if league else f
+    f = f.assign(value=_num(f[col]), club=f["team_title"].astype(str).map(lambda c: store.club(c) or canon_club(c)))
+    # a player who changed league in January has a row for each: add them up
+    out = f.sort_values("time", ascending=False).groupby("fotmob_id", sort=False).agg(
+        name=("player_name", "first"), squad=("club", lambda c: " / ".join(dict.fromkeys(c))), league=("league", "first"), value=("value", lambda v: v.sum(min_count=1)),
+        minutes=("time", "sum"), games=("games", "sum")).reset_index()
+    if stat not in lists.DECIMAL_TOTALS:
+        out["value"] = out["value"].round()      # FotMob gives some counts per match only, so they come back as 57.96
+    ids = {}
+    if "fotmob_id" in df.columns:
+        ids = {float(i): p for i, p in zip(_num(df["fotmob_id"]), df["player"]) if pd.notna(i)}
+    out["_link"] = out["fotmob_id"].astype(float).map(ids).astype(object)
+    out["minutes"] = out["minutes"].where(out["minutes"] > 0)
+    out["letters"] = out["known_position"] = out["known_age"] = None
+    return out
+
+
+def _about(n_from, n_to) -> str:
+    return f"born in {n_from}" if n_from == n_to else f"born in {n_from} or later" if n_from and not n_to else f"born in {n_to} or earlier" if n_to and not n_from else f"born between {n_from} and {n_to}"
+
+
+def _euros(v: float) -> str:
+    return f"€{v:.0f}M" if v >= 10 or v == int(v) else f"€{v:.1f}M" if v >= 1 else f"€{v * 1000:.0f}K"
+
+
 def top(store: DataStore, stat: str, basis: str = "per90", limit: int = 10, position: list[str] | None = None, league: str | None = None,
-        club: str | None = None, under_age: float | None = None) -> dict:
-    """A leaderboard: this season's totals (basis "season") or per-90 rates over recent seasons and market values."""
+        club: str | None = None, under_age: float | None = None, season: str | None = None, competition: str | None = None, country: str | None = None,
+        born_from: int | None = None, born_to: int | None = None, over_age: float | None = None, max_value: float | None = None,
+        min_value: float | None = None, order: str = "desc") -> dict:
+    """A ranked list. basis "season": totals of one season (this one unless `season` says so) in the leagues or the
+    Champions League (competition "ucl"). basis "per90": rates over recent seasons, market prices and ages."""
     df = store.players
     notes = []
     position = [p for p in position or [] if p in set(df["pos_clean"])]
-    club = store.club(club) if club else None
-    if basis == "season" and (stat not in SEASON_STATS or store.race is None or store.race.empty):
+    typed_club, club = club, (store.club(club) or canon_club(club)) if club else None
+    ucl, low = competition == "ucl", order == "asc"
+    now = _this_season(store)
+    past = bool(season) and season != now
+    if ucl:
+        league = None
+    raw = _season_rows(store, stat, season, ucl, league) if basis == "season" and stat in SEASON_STATS else None
+    if basis == "season" and raw is None and not past and not ucl:
         basis, stat = "per90", next((k for k, v in SEASON_OF.items() if v == stat), stat)
         notes.append("This season's totals aren't available for this, so it shows per-90 rates over recent seasons.")
+    pages = df[["player", "pos_clean", "age_clean"]].assign(price=_num(df["actual_value_m"]) if "actual_value_m" in df.columns else None,
+                                                            _id=_num(df["fotmob_id"]) if "fotmob_id" in df.columns else None)
+    seasons = lists.recorded_from(stat, ucl) if stat in SEASON_STATS else []
     if basis == "season":
-        r = store.race
-        link = r["player_name"].map(_name_linker(df["player"], store.names))
-        col, label = SEASON_STATS[stat]
-        rows = pd.DataFrame({"_link": link, "player": link.fillna(r["player_name"]), "squad": clubs_now(store, link, r["team_title"]),
-                             "letters": r["position"] if "position" in r.columns else None,
-                             "league": r.get("league"), "value": _num(r[col]), "minutes": _num(r["time"]) if "time" in r.columns else None})
-        rows = rows.merge(df[["player", "pos_clean", "age_clean"]].rename(columns={"player": "_link"}), on="_link", how="left")
-        for c, known in (("pos_clean", "fotmob_position"), ("age_clean", "fotmob_age")):        # no StatTrick page, but FotMob knows
-            if known in r.columns:
-                rows[c] = rows[c].where(rows[c].notna(), pd.Series(r[known].to_numpy(), index=rows.index))
-        rows["linked"] = rows["_link"].notna()
-        games = _num(r["games"]).max() if "games" in r.columns else None
-        season = str(r["season"].iloc[0]) if "season" in r.columns else "This season"
-        source = f"{season}, league games only" + (f", up to {int(games)} played" if pd.notna(games) else "")
-        stat_label, tail = f"{label[:1].upper()}{label[1:]} this season", f"for {label} this season"
+        label = SEASON_STATS[stat][1]
+        when = f"in {lists.span(season)}" if past else "this season"
+        games = None if raw is None else raw["games"].max()
+        shown = lists.span(season) if past else str(store.race["season"].iloc[0]) if store.race is not None and len(store.race) and "season" in store.race.columns else season or now or "This season"
+        source = f"{shown}, {'Champions League' if ucl else 'league'} games only" + (f", up to {int(games)} played" if pd.notna(games) and games and not past else "")
+        stat_label, tail = f"{label[:1].upper()}{label[1:]} {when}", f"for {label} {when}"
+        if raw is None:
+            rows = pd.DataFrame(columns=["player", "squad", "league", "pos_clean", "age_clean", "value", "minutes", "linked", "fotmob_id", "name", "price"])
+            notes.append(_not_held({"basis": basis, "season": season or now, "competition": competition, "stat": stat}) or f"We don't have {label} for that.")
+        else:
+            rows = raw.merge(pages.rename(columns={"player": "_link"}), on="_link", how="left")
+            for c, known in (("pos_clean", "known_position"), ("age_clean", "known_age")):        # no StatTrick page, but FotMob knows
+                rows[c] = rows[c].where(rows[c].notna(), rows[known])
+            rows["fotmob_id"] = rows["fotmob_id"].where(rows["fotmob_id"].notna(), rows["_id"])
+            rows["player"] = rows["_link"].where(rows["_link"].notna(), rows["name"])
+            rows["linked"] = rows["_link"].notna()
+            if league:
+                rows = rows[rows["league"].astype(str) == league]
+            elif not ucl and past and len(have := sorted(raw["league"].unique())) < 5:
+                notes.append(f"For {lists.span(season)} we only have {_and([IN_TITLES.get(h, h) for h in have])}.")
+            if low:
+                rows = rows[_num(rows["minutes"]) >= TOP_DETAIL_MINUTES]
     else:
-        if stat not in df.columns or stat not in STAT_NAMES:
+        if stat not in df.columns or stat not in TOP_STATS:
             notes.append("That stat isn't recorded, so this ranks goals per full match.")
             stat = "gls_per90"
-        label, money = STAT_NAMES[stat], stat == "actual_value_m"
-        rows = _pool(df, []).assign(value=lambda d: _num(d[stat]), linked=True).rename(columns={"min": "minutes"})
+        label, money, ages = TOP_STATS[stat], stat == "actual_value_m", stat == "age_clean"
+        rows = _pool(df, []).assign(value=lambda d: _num(d[stat]), linked=True, name=lambda d: d["player"],
+                                    price=lambda d: _num(d["actual_value_m"]) if "actual_value_m" in d.columns else None).rename(columns={"min": "minutes"})
+        if "fotmob_id" not in rows.columns:
+            rows["fotmob_id"] = None
         if stat in DETAILED_STATS and "detail_minutes" in rows.columns:
             rows = rows[rows["detail_minutes"] >= TOP_DETAIL_MINUTES].assign(minutes=lambda d: d["detail_minutes"])
-        elif not money and "minutes" in rows.columns:
+        elif not money and not ages and "minutes" in rows.columns:
             rows = rows[_num(rows["minutes"]) >= TOP_DETAIL_MINUTES]
-        if stat in KEEPER_STATS or stat not in (*GK_RANKED, "actual_value_m"):
+        if not ages and (stat in KEEPER_STATS or stat not in (*GK_RANKED, "actual_value_m")):
             rows = rows[(rows["pos_clean"] == "GK") == (stat in KEEPER_STATS)]
-        stat_label = "Market value" if money else f"{label[:1].upper()}{label[1:]} per full match"
+        stat_label = "Market value" if money else "Age" if ages else f"{label[:1].upper()}{label[1:]} per full match"
         tail = "by market value" if money else f"for {label} per full match"
-        source = "FotMob" if money else "Recent seasons count more"
-        if not money and stat in store.timeline.columns and len(rows) and "minutes" in rows.columns:
+        source = "FotMob" if money or ages else "Recent seasons count more"
+        if stat.endswith("_per90") and stat in store.timeline.columns and len(rows) and "minutes" in rows.columns:
             on = profile_seasons(store.timeline).loc[lambda t: t[stat].notna(), "season"].astype(str)
             if len(on):
-                span = " to ".join(dict.fromkeys(f"{x[:4]}-{x[-2:]}" for x in (on.min(), on.max())))
-                source = f"League games {span}, recent seasons count more. Players with {rows['minutes'].min() // 100 * 100:,.0f}+ minutes" \
-                    if " to " in span else f"League games {span}. Players with {TOP_DETAIL_MINUTES}+ minutes"
-    if league:
-        rows = rows[rows["league"].astype(str) == league]
+                years = " to ".join(dict.fromkeys(f"{x[:4]}-{x[-2:]}" for x in (on.min(), on.max())))
+                source = f"League games {years}, recent seasons count more. Players with {rows['minutes'].min() // 100 * 100:,.0f}+ minutes" \
+                    if " to " in years else f"League games {years}. Players with {TOP_DETAIL_MINUTES}+ minutes"
+        if league:
+            rows = rows[rows["league"].astype(str) == league]
     if club:
         rows = rows[rows["squad"].astype(str).map(lambda s: club in s.split(" / "))]
-    rows = rows[_num(rows["value"]).notna() & ((rows["value"] > 0) | (stat in KEEPER_STATS))].sort_values(["value", *(["minutes"] if "minutes" in rows.columns else [])], ascending=[False, True][:1 + ("minutes" in rows.columns)])
-    rows, unsure = _fits(rows, position, under_age)
+        if rows.empty:
+            notes.append(f"We have nobody at {typed_club} for this.")
+    if len(rows):
+        known = lists.facts(rows["fotmob_id"], rows["name"])
+        rows = rows.assign(country=known["country"], born_year=known["born"].dt.year, pos_clean=rows["pos_clean"].where(rows["pos_clean"].notna(), known["position"]),
+                           letters=(rows["letters"] if "letters" in rows.columns else known["letter"]))
+        rows["letters"] = rows["letters"].where(rows["letters"].notna(), known["letter"])
+        # someone's age when that season began; today's age for this season
+        day = pd.Timestamp(int(season[:4]), 8, 1) if past else pd.Timestamp.now()
+        age = (day - known["born"]).dt.days / 365.25
+        rows["age_clean"] = age if past else _num(rows["age_clean"]).where(_num(rows["age_clean"]).notna(), age)
+        if past and (under_age or over_age):
+            notes.append(f"Ages are from the start of {lists.span(season)}.")
+        if low and basis == "season" and "GK" not in position and stat not in lists.KEEPER_TOTALS:
+            rows = rows[(rows["pos_clean"] != "GK") & (rows["letters"].astype(str) != "GK")]
+        if stat == "age_clean":
+            rows["value"] = _num(rows["age_clean"])
+    # an outfield player has no saves or goals prevented: FotMob writes 0
+    keep = rows["value"].notna() & (rows["value"] != 0 if stat in lists.KEEPER_TOTALS else (rows["value"] > 0) | (stat in KEEPER_STATS) | low)
+    by = ["value", *(["minutes"] if "minutes" in rows.columns else [])]
+    rows = rows[keep].sort_values(by, ascending=[low, not low][:len(by)] if low else [False, True][:len(by)])
+    rows, unsure = _fits(rows, position, under_age, over_age, country, born_from, born_to, max_value, min_value) if len(rows) else (rows, rows)
     # someone we can't place matters only with enough to make the list
-    unsure = unsure[unsure["value"] >= (rows["value"].iloc[limit - 1] if len(rows) >= limit else 0)]
-    out = {"chart": "top", "players": [], "stats": [stat], "basis": basis, "stat_label": stat_label, "source": source, "notes": notes,
+    edge = rows["value"].iloc[limit - 1] if len(rows) >= limit else float("inf") if low else 0
+    unsure = unsure[unsure["value"] <= edge] if low else unsure[unsure["value"] >= edge]
+    if stat == "age_clean":
+        rows = rows.assign(value=rows["value"].floordiv(1))
+        unsure = unsure.iloc[:0]
+    out = {"chart": "top", "players": [], "stats": [stat], "basis": basis, "stat_label": stat_label, "source": source, "notes": notes, "seasons": seasons,
            "title": "Nobody in our data fits that.", "rows": [], "left_out": len(unsure)}
-    show = lambda v: f"€{v:.0f}M" if stat == "actual_value_m" else f"{v:.0f}" if stat in ("goals", "assists", "g_plus_a") else f"{v:.2f}" if basis == "per90" else f"{v:.1f}"      # noqa: E731
+    show = lambda v: _euros(v) if stat == "actual_value_m" else f"{v:.0f}" if stat == "age_clean" or (stat in SEASON_STATS and stat not in lists.DECIMAL_TOTALS) else f"{v:.2f}" if basis == "per90" else f"{v:.1f}"      # noqa: E731
     if len(unsure):
         named = [f"{p} ({show(v)})" for p, v in zip(unsure["player"].head(3), unsure["value"])]
         named += [f"{len(unsure) - 3} more"] if len(unsure) > 3 else []
-        what = " and ".join(["exact position"] * bool(position) + ["age"] * bool(under_age))
-        notes.append(f"This ranks only players StatTrick prices. {len(unsure)} {'other is' if len(unsure) == 1 else 'others are'} left out because we don't know their {what}: {_and(named)}.")
+        what = [*["exact position"] * bool(position), *["age"] * bool(under_age or over_age or born_from or born_to), *["nationality"] * bool(country),
+                *["price"] * (max_value is not None or min_value is not None)]
+        ranks = "This ranks only players StatTrick prices." if not past and not ucl and not country and not (born_from or born_to) else "This ranks only players we have those details for."
+        notes.append(f"{ranks} {len(unsure)} {'other is' if len(unsure) == 1 else 'others are'} left out because we don't know their {' and '.join(what)}: {_and(named)}.")
     if rows.empty:
         return out
     who = (POSITION_NAMES.get(",".join(sorted(position))) or _and([POSITION_NAMES[p] for p in position])) if position else ""
-    who = f"{f'under-{under_age:.0f} ' if under_age else ''}{who or ('players' if under_age else '')}"
-    where = club or ({"Premier League": "the Premier League", "Bundesliga": "the Bundesliga"}.get(league, league) if league else "the top five leagues")
+    before = ([f"under-{under_age:.0f}"] if under_age else []) + ([lists.DEMONYMS.get(country, [country])[0]] if country else [])
+    price = f"worth {_euros(min_value)} to {_euros(max_value)}" if min_value is not None and max_value is not None else f"worth up to {_euros(max_value)}" if max_value is not None \
+        else f"worth {_euros(min_value)} or more" if min_value is not None else ""
+    after = ([f"aged {over_age:.0f} or older"] if over_age else []) + ([_about(born_from, born_to)] if born_from or born_to else []) + ([f"{'now ' * past}{price}"] if price else [])
+    who = " ".join([*before, who or ("players" if before or after else ""), *after]).strip()
+    all_five = "the top five leagues" if basis != "season" or raw is None or not past or raw["league"].nunique() == 5 else _and([IN_TITLES.get(h, h) for h in sorted(raw["league"].unique())])
+    where = club or ("the Champions League" if ucl else IN_TITLES.get(league, league) if league else all_five)
     best = rows["value"].iloc[0]
-    first = rows.loc[rows["value"] == best, "player"].tolist()
+    first = rows.loc[rows["value"] == best, "player"].tolist() if stat != "age_clean" else rows["player"].head(1).tolist()
     lead = _and(first) if len(first) <= 3 else f"{len(first)} players"
-    verb = "leads" if len(first) == 1 else "lead"
-    scope = f"{where}'s {who}" if who and club else f"{who} in {where}" if who else f"{where}"
-    out["title"] = f"{'Among players StatTrick prices, ' if len(unsure) else ''}{lead} {verb} {scope} {tail}: {show(best)}"
+    prefix = "" if not len(unsure) else "Among players StatTrick prices, " if notes[-1].startswith("This ranks only players StatTrick") else "Among players we have details for, "
+    if low or stat == "age_clean":
+        at = f"{'at' if club else 'in'} {where}"
+        kind = {"age_clean": "youngest" if low else "oldest", "actual_value_m": "cheapest"}.get(stat)
+        title = f"the {kind} {who or 'players'} {at}: {lead}, {show(best)}" if kind else f"the lowest {stat_label[:1].lower()}{stat_label[1:]} {f'among {who} ' if who else ''}{at}: {lead}, {show(best)}"
+        out["title"] = prefix + (title if prefix else title[:1].upper() + title[1:])
+    else:
+        verb = "led" if past else "leads" if len(first) == 1 else "lead"
+        scope = f"{where}'s {who}" if who and club else f"{who} in {where}" if who else where
+        out["title"] = f"{prefix}{lead} {verb} {scope} {tail}: {show(best)}"
     if len(first) > limit:
         notes.append(f"{len(first)} players share first place.")
-    elif tied := int((rows["value"].iloc[limit:] == rows["value"].iloc[min(limit, len(rows)) - 1]).sum()):
+    elif stat != "age_clean" and (tied := int((rows["value"].iloc[limit:] == rows["value"].iloc[min(limit, len(rows)) - 1]).sum())):
         notes.append(f"{tied} more {'player is' if tied == 1 else 'players are'} level with the last one shown, on {show(rows['value'].iloc[limit - 1])}.")
     out["rows"] = to_records(rows[[c for c in ["player", "squad", "league", "pos_clean", "value", "minutes", "linked"] if c in rows.columns]].head(limit))
     return out
