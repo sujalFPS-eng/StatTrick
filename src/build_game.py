@@ -16,9 +16,9 @@ Outputs
   data/game_players.json.gz   everyone who can be guessed, legends too: name, clubs, age, position, country, value line
 
 Hand-kept inputs
-  data/game_early_clubs.json  FotMob id -> senior clubs before 2015, where the value history starts, in order. An empty list
-                              means there were none. A possible answer who may have had some and isn't in the file is
-                              printed by the run, and the game says that it doesn't know.
+  data/game_early_clubs.json  FotMob id -> clubs a player had a first-team match for before the value history starts, in order.
+                              An empty list means there were none. A possible answer who isn't in the file is printed by
+                              the run and gets no new day until somebody looks them up (FotMob's player page, "Senior career").
   data/game_clubs.json        FotMob team id -> club name; null = youth or reserve side (left out of careers).
                               FotMob gives ids only. Names come from matching its history to Transfermarkt's by
                               player and date. A player with a club id that isn't here can't be an answer.
@@ -121,11 +121,9 @@ def write_gz(path: Path, payload) -> None:
 
 
 # ---------------------------------------------------------------------------- one career
-def early_clubs(known: dict, pid: int, dob: str, first: str) -> list[str] | None:
-    """Senior clubs from before the value history starts. None = there may be some, and nobody has looked them up."""
-    if str(pid) in known:
-        return known[str(pid)]["clubs"]
-    return None if first < "2015-12" and dob < "1998" else []
+def early_clubs(known: dict, pid: int) -> list[str] | None:
+    """Clubs from before the value history starts. None = nobody has looked them up. Age is no guide: Haaland had one."""
+    return known.get(str(pid), {}).get("clubs")
 
 
 def club_names(values: pd.DataFrame) -> dict[int, str | None]:
@@ -278,7 +276,12 @@ def best_season(rows: pd.DataFrame, group: str) -> dict:
 
 
 # ---------------------------------------------------------------------------- everyone, then the answers
-def build_players(values: pd.DataFrame, history: pd.DataFrame, bios: pd.DataFrame, facts: dict[str, dict] | None = None) -> dict[int, dict]:
+def settled(trophies: list[list] | None, doubt: list[str]) -> list[list] | None:
+    return trophies and [t for t in trophies if t[0] not in doubt]
+
+
+def build_players(values: pd.DataFrame, history: pd.DataFrame, bios: pd.DataFrame, facts: dict[str, dict] | None = None, doubts: dict[int, list[str]] | None = None) -> dict[int, dict]:
+    """doubts: titles nobody could settle (src/build_legends.py). Curler leaves them out, as the other games call them "not sure"."""
     names, out, early = club_names(values), {}, read_json(EARLY) or {}
     groups = dict(tuple(history.groupby("fotmob_id")))
     for r in values.itertuples():
@@ -296,8 +299,8 @@ def build_players(values: pd.DataFrame, history: pd.DataFrame, bios: pd.DataFram
             "name": r.name, "club": now, "dob": r.date_of_birth, "position": r.sub_position if isinstance(r.sub_position, str) else None,
             "group": GROUP.get(r.sub_position), "country": text("country_of_citizenship"), "foot": text("foot"),
             "height": num("height_in_cm"), "caps": num("international_caps"), "goals": num("international_goals"),
-            "shirt": (extra := (facts or {}).get(str(int(r.fotmob_id)), {})).get("shirt"), "trophies": cabinet(extra.get("trophies")),
-            "early": early_clubs(early, int(r.fotmob_id), r.date_of_birth, str(c["stints"][0]["from"]) if c["stints"] else "9999"), **c}
+            "shirt": (extra := (facts or {}).get(str(int(r.fotmob_id)), {})).get("shirt"), "trophies": settled(cabinet(extra.get("trophies")), (doubts or {}).get(int(r.fotmob_id), [])),
+            "early": early_clubs(early, int(r.fotmob_id)), **c}
     return out
 
 
@@ -456,7 +459,8 @@ def main() -> int:
     history = pd.read_csv(DATA_DIR / "fotmob_value_history.csv.gz")
     tm = pd.read_csv(DATA_DIR / "transfermarkt_players.csv", low_memory=False)
     facts = read_gz(DATA_DIR / "game_facts.json.gz", {})
-    players = build_players(values, history, link_bios(values, tm), facts)
+    everyone = read_gz(LEGENDS, {})
+    players = build_players(values, history, link_bios(values, tm), facts, {p["fotmob_id"]: p["unsure"] for p in everyone.values() if p["fotmob_id"]})
     blocked = set(read_json(DATA_DIR / "game_blocklist.json") or [])
     pool = build_pool(players, load_seasons(), blocked)
     add_teammates(pool, players)
@@ -464,11 +468,11 @@ def main() -> int:
     print(f"{len(players):,} players to guess, {len(pool)} possible answers: " + ", ".join(f"{t} {sizes[t]}" for t in "ABC"))
     print(f"Trophies known for {sum(p['trophies'] is not None for p in pool.values())}, teammates for {sum(bool(p['teammates']) for p in pool.values())}")
     if gaps := [f"{p['name']} ({i})" for i, p in pool.items() if p["early"] is None]:
-        print(f"Clubs before 2015 not looked up, add to {EARLY.name}: " + ", ".join(gaps))
+        print(f"Left out until their first clubs are in {EARLY.name}: " + ", ".join(gaps))
+        pool = {i: p for i, p in pool.items() if p["early"] is not None}
     if len(pool) < 100:
         print("Too few possible answers: keeping the calendar as it is.")
         return 1
-    everyone = read_gz(LEGENDS, {})
     legends = legend_pool(everyone, blocked)
     old = read_gz(PUZZLES, {})
     puzzles = schedule(pool, old, pipeline_today(), blocked, legends)
