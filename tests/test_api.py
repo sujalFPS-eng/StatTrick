@@ -372,3 +372,39 @@ def test_ballon_dor_without_data():
     r = TestClient(app).get("/ballon-dor").json()
     assert r["rows"] == [] and r["season"] is None
     set_store(None)
+
+
+# -- players priced at another club, and where race players play now ---------------------------------------
+@pytest.fixture()
+def movers():
+    raw = make_players()
+    raw["last_season"], raw["tm_club_mismatch"], raw["tm_club"] = "2026-27", 0, None
+    i = raw.index[raw["pos_clean"] == "ST"][:2]
+    raw.loc[i, ["age_clean", "min", "edge_z", "outside_band", "tm_club_mismatch"]] = [21.0, 3000.0, 9.0, 1, 1]
+    raw.loc[i, "tm_club"] = ["1. Fußballclub Heidenheim 1846", "Olympique Club3"]
+    set_store(DataStore(players_raw=raw))
+    yield TestClient(app), raw.loc[i, "player"].tolist()
+    set_store(None)
+
+
+def test_screener_hides_movers_unless_asked(movers):
+    client, moved = movers
+    stay, all_ = (client.get("/screener", params={"limit": 200, "stayed": s}).json() for s in (True, False))
+    assert stay == client.get("/screener", params={"limit": 200}).json()
+    assert all(r["priced_at"] is None for r in stay["rows"]) and stay["matched"] == len(stay["rows"])
+    assert all_["matched"] == stay["matched"] + 2 and stay["moved"] == all_["moved"] == 2
+    assert {r["player"]: r["priced_at"] for r in all_["rows"] if r["priced_at"]} == dict(zip(moved, ["Heidenheim", "Club3"]))
+
+
+def test_priced_at_travels_with_the_player(movers):
+    client, (one, _) = movers
+    assert client.get(f"/players/{one}").json()["profile"]["priced_at"] == "Heidenheim"
+    assert client.get("/compare", params={"player": [one, "Club9 CM6"]}).json()["players"][0]["priced_at"] == "Heidenheim"
+    rows = client.get("/clubs/Club0").json()["rows"]
+    assert {r["player"] for r in rows if r["priced_at"]} == {one}
+
+
+def test_a_race_player_with_two_clubs_is_shown_where_they_play_now():
+    store = DataStore(players_raw=make_players())
+    got = services.clubs_now(store, pd.Series(["Club1 ST10", None, None]), pd.Series(["Club7,Club1", "club2,Elsewhere", "Club4"]))
+    assert got.tolist() == ["Club1", "Club2 / Elsewhere", "Club4"]

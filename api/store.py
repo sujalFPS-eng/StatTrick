@@ -37,6 +37,13 @@ NICKNAMES = {"vini jr": "Vinicius Júnior", "vini": "Vinicius Júnior", "viniciu
              "big gabi": "Gabriel Magalhães", "jude": "Jude Bellingham"}
 
 
+# Transfermarkt writes club names out in full: "1. Fußballclub Heidenheim 1846", "Società Sportiva Lazio S.p.A."
+_CLUB_FORMS = re.compile(r"^(1\. ?(FC|Fußballclub)|Fußballclub|Associazione Sportiva|Società Sportiva|Olympique|Deportivo|S\. A\. F\.|VfL|[A-Z]{2,4}) "
+                         r"| (Saudi Football Club|Football Club|Sporting Club|Club|Calcio|Balompié|Alsace|S\.p\.A\.|[A-Z]{2,3}|\d{2,4})(?= |$)")
+_CLUB_SHORT = {"Stade Brestois": "Brest", "Espanyol Barcelona": "Espanyol", "1899 Hoffenheim": "Hoffenheim", "Ajax Amsterdam": "Ajax", "Feyenoord Rotterdam": "Feyenoord",
+               "Beşiktaş Jimnastik Kulübü": "Beşiktaş", "Athlitiki Enosi Kifisias": "Kifisia"}
+
+
 def search_key(text) -> str:
     """name_key() for typed names: "Ødegaard" -> "odegaard". pkeys keep name_key(), so stored keys don't change."""
     return name_key(str(text).translate(_LETTERS)) if text is not None else ""
@@ -169,6 +176,17 @@ class DataStore:
             for k in keys:
                 self._by_key.setdefault(k, []).append(p)
         self._clubs = {search_key(c): c for c in self.players.get("squad", pd.Series(dtype=str)).dropna().unique()}
+        self.players["priced_at"] = self._priced_at()
+
+    def _priced_at(self) -> pd.Series:
+        """The club a player had when their price was set, for those who have moved since; None for everyone else.
+        Prices stop in June, so a mover's price belongs to another club and often another league."""
+        df = self.players
+        if "tm_club_mismatch" not in df.columns:
+            return pd.Series(None, index=df.index, dtype=object)
+        old = df["tm_club"] if "tm_club" in df.columns else pd.Series(None, index=df.index, dtype=object)
+        return pd.Series([(self._short_club(c) if isinstance(c, str) else "another club") if m == 1 else None
+                          for m, c in zip(df["tm_club_mismatch"], old)], index=df.index, dtype=object)
 
     def _known_names(self) -> dict[str, list[str]]:
         """Every spelling a player answers to, as search keys: own name first, then known-as, duplicates, nicknames."""
@@ -181,6 +199,12 @@ class DataStore:
             if p in out:
                 out[p].append(nick)
         return {p: list(dict.fromkeys(filter(None, (search_key(n) for n in names if isinstance(n, str))))) for p, names in out.items()}
+
+    def _short_club(self, name: str) -> str:
+        """A full Transfermarkt club name as a fan says it, spelled like ours when we have the club."""
+        bare = _CLUB_FORMS.sub("", name)
+        bare = _CLUB_SHORT.get(bare, bare)
+        return self.club(name) or self.club(bare) or bare
 
     # -- construction ----------------------------------------------------------------
     @classmethod

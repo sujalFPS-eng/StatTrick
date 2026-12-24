@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { enc, url, useApi, type Meta, type Row } from "../lib/api";
-import { cell, eurSigned, HINTS, isNumericCol, label, monthYear, POS_SHORT, posName } from "../lib/format";
+import { enc, type Row } from "../lib/api";
+import { cell, eurSigned, HINTS, isNumericCol, label, POS_SHORT, posName } from "../lib/format";
 
 type Sort = { col: string; dir: "asc" | "desc" };
 interface Props {
@@ -63,9 +63,7 @@ export default function DataTable({ rows, cols, headers = {}, caption, signed = 
   const every = cols.filter((c) => has(c) && !(fold && c === "squad"));
   const wide = every.filter((c) => more || !hidden.includes(c));
   const shown = phone ? (phoneCols ?? every.slice(0, 4)).filter((c) => every.includes(c)) : wide, rest = phone ? every.filter((c) => !shown.includes(c)) : [];
-  const priced = useApi<Meta>(url("/meta")).data?.values_as_of;
-  // contracts go out of date faster than anything else here, so their column says when
-  const text = (c: string) => headers[c] ?? (c === "contract_years_left" && priced ? `Contract, ${monthYear(priced).replace(/^(\w{3})\w* /, "$1 ")}` : label(c));
+  const text = (c: string) => headers[c] ?? label(c);
 
   const sorted = useMemo(() => {
     if (!by) return rows;
@@ -102,7 +100,7 @@ export default function DataTable({ rows, cols, headers = {}, caption, signed = 
             {onSelect && <th scope="col"><span className="sr-only">Select</span></th>}
             {rank && <th scope="col" className="num">#</th>}
             {shown.map((c, i) => {
-              const cls = [num(c) ? "num" : "", i === 0 ? "first" : ""].join(" ").trim();
+              const cls = [num(c) ? "num" : "", i === 0 ? "first" : "", c === "contract_years_left" ? "wrap" : ""].join(" ").trim();
               return (
                 <th key={c} scope="col" className={cls} title={HINTS[c]} aria-sort={by?.col === c ? (by.dir === "asc" ? "ascending" : "descending") : undefined}>
                   {sort ? <button type="button" onClick={() => click(c)}>{text(c)}<span aria-hidden="true" className="arrow">{by?.col === c ? (by.dir === "asc" ? "▲" : "▼") : ""}</span></button> : text(c)}
@@ -122,7 +120,7 @@ export default function DataTable({ rows, cols, headers = {}, caption, signed = 
                     {rank && <td className="num muted">{i + 1}</td>}
                     {shown.map((c, k) => (
                       <td key={c} className={[num(c) ? "num" : "", k === 0 ? "first" : ""].join(" ").trim()}>
-                        {show(c, r)}{k === 0 && fold && r.squad != null && <small>{String(r.squad)}</small>}
+                        {show(c, r)}{k === 0 && c === "player" && (fold || r.priced_at) && <small>{[fold && r.squad, r.priced_at && `priced at ${r.priced_at}`].filter(Boolean).join(" · ")}</small>}
                       </td>
                     ))}
                     {rest.length > 0 && <td className="num"><button type="button" className="icon-btn" aria-expanded={isOpen} aria-label={`More about ${id}`} onClick={() => setOpen(isOpen ? null : id)}>{isOpen ? "▴" : "▾"}</button></td>}

@@ -102,7 +102,7 @@ export default function BallonDor() {
       )}
 
       <div className="split-7-5">
-        <PlotCard id="luck" title="Running hot or cold?" question={`${nameOf(hot)} has ${hot.g_plus_a} goals and assists from chances worth ${xgi(hot).toFixed(1)}. ${nameOf(cold)} has ${cold.g_plus_a} from ${xgi(cold).toFixed(1)}.`}
+        <PlotCard id="luck" title="Running hot or cold?" question={`Among the top 30 in the race: ${nameOf(hot)} has ${hot.g_plus_a} goals and assists from chances worth ${xgi(hot).toFixed(1)}. ${nameOf(cold)} has ${cold.g_plus_a} from ${xgi(cold).toFixed(1)}.`}
           hook={`${nameOf(hot)} has ${hot.g_plus_a} goals and assists from chances worth ${xgi(hot).toFixed(1)}`} from={STATS} asOf={dates.stats} path="/ballon-dor" draw={luck}
           table={{ rows: table, cols: ["player", "squad", "ga", "exp"], headers: { ga: "Goals + assists", exp: "Expected (xG + xA)" } }} />
         <PlotCard id="rate" title="Best rate per 90 minutes" question="Goals and assists per 90, among the top 30 in the race." hook={`${nameOf(rate[0])} has a goal or assist every ${Math.round(90 / rate[0].g_plus_a_per90)} minutes in the league`} from={STATS} asOf={dates.stats} path="/ballon-dor" draw={perGame} />

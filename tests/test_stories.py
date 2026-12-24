@@ -46,7 +46,8 @@ def test_hooks_carry_the_data(store):
     s = by_kind(store)
     assert s["underpriced_u23"]["hook"] == "The model prices Club4 WINGER8 at €32M. The market says €8.0M."
     assert s["hot"]["hook"] == "Club1 ST10 has 14 goals and assists this season, from chances worth 6.5."
-    assert "Club1 / Club2" in s["hot"]["detail"] and s["hot"]["players"] == ["Club1 ST10"]
+    assert s["hot"]["detail"].startswith("Club1, 11 games")        # listed as "Club1,Club2": our own record says where they play now
+    assert s["hot"]["players"] == ["Club1 ST10"]
     assert s["cold"]["hook"] == "Unlinked Man has 1 assist and no goals this season, from chances worth 6.0."
     assert s["cold"]["players"] == [] and s["cold"]["link"] == "/ballon-dor"      # no page to link to
     names = {p["name"] for p in s["hot"]["chart"]["points"]}
@@ -76,9 +77,9 @@ def test_no_story_claims_a_contract(store):
 
 
 def test_a_player_who_moved_since_the_valuation_says_so():
-    moved = pd.Series({"squad": "Paris S-G", "tm_club": "Old FC", "tm_club_mismatch": 1})
-    assert stories._priced_elsewhere(moved) == "Priced while at Old FC, now at PSG."
-    assert stories._priced_elsewhere(moved.replace({1: 0})) is None
+    moved = pd.Series({"squad": "Paris S-G", "priced_at": "Göztepe"})
+    assert stories._priced_elsewhere(moved) == "Priced while at Göztepe, now at PSG."
+    assert stories._priced_elsewhere(pd.Series({"squad": "Paris S-G", "priced_at": None})) is None
 
 
 def test_every_story_is_complete(store):
@@ -112,3 +113,25 @@ def test_underpriced_story_skips_players_priced_at_another_club(store):
     moved = DataStore(players_raw=raw, sim_engine=store.sim_engine, fit_engine=store.fit_engine, race=store.race)
     s = by_kind(moved).get("underpriced_u23")
     assert s is None or first not in s["players"]
+
+
+def test_young_league_counts_only_players_still_at_the_club_they_were_priced_at(store):
+    raw = store.players.copy()
+    raw[["age_clean", "outside_band"]] = [30.0, 0]
+    home, away = raw.index[raw["league"] == "Premier League"][:5], raw.index[raw["league"] == "La Liga"][:4]
+    raw.loc[[*home, *away], ["age_clean", "outside_band"]] = [20.0, 1]
+    raw["tm_club_mismatch"] = 0
+    raw.loc[home[:4], "tm_club_mismatch"] = 1
+    raw["tm_club"] = "Old Town"
+    s = by_kind(DataStore(players_raw=raw))["young_league"]
+    assert s["hook"].startswith("La Liga has 4") and "Premier League 1 of 1" in s["detail"]
+
+
+def test_bargain_stories_leave_movers_out(store):
+    for kind in ("underpriced_u23", "big_price_gap", "clone"):
+        if not (s := by_kind(store).get(kind)):
+            continue
+        hero = s["players"][-1]
+        raw = store.players.assign(tm_club_mismatch=(store.players["player"] == hero).astype(int), tm_club="Old Town")
+        again = by_kind(DataStore(players_raw=raw, sim_engine=store.sim_engine)).get(kind)
+        assert again is None or hero != again["players"][-1]

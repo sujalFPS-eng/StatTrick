@@ -116,6 +116,7 @@ main, .stack { display: flex; flex-direction: column; gap: 22px; min-width: 0; }
 .small { font-size: 13px; }
 .big-num { font-family: var(--display); font-weight: 700; font-size: 56px; line-height: 1; }
 .stat-num { font-family: var(--display); font-weight: 700; font-size: 26px; }
+.stat-num small { font: 400 13px Inter, system-ui, sans-serif; opacity: 0.8; }
 
 /* chips, pills, buttons */
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -144,6 +145,7 @@ main, .stack { display: flex; flex-direction: column; gap: 22px; min-width: 0; }
 table { width: 100%; border-collapse: collapse; font-size: 14px; }
 th { text-align: left; font-weight: 600; color: var(--ink-2); font-size: 13px; padding: 8px 10px; border-bottom: 2px solid var(--line); white-space: nowrap; }
 th button { border: none; background: none; padding: 4px 0; font-weight: 600; color: inherit; cursor: pointer; white-space: nowrap; }
+th.wrap button { white-space: normal; text-align: right; max-width: 96px; }
 th button:hover { color: var(--blue); }
 th .arrow { display: inline-block; width: 15px; font-size: 12px; }
 th.num button { display: inline-flex; flex-direction: row-reverse; align-items: center; }
@@ -381,7 +383,7 @@ dialog.share::backdrop { background: rgba(14, 20, 36, .62); }
   .filter-toggle { display: inline-flex; }
   .screen .ten { order: -1; }
 }
-.rank-by { display: flex; align-items: center; gap: 12px; }
+.rank-by { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 @media (max-width: 640px) {
   .motif-box { display: none; }
   .card { padding: 20px 18px; }

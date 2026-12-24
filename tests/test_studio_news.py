@@ -206,6 +206,39 @@ def test_leaderboard_data(famous):
     assert studio.top(famous, "nonsense")["stats"] == ["gls_per90"] and studio.top(famous, "xg_per90", league="Ligue 1")["rows"] == []
 
 
+@pytest.mark.parametrize("text,position", [
+    ("top 5 centre-backs for clearances", ["CB"]), ("top 5 centre backs under 25 for clearances", ["CB"]), ("best center-backs for blocks", ["CB"]), ("best full-backs for tackles", ["FULLBACK"]),
+    ("best left wing-backs", ["FULLBACK"]), ("top wingers for xA", ["WINGER"]), ("best centre-forwards", ["ST"]), ("best number 10s", ["CAM"]), ("top defensive midfielders for tackles", ["CDM"]),
+    ("best goalkeepers", ["GK"]), ("best wingers and strikers", ["ST", "WINGER"]), ("top 5 passers in midfield", ["CM", "CDM", "CAM"])])
+def test_position_words_are_never_names(famous, text, position):
+    r = studio.parse(famous, text)
+    assert r["chart"] == "top" and r["top"]["position"] == position and r["suggestions"] == [] and r["players"] == []
+
+
+def _with_race(famous, rows):
+    race = pd.DataFrame([{"league": "Premier League", "games": 9, "time": 700, "season": "2026-2027", **r} for r in rows])
+    return DataStore(players_raw=famous.players.drop(columns="priced_at"), race=race)
+
+
+def test_filtered_leaderboard_owns_up_to_who_it_cannot_place(famous):
+    store = _with_race(famous, [{"player_name": "Alexander Isak", "team_title": "X", "position": "F S", "goals": 4}, {"player_name": "Kid A", "team_title": "X", "position": "F S", "goals": 5},
+                                {"player_name": "Back B", "team_title": "X", "position": "D", "goals": 6}])
+    r = studio.top(store, "goals", "season", position=["ST"])
+    assert [x["player"] for x in r["rows"]] == ["Alexander Isak"] and r["left_out"] == 1      # a defender can't be the missing striker
+    assert r["title"].startswith("Among players StatTrick prices, Alexander Isak leads") and "Kid A (5)" in r["notes"][0]
+    back = studio.top(store, "goals", "season", position=["CB", "FULLBACK"])                    # the letter is enough for "defenders"
+    assert back["rows"][0]["player"] == "Back B" and back["left_out"] == 0 and back["title"].startswith("Back B leads")
+    assert studio.top(store, "goals", "season", under_age=50)["left_out"] == 2
+    assert studio.top(store, "goals", "season")["left_out"] == 0
+
+
+def test_leaderboard_ties_and_two_club_players(famous):
+    r = studio.top(_with_race(famous, [{"player_name": "Alexander Isak", "team_title": "Elsewhere,Nowhere", "position": "F", "goals": 7}]
+                              + [{"player_name": f"Kid {i}", "team_title": "One,Two", "position": "M", "goals": 3} for i in range(4)]), "goals", "season", limit=3)
+    assert r["rows"][0]["squad"] == famous.row("Alexander Isak")["squad"] and r["rows"][1]["squad"] == "One / Two"
+    assert r["notes"] == ["2 more players are level with the last one shown, on 3."]
+
+
 def test_keepers_get_keeper_stats(famous):
     r = studio.data(famous, ["David Raya"], ["gls_per90"], "percentile")
     assert "gls_per90" not in r["stats"] and "saves_per90" in r["stats"] and r["notes"]

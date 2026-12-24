@@ -7,7 +7,7 @@ import { ContractRunway, Dumbbell, eurTick, LabelledScatter, PitchMap, POS_SLOT,
 import ChartCard from "../components/ChartCard";
 import DataTable, { downloadCsv } from "../components/DataTable";
 import PageHeader, { SiblingTabs } from "../components/PageHeader";
-import { ageOf, HeadStats, lastClub, nOf, PlotCard, plural, PRICES, rememberClub, sOf, toneOf, useDates } from "../components/pages/bits";
+import { ageOf, HeadStats, lastClub, nOf, PlotCard, plural, PRICES, rememberClub, settled, sOf, toneOf, useDates } from "../components/pages/bits";
 import { Busy, ErrorBox, Skeleton } from "../components/Status";
 
 const COLS = ["player", "pos_clean", "age_clean", "contract_years_left", "actual_value_m", "predicted_value_m", "edge_z", "forecast_value_m", "forecast_change_pct", "status_premium_m", "min"];
@@ -28,16 +28,18 @@ export default function Team() {
   const open = (p: string) => nav(`/player/${enc(p)}`), path = `/team/${enc(club)}${active ? "" : "?active=0"}`;
   const thin = d ? d.thin ?? rows.length < 11 : false, few = plural(s?.players ?? 0, `${club} player`);
   const gap = s ? s.market_value_m - s.performance_value_m : 0;
-  const finding = res.error ? undefined : !s ? null : !s.players ? "Nobody here has played this season." : thin ? `We only have ${few}, too few to judge the squad.` : Math.abs(gap) < 0.05 * s.market_value_m ? "The squad is priced about right: the market and the model nearly agree."
+  const moved = rows.length - settled(rows).length;
+  const movedNote = moved > 0 && `${plural(moved, "player")} ${moved === 1 ? "was" : "were"} priced at another club, before joining ${club}.`;
+  const finding = res.error ? undefined : !s ? null : !s.players ? "Nobody here has played this season." : thin ? `We only have ${few}, too few to judge the squad.` : 2 * moved >= rows.length ? `${moved} of the ${rows.length} players were priced at another club, so the squad's price says little yet.` : Math.abs(gap) < 0.05 * s.market_value_m ? "The squad is priced about right: the market and the model nearly agree."
     : gap > 0 ? `The market pays ${eur(gap)} more than the squad's output suggests.` : `The squad's output is worth ${eur(-gap)} more than the market pays.`;
 
   const priced = rows.filter((r) => nOf(r, "actual_value_m") !== null && nOf(r, "predicted_value_m") !== null);
-  const units = ORDER.map((u) => { const ps = priced.filter((r) => unitOf(r) === u), sum = (k: string) => ps.reduce((t, r) => t + nOf(r, k)!, 0); return { name: UNITS[u], sub: plural(ps.length, "player"), a: sum("actual_value_m"), b: sum("predicted_value_m") }; }).filter((u) => u.a > 0);
-  const widest = [...units].sort((a, b) => Math.abs(b.a - b.b) - Math.abs(a.a - a.b))[0];
+  const units = ORDER.map((u) => { const ps = priced.filter((r) => unitOf(r) === u), sum = (k: string) => ps.reduce((t, r) => t + nOf(r, k)!, 0); return { name: UNITS[u], sub: plural(ps.length, "player"), a: sum("actual_value_m"), b: sum("predicted_value_m"), moved: ps.length - settled(ps).length, n: ps.length }; }).filter((u) => u.a > 0);
+  const byWidth = [...units].sort((a, b) => Math.abs(b.a - b.b) - Math.abs(a.a - a.b)), widest = byWidth[0], clear = byWidth.find((u) => 2 * u.moved < u.n);       // a video shouldn't rest on prices set at other clubs
   const top = [...priced].sort((a, b) => nOf(b, "actual_value_m")! - nOf(a, "actual_value_m")!), top3 = top.slice(0, 3), share3 = s ? Math.round((top3.reduce((t, r) => t + nOf(r, "actual_value_m")!, 0) / s.market_value_m) * 100) : 0;
   const aged = rows.filter((r) => nOf(r, "age_clean") !== null), prime = aged.filter((r) => { const a = nOf(r, "age_clean")!; return a >= 24 && a < 29; }).length, old = [...aged].sort((a, b) => nOf(b, "age_clean")! - nOf(a, "age_clean")!)[0];
   const known = rows.filter((r) => nOf(r, "contract_years_left") !== null).sort((a, b) => nOf(a, "contract_years_left")! - nOf(b, "contract_years_left")!), unknown = rows.filter((r) => nOf(r, "contract_years_left") === null), soon = known.filter((r) => nOf(r, "contract_years_left")! < 2).length;
-  const byGap = [...priced].sort((a, b) => (nOf(b, "predicted_value_m")! - nOf(b, "actual_value_m")!) - (nOf(a, "predicted_value_m")! - nOf(a, "actual_value_m")!)), over = byGap[byGap.length - 1];
+  const byGap = [...priced].sort((a, b) => (nOf(b, "predicted_value_m")! - nOf(b, "actual_value_m")!) - (nOf(a, "predicted_value_m")! - nOf(a, "actual_value_m")!)), over = settled(byGap).pop() ?? byGap[byGap.length - 1];
   const names = (rs: Row[]) => rs.map((r) => sOf(r, "player")).join(", ");
 
   return (
@@ -64,25 +66,25 @@ export default function Team() {
               draw={(p) => <PitchMap mode="squad" players={rows.map((r) => ({ name: sOf(r, "player"), value: nOf(r, "actual_value_m"), slot: sOf(r, "tm_sub_position") || POS_SLOT[sOf(r, "pos_clean")], sub: `${posName(r.pos_clean)}, ${ageOf(r.age_clean)}` }))} onPick={open} {...p} />} />
             <div className="stack">
               {widest && !thin && <PlotCard id="units" title="Price v output" question={`Widest gap: ${widest.name.toLowerCase()}, ${eur(Math.abs(widest.a - widest.b))} ${widest.a > widest.b ? "above" : "below"} what the output suggests.`}
-                hook={`${club}'s ${widest.name.toLowerCase()} costs ${eur(widest.a)}. The model says ${eur(widest.b)}`} from={PRICES} asOf={dates.values} path={path} draw={(p) => <Dumbbell log={false} rows={units} aLabel="Market price" bLabel="Model price" {...p} />} />}
+                noShare={!clear} note={movedNote} hook={clear ? `${club}'s ${clear.name.toLowerCase()} costs ${eur(clear.a)}. The model says ${eur(clear.b)}` : ""} from={PRICES} asOf={dates.values} path={path} draw={(p) => <Dumbbell log={false} rows={units} aLabel="Market price" bLabel="Model price" {...p} />} />}
               <Movers rows={rows} />
             </div>
           </div>
           {!thin && <PlotCard id="money" title="Where the money sits" question={`${names(top3)} ${top3.length > 1 ? "hold" : "holds"} ${share3}% of the squad's price.`} hook={`${share3}% of ${club}'s squad value sits in ${plural(top3.length, "player")}`} from={PRICES} asOf={dates.values} path={path}
             draw={(p) => <Treemap items={priced.map((r) => ({ name: sOf(r, "player"), group: UNITS[unitOf(r)], value: nOf(r, "actual_value_m")!, tone: (nOf(r, "outside_band") ?? 0) as -1 | 0 | 1, sub: `${posName(r.pos_clean)}, ${ageOf(r.age_clean)}` }))} onPick={open} {...p} />} />}
           <div className={thin ? "stack" : "grid wide even"}>
-            {over && <PlotCard id="players" title="Who is overpriced, who is a bargain" question={`${sOf(over, "player")} costs ${eur(over.actual_value_m)}; the model says ${eur(over.predicted_value_m)}.`} hook={`${sOf(over, "player")} costs ${eur(over.actual_value_m)}. The model says ${eur(over.predicted_value_m)}`} from={PRICES} asOf={dates.values} path={path}
-              draw={(p) => <LabelledScatter points={priced.map((r) => ({ name: sOf(r, "player"), sub: `${posName(r.pos_clean)}, ${ageOf(r.age_clean)}`, x: nOf(r, "predicted_value_m")!, y: nOf(r, "actual_value_m")!, tone: toneOf(r) }))} labels={[...new Set([byGap[byGap.length - 1], byGap[0], ...top.slice(0, 5), byGap[byGap.length - 2], byGap[1]].filter(Boolean).map((r) => sOf(r, "player")))]}
+            {over && <PlotCard id="players" note={movedNote} title="Who is overpriced, who is a bargain" question={`${sOf(over, "player")} costs ${eur(over.actual_value_m)}; the model says ${eur(over.predicted_value_m)}.`} hook={`${sOf(over, "player")} costs ${eur(over.actual_value_m)}. The model says ${eur(over.predicted_value_m)}`} from={PRICES} asOf={dates.values} path={path}
+              draw={(p) => <LabelledScatter points={priced.map((r) => ({ name: sOf(r, "player"), sub: `${posName(r.pos_clean)}, ${ageOf(r.age_clean)}${r.priced_at ? `, priced at ${r.priced_at}` : ""}`, x: nOf(r, "predicted_value_m")!, y: nOf(r, "actual_value_m")!, tone: toneOf(r) }))} labels={[...new Set([byGap[byGap.length - 1], byGap[0], ...top.slice(0, 5), byGap[byGap.length - 2], byGap[1]].filter(Boolean).map((r) => sOf(r, "player")))]}
                 diagonal="Fair price" sides={["Overpriced", "Underpriced"]} toneLabels={{ under: "Below fair range", fair: "Fair", over: "Above fair range" }} xLabel="Model price" yLabel="Market price" xFormat={eurTick} yFormat={eurTick} onPick={open} {...p} />} />}
             {!thin && <PlotCard id="ages" title="How old is each part of the team?" question={`${prime} of ${aged.length} are in the usual peak years, 24 to 28.`} hook={`${prime} of ${club}'s ${aged.length} players are in their peak years`} from="Transfermarkt" asOf={dates.values} path={path}
               draw={(p) => <Swarm rows={ORDER.filter((u) => aged.some((r) => unitOf(r) === u)).map((u) => UNITS[u])} band={{ from: 24, to: 29, label: "Peak years" }} points={aged.map((r) => ({ player: sOf(r, "player"), x: nOf(r, "age_clean")!, size: nOf(r, "actual_value_m"), row: UNITS[unitOf(r)], note: posName(r.pos_clean) }))} xLabel="Age" tipFormat={(v) => String(Math.floor(v))} sizeLabel="market price" sizeFormat={eur} onPick={open} {...p} />} />}
           </div>
           {thin ? null : known.length >= 0.6 * rows.length ? (
-            <PlotCard id="contracts" noShare title={`Contract length, as recorded in ${dates.month}`} question={`${soon ? `${soon === 1 ? "One player had" : `${soon} players had`} less than two years left` : "Nobody had less than two years left"} on the contracts we have. Deals signed since aren't included.`} hook="" from="Transfermarkt" asOf={dates.values} path={path}
+            <PlotCard id="contracts" noShare title={`Years left today, from contracts recorded in ${dates.month}`} question={`${soon ? `${soon === 1 ? "One player has" : `${soon} players have`} less than two years left` : "Nobody has less than two years left"} on those contracts. Deals signed since aren't included.`} hook="" from="Transfermarkt" asOf={dates.values} path={path}
               note={unknown.length ? `Not known: ${names(unknown)}.` : undefined} draw={(p) => <ContractRunway rows={known.map((r) => ({ name: sOf(r, "player"), years: nOf(r, "contract_years_left")!, age: nOf(r, "age_clean") }))} onPick={open} {...p} />} />
           ) : (
-            <ChartCard title={`Contracts, as recorded in ${dates.month}`} question={known.length ? `Contract dates are known for ${known.length} of ${plural(rows.length, "player")}, too few to draw.` : `No contract dates are known for ${club}.`}>
-              {known.length > 0 && <ul className="plain">{known.map((r) => <li key={sOf(r, "player")}><Link to={`/player/${enc(sOf(r, "player"))}`}>{sOf(r, "player")}</Link> {nOf(r, "contract_years_left")!.toFixed(1)} years</li>)}</ul>}
+            <ChartCard title={`Years left today, from contracts recorded in ${dates.month}`} question={known.length ? `Contract dates are known for ${known.length} of ${plural(rows.length, "player")}, too few to draw.` : `No contract dates are known for ${club}.`}>
+              {known.length > 0 && <ul className="plain">{known.map((r) => <li key={sOf(r, "player")}><Link to={`/player/${enc(sOf(r, "player"))}`}>{sOf(r, "player")}</Link> {nOf(r, "contract_years_left")!.toFixed(1)} years left</li>)}</ul>}
             </ChartCard>
           )}
           <section className="card">
@@ -106,7 +108,7 @@ function cover(rows: Row[]) {
 /** Three names worth a look, from the forecast and the price gap. */
 function Movers({ rows }: { rows: Row[] }) {
   const chg = rows.filter((r) => nOf(r, "forecast_change_pct") !== null).sort((a, b) => nOf(b, "forecast_change_pct")! - nOf(a, "forecast_change_pct")!), up = chg[0], down = chg[chg.length - 1];
-  const val = rows.filter((r) => (nOf(r, "surplus_value_m") ?? (nOf(r, "predicted_value_m") ?? 0) - (nOf(r, "actual_value_m") ?? 0)) > 0).sort((a, b) => (nOf(b, "edge_z") ?? 0) - (nOf(a, "edge_z") ?? 0))[0];
+  const val = settled(rows).filter((r) => (nOf(r, "surplus_value_m") ?? (nOf(r, "predicted_value_m") ?? 0) - (nOf(r, "actual_value_m") ?? 0)) > 0).sort((a, b) => (nOf(b, "edge_z") ?? 0) - (nOf(a, "edge_z") ?? 0))[0];
   const line = (what: string, r: Row, v: string, good: boolean) => <li key={what}><span className="small muted">{what}</span><Link to={`/player/${enc(sOf(r, "player"))}`}>{sOf(r, "player")}</Link><b className={good ? "pos" : "neg"}>{v}</b></li>;
   if (!chg.length) return null;
   return (

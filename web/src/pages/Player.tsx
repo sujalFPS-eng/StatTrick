@@ -8,8 +8,8 @@ import { useShortlist } from "../lib/shortlist";
 import { useUrlState } from "../lib/urlState";
 import { eurTick, FactorBars, LIGHT, numTick, Pizza, Radar, Sparkline, surname, Swarm, ValueLines, whyFactors } from "../components/charts";
 import DataTable from "../components/DataTable";
-import { nOf, pizzaSlices, PlotCard, STATS, useDates } from "../components/pages/bits";
-import { ErrorBox, Loading } from "../components/Status";
+import { nOf, NOUN, pizzaSlices, PlotCard, STATS, useDates } from "../components/pages/bits";
+import { ErrorBox, Loading, Skeleton } from "../components/Status";
 
 /** /player with no name: open the same default as the Streamlit app. */
 export function DefaultPlayer() {
@@ -64,7 +64,7 @@ function PlayerView({ d }: { d: PlayerDetail }) {
           <div style={{ marginTop: "auto", display: "flex", flexWrap: "wrap", gap: 28, fontSize: 14, alignItems: "flex-end" }}>
             <div><div style={{ opacity: 0.8 }}>Age</div><div className="stat-num">{p.age_clean != null ? Math.floor(p.age_clean) : "—"}</div></div>
             <div><div style={{ opacity: 0.8 }}>Minutes since 2021-22</div><div className="stat-num">{int(p.min)}</div></div>
-            <div><div style={{ opacity: 0.8 }}>Contract, as of {month}</div><div className="stat-num">{years(p.contract_years_left)}</div></div>
+            <div><div style={{ opacity: 0.8 }}>Contract left today</div><div className="stat-num">{years(p.contract_years_left)}{p.contract_years_left != null && <small> recorded {month}</small>}</div></div>
             <div style={{ marginLeft: "auto", display: "flex", gap: 8, flexWrap: "wrap", position: "relative" }}>
               <button type="button" className="btn light" onClick={() => (sl.has(p.player) ? sl.remove([p.player]) : sl.add([p.player]))}>
                 {sl.has(p.player) ? "✓ On shortlist" : "+ Shortlist"}
@@ -82,6 +82,7 @@ function PlayerView({ d }: { d: PlayerDetail }) {
             {surplus >= 0 ? "Model sees " : "Market pays "}<strong>{eur(Math.abs(surplus))}</strong>{surplus >= 0 ? " more than the price" : " more than the model"}
             {p.status_premium_m != null && <> · status and contract premium {eur(p.status_premium_m)}</>}
           </div>
+          {p.priced_at && <div className="small"><strong>Priced while at {p.priced_at}</strong>, in {month}. The market hasn't priced the move to {p.squad} yet.</div>}
           {p.pred_value_low_m != null && p.pred_value_high_m != null && p.actual_value_m != null && (
             <div style={{ marginTop: "auto" }}><BandBar low={p.pred_value_low_m} high={p.pred_value_high_m} market={p.actual_value_m} /></div>
           )}
@@ -170,6 +171,8 @@ function FitCard({ player, home }: { player: string; home: string }) {
 
 function ValueCard({ player, p }: { player: string; p: PlayerDetail["profile"] }) {
   const dates = useDates(), vh = useApi<ValueHistory>(url(`/players/${enc(player)}/value-history`));
+  // hold the space: "Why this price?" would start in this column and jump, wider than its own for a frame
+  if (!vh.data && !vh.error) return <section className="card"><Skeleton height={320} /></section>;
   if (!vh.data || vh.data.points.length < 2) return null;
   const pts = vh.data.points, last = pts[pts.length - 1].date, fdate = new Date(Date.parse(last) + 365 * 864e5).toISOString().slice(0, 10);
   const peak = pts.reduce((a, b) => ((b.value_m ?? 0) > (a.value_m ?? 0) ? b : a)), now = pts[pts.length - 1].value_m ?? 0, atPeak = now >= (peak.value_m ?? 0);
@@ -222,7 +225,7 @@ function Clones({ player }: { player: string }) {
                   title={x.alike.length ? `Alike in ${x.alike.map((a) => short(a.stat)).join(", ")}` : undefined}>
               <div className="top"><span>{x.squad} · {x.age_clean != null ? Math.floor(x.age_clean) : "—"}</span><span className="sim">{x.similarity?.toFixed(0)}%</span></div>
               <div className="name">{x.player}</div>
-              <div className="small muted">{eur(x.actual_value_m)} · confidence {x.confidence ?? "—"}% · stability {x.stability ?? "—"}%</div>
+              <div className="small muted">{eur(x.actual_value_m)}{x.priced_at && `, priced at ${x.priced_at}`} · confidence {x.confidence ?? "—"}% · stability {x.stability ?? "—"}%</div>
               {x.alike.length > 0 && <div className="small muted">Alike: {x.alike.map((a) => short(a.stat)).join(", ")}</div>}
             </Link>
           ))}
@@ -243,13 +246,13 @@ function FormCard({ player, unit }: { player: string; unit?: string }) {
   const rows = f.data.filter((r) => typeof r.min === "number" && (r.min as number) > 0).slice().reverse();
   if (!rows.length) return null;
   const stats = (SEASON_STATS[unit ?? ""] ?? ["gls_per90", "ast_per90", "xg_per90", "xag_per90", "prgc_per90", "prgp_per90", "tkl_per90"]).filter((c) => rows.some((r) => r[c] != null)), old = [...rows].reverse();
-  const last = (c: string) => old.filter((r) => r[c] != null).pop()?.season, now = rows[0].season, early = stats.filter((c) => last(c) !== now);
+  const last = (c: string) => old.filter((r) => r[c] != null).pop()?.season, now = rows[0].season, early = stats.filter((c) => last(c) !== now), stops = [...new Set(early.map(last))];
   return (
     <section className="card">
       <h2>Season by season</h2>
       {rows.length > 2 && <div className="sparks">{stats.filter((c) => old.filter((r) => nOf(r, c) != null).length > 1).map((c) => <div key={c}><span className="small muted">{short(c)}</span><Sparkline values={old.map((r) => nOf(r, c))} label={`${label(c)} by season`} width={110} height={34} /></div>)}</div>}
       <DataTable rows={rows.map((r) => ({ ...r, season: season(r.season) }))} cols={["season", "squad", "min", ...stats]} headers={{ season: "Season", min: "Minutes", ...Object.fromEntries(stats.map((c) => [c, short(c)])) }} phoneCols={["season", "min", ...stats.slice(0, longWord(stats[0]) + longWord(stats[1]) < 14 ? 2 : 1)]} caption="Output per 90 by season" />
-      <div className="small muted">Per 90 minutes. A season with a mid-season move combines both clubs, weighted by minutes.{early.length > 0 && ` Not recorded for the latest seasons: ${early.map(short).join(", ")}.`}</div>
+      <div className="small muted">Per 90 minutes. A season with a mid-season move combines both clubs, weighted by minutes.{stops.map((s) => ` Recorded up to ${season(s)} only: ${early.filter((c) => last(c) === s).map(short).join(", ")}.`)}</div>
     </section>
   );
 }
@@ -284,7 +287,7 @@ function StatsCard({ d }: { d: PlayerDetail }) {
         </section>
       </div>
       {picked && sw.data?.points && <PlotCard id="rank" title={`Where ${surname(p.player)} ranks: ${label(picked.stat).replace(" / 90", " per 90")}`} busy={sw.loading} from={STATS} asOf={dates.career} path={`${path}?stat=${picked.stat}`}
-        question={mine === undefined ? undefined : `${ahead === 0 ? "Nobody is" : ahead === 1 ? "One player is" : `${ahead} players are`} ahead of them, out of ${n} active ${basis} with enough minutes.`} hook={mine !== undefined ? `${p.player} ranks ${ordinal(ahead + 1)} of ${n} ${basis} for ${label(picked.stat).replace(" / 90", " per 90")}` : `Where ${p.player} ranks`}
+        question={mine === undefined ? undefined : `${ahead === 0 ? "Nobody is" : ahead === 1 ? "One player is" : `${ahead} players are`} ahead of them, out of ${n} active ${basis} with enough minutes.`} hook={mine !== undefined ? `${p.player} ranks ${ordinal(ahead + 1)} of ${n} ${basis} for ${NOUN[picked.stat]} per 90` : `Where ${p.player} ranks`}
         draw={(q) => <Swarm points={sw.data!.points!.map((x) => ({ player: x.player, squad: x.squad, x: x.x }))} picked={[p.player]} xLabel={label(sw.data!.stats[0])} xFormat={numTick} onPick={(x) => nav(`/player/${enc(x)}`)} {...q} />} />}
     </>
   );

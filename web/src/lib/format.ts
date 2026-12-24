@@ -7,7 +7,7 @@ export const LABELS: Record<string, string> = {
   min: "Minutes since 2021-22", actual_value_m: "Market price", predicted_value_m: "Model price",
   pred_value_low_m: "Fair range from", status_premium_m: "Status premium", forecast_value_m: "In 12 months",
   forecast_change_pct: "12-month change", surplus_value_m: "Surplus", surplus_pct: "Surplus %",
-  contract_years_left: "Contract left", age_clean: "Age", pos_clean: "Pos", squad: "Club", league: "League",
+  contract_years_left: "Contract left today", priced_at: "Priced at", age_clean: "Age", pos_clean: "Pos", squad: "Club", league: "League",
   edge_z: "Gap score", similarity: "Similarity", fit: "Club fit", player: "Player",
 };
 
@@ -39,7 +39,7 @@ export const HINTS: Record<string, string> = {
   pred_value_low_m: "The bottom of the range the model calls fair.", status_premium_m: "What club, caps and contract add to the price on top of output.",
   similarity: "How alike the playing style is. Not a measure of quality.", fit: "How well the player's style suits the club's unit, 1 to 99.",
   min: "League minutes since 2021-22, where our data starts.",
-  contract_years_left: "As recorded on Transfermarkt at the last price update. Newer deals aren't in it.",
+  contract_years_left: "Years left today, from contracts recorded at the last price update. Deals signed since aren't in it.",
 };
 
 export const label = (c: string) => LABELS[c] ?? c.replace(/_/g, " ");

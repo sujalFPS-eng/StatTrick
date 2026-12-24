@@ -9,6 +9,10 @@ import type { ShareSpec } from "../share/types";
 
 export const nOf = (r: Row, k: string) => (typeof r[k] === "number" ? (r[k] as number) : null);
 export const sOf = (r: Row, k: string) => String(r[k] ?? "");
+/** "Ipswich Town · priced at Göztepe": a price set before the player moved says so wherever it stands. A video has room for one of the two. */
+export const clubOf = (r: Row, p?: ChartProps) => [!(p?.width && r.priced_at) && r.squad, r.priced_at && `priced at ${r.priced_at}`].filter(Boolean).join(" · ");
+/** Bargain hooks lead with somebody still at the club they were priced at. */
+export const settled = (rs: Row[]) => rs.filter((r) => !r.priced_at);
 export const has = (...vs: unknown[]) => vs.every((v) => typeof v === "number");
 export const ageOf = (v: unknown) => (typeof v === "number" ? Math.floor(v) : "—");
 /** outside_band as a dot colour: blue under the fair range, orange over it. */
@@ -76,7 +80,7 @@ export function PlayerTile({ r, stat, action }: { r: Row; stat?: { label: string
   const name = sOf(r, "player"), up = (nOf(r, "predicted_value_m") ?? 0) >= (nOf(r, "actual_value_m") ?? 0);
   return (
     <article className="p-tile">
-      <div className="small muted">{sOf(r, "squad")}</div>
+      <div className="small muted">{clubOf(r)}</div>
       <h3><Link to={`/player/${enc(name)}`}>{name}</Link></h3>
       <div className="small muted">{posName(r.pos_clean)}, {ageOf(r.age_clean)}</div>
       {stat && <div className="p-stat"><b>{stat.value}</b> {stat.label}</div>}

@@ -104,9 +104,10 @@ def screener(store: Store, rank_by: str = "edge_z", max_age: float = 24, min_sco
              min_minutes: float = 1500, position: Annotated[list[str] | None, Query()] = None,
              league: Annotated[list[str] | None, Query()] = None, max_value: float | None = None,
              min_contract: float = 0.0, only_outside_band: bool = True, only_exact: bool = True,
-             only_rising: bool = False, active_only: bool = True, limit: Annotated[int, Query(ge=1, le=500)] = 100):
+             only_rising: bool = False, active_only: bool = True, limit: Annotated[int, Query(ge=1, le=500)] = 100,
+             stayed: bool = True):
     return services.screener(store, rank_by, max_age, min_score, min_minutes, position, league, max_value,
-                             min_contract, only_outside_band, only_exact, only_rising, active_only, limit)
+                             min_contract, only_outside_band, only_exact, only_rising, active_only, limit, stayed)
 
 
 @app.get("/replace")

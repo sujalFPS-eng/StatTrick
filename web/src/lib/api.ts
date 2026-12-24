@@ -30,6 +30,8 @@ export interface Profile {
   surplus_value_m: Num; surplus_pct: Num; status_premium_m: Num; edge_z: Num; outside_band: Num;
   forecast_value_m: Num; forecast_change_pct: Num; forecast_low_m: Num; forecast_high_m: Num;
   forecast_base_value_m: Num; forecast_base_date: string | null;
+  /** The club the price was set at, for a player who has moved since; null for everyone else. Compare, club, gap, screener and replace rows carry it too. */
+  priced_at?: string | null;
 }
 export type Why = Record<"base" | "age" | "output" | "experience" | "league" | "position" | "coverage", number>;
 export interface PlayerDetail {
@@ -45,12 +47,12 @@ export interface PlayerDetail {
 export interface StatPair { stat: string; target: number; clone: number }
 export interface Clone {
   player: string; squad: string; pos_clean: string; age_clean: Num; similarity: Num; confidence: Num;
-  coverage: Num; stability: Num; actual_value_m: Num; predicted_value_m: Num; surplus_value_m: Num;
+  coverage: Num; stability: Num; actual_value_m: Num; predicted_value_m: Num; surplus_value_m: Num; priced_at?: string | null;
   alike: StatPair[]; differ: StatPair[];
 }
 export interface Fit { fit_score: Num; archetype: string; tier: string; target_squad: string; position_group?: string }
 export interface ValueHistory { points: { date: string; value_m: Num }[]; forecast: Record<string, Num | string> }
-export interface Screener { rank_by: string; matched: number; combined_edge_m: number; median_age: Num; rows: Row[] }
+export interface Screener { rank_by: string; matched: number; /** Matches priced at another club, listed or not. */ moved?: number; combined_edge_m: number; median_age: Num; rows: Row[] }
 export interface Replace { club: string; max_value: number; rank_by?: string; /** The target has too few detailed minutes for a reliable match. */ thin?: boolean; rows: Row[] }
 export interface Compare {
   basis_position: string;
