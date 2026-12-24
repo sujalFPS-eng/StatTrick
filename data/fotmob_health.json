@@ -392,9 +392,10 @@
       "stats_missing": [],
       "players": 466,
       "max_games": 16,
-      "checked_at": "2026-12-24T04:01Z",
-      "saved_at": "2026-12-24T04:01Z",
-      "table_clubs": 20
+      "checked_at": "2026-12-24T12:19Z",
+      "saved_at": "2026-12-24T12:19Z",
+      "table_clubs": 20,
+      "detailed": true
     }
   },
   "La Liga": {
@@ -791,9 +792,10 @@
       "stats_missing": [],
       "players": 508,
       "max_games": 18,
-      "checked_at": "2026-12-24T04:01Z",
-      "saved_at": "2026-12-24T04:01Z",
-      "table_clubs": 20
+      "checked_at": "2026-12-24T12:19Z",
+      "saved_at": "2026-12-24T12:19Z",
+      "table_clubs": 20,
+      "detailed": true
     }
   },
   "Serie A": {
@@ -1190,9 +1192,10 @@
       "stats_missing": [],
       "players": 512,
       "max_games": 16,
-      "checked_at": "2026-12-24T04:01Z",
-      "saved_at": "2026-12-24T04:01Z",
-      "table_clubs": 20
+      "checked_at": "2026-12-24T12:19Z",
+      "saved_at": "2026-12-24T12:19Z",
+      "table_clubs": 20,
+      "detailed": true
     }
   },
   "Bundesliga": {
@@ -1757,9 +1760,10 @@
       "stats_missing": [],
       "players": 435,
       "max_games": 14,
-      "checked_at": "2026-12-24T04:01Z",
-      "saved_at": "2026-12-24T04:01Z",
-      "table_clubs": 18
+      "checked_at": "2026-12-24T12:19Z",
+      "saved_at": "2026-12-24T12:19Z",
+      "table_clubs": 18,
+      "detailed": true
     }
   },
   "Ligue 1": {
@@ -2267,9 +2271,10 @@
       "stats_missing": [],
       "players": 444,
       "max_games": 14,
-      "checked_at": "2026-12-24T04:01Z",
-      "saved_at": "2026-12-24T04:01Z",
-      "table_clubs": 18
+      "checked_at": "2026-12-24T12:19Z",
+      "saved_at": "2026-12-24T12:19Z",
+      "table_clubs": 18,
+      "detailed": true
     }
   },
   "Champions League": {
@@ -2667,9 +2672,10 @@
       "stats_missing": [],
       "players": 790,
       "max_games": 6,
-      "checked_at": "2026-12-24T04:01Z",
-      "saved_at": "2026-12-24T04:01Z",
-      "table_clubs": 36
+      "checked_at": "2026-12-24T12:19Z",
+      "saved_at": "2026-12-24T12:19Z",
+      "table_clubs": 36,
+      "detailed": true
     }
   }
 }
