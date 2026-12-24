@@ -17,7 +17,7 @@ import time
 import numpy as np
 import pandas as pd
 
-from src.common import DATA_DIR, FORECASTS_ON, PROFILE_SEASONS, SURE_MATCHES, canon_club, canon_label, name_key, read_json
+from src.common import DATA_DIR, FORECASTS_ON, PROFILE_SEASONS, SURE_MATCHES, bare_club, canon_club, canon_label, name_key, read_json
 
 log = logging.getLogger("stattrick.api")
 
@@ -325,7 +325,8 @@ class DataStore:
 
     def club(self, name: str) -> str | None:
         """The club's label in the data for any casing or common spelling, None if we have nobody there."""
-        return self._clubs.get(search_key(name)) or self._clubs.get(search_key(canon_club(name)))
+        key = search_key(name)
+        return next((c for k in (key, bare_club(key)) if (c := self._clubs.get(k) or self._clubs.get(search_key(canon_club(k))))), None)
 
     def recruitable(self, active_only: bool = True) -> set:
         df = self.players
