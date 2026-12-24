@@ -163,6 +163,11 @@ _CLUB_ALIASES = {
     "paris st germain": "Paris Saint-Germain", "bayern": "Bayern Munich", "borussia moenchengladbach": "Borussia Mönchengladbach", "cologne": "Köln",
     "atleti": "Atlético Madrid", "atletico": "Atlético Madrid", "bilbao": "Athletic Club", "barca": "Barcelona", "fc barcelona": "Barcelona",
     "deportivo de la coruna": "Deportivo A Coruña", "la coruna": "Deportivo A Coruña", "juve": "Juventus", "as roma": "Roma", "ssc napoli": "Napoli", "inter milano": "Inter",
+    "villa": "Aston Villa", "paris": "Paris Saint-Germain", "koeln": "Köln", "olympique marseille": "Marseille", "olympique lyon": "Lyon", "leeds utd": "Leeds United",
+    "west ham utd": "West Ham", "wolverhampton": "Wolves", "brighton and hove": "Brighton", "athletic club bilbao": "Athletic Club", "real betis balompie": "Real Betis",
+    "mufc": "Manchester United", "mcfc": "Manchester City", "lfc": "Liverpool", "cfc": "Chelsea", "thfc": "Tottenham", "nufc": "Newcastle United", "avfc": "Aston Villa",
+    "nffc": "Nottingham Forest", "whufc": "West Ham", "lufc": "Leeds United", "hsv": "Hamburger SV", "hamburg": "Hamburger SV", "sge": "Eintracht Frankfurt", "losc": "Lille",
+    "losc lille": "Lille", "om": "Marseille", "ol": "Lyon", "stade brestois 29": "Brest", "stade brestois": "Brest", "rc strasbourg alsace": "Strasbourg", "acm": "Milan",
 }
 _CANON_BY_KEY = {name_key(v): v for v in _CLUB_ALIASES.values()}
 
@@ -173,6 +178,19 @@ def canon_club(name) -> str:
     raw = str(name).strip()
     k = name_key(raw)
     return _CLUB_ALIASES.get(k) or _CANON_BY_KEY.get(k) or raw
+
+
+_CLUB_FORMS = {"fc", "cf", "afc"}
+
+
+def bare_club(key: str) -> str:
+    """A name_key() without the FC people add to a club: "liverpool fc" -> "liverpool". Try the whole name first: Paris FC isn't Paris."""
+    words = key.split()
+    while len(words) > 1 and words[-1] in _CLUB_FORMS:
+        words.pop()
+    while len(words) > 1 and words[0] in _CLUB_FORMS:
+        words.pop(0)
+    return " ".join(words)
 
 
 def canon_label(name) -> str:
