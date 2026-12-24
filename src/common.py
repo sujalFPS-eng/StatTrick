@@ -122,6 +122,7 @@ _CLUB_ALIASES = {
     "wolverhampton wanderers": "Wolves", "leeds": "Leeds United",
     "ac milan": "Milan", "inter milan": "Inter", "internazionale": "Inter",
     "borussia monchengladbach": "Gladbach", "monchengladbach": "Gladbach",
+    "bayern munchen": "Bayern Munich", "fc bayern munchen": "Bayern Munich", "afc bournemouth": "Bournemouth",
     "borussia dortmund": "Dortmund", "bayer leverkusen": "Leverkusen",
     "atletico de madrid": "Atlético Madrid", "atletico madrid": "Atlético Madrid",
     "athletic bilbao": "Athletic Club", "celta de vigo": "Celta Vigo",

@@ -47,7 +47,7 @@ def clean_players(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def load_race() -> tuple[pd.DataFrame | None, pd.DataFrame | None]:
-    """The Ballon d'Or race, computed from the Understat files in data/ (cheap: a few ms), plus
+    """The Ballon d'Or race, computed from the FotMob or Understat files in data/ (cheap: a few ms), plus
     the weekly history the pipeline appends to. Missing files leave the race empty."""
     from src.ballon_dor import HISTORY_PATH, compute_race, load_inputs
     try:
@@ -76,6 +76,7 @@ class DataStore:
         self.metrics = metrics or {}
         self.race = race if race is not None else pd.DataFrame()
         self.race_history = race_history if race_history is not None else pd.DataFrame()
+        self.race_backtest = read_json(DATA_DIR / "ballon_dor_backtest.json")
         self.loaded_at = time.time()
         self._by_name = {p: i for i, p in enumerate(self.players["player"])}
 
