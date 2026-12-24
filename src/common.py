@@ -16,7 +16,8 @@ import numpy as np
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
-DATA_DIR = ROOT / "data"
+# STATTRICK_DATA_DIR: the API server reads from data/.live, kept current from Neon (api/live_data.py)
+DATA_DIR = Path(os.getenv("STATTRICK_DATA_DIR") or ROOT / "data")
 
 
 # --------------------------------------------------------------------------- dates
