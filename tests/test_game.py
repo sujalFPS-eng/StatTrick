@@ -117,6 +117,34 @@ def test_a_refresh_never_changes_a_published_day(pool):
     assert bg.schedule(gone, cal, today, {cal[soon]["id"]})[soon]["id"] in gone          # a reported mistake goes before its day
 
 
+def legend(i, name="Star Legend", stints=None, **kw):
+    return {f"Q{i}": {"name": name, "dob": "1970-05-05", "group": "MID", "country": f"Country{i}", "also": [], "caps": 50, "goals": 9, "height": 180, "star": True, "fotmob_id": None, "won": ["World Cup"], "unsure": [],
+                      "stints": stints or [{"club": f"A{i}", "from": "1990", "to": "1992", "games": 50, "goals": 5}, {"club": "Big", "from": "1992", "to": "2002-06", "games": 300, "goals": 40}], **kw}}
+
+
+def test_only_legends_with_a_whole_career_can_be_answers():
+    split = [{"club": "A", "from": "1990", "to": "1991", "games": 10, "goals": 1}, {"club": "A", "from": "1991", "to": "1993", "games": 20, "goals": 2}, {"club": "B", "from": "1993", "to": "1994", "games": 5, "goals": 0}]
+    gap = [{"club": "A", "from": "1990", "to": "1991", "games": None, "goals": 1}, split[2]]
+    got = bg.legend_pool({**legend(1), **legend(2, "Other One", won=[]), **legend(3, stints=split), **legend(4, stints=gap), **legend(5, star=False), **legend(6, fotmob_id=99), **legend(7)}, {-7})
+    assert set(got) == {-1, -2, -3}
+    assert got[-1]["hidden"] == "Big" and "Other One" in got[-1]["teammates"] and got[-1]["position"] == "Midfielder"
+    assert got[-2]["trophies"] is None                                                      # not known is not "none"
+    assert [(s["club"], s["games"]) for s in got[-3]["stints"]] == [("A", 30), ("B", 5)]    # two contracts, one spell
+
+
+def test_sundays_and_every_third_extra_belong_to_legends(pool):
+    stars = bg.legend_pool({k: v for i in range(1, 80) for k, v in legend(i, f"Star Legend{i}").items()}, set())
+    cal, today = bg.schedule(pool, {}, bg.LAUNCH), bg.LAUNCH + timedelta(days=30)
+    new = bg.schedule(pool, cal, today, legends=stars)
+    for d, p in new.items():
+        if date.fromisoformat(d) <= today + timedelta(days=bg.FREEZE_DAYS):
+            assert p == cal[d]
+        else:
+            assert (p["id"] < 0) == (date.fromisoformat(d).weekday() == bg.LEGEND_DAY)
+    assert bg.schedule(pool, new, today + timedelta(days=1), legends=stars) == new
+    assert [p["id"] < 0 for p in bg.extras(pool, new, stars).values()][:6] == [False, False, True] * 2
+
+
 @pytest.fixture()
 def client(tmp_path, monkeypatch):
     day = date.today().isoformat()
@@ -182,4 +210,19 @@ def test_the_published_calendar_is_playable():
     for day, p in [*cal.items(), *more.items()]:
         assert str(p["id"]) in everyone, day
         assert len(p["stints"]) >= 2 and p["hidden"] in {s["club"] for s in p["stints"]} and all(s["club"] for s in p["stints"]), day
-        assert p["country"] and p["foot"] and p["height"] > 150 and p["season"]["games"] > 0 and len(p["points"]) >= 15, day
+        assert p["country"] and p["height"] > 150, day
+        if p.get("legend"):
+            assert all(s["games"] is not None and s["goals"] is not None and s["from"] and s["to"] for s in p["stints"]) and p["season"] is None, day
+            continue
+        assert p["foot"] and p["season"]["games"] > 0 and len(p["points"]) >= 15, day
+
+
+def test_a_legend_is_drawn_from_games_and_goals(client):
+    client, _ = client
+    star = bg.legend_pool(legend(9), set())[-9]
+    bg.write_gz(game.EXTRA, {"x-0000000b": star})
+    clue = client.get("/game/puzzle", params={"date": "x-0000000b"}).json()["clue"]
+    assert clue["points"] == [] and clue["spells"][1] == {"from": "1992", "to": "2002-06", "games": 300, "goals": 40}
+    assert "Big" not in json.dumps(clue)
+    end = client.post("/game/turn", json={"date": "x-0000000b", "turn": 1, "guess": -9}).json()
+    assert end["correct"] and end["answer"]["page"] is None and end["answer"]["clues"][3]["season"] is None

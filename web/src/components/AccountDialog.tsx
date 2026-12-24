@@ -16,7 +16,7 @@ export default function AccountDialog({ invited, onDone, onClose }: Props) {
     <dialog ref={box} className="goal acct" aria-labelledby="acct-title" onCancel={(e) => { e.preventDefault(); onClose(); }}>
       <form className="acct-form" onSubmit={(e) => { e.preventDefault(); void go(); }}>
         <h2 id="acct-title">{fresh ? "Create your account" : "Log in"}</h2>
-        <p>{invited ? "A friend invited you to play Curler. " : ""}{fresh ? "Keep your points on every device and see how your friends did. What you've played as a guest comes with you." : "Your points and friends are waiting."}</p>
+        <p>{invited ? "A friend invited you to play. " : ""}{fresh ? "Keep your points on every device and see how your friends did. What you've played as a guest comes with you." : "Your points and friends are waiting."}</p>
         <label className="field">Name<input type="text" name="username" autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={20} required value={name} onChange={(e) => setName(e.target.value)} />{fresh && <small>3 to 20 letters, numbers or underscores. Your friends see it.</small>}</label>
         <label className="field">Password<input type={show ? "text" : "password"} name="password" autoComplete={fresh ? "new-password" : "current-password"} minLength={fresh ? 8 : undefined} maxLength={200} required value={password} onChange={(e) => setPassword(e.target.value)} />{fresh && <small>At least 8 characters. We don't ask for an email, so a forgotten password can't be reset.</small>}</label>
         <label className="check"><input type="checkbox" checked={show} onChange={(e) => setShow(e.target.checked)} />Show password</label>

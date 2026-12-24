@@ -1,21 +1,28 @@
-import { useEffect, useRef, useState } from "react";
-import { minute } from "../lib/curler";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useNavigate } from "react-router-dom";
+import { GAMES, type GameKey } from "../lib/nav";
 
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const CONFETTI = Array.from({ length: 26 }, (_, i) => ({ left: `${(i * 37 + 6) % 100}%`, animationDelay: `${0.75 + (i % 7) * 0.06}s`, animationDuration: `${1.5 + (i % 5) * 0.22}s`, "--turn": `${(i % 2 ? 1 : -1) * (240 + (i % 4) * 90)}deg`, "--drift": `${((i * 29) % 80) - 40}px` }) as React.CSSProperties);
 
 interface Props {
-  marks: string; name: string; daily: boolean; run: number;
+  won: boolean; title: string; points: number;
   /** All points, this game's included. */
-  sum: number; points: number;
-  /** Opens another puzzle; null when none is left. */
-  more: (() => void) | null;
+  sum: number;
+  /** The next of today's games; null when all are finished. */
+  other: GameKey | null;
+  /** More of this game. */
+  more: { label: string; go: () => void } | null;
   /** For guests; null when logged in. */
   onLogin: (() => void) | null; onClose: () => void;
+  /** Small print at the end. */
+  note?: string;
+  /** What happened, in a sentence. */
+  children: ReactNode;
 }
 /** The end of a game: the shot, the points counting up, and a way to play on. */
-export default function GoalDialog({ marks, name, daily, run, sum, points, more, onLogin, onClose }: Props) {
-  const won = marks.endsWith("g"), box = useRef<HTMLDialogElement>(null), [shown, setShown] = useState(won && !calm() ? 0 : points);
+export default function GoalDialog({ won, title, points, sum, other, more, onLogin, onClose, note, children }: Props) {
+  const box = useRef<HTMLDialogElement>(null), [shown, setShown] = useState(won && !calm() ? 0 : points), go = useNavigate();
   useEffect(() => {
     const page = document.documentElement, was = page.style.overflow;
     box.current?.showModal();
@@ -42,15 +49,16 @@ export default function GoalDialog({ marks, name, daily, run, sum, points, more,
         {won && CONFETTI.map((s, i) => <i key={i} className={`bit b${i % 4}`} style={s} />)}
       </div>
       <div className="goal-text">
-        <h2 id="goal-title">{won ? `Goal! It's ${name}` : `Full time. It was ${name}`}</h2>
-        <p className="goal-pts"><b aria-hidden="true">{won ? `+${shown}` : "0"}</b><span aria-hidden="true">points</span><span className="sr-only">{points} points.</span></p>
-        <p>{won ? `Found in the ${minute(marks.length)}th minute.` : daily ? "Your streak is safe: finishing the puzzle is enough." : "You'll get the next one."} {sum > points || !won ? `You have ${sum.toLocaleString("en-GB")} in total.` : ""}{daily && run > 1 ? ` ${run} days in a row.` : ""}</p>
+        <h2 id="goal-title">{title}</h2>
+        <p className="goal-pts"><b aria-hidden="true">{points ? `+${shown}` : "0"}</b><span aria-hidden="true">points</span><span className="sr-only">{points} points.</span></p>
+        <p>{children} {sum > points ? `You have ${sum.toLocaleString("en-GB")} in total.` : ""}</p>
         <div className="goal-acts">
-          {more && <button type="button" className="btn orange" onClick={more} autoFocus>Play another player</button>}
+          {other && <button type="button" className="btn orange" onClick={() => go(GAMES[other].to)} autoFocus>Next game: {GAMES[other].name}</button>}
+          {more && <button type="button" className={other ? "btn ghost" : "btn orange"} onClick={more.go} autoFocus={!other}>{more.label}</button>}
           <button type="button" className="btn ghost" onClick={onClose}>See my result</button>
         </div>
         {onLogin && <button type="button" className="link-btn" onClick={onLogin}>Save your points and play against friends</button>}
-        {more && daily && <p className="small muted">Extra players earn points too. Your next daily puzzle comes at midnight.</p>}
+        {note && <p className="small muted">{note}</p>}
       </div>
     </dialog>
   );

@@ -1,4 +1,4 @@
-"""Accounts, saved results and friends for Curler. Playing as a guest never touches this module.
+"""Accounts, saved results and friends for the games. Playing as a guest never touches this module.
 
 An account is a name and a password: no email, so there is nothing personal to keep and no way to reset a
 password. The browser holds a random token and the database only its hash, like the password. Friends are made
@@ -21,7 +21,7 @@ from sqlalchemy import (BigInteger, Boolean, Column, DateTime, ForeignKey, Integ
                         insert, or_, select, update)
 from sqlalchemy.exc import IntegrityError
 
-from api import game
+from api import daily, game
 
 NAME = re.compile(r"^[A-Za-z0-9_]{3,20}$")
 MARKS = re.compile(r"^([xs]{0,5}g|[xs]{6})$")
@@ -40,6 +40,9 @@ sessions = Table("game_sessions", meta,
                  Column("expires_at", DateTime(timezone=True), nullable=False))
 scores = Table("game_scores", meta, _owner("user_id"), Column("puzzle", String(10), primary_key=True),
                Column("marks", String(6), nullable=False), Column("daily", Boolean, nullable=False), Column("points", Integer, nullable=False))
+# the other daily games (api/daily.py); Curler keeps its own table
+plays = Table("game_plays", meta, _owner("user_id"), Column("game", String(12), primary_key=True), Column("day", String(10), primary_key=True),
+              Column("marks", String(16), nullable=False), Column("daily", Boolean, nullable=False), Column("points", Integer, nullable=False))
 # one row per friendship, the lower id first
 friends = Table("game_friends", meta, _owner("a"), _owner("b"))
 
@@ -160,14 +163,15 @@ def close_account(token: str | None, password: str) -> None:
         if not _matches(password, me.password):
             raise Refused("That isn't your password.", 403)
         c.execute(delete(friends).where(or_(friends.c.a == me.id, friends.c.b == me.id)))        # by hand too: SQLite ignores ON DELETE
-        for t in (scores, sessions):
+        for t in (scores, plays, sessions):
             c.execute(delete(t).where(t.c.user_id == me.id))
         c.execute(delete(users).where(users.c.id == me.id))
 
 
 # ---------------------------------------------------------------------------- results
-def sync(token: str | None, results: dict[str, dict]) -> dict:
-    """Adds the results the account doesn't have yet and returns all of them. The first result of a puzzle stays."""
+def sync(token: str | None, results: dict[str, dict], others: dict[str, dict] | None = None) -> dict:
+    """Adds the results the account doesn't have yet and returns all of them. The first result of a puzzle stays.
+    results: Curler's, by puzzle. others: the other games', by "game:day"."""
     last, first = game.last_day(), game.LAUNCH.isoformat()
     with _begin() as c:
         me = _me(c, token)
@@ -177,7 +181,12 @@ def sync(token: str | None, results: dict[str, dict]) -> dict:
                if k not in have and MARKS.match(r["marks"]) and game.exists(k)}
         if new:
             c.execute(insert(scores), [{"user_id": me.id, "puzzle": k, **r, "points": game.points(r["marks"])} for k, r in new.items()])
-    return {"name": me.name, "code": me.code, "results": have | new}
+        done = {f"{r.game}:{r.day}": {"marks": r.marks, "daily": r.daily} for r in c.execute(select(plays).where(plays.c.user_id == me.id))}
+        more = {k: {"marks": r["marks"], "daily": bool(r["daily"]) and daily.LAUNCH.isoformat() <= k.split(":")[1] <= last} for k, r in (others or {}).items()
+                if k not in done and daily.valid(*k.split(":"), r["marks"])}
+        if more:
+            c.execute(insert(plays), [{"user_id": me.id, "game": k.split(":")[0], "day": k.split(":")[1], **r, "points": daily.points(k.split(":")[0], r["marks"])} for k, r in more.items()])
+    return {"name": me.name, "code": me.code, "results": have | new, "plays": done | more}
 
 
 # ---------------------------------------------------------------------------- friends
@@ -223,21 +232,21 @@ def new_code(token: str | None) -> dict:
 
 
 def table(token: str | None, today: str) -> dict:
-    """Me and my friends: today's game, this week (Monday to Sunday, daily puzzles) and all points. Most this week first."""
+    """Me and my friends: today's games, this week (Monday to Sunday, daily puzzles) and all points. Most this week first."""
     d = date.fromisoformat(today)
     monday, sunday = (d - timedelta(days=d.weekday())).isoformat(), (d + timedelta(days=6 - d.weekday())).isoformat()
     with _begin() as c:
         me = _me(c, token)
         mine = or_(and_(friends.c.a == me.id, friends.c.b == users.c.id), and_(friends.c.b == me.id, friends.c.a == users.c.id))
         people = {me.id: me.name} | {r.id: r.name for r in c.execute(select(users.c.id, users.c.name).join(friends, mine))}
-        rows = {i: {"name": n, "me": i == me.id, "today": None, "week": 0, "total": 0, "found": 0, "played": 0} for i, n in people.items()}
-        for s in c.execute(select(scores).where(scores.c.user_id.in_(people))):
-            r = rows[s.user_id]
-            r["total"] += s.points
-            r["played"] += 1
-            r["found"] += s.marks.endswith("g")
-            if s.daily and monday <= s.puzzle <= sunday:
-                r["week"] += s.points
-            if s.daily and s.puzzle == today:
-                r["today"] = s.marks
+        rows = {i: {"name": n, "me": i == me.id, "today": 0, "games": 0, "week": 0, "total": 0} for i, n in people.items()}
+        for t, day in ((scores, scores.c.puzzle), (plays, plays.c.day)):
+            for uid, key, is_daily, points in c.execute(select(t.c.user_id, day, t.c.daily, t.c.points).where(t.c.user_id.in_(people))):
+                r = rows[uid]
+                r["total"] += points
+                if is_daily and monday <= key <= sunday:
+                    r["week"] += points
+                if is_daily and key == today:
+                    r["today"] += points
+                    r["games"] += 1
     return {"code": me.code, "rows": sorted(rows.values(), key=lambda r: (-r["week"], -r["total"], r["name"].lower()))}

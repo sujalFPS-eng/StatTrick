@@ -5,12 +5,15 @@ already hold: FotMob's value history (its team ids give the clubs), Transfermark
 (country, height, foot, caps), Understat's season files (goals, assists, games), FotMob's trophy lists and
 shirt numbers, and the same value history again for famous teammates (two careers at one club at one time).
 
+A legend's career (src/build_legends.py, from Wikidata) has no market values: it is drawn as spells at clubs with
+games and goals. Every Sunday belongs to one, and so does every third extra puzzle.
+
 Outputs
   data/game_puzzles.json.gz   {date: puzzle}, a year ahead. A puzzle is frozen from FREEZE_DAYS before its
                               day, so a data refresh never changes one that people are playing.
   data/game_extra.json.gz     {key: puzzle}, players with no day in the calendar, for people who want to play on.
                               Easiest first. The key doesn't say who it is.
-  data/game_players.json.gz   everyone who can be guessed: name, club, age, position, country, value line
+  data/game_players.json.gz   everyone who can be guessed, legends too: name, clubs, age, position, country, value line
 
 Hand-kept inputs
   data/game_clubs.json        FotMob team id -> club name; null = youth or reserve side (left out of careers).
@@ -37,11 +40,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import pandas as pd
 
+from src import game_people as gp
 from src.common import DATA_DIR, current_season_start, name_key, read_json, today as pipeline_today
 
 PUZZLES = DATA_DIR / "game_puzzles.json.gz"
 EXTRA = DATA_DIR / "game_extra.json.gz"
 PLAYERS = DATA_DIR / "game_players.json.gz"
+LEGENDS = DATA_DIR / "game_legends.json.gz"      # written by src/build_legends.py, by hand
 
 LAUNCH = date(2026, 12, 23)        # puzzle 1
 PRESEASON = 14                     # earlier puzzles, so the archive isn't empty on day one
@@ -54,6 +59,7 @@ MAX_STINTS = 12
 SPIKE = 1.15                       # a point this far above both neighbours is an estimate glitch
 OPENING_DAYS = 7                   # the first week is all household names
 TIER_OF_WEEKDAY = "AABBCCB"        # Monday to Sunday: household names first, the hard ones at the weekend
+LEGEND_DAY = 6                     # Sunday
 
 TOGETHER_DAYS = 300                # teammates: at the same club for at least this long
 TEAMMATES = 3
@@ -321,15 +327,61 @@ def thin(points: list[tuple]) -> list[tuple]:
     return [p for i, p in enumerate(points) if i in (0, len(points) - 1) or p is peak or p[0][5:7] in ("06", "12")]
 
 
+def moment(when: str) -> float:
+    """"2002-07" or "2002" as a number of years. A year alone stands for its middle, when most moves happen."""
+    return int(when[:4]) + ((int(when[5:7]) - 1) / 12 if len(when) > 4 else 0.5)
+
+
+def legend_pool(legends: dict[str, dict], blocked: set[int]) -> dict[int, dict]:
+    """Legends who can be an answer: the well-known ones whose whole career we have."""
+    full = {}
+    for q, p in legends.items():
+        spells_: list[dict] = []
+        for s in p["stints"]:
+            if spells_ and spells_[-1]["club"] == s["club"] and None not in (spells_[-1]["games"], s["games"], spells_[-1]["goals"], s["goals"]):
+                was = spells_[-1]                                            # a loan made permanent, or a new contract
+                spells_[-1] = {**was, "to": s["to"], "games": was["games"] + s["games"], "goals": was["goals"] + s["goals"]}
+            else:
+                spells_.append(s)
+        full[-int(q[1:])] = {**p, "stints": spells_}
+    peers = {i: p for i, p in full.items() if p["star"]}
+    pool = {}
+    for i, p in peers.items():
+        facts = [p[k] for k in ("group", "country", "height", "caps", "goals")] + [s[k] for s in p["stints"] for k in ("from", "to", "games", "goals")]
+        clubs = [s["club"] for s in p["stints"]]
+        # those still playing have a value line of their own
+        if p["fotmob_id"] or i in blocked or any(f is None for f in facts) or len(set(clubs)) < 2 or len(clubs) > MAX_STINTS:
+            continue
+        stay: Counter = Counter()
+        for s in p["stints"]:
+            stay[s["club"]] += moment(s["to"]) - moment(s["from"]) + 0.1
+        mates: Counter = Counter()
+        for j, o in peers.items():
+            for a in p["stints"]:
+                for b in o["stints"]:
+                    if j != i and a["club"] == b["club"] and b["from"] and b["to"]:
+                        mates[j] += max(0, min(moment(a["to"]), moment(b["to"])) - max(moment(a["from"]), moment(b["from"])))
+        together = sorted((j for j, years in mates.items() if years >= 1), key=lambda j: (-mates[j], j))[:TEAMMATES]
+        pool[i] = {"id": i, "tier": "L", "legend": True, "name": p["name"], "dob": p["dob"], "position": gp.GROUP_NAMES[p["group"]], "group": p["group"], "country": p["country"],
+                   "foot": None, "height": p["height"], "caps": p["caps"], "goals": p["goals"], "season": None, "points": [], "stints": p["stints"],
+                   "hidden": max(stay, key=lambda c: (stay[c], c)), "initials": initials(p["name"]), "shirt": None,
+                   # only the biggest titles are known for legends: an empty list means "not known", not "none"
+                   "trophies": [[t, 1] for t in p["won"]] or None, "teammates": [peers[j]["name"] for j in together]}
+    return pool
+
+
 # ---------------------------------------------------------------------------- the calendar
 def club_now(p: dict) -> str:
     return p["stints"][-1]["club"]
 
 
-def schedule(pool: dict[int, dict], old: dict[str, dict], today: date, blocked: set[int] = frozenset()) -> dict[str, dict]:
+def schedule(pool: dict[int, dict], old: dict[str, dict], today: date, blocked: set[int] = frozenset(), legends: dict[int, dict] | None = None) -> dict[str, dict]:
     """Every day from pre-season to a year ahead. Days up to FREEZE_DAYS from now keep their puzzle as it was
     published; later days keep their player if still in the pool, with fresh data. A player blocked since then
-    is replaced on every day that nobody has played yet."""
+    is replaced on every day that nobody has played yet. Sundays are for legends."""
+    legends = legends or {}
+    pools = lambda d: legends if legends and d.weekday() == LEGEND_DAY else pool                                 # noqa: E731
+    both = {**pool, **legends}
     first, frozen = LAUNCH - timedelta(days=PRESEASON), today + timedelta(days=FREEZE_DAYS)
     # the calendar grows a month at a time, so a daily run doesn't rewrite the file every day
     end = (pd.Timestamp(today + timedelta(days=HORIZON)) + pd.offsets.MonthEnd(0)).date()
@@ -339,37 +391,52 @@ def schedule(pool: dict[int, dict], old: dict[str, dict], today: date, blocked: 
         was = old.get(d.isoformat())
         if was and d > today + timedelta(days=1) and was["id"] in blocked:        # tomorrow has already begun in New Zealand
             continue
-        if was and (d <= frozen or was["id"] in pool):
+        if was and (d <= frozen or was["id"] in pools(d)):
             # a player who grew out of a tier keeps the day: difficulty is a guide, a calendar that jumps isn't
             # a frozen puzzle keeps every fact it has, and gains only kinds of fact it was built without;
             # trophies are a plain list that no other clue depends on, so corrections to it always go in
-            fresh = {k: v for k, v in pool.get(was["id"], {}).items() if was.get(k) is None or (k == "trophies" and v is not None)}
-            out[d.isoformat()] = {**was, **fresh} if d <= frozen else pool[was["id"]]
+            fresh = {k: v for k, v in both.get(was["id"], {}).items() if was.get(k) is None or (k == "trophies" and v is not None)}
+            out[d.isoformat()] = {**was, **fresh} if d <= frozen else both[was["id"]]
     used: dict[int, list[date]] = {}
     for iso, p in out.items():
         used.setdefault(p["id"], []).append(date.fromisoformat(iso))
     for d in days:
         if d.isoformat() in out:
             continue
+        pool_ = pools(d)
         rng = random.Random(f"curler {d.isoformat()}")
         near = [out[x] for x in ((d - timedelta(days=1)).isoformat(), (d + timedelta(days=1)).isoformat()) if x in out]
         gap = lambda i: min((abs((d - u).days) for u in used.get(i, [])), default=10_000)                       # noqa: E731
-        fresh = [i for i in sorted(pool) if gap(i) > NO_REPEAT]
-        varied = [i for i in fresh if all(pool[i]["country"] != n["country"] and club_now(pool[i]) != club_now(n) for n in near)]
+        fresh = [i for i in sorted(pool_) if gap(i) > NO_REPEAT]
+        varied = [i for i in fresh if all(pool_[i]["country"] != n["country"] and club_now(pool_[i]) != club_now(n) for n in near)]
         want = "A" if 0 <= (d - LAUNCH).days < OPENING_DAYS else TIER_OF_WEEKDAY[d.weekday()]
-        choice = ([i for i in varied if pool[i]["tier"] == want] or varied or fresh
-                  or sorted(pool, key=lambda i: (-gap(i), i))[:1])      # a pool too small for a year: the one seen longest ago
+        choice = ([i for i in varied if pool_[i]["tier"] == want] or varied or fresh
+                  or sorted(pool_, key=lambda i: (-gap(i), i))[:1])      # a pool too small for a year: the one seen longest ago
         pick = rng.choice(choice)
-        out[d.isoformat()] = pool[pick]
+        out[d.isoformat()] = pool_[pick]
         used.setdefault(pick, []).append(d)
     return dict(sorted(out.items()))
 
 
-def extras(pool: dict[int, dict], days: dict[str, dict]) -> dict[str, dict]:
-    """Puzzles to play after today's: every possible answer who has no day in the calendar."""
+def extras(pool: dict[int, dict], days: dict[str, dict], legends: dict[int, dict] | None = None) -> dict[str, dict]:
+    """Puzzles to play after today's: every possible answer who has no day in the calendar. Every third is a legend."""
     taken = {p["id"] for p in days.values()}
     key = lambda i: "x-" + hashlib.sha1(f"curler extra {i}".encode()).hexdigest()[:8]                           # noqa: E731
-    return {k: p for _, k, p in sorted((p["tier"], key(i), p) for i, p in pool.items() if i not in taken)}
+    line = lambda who: [(k, p) for _, k, p in sorted((p["tier"], key(i), p) for i, p in who.items() if i not in taken)]          # noqa: E731
+    now, then, out = line(pool), line(legends or {}), []
+    while now or then:
+        out += [*now[:2], *then[:1]]
+        now, then = now[2:], then[1:]
+    return dict(out)
+
+
+def guess_list(players: dict[int, dict], legends: dict[str, dict]) -> dict[int, dict]:
+    """Everyone who can be typed into a game, legends too. Best known first: search keeps this order."""
+    fame = {i: max(v for _, v in p["points"]) for i, p in players.items()}
+    everyone = gp.everyone(players, legends)
+    keys = ("name", "club", "dob", "group", "country", "also", "clubs", "won", "unsure", "legend")
+    return {i: {k: p[k] for k in keys} | {"points": thin(players[i]["points"]) if i in players else []}
+            for i, p in sorted(everyone.items(), key=lambda x: -fame.get(x[0], 90 if x[1]["star"] else 30))}
 
 
 def main() -> int:
@@ -387,15 +454,15 @@ def main() -> int:
     if len(pool) < 100:
         print("Too few possible answers: keeping the calendar as it is.")
         return 1
+    everyone = read_gz(LEGENDS, {})
+    legends = legend_pool(everyone, blocked)
     old = read_gz(PUZZLES, {})
-    puzzles = schedule(pool, old, pipeline_today(), blocked)
+    puzzles = schedule(pool, old, pipeline_today(), blocked, legends)
     write_gz(PUZZLES, puzzles)
-    more = extras(pool, puzzles)
+    more = extras(pool, puzzles, legends)
     write_gz(EXTRA, more)
-    guess = {i: {k: p[k] for k in ("name", "club", "dob", "group", "country")} | {"points": thin(p["points"]), "clubs": sorted({s["club"] for s in p["stints"]})}
-             for i, p in sorted(players.items(), key=lambda x: -max(v for _, v in x[1]["points"]))}      # best known first: search keeps this order
-    write_gz(PLAYERS, guess)
-    print(f"{len(puzzles)} days, {min(puzzles)} to {max(puzzles)}, and {len(more)} extra puzzles")
+    write_gz(PLAYERS, guess_list(players, everyone))
+    print(f"{len(puzzles)} days, {min(puzzles)} to {max(puzzles)}, and {len(more)} extra puzzles. {len(legends)} legends can be an answer")
     return 0
 
 

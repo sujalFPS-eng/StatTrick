@@ -86,6 +86,10 @@ jobs:
       run: python src/build_game.py
       continue-on-error: true
 
+    - name: Stage 3C - Higher or Lower, Back Four and Clean Sheet
+      run: python src/build_daily_games.py
+      continue-on-error: true
+
     # Copies the data files the app reads (race, stories, methodology, FotMob files) to Neon; a
     # running API checks for this every 5 minutes and reloads, so no git pull or restart is needed.
     - name: Stage 4 - Publish app data files to Neon

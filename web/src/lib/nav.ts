@@ -11,10 +11,19 @@ export const PLACES = {
   studio: { to: "/studio", name: "Chart Studio", ask: "Type a question and get a chart" },
   stories: { to: "/stories", name: "Stories", ask: "What do the numbers say this week?" },
   news: { to: "/news", name: "News", ask: "What is being reported today?" },
-  play: { to: "/play", name: "Play", ask: "Can you name today's mystery player?" },
+  play: { to: "/play", name: "Play", ask: "Four quick football games, new every day" },
   shortlist: { to: "/shortlist", name: "Shortlist", ask: "The players you saved" },
   how: { to: "/methodology", name: "How it works", ask: "What the numbers mean and how far to trust them" },
 } satisfies Record<string, Place>;
+
+/** The games under /play. Their page lists them in this order, and "next game" follows it. */
+export const GAMES = {
+  curler: { to: "/play/curler", name: "Curler", ask: "Name the player from one career" },
+  duel: { to: "/play/higher-or-lower", name: "Higher or Lower", ask: "Ten pairs. Who is worth more, older, taller?" },
+  four: { to: "/play/back-four", name: "Back Four", ask: "Sort 16 players into four groups of four" },
+  sheet: { to: "/play/clean-sheet", name: "Clean Sheet", ask: "Fill the grid with players who fit both sides" },
+} satisfies Record<string, Place>;
+export type GameKey = keyof typeof GAMES;
 
 const P = PLACES;
 export const GROUPS: { name: string; items: Place[] }[] = [
@@ -28,7 +37,7 @@ export const isAt = (pathname: string, to: string) => pathname === to || pathnam
 /** The name for the browser tab: a player's or club's own, else the page's. */
 export function pageTitle(pathname: string) {
   const own = /^\/(?:player|team)\/([^/]+)/.exec(pathname)?.[1];
-  let name = Object.values(PLACES).find((p) => isAt(pathname, p.to))?.name;
+  let name = [...Object.values(GAMES), ...Object.values(PLACES)].find((p) => isAt(pathname, p.to))?.name;
   try { if (own) name = decodeURIComponent(own); } catch { /* a broken address keeps the page's name */ }
   return name ? `${name} | StatTrick` : "StatTrick | Football, explained by numbers";
 }

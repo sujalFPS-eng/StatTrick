@@ -9,8 +9,9 @@ from sqlalchemy.pool import StaticPool
 
 os.environ.setdefault("DATABASE_URL", "sqlite://")
 
-from api import accounts, game
+from api import accounts, daily, game
 from api.main import app
+from src import build_daily_games as bdg
 from src import build_game as bg
 from src import database
 from tests.test_game import player
@@ -29,6 +30,8 @@ def c(tmp_path, monkeypatch):
     for name, value in (("PUZZLES", {(TODAY + timedelta(days=i)).isoformat(): player(i + 40) for i in range(-30, 5)}), ("EXTRA", {"x-0000000a": player(5)})):
         monkeypatch.setattr(game, name, tmp_path / f"{name}.json.gz")
         bg.write_gz(getattr(game, name), value)
+    monkeypatch.setattr(bdg, "DAILY", tmp_path / "daily.json.gz")
+    bg.write_gz(bdg.DAILY, {g: {(TODAY + timedelta(days=i)).isoformat(): {} for i in range(-30, 5)} for g in daily.GAMES})
     return TestClient(app)
 
 
@@ -38,8 +41,8 @@ def join(c, name, password="correct horse"):
     return {"X-Curler-Token": r.json()["token"]}, r.json()["code"]
 
 
-def send(c, who, results):
-    return c.post("/game/results", headers=who, json={"results": results})
+def send(c, who, results, plays=None):
+    return c.post("/game/results", headers=who, json={"results": results, "plays": plays or {}})
 
 
 def test_sign_up_log_in_log_out(c):
@@ -86,7 +89,7 @@ def test_friends_see_each_other_until_one_leaves(c):
     assert c.post("/game/friends", headers=kim, json={"code": code}).status_code == 200                           # twice is fine
     assert c.post("/game/friends", headers=sam, json={"code": code}).status_code == 400 and c.post("/game/friends", headers=kim, json={"code": "WRONG"}).status_code == 404
     table = lambda who, day=TODAY: c.get("/game/friends", headers=who, params={"today": day.isoformat()}).json()["rows"]
-    assert table(kim) == [{"name": "Sam", "me": False, "today": "xg", "week": 80, "total": 180, "found": 2, "played": 2}, {"name": "Kim", "me": True, "today": None, "week": 0, "total": 0, "found": 0, "played": 0}]
+    assert table(kim) == [{"name": "Sam", "me": False, "today": 80, "games": 1, "week": 80, "total": 180}, {"name": "Kim", "me": True, "today": 0, "games": 0, "week": 0, "total": 0}]
     assert [r["name"] for r in table(sam)] == ["Sam", "Kim"] and [r["name"] for r in table(lee)] == ["Lee"]
     assert table(sam, monday + timedelta(days=7))[0]["week"] == 0                                                 # a new week starts at nought
     new = c.post("/game/friends/code", headers=sam).json()["code"]
@@ -95,14 +98,27 @@ def test_friends_see_each_other_until_one_leaves(c):
     assert [r["name"] for r in table(kim)] == ["Kim"]
 
 
+def test_the_other_games_count_too(c):
+    me, _ = join(c, "Sam")
+    day, before = TODAY.isoformat(), (daily.LAUNCH - timedelta(days=1)).isoformat()
+    plays = {f"duel:{day}": {"marks": "gggggggxxx", "daily": True}, f"four:{day}": {"marks": "gxggg", "daily": True}, f"sheet:{before}": {"marks": "ggggggggg", "daily": True},
+             f"four:{before}": {"marks": "ggggg", "daily": True}, f"sheet:{day}": {"marks": "gggg", "daily": True}}           # the last two can't be real results
+    got = send(c, me, {day: {"marks": "g", "daily": True}}, plays).json()["plays"]
+    assert got == {f"duel:{day}": plays[f"duel:{day}"], f"four:{day}": plays[f"four:{day}"], f"sheet:{before}": {"marks": "ggggggggg", "daily": False}}
+    assert send(c, me, {}, {f"duel:{day}": {"marks": "g" * 10, "daily": True}}).json()["plays"] == got                       # the first result stays
+    assert send(c, me, {}, {"chess:2027-01-01": {"marks": "gggg", "daily": True}}).status_code == 422
+    row = c.get("/game/friends", headers=me, params={"today": day}).json()["rows"][0]
+    assert (row["today"], row["games"], row["total"]) == (100 + 70 + 80, 3, 350)
+
+
 def test_closing_an_account_leaves_nothing(c):
     (sam, code), (kim, _) = join(c, "Sam"), join(c, "Kim")
-    send(c, sam, {TODAY.isoformat(): {"marks": "g", "daily": True}})
+    send(c, sam, {TODAY.isoformat(): {"marks": "g", "daily": True}}, {f"duel:{TODAY.isoformat()}": {"marks": "g" * 10, "daily": True}})
     c.post("/game/friends", headers=kim, json={"code": code})
     assert c.post("/game/close-account", headers=sam, json={"password": "not this one"}).status_code == 403
     assert c.post("/game/close-account", headers=sam, json={"password": "correct horse"}).status_code == 200
     with database.engine.begin() as conn:
-        assert [len(conn.execute(select(t)).all()) for t in (accounts.users, accounts.sessions, accounts.scores, accounts.friends)] == [1, 1, 0, 0]
+        assert [len(conn.execute(select(t)).all()) for t in (accounts.users, accounts.sessions, accounts.scores, accounts.plays, accounts.friends)] == [1, 1, 0, 0, 0]
 
 
 def test_no_account_no_table(c):

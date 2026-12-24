@@ -1,4 +1,4 @@
-import { lazy, StrictMode, Suspense } from "react";
+import { lazy, StrictMode, Suspense, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import "./styles.css";
@@ -18,7 +18,8 @@ import Studio from "./pages/Studio";
 import News from "./pages/News";
 import Stories from "./pages/Stories";
 
-const Play = lazy(() => import("./pages/Play"));
+const Play = lazy(() => import("./pages/Play")), Curler = lazy(() => import("./pages/Curler")), HigherLower = lazy(() => import("./pages/HigherLower")), BackFour = lazy(() => import("./pages/BackFour")), CleanSheet = lazy(() => import("./pages/CleanSheet"));
+const game = (page: ReactNode) => <Suspense fallback={<Skeleton what="Loading the game" />}>{page}</Suspense>;
 // every chart on one page, for building and testing; not in the production bundle
 const Gallery = import.meta.env.DEV ? lazy(() => import("./pages/Gallery")) : null;
 
@@ -30,7 +31,11 @@ createRoot(document.getElementById("root")!).render(
           <Route index element={<Home />} />
           <Route path="player" element={<FindPlayer />} />
           <Route path="player/:name" element={<Player />} />
-          <Route path="play" element={<Suspense fallback={<Skeleton what="Loading the puzzle" />}><Play /></Suspense>} />
+          <Route path="play" element={game(<Play />)} />
+          <Route path="play/curler" element={game(<Curler />)} />
+          <Route path="play/higher-or-lower" element={game(<HigherLower />)} />
+          <Route path="play/back-four" element={game(<BackFour />)} />
+          <Route path="play/clean-sheet" element={game(<CleanSheet />)} />
           <Route path="replace" element={<Replace />} />
           <Route path="screener" element={<Screener />} />
           <Route path="compare" element={<Compare />} />
