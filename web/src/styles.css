@@ -616,6 +616,31 @@ tr.pickable { cursor: pointer; }
 .curl-bars .on i { background: var(--orange); color: var(--ink); }
 .curl-form { display: inline-block; width: 22px; margin-left: 3px; border-radius: 6px; text-align: center; line-height: 22px; background: rgba(255, 255, 255, .16); color: #fff; }
 .curl-form.W { background: var(--blue); }
+/* accounts and friends */
+.curl-who { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; padding: 0 6px; font-size: 14px; color: var(--ink-2); }
+.curl-who .link-btn { min-height: 32px; }
+.acct-form { padding: 28px 26px; display: flex; flex-direction: column; gap: 14px; }
+.acct-form h2 { font-size: 27px; }
+.acct-form p { margin: 0; line-height: 1.5; color: var(--ink-2); }
+.acct-form .field small { font-weight: 400; line-height: 1.45; }
+.acct-form .field input, .curl-friends input { height: 48px; min-width: 0; border-radius: 12px; border: 2px solid var(--line); background: #fff; padding: 0 14px; font-size: 16px; font-weight: 500; color: var(--ink); }
+.acct-form .goal-acts { justify-content: flex-start; }
+.acct-form > .link-btn { align-self: flex-start; min-height: 32px; }
+.curl-friends { align-items: stretch; }
+.curl-friends > .btn { align-self: flex-start; }
+.curl-friends p { margin: 0; line-height: 1.5; }
+.curl-friends .me td { background: var(--blue-soft); font-weight: 600; }
+.curl-friends td:first-child { white-space: normal; overflow-wrap: anywhere; }
+.curl-friends td .icon-btn { margin-left: 4px; }
+.curl-add { display: flex; flex-wrap: wrap; gap: 10px 18px; }
+.curl-add form { display: flex; gap: 8px; min-width: 0; }
+.curl-add input { width: 170px; text-transform: uppercase; }
+.curl-add input::placeholder { text-transform: none; }
+.curl-friends summary { cursor: pointer; font-weight: 600; font-size: 14px; min-height: 32px; }
+.curl-friends details > * + * { margin-top: 8px; }
+.curl-friends details form { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.curl-friends details form p { flex-basis: 100%; }
+
 /* the end of a game */
 dialog.goal { width: min(460px, calc(100vw - 24px)); max-width: none; max-height: calc(100dvh - 24px); padding: 0; border: none; border-radius: var(--radius-lg); background: var(--card); color: var(--ink); overflow: hidden auto; }
 dialog.goal::backdrop { background: rgba(14, 20, 36, .62); }
@@ -675,6 +700,8 @@ dialog.goal::backdrop { background: rgba(14, 20, 36, .62); }
   .curl-row .btn { padding: 10px 15px; }
   .curl-row .wide, .curl-clock .wide { display: none; }
   .curl-result { padding: 24px 20px; }
+  .curl-friends th, .curl-friends td { padding: 5px 6px; }
+  .curl-friends th { white-space: normal; vertical-align: bottom; }
   .curl-result h2 { font-size: 29px; }
 }
 /* on a phone the guess stays under the thumb, and names open upwards, clear of the keyboard */
