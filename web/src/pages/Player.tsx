@@ -2,32 +2,33 @@ import { ordinal } from "../components/charts/shared";
 import { PlayerNews } from "./News";
 import { useEffect, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
-import { enc, getJson, url, useApi, type Clone, type Fit, type Meta, type PlayerDetail, type Row, type SearchHit, type StudioData, type ValueHistory } from "../lib/api";
+import { enc, url, useApi, type Clone, type Fit, type Meta, type PlayerDetail, type Row, type StudioData, type ValueHistory } from "../lib/api";
 import { FORECASTS_ON, NEW_PRICES, PRICE_NOTE } from "../lib/flags";
 import { eur, int, label, monthYear, pct, POS_UNIT, posName, posPlural, season, short, years } from "../lib/format";
 import { statName, TERMS } from "../lib/glossary";
+import { recentPlayers, rememberPlayer } from "../lib/recent";
 import { useShortlist } from "../lib/shortlist";
 import { useUrlState } from "../lib/urlState";
 import { eurTick, FactorBars, LIGHT, numTick, Pizza, Radar, Sparkline, surname, Swarm, ValueLines, whyFactors } from "../components/charts";
 import DataTable from "../components/DataTable";
-import Words from "../components/Words";
-import { nOf, NOUN, pizzaSlices, PlotCard, READ, STATS, useDates } from "../components/pages/bits";
+import PageHeader from "../components/PageHeader";
+import PlayerSearch from "../components/PlayerSearch";
+import Sections from "../components/Sections";
+import Term from "../components/Term";
+import { nOf, NOUN, pizzaSlices, PlayerStart, PlotCard, READ, STATS, useDates } from "../components/pages/bits";
 import { ErrorBox, Loading, Skeleton } from "../components/Status";
 
-/** /player with no name: open the same default as the Streamlit app. */
-export function DefaultPlayer() {
-  const [to, setTo] = useState<string | null>(null), [down, setDown] = useState<string | null>(null), [tries, setTries] = useState(0);
-  useEffect(() => {
-    setDown(null);
-    getJson<SearchHit[]>(url("/players", { q: "Fermin Lopez", limit: 1 }))
-      .then((h) => h[0] ?? getJson<SearchHit[]>(url("/players", { limit: 1 })).then((x) => x[0]))
-      .then((h) => setTo(h ? h.player : ""))
-      .catch((e: Error) => setDown(e.message));
-  }, [tries]);
-  if (down) return <ErrorBox error={down} retry={() => setTries((n) => n + 1)} />;
-  if (to == null) return <Loading what="Loading players" />;
-  if (!to) return <ErrorBox error="no players found" />;
-  return <Navigate to={`/player/${enc(to)}`} replace />;
+/** /player with no name: find somebody, or carry on with the last ones opened. */
+export function FindPlayer() {
+  const nav = useNavigate(), open = (p: string) => nav(`/player/${enc(p)}`), recent = recentPlayers();
+  return (
+    <>
+      <PageHeader title="Player profiles" motif="circle" finding="Pick a player to see what they are good at, what they are worth and who plays like them."
+        actions={<PlayerSearch placeholder="Type a player's name" label="Find a player" onPick={open} />} />
+      {recent.length > 0 && <><h2>You looked at</h2><div className="chips">{recent.map((p) => <Link key={p} className="btn ghost" to={`/player/${enc(p)}`}>{p}</Link>)}</div></>}
+      <PlayerStart title="The most expensive right now" limit={9} onPick={open} />
+    </>
+  );
 }
 
 export default function Player() {
@@ -43,10 +44,13 @@ export default function Player() {
 function PlayerView({ d }: { d: PlayerDetail }) {
   const p = d.profile, unproven = thin(d);
   const sl = useShortlist(), month = useDates().month;
+  useEffect(() => rememberPlayer(p.player), [p.player]);
   const [first, ...rest] = p.player.split(" ");
   const surplus = p.surplus_value_m ?? 0;
   const band = p.outside_band === 1 ? ["Cheaper than we'd call fair", ""] : p.outside_band === -1 ? ["Dearer than we'd call fair", "orange"] : ["Fair price", ""];
-  const tiles = (p.pos_clean === "GK" ? pizzaSlices(d).map((s) => ({ stat: s.stat, percentile: s.pct })) : d.radar).filter((r) => r.percentile != null).slice(0, 6);
+  // the first things to know: three strengths and three weak spots; every stat is a tab away
+  const ranked = pizzaSlices(d).filter((x) => x.pct !== null).sort((a, b) => b.pct! - a.pct!), ends = p.pos_clean !== "GK" && ranked.length >= 6;
+  const tiles = ends ? [...ranked.slice(0, 3), ...ranked.slice(-3)].map((x) => ({ stat: x.stat, percentile: x.pct })) : (p.pos_clean === "GK" ? pizzaSlices(d).map((s) => ({ stat: s.stat, percentile: s.pct })) : d.radar).filter((r) => r.percentile != null).slice(0, 6);
 
   return (
     <>
@@ -80,7 +84,7 @@ function PlayerView({ d }: { d: PlayerDetail }) {
         <section className="card" style={{ flex: "1 1 300px" }}>
           <h2 className="eyebrow">Price check</h2>
           <div className="big-num">{eur(p.predicted_value_m)}</div>
-          <div className="muted">is our estimate. The market price is <strong style={{ color: "var(--ink)" }}>{eur(p.actual_value_m)}</strong>.</div>
+          <div className="muted">is <Term k="predicted_value_m">our estimate</Term>. The <Term k="actual_value_m">market price</Term> is <strong style={{ color: "var(--ink)" }}>{eur(p.actual_value_m)}</strong>.</div>
           <span className={`chip ${band[1]}`} style={{ alignSelf: "flex-start", padding: "8px 14px", fontSize: 14 }}>{band[0]}</span>
           <div className="small muted">
             {surplus >= 0 ? "Our estimate is " : "The market price is "}<strong>{eur(Math.abs(surplus))}</strong>{surplus >= 0 ? " above the market price." : " above our estimate."}
@@ -90,42 +94,41 @@ function PlayerView({ d }: { d: PlayerDetail }) {
           {p.pred_value_low_m != null && p.pred_value_high_m != null && p.actual_value_m != null && (
             <div style={{ marginTop: "auto" }}><BandBar low={p.pred_value_low_m} high={p.pred_value_high_m} market={p.actual_value_m} /></div>
           )}
-          <Words of={["actual_value_m", "predicted_value_m", "pred_value_low_m"]} />
         </section>
       </div>
 
-      <section className="make-strip">
-        <strong>Make your own chart</strong><span>Start with {surname(p.player)}, swap in anyone, save it as a picture or a clip.</span>
-        <Link className="btn orange" to={`/studio?player=${enc(p.player)}&chart=${tiles.length > 2 ? "pizza" : "value"}`}>Open Chart Studio</Link>
-        <Link className="btn ghost" to="/stories">See stories</Link>
-      </section>
-
-      <div className={FORECASTS_ON ? "grid trio" : "grid"}>
-        <section className="card">
-          <h2>How good at what?</h2>
-          {!tiles.length && <p className="muted" style={{ margin: 0 }}>{tooFew(d)}</p>}
-          <div className="tiles">
-            {tiles.map((t) => (
-              <div key={t.stat} className="tile">
-                <div className={`v ${(t.percentile ?? 0) < 60 ? "low" : ""}`}>{t.percentile}</div>
-                <div className="l">{short(t.stat)}</div>
-              </div>
-            ))}
+      <Sections label={`About ${p.player}`} of={[
+        { key: "overview", name: "Overview", body: <>
+          <div className={FORECASTS_ON ? "grid trio" : "grid"}>
+            <section className="card">
+              <h2>What is {surname(p.player)} good at?</h2>
+              {!tiles.length && <p className="muted" style={{ margin: 0 }}>{tooFew(d)}</p>}
+              {(ends ? [["Best at", tiles.slice(0, 3)], ["Weakest at", tiles.slice(3)]] as const : [["", tiles]] as const).map(([name, some]) => <div key={name}>
+                {name && <h3 className="tiles-name">{name}</h3>}
+                <div className="tiles">
+                  {some.map((t) => (
+                  <Link key={t.stat} className="tile" to={`?tab=stats&stat=${t.stat}`} replace title={TERMS[t.stat]?.[1]}>
+                    <div className={`v ${(t.percentile ?? 0) < 60 ? "low" : ""}`}>{t.percentile}</div>
+                    <div className="l">{short(t.stat)}</div>
+                  </Link>
+                ))}
+                </div>
+              </div>)}
+              {tiles.length > 0 && <div className="small muted">How many of 100 {posPlural(p.pos_clean)} {surname(p.player)} beats. 50 is the middle. Pick one to see who does it best.{unproven && ` ${tooFew(d)}`}</div>}
+            </section>
+            {FORECASTS_ON && <ForecastCard p={p} />}
+            <FitCard player={p.player} home={p.squad} />
           </div>
-          {tiles.length > 0 && <div className="small muted">How many of 100 {posPlural(p.pos_clean)} {surname(p.player)} beats. 50 is the middle.{unproven && ` ${tooFew(d)}`}</div>}
-        </section>
-        {FORECASTS_ON && <ForecastCard p={p} />}
-        <FitCard player={p.player} home={p.squad} />
-      </div>
-
-      <div className={d.why ? "split-7-5" : "stack"} >
-        <ValueCard player={p.player} p={p} />
-        {d.why && <WhyCard d={d} />}
-      </div>
-      <Clones player={p.player} />
-      <FormCard player={p.player} unit={POS_UNIT[p.pos_clean]} />
-      <StatsCard d={d} />
-      <PlayerNews player={p.player} />
+          <section className="make-strip">
+            <strong>Make your own chart</strong><span>Start with {surname(p.player)}, swap in anyone, save it as a picture or a clip.</span>
+            <Link className="btn orange" to={`/studio?player=${enc(p.player)}&chart=${tiles.length > 2 ? "pizza" : "value"}`}>Open Chart Studio</Link>
+          </section>
+        </> },
+        { key: "stats", name: "Stats", ids: ["strengths", "rank"], body: <><StatsCard d={d} /><FormCard player={p.player} unit={POS_UNIT[p.pos_clean]} /></> },
+        { key: "price", name: "Price", ids: ["value", "price"], body: <div className={d.why ? "split-7-5" : "stack"}><ValueCard player={p.player} p={p} />{d.why && <WhyCard d={d} />}</div> },
+        { key: "similar", name: "Similar players", body: <Clones player={p.player} /> },
+        { key: "news", name: "News", body: <PlayerNews player={p.player} /> },
+      ]} />
     </>
   );
 }
@@ -159,7 +162,7 @@ function FitCard({ player, home }: { player: string; home: string }) {
   const fit = useApi<Fit>(url(`/players/${enc(player)}/fit`, { club }));
   return (
     <section className="card night">
-      <h2>Club fit</h2>
+      <h2><Term k="fit">Club fit</Term></h2>
       <div className="big-num" style={{ fontSize: 72, color: "#FF9A4D" }}>{fit.data ? (fit.data.fit_score == null ? "—" : Math.round(fit.data.fit_score)) : "…"}</div>
       <div className="muted" style={{ lineHeight: 1.5 }}>
         {fit.data ? (fit.data.fit_score == null ? `${fit.data.tier}.` : <>
@@ -181,7 +184,7 @@ function ValueCard({ player, p }: { player: string; p: PlayerDetail["profile"] }
   const dates = useDates(), vh = useApi<ValueHistory>(url(`/players/${enc(player)}/value-history`));
   // hold the space: "Why this price?" would start in this column and jump, wider than its own for a frame
   if (!vh.data && !vh.error) return <section className="card"><Skeleton height={320} /></section>;
-  if (!vh.data || vh.data.points.length < 2) return null;
+  if (!vh.data || vh.data.points.length < 2) return <section className="card"><h2>Market price over time</h2><p className="muted" style={{ margin: 0 }}>We don't have enough past prices to draw this yet.</p></section>;
   const pts = vh.data.points, last = pts[pts.length - 1].date;
   // prices from before January 2026 came from another method, so peaks and changes are only read inside one of the two
   const recent = pts.filter((x) => x.date >= NEW_PRICES), same = recent.length > 1 ? recent : pts, mixed = recent.length > 0 && recent.length < pts.length, since = monthYear(same[0].date);

@@ -1,9 +1,10 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { enc, url, useApi, type Compare, type Meta, type PlayerDetail, type Row } from "../../lib/api";
+import { enc, url, useApi, type Compare, type Meta, type PlayerDetail, type Row, type SearchHit } from "../../lib/api";
 import { eur, monthYear, posName, season, short } from "../../lib/format";
 import { useShortlist } from "../../lib/shortlist";
 import ChartCard from "../ChartCard";
+import { ErrorBox, Skeleton } from "../Status";
 import { STAT_GROUP, statGroup, type ButterflyRow, type ChartProps, type PizzaSlice } from "../charts";
 import type { ShareSpec } from "../share/types";
 
@@ -88,6 +89,19 @@ export function PlayerTile({ r, stat, action }: { r: Row; stat?: { label: string
       <div className="p-price" title="Market price, then our estimate"><span>{eur(r.actual_value_m)}</span><span aria-label="our estimate" className={up ? "pos" : "neg"}>→ {eur(r.predicted_value_m)}</span></div>
       {action ?? <SaveButton player={name} />}
     </article>
+  );
+}
+
+/** The most expensive active players as cards, for pages that start with picking somebody. */
+export function PlayerStart({ title, limit = 6, onPick }: { title: string; limit?: number; onPick: (p: string) => void }) {
+  const res = useApi<SearchHit[]>(url("/players", { limit, active_only: true }));
+  if (res.error) return <ErrorBox error={res.error} retry={res.retry} />;
+  if (!res.data) return <Skeleton shape="cards" />;
+  return (
+    <>
+      <h2>{title}</h2>
+      <div className="start-cards">{res.data.map((h) => <button key={h.player} type="button" className="start-card" onClick={() => onPick(h.player)}><span className="small muted">{h.squad}</span><strong>{h.player}</strong><span className="muted">{posName(h.pos_clean)}, {ageOf(h.age_clean)} · {eur(h.actual_value_m)}</span></button>)}</div>
+    </>
   );
 }
 

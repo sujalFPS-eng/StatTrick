@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { enc, url, useApi, useDebounced, type Compare, type Meta, type PlayerDetail, type Replace as R, type SearchHit } from "../lib/api";
+import { enc, url, useApi, useDebounced, type Compare, type Meta, type PlayerDetail, type Replace as R } from "../lib/api";
 import { live } from "../lib/flags";
 import { eur, posName, posPlural } from "../lib/format";
 import { useShortlist } from "../lib/shortlist";
@@ -9,7 +9,7 @@ import { Butterfly, eurTick, LabelledScatter, surname } from "../components/char
 import PlayerSearch from "../components/PlayerSearch";
 import DataTable, { downloadCsv } from "../components/DataTable";
 import PageHeader, { SiblingTabs } from "../components/PageHeader";
-import { ageOf, clubOf, ENOUGH, flyRows, nOf, PlotCard, plural, PRICES, READ, SaveButton, score, settled, sOf, STATS, tall, useDates } from "../components/pages/bits";
+import { ageOf, clubOf, ENOUGH, flyRows, nOf, PlayerStart, PlotCard, plural, PRICES, READ, SaveButton, score, settled, sOf, STATS, tall, useDates } from "../components/pages/bits";
 import { Busy, EmptyState, ErrorBox, Skeleton } from "../components/Status";
 
 const COLS = live(["player", "squad", "pos_clean", "age_clean", "similarity", "fit", "actual_value_m", "predicted_value_m", "edge_z", "forecast_change_pct", "contract_years_left"]);
@@ -31,18 +31,18 @@ export default function Replace() {
 
   if (!player) return (
     <>
-      <PageHeader title="Replace a player" motif="swap" finding="Pick a player who is leaving. We find others who play the same way, within your budget." actions={<PlayerSearch placeholder="Who is leaving?" label="Player to replace" onPick={pick} />} />
       <SiblingTabs group="scouting" />
+      <PageHeader title="Replace a player" motif="swap" finding="Pick a player who is leaving. We find others who play the same way, within your budget." actions={<PlayerSearch placeholder="Who is leaving?" label="Player to replace" onPick={pick} />} />
       <Start saved={sl.list} onPick={pick} />
     </>
   );
   const alike = [...rows].sort((a, b) => nOf(b, "similarity")! - nOf(a, "similarity")!), lead = settled(rows)[0], cheaper = t?.actual_value_m != null && lead ? t.actual_value_m - (nOf(lead, "actual_value_m") ?? 0) : 0;
   return (
     <>
+      <SiblingTabs group="scouting" player={player} />
       <PageHeader title={`Replace ${player}`} motif="swap" eyebrow={t ? `${t.squad} · ${posName(t.pos_clean)}, ${ageOf(t.age_clean)} · ${eur(t.actual_value_m)}` : undefined}
         finding={res.error ? undefined : !d || !fresh ? null : !best ? (d.thin ? `We have too few detailed stats for ${player} to find a good match.` : "Nobody fits these limits.") : `${sOf(best, "player")} is ${rank === "similarity" || alike[0] === best ? "the closest match" : "the best option"} under ${eur(max)}: ${Math.round(nOf(best, "similarity")!)}% alike, ${eur(best.actual_value_m)}${best.priced_at ? `, a price from their time at ${best.priced_at}` : ""}.`}
         actions={<PlayerSearch placeholder="Someone else" label="Player to replace" onPick={pick} />} />
-      <SiblingTabs group="scouting" player={player} />
       <section className="card">
         <div className="filters">
           <label className="field">Buying club<select value={club || d?.club || ""} onChange={(e) => set({ club: e.target.value })}>{[...new Set([...(d ? [d.club] : []), ...(meta.data?.profiled_clubs ?? [])])].map((c) => <option key={c}>{c}</option>)}</select></label>
@@ -92,13 +92,9 @@ function Versus({ a, b, career, actions }: { a: string; b: string; career?: stri
 
 /** Nobody chosen: well-known names and your own shortlist, one tap each. */
 function Start({ saved, onPick }: { saved: string[]; onPick: (p: string) => void }) {
-  const res = useApi<SearchHit[]>(url("/players", { limit: 6, active_only: true }));
-  if (res.error) return <ErrorBox error={res.error} retry={res.retry} />;
-  if (!res.data) return <Skeleton shape="cards" />;
   return (
     <>
-      <h2>Start with one of these</h2>
-      <div className="start-cards">{res.data.map((h) => <button key={h.player} type="button" className="start-card" onClick={() => onPick(h.player)}><span className="small muted">{h.squad}</span><strong>{h.player}</strong><span className="muted">{posName(h.pos_clean)}, {ageOf(h.age_clean)} · {eur(h.actual_value_m)}</span></button>)}</div>
+      <PlayerStart title="Start with one of these" onPick={onPick} />
       {saved.length > 0 && <div className="chips"><span className="muted" style={{ alignSelf: "center" }}>From your shortlist:</span>{saved.slice(0, 12).map((p) => <button key={p} type="button" className="chip removable" onClick={() => onPick(p)}>{p}</button>)}</div>}
     </>
   );

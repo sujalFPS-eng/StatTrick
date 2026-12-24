@@ -7,6 +7,7 @@ import { useUrlState } from "../lib/urlState";
 import { ContractRunway, Dumbbell, eurTick, LabelledScatter, PitchMap, POS_SLOT, surname, Swarm, Treemap } from "../components/charts";
 import ChartCard from "../components/ChartCard";
 import DataTable, { downloadCsv } from "../components/DataTable";
+import Sections from "../components/Sections";
 import PageHeader, { SiblingTabs } from "../components/PageHeader";
 import { ageOf, HeadStats, lastClub, nOf, PlotCard, plural, PRICES, rememberClub, settled, sOf, toneOf, useDates } from "../components/pages/bits";
 import { Busy, ErrorBox, Skeleton } from "../components/Status";
@@ -45,9 +46,10 @@ export default function Team() {
 
   return (
     <>
+      <SiblingTabs group="clubs" club={club} />
       <PageHeader title={club} eyebrow="What the squad costs, and what we think it is worth" tone="pitch" motif="box" finding={finding}
         actions={<>
-          <label className="field">Club<select value={club} onChange={(e) => nav(`/team/${enc(e.target.value)}`)}>{(meta.data?.clubs ?? [club]).map((c) => <option key={c}>{c}</option>)}</select></label>
+          <label className="field">Club<select value={club} onChange={(e) => nav(`/team/${enc(e.target.value)}${window.location.search}`)}>{(meta.data?.clubs ?? [club]).map((c) => <option key={c}>{c}</option>)}</select></label>
           <label className="check"><input type="checkbox" checked={active} onChange={(e) => set({ active: e.target.checked })} />Played this season only</label>
         </>}>
         {s && <HeadStats items={[
@@ -57,12 +59,12 @@ export default function Team() {
           { label: "Look overpriced", value: s.above_band, note: `${s.below_band} look cheap, ${s.players - s.above_band - s.below_band} about right` },
         ]} />}
       </PageHeader>
-      <SiblingTabs group="clubs" club={club} />
       {res.error && <ErrorBox error={res.error} retry={res.retry} />}
       {!d && !res.error && <Skeleton height={480} />}
       {d && rows.length > 0 && (
         <Busy on={res.loading}>
-          <div className="split-2-1">
+          <Sections label={`About ${club}`} of={[
+            { key: "squad", name: "Squad", ids: ["pitch", "units"], body: <div className="split-2-1">
             <PlotCard id="pitch" noShare={thin} title={thin ? "The players we have" : "The squad on the pitch"} question="Each position's most expensive players first." note={thin ? "Positions are each player's main one on FotMob." : cover(rows)} hook={`${club}'s ${eur(s!.market_value_m)} squad, position by position`} from="FotMob" asOf={dates.values} path={path}
               draw={(p) => <PitchMap mode="squad" players={rows.map((r) => ({ name: sOf(r, "player"), value: nOf(r, "actual_value_m"), slot: sOf(r, "tm_sub_position") || POS_SLOT[sOf(r, "pos_clean")], sub: `${posName(r.pos_clean)}, ${ageOf(r.age_clean)}` }))} onPick={open} {...p} />} />
             <div className="stack">
@@ -70,17 +72,18 @@ export default function Team() {
                 noShare={!clear} note={movedNote} hook={clear ? `${club}'s ${clear.name.toLowerCase()} costs ${eur(clear.a)}. Our estimate: ${eur(clear.b)}` : ""} from={PRICES} asOf={dates.values} path={path} draw={(p) => <Dumbbell log={false} rows={units} aLabel="Market price" bLabel="Our estimate" {...p} />} />}
               <Movers rows={rows} />
             </div>
-          </div>
-          {!thin && <PlotCard id="money" title="Where the money sits" read="The bigger the box, the higher the player's market price." question={`${names(top3)} ${top3.length > 1 ? "hold" : "holds"} ${share3}% of the squad's market price.`} hook={`${share3}% of ${club}'s squad value sits in ${plural(top3.length, "player")}`} from={PRICES} asOf={dates.values} path={path}
-            draw={(p) => <Treemap items={priced.map((r) => ({ name: sOf(r, "player"), group: UNITS[unitOf(r)], value: nOf(r, "actual_value_m")!, tone: (nOf(r, "outside_band") ?? 0) as -1 | 0 | 1, sub: `${posName(r.pos_clean)}, ${ageOf(r.age_clean)}` }))} onPick={open} {...p} />} />}
-          <div className={thin ? "stack" : "grid wide even"}>
-            {over && <PlotCard id="players" note={movedNote} title="Who is overpriced, who is a bargain" question={`${sOf(over, "player")} costs ${eur(over.actual_value_m)}; our estimate is ${eur(over.predicted_value_m)}.`} read="Every dot is one player. On the line, the market price equals our estimate. Above it the player looks overpriced, below it a bargain." words={["actual_value_m", "predicted_value_m", "pred_value_low_m"]} hook={`${sOf(over, "player")} costs ${eur(over.actual_value_m)}. Our estimate: ${eur(over.predicted_value_m)}`} from={PRICES} asOf={dates.values} path={path}
+          </div> },
+            { key: "price", name: "Who is worth it", ids: ["players", "money"], body: <>
+              {over && <PlotCard id="players" note={movedNote} title="Who is overpriced, who is a bargain" question={`${sOf(over, "player")} costs ${eur(over.actual_value_m)}; our estimate is ${eur(over.predicted_value_m)}.`} read="Every dot is one player. On the line, the market price equals our estimate. Above it the player looks overpriced, below it a bargain." words={["actual_value_m", "predicted_value_m", "pred_value_low_m"]} hook={`${sOf(over, "player")} costs ${eur(over.actual_value_m)}. Our estimate: ${eur(over.predicted_value_m)}`} from={PRICES} asOf={dates.values} path={path}
               draw={(p) => <LabelledScatter points={priced.map((r) => ({ name: sOf(r, "player"), sub: `${posName(r.pos_clean)}, ${ageOf(r.age_clean)}${r.priced_at ? `, priced at ${r.priced_at}` : ""}`, x: nOf(r, "predicted_value_m")!, y: nOf(r, "actual_value_m")!, tone: toneOf(r) }))} labels={[...new Set([byGap[byGap.length - 1], byGap[0], ...top.slice(0, 5), byGap[byGap.length - 2], byGap[1]].filter(Boolean).map((r) => sOf(r, "player")))]}
                 diagonal="Price = estimate" sides={["Overpriced", "Underpriced"]} toneLabels={{ under: "Cheaper than fair", fair: "Fair", over: "Dearer than fair" }} xLabel="Our estimate" yLabel="Market price" xFormat={eurTick} yFormat={eurTick} onPick={open} {...p} />} />}
-            {!thin && <PlotCard id="ages" title="How old is each part of the team?" question={`${prime} of ${aged.length} are in the usual peak years, 24 to 28.`} hook={`${prime} of ${club}'s ${aged.length} players are in their peak years`} from="FotMob" asOf={dates.values} path={path}
-              draw={(p) => <Swarm rows={ORDER.filter((u) => aged.some((r) => unitOf(r) === u)).map((u) => UNITS[u])} band={{ from: 24, to: 29, label: "Peak years" }} points={aged.map((r) => ({ player: sOf(r, "player"), x: nOf(r, "age_clean")!, size: nOf(r, "actual_value_m"), row: UNITS[unitOf(r)], note: posName(r.pos_clean) }))} xLabel="Age" tipFormat={(v) => String(Math.floor(v))} sizeLabel="market price" sizeFormat={eur} onPick={open} {...p} />} />}
-          </div>
-          {thin ? null : known.length >= 0.6 * rows.length ? (
+              {!thin && <PlotCard id="money" title="Where the money sits" read="The bigger the box, the higher the player's market price." question={`${names(top3)} ${top3.length > 1 ? "hold" : "holds"} ${share3}% of the squad's market price.`} hook={`${share3}% of ${club}'s squad value sits in ${plural(top3.length, "player")}`} from={PRICES} asOf={dates.values} path={path}
+            draw={(p) => <Treemap items={priced.map((r) => ({ name: sOf(r, "player"), group: UNITS[unitOf(r)], value: nOf(r, "actual_value_m")!, tone: (nOf(r, "outside_band") ?? 0) as -1 | 0 | 1, sub: `${posName(r.pos_clean)}, ${ageOf(r.age_clean)}` }))} onPick={open} {...p} />} />}
+            </> },
+            !thin && { key: "ages", name: "Ages and contracts", ids: ["ages", "contracts"], body: <>
+              <PlotCard id="ages" title="How old is each part of the team?" question={`${prime} of ${aged.length} are in the usual peak years, 24 to 28.`} hook={`${prime} of ${club}'s ${aged.length} players are in their peak years`} from="FotMob" asOf={dates.values} path={path}
+              draw={(p) => <Swarm rows={ORDER.filter((u) => aged.some((r) => unitOf(r) === u)).map((u) => UNITS[u])} band={{ from: 24, to: 29, label: "Peak years" }} points={aged.map((r) => ({ player: sOf(r, "player"), x: nOf(r, "age_clean")!, size: nOf(r, "actual_value_m"), row: UNITS[unitOf(r)], note: posName(r.pos_clean) }))} xLabel="Age" tipFormat={(v) => String(Math.floor(v))} sizeLabel="market price" sizeFormat={eur} onPick={open} {...p} />} />
+              {known.length >= 0.6 * rows.length ? (
             <PlotCard id="contracts" noShare title={`How long is left on their contracts?`} question={`${soon ? `${soon === 1 ? "One player has" : `${soon} players have`} less than two years left` : "Nobody has less than two years left"}, going by contracts on record in ${dates.month}. Deals signed since aren't included.`} hook="" from="FotMob" asOf={dates.values} path={path}
               note={unknown.length ? `Not known: ${names(unknown)}.` : undefined} draw={(p) => <ContractRunway rows={known.map((r) => ({ name: sOf(r, "player"), years: nOf(r, "contract_years_left")!, age: nOf(r, "age_clean") }))} onPick={open} {...p} />} />
           ) : (
@@ -88,10 +91,12 @@ export default function Team() {
               {known.length > 0 && <ul className="plain">{known.map((r) => <li key={sOf(r, "player")}><Link to={`/player/${enc(sOf(r, "player"))}`}>{sOf(r, "player")}</Link> {nOf(r, "contract_years_left")!.toFixed(1)} years left</li>)}</ul>}
             </ChartCard>
           )}
-          <section className="card">
+            </> },
+            { key: "all", name: "Full list", body: <section className="card">
             <div className="chart-head"><h2>{thin ? "The players we have" : "Everyone"}</h2><button type="button" className="btn-sm" onClick={() => downloadCsv(rows, COLS, `stattrick_team_${club}.csv`)}>Download CSV</button></div>
             <DataTable rows={rows} cols={COLS} hidden={["status_premium_m", "min"]} phoneCols={["player", "actual_value_m", "predicted_value_m", FORECASTS_ON ? "forecast_change_pct" : "edge_z"]} signed={["status_premium_m", "edge_z", "forecast_change_pct"]} bars={{ edge_z: 3 }} initialSort={{ col: "actual_value_m", dir: "desc" }} caption={`${club} squad`} />
-          </section>
+          </section> },
+          ]} />
         </Busy>
       )}
     </>

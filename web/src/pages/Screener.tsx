@@ -23,6 +23,12 @@ const FLAG = FORECASTS_ON ? { flagLabel: "Forecast to rise" } : { flagLabel: "Ch
 const flagged = (r: Row) => (FORECASTS_ON ? (nOf(r, "forecast_change_pct") ?? 0) > 0 : (nOf(r, "actual_value_m") ?? 0) < (nOf(r, "pred_value_low_m") ?? 0));
 const START = { rank: "edge_z", max_age: 24, min_score: 1, min_minutes: 1500, max_value: 150, min_contract: 0, only_outside_band: true, only_exact: true, only_rising: false, stayed: true, position: "", league: "" };
 type Filters = typeof START;
+/** Ready-made searches: each starts from the defaults and changes only what its name says. */
+const QUICK: [string, Partial<Filters>][] = [
+  ["Young bargains", {}], ["Any age", { max_age: 36 }], ["Under €10M", { max_age: 36, max_value: 10 }], ["Strikers", { max_age: 36, position: "ST" }], ["Wingers", { max_age: 36, position: "WINGER" }],
+  ["Centre-backs", { max_age: 36, position: "CB" }], ["Premier League", { max_age: 36, league: "Premier League" }],
+];
+const isQuick = (f: Filters, q: Partial<Filters>) => (Object.keys(START) as (keyof Filters)[]).every((k) => f[k] === (q[k] ?? START[k]));
 
 export default function Screener() {
   const nav = useNavigate(), dates = useDates(), sl = useShortlist();
@@ -52,14 +58,17 @@ export default function Screener() {
 
   return (
     <>
+      <SiblingTabs group="scouting" />
       <PageHeader title="Find bargains" eyebrow="Players who cost less than their performances suggest" tone="blue" motif="goal"
         finding={res.error ? undefined : !d ? null : !best ? "Nobody matches these filters." : `${plural(d.matched, "player")} ${d.matched === 1 ? "matches" : "match"}. ${sOf(best, "player")} is top of the list: the market says ${eur(best.actual_value_m)}, our estimate is ${eur(best.predicted_value_m)}${best.priced_at ? `, but that price is from their time at ${best.priced_at}` : ""}.`}>
         {d && best && <HeadStats items={[{ label: "Players", value: d.matched, note: d.matched > rows.length ? `the best ${rows.length} are drawn` : "all drawn below" }, { label: "All the gaps together", value: eur(d.combined_edge_m), note: "our estimates minus their prices" }, { label: "Typical age", value: ageOf(d.median_age), note: `${rows.filter(flagged).length} ${FORECASTS_ON ? "forecast to rise" : "cheaper than fair"}` }]} />}
       </PageHeader>
-      <SiblingTabs group="scouting" />
 
-      <section className={`card filter-card ${panel ? "open" : ""}`}>
-        <button type="button" className="btn ghost filter-toggle" aria-expanded={panel} onClick={() => setPanel(!panel)}>{panel ? "Hide filters" : "Change filters"}</button>
+      <section className="card filter-card">
+        <div className="quick"><span className="small muted" id="quick">Show me</span>
+          <div className="chips" role="group" aria-labelledby="quick">{QUICK.map(([n, x]) => <button key={n} type="button" className={`chip toggle${isQuick(f, x) ? " on" : ""}`} aria-pressed={isQuick(f, x)} onClick={() => patch({ ...START, ...x })}>{n}</button>)}</div>
+          <button type="button" className="btn-sm" aria-expanded={panel} aria-controls="filters" onClick={() => setPanel(!panel)}>{panel ? "Hide filters" : `Change filters${chips.length ? ` (${chips.length} on)` : ""}`}</button></div>
+        {panel && <div className="stack" id="filters">
         <div className="rank-by"><span className="small muted" id="rank-by">Rank by</span><div className="seg small-seg" role="group" aria-labelledby="rank-by">{MODES.map((x) => <button key={x.key} type="button" className={x === m ? "on" : ""} aria-pressed={x === m} onClick={() => patch({ rank: x.key, min_score: x.start })}>{x.name}</button>)}</div>
           <label className="check"><input type="checkbox" checked={f.stayed} onChange={(e) => set("stayed", e.target.checked)} />Hide players who moved since {dates.month}</label></div>
         <div className="filters">
@@ -78,6 +87,7 @@ export default function Screener() {
           <label className="check"><input type="checkbox" checked={f.only_exact} onChange={(e) => set("only_exact", e.target.checked)} />Only prices we're sure belong to the player</label>
         </div>}
         {chips.length > 0 && <div className="chips">{chips.map(([t, off]) => <button key={t} type="button" className="chip removable slim" aria-label={`Remove filter: ${t}`} onClick={off}>{t} <span aria-hidden="true">✕</span></button>)}</div>}
+        </div>}
       </section>
 
       {res.error && <ErrorBox error={res.error} retry={res.retry} />}

@@ -8,6 +8,7 @@ import PlayerSearch from "../components/PlayerSearch";
 import { Butterfly, Dumbbell, eurTick, HeatGrid, numTick, Pizza, Radar, SERIES, STAT_GROUP, surname, ValueLines, type ChartProps } from "../components/charts";
 import { useCut } from "../components/DataTable";
 import Words from "../components/Words";
+import Sections from "../components/Sections";
 import PageHeader, { SiblingTabs } from "../components/PageHeader";
 import { ageOf, clubOf, ENOUGH, flyRows, nOf, pizzaSlices, PlotCard, plural, PRICES, READ, SaveButton, score, sOf, STATS, useDates } from "../components/pages/bits";
 import { Busy, ErrorBox, Skeleton } from "../components/Status";
@@ -24,7 +25,7 @@ export default function Compare() {
   const players = [...new Set(sp.getAll("player"))].slice(0, 4), many = players.length > 1;
   const res = useApi<C>(players.length ? url("/compare", { player: players }) : null);
   const d = res.data && players.length ? res.data : null, names = d?.players.map((p) => sOf(p, "player")) ?? [];
-  const setPlayers = (ps: string[]) => { const n = new URLSearchParams(); ps.forEach((p) => n.append("player", p)); for (const k of ["stat", "view"]) if (sp.has(k)) n.set(k, sp.get(k)!); setSp(n); };
+  const setPlayers = (ps: string[]) => { const n = new URLSearchParams(); ps.forEach((p) => n.append("player", p)); for (const k of ["stat", "view", "tab"]) if (sp.has(k)) n.set(k, sp.get(k)!); setSp(n); };
   const add = (p: string) => !players.includes(p) && setPlayers([...players, p]);
 
   const rows = names.length === 2 ? flyRows(d!, names[0], names[1]) : [], sc = score(rows);
@@ -39,6 +40,7 @@ export default function Compare() {
 
   return (
     <>
+      <SiblingTabs group="scouting" player={players[0]} />
       <PageHeader title="Compare players" eyebrow="Two to four players, stat by stat" tone="split" motif="halfway" finding={finding}
         actions={players.length < 4 && <PlayerSearch placeholder={many ? "Add another player" : "Add a player"} label="Add a player to compare" onPick={add} />}>
         {d && <ul className="versus">{d.players.map((p, i) => (
@@ -51,7 +53,6 @@ export default function Compare() {
         ))}</ul>}
         {!players.length && <div className="chips">{EXAMPLES.map((e) => <Link key={e[0]} className="btn ghost" to={link(e)}>{e.map(surname).join(" v ")}</Link>)}</div>}
       </PageHeader>
-      <SiblingTabs group="scouting" player={players[0]} />
 
       {res.error && <ErrorBox error={res.error} retry={res.retry} />}
       {!d && res.loading && <Skeleton height={460} />}
@@ -59,16 +60,18 @@ export default function Compare() {
       {d && names.length === 1 && <Single name={names[0]} onAdd={add} />}
       {d && names.length > 1 && (
         <Busy on={res.loading}>
-          {alike ? <Main d={d} names={names} mixed={mixed} basis={basis} career={dates.career} thin={names.length === 2 && sc.of < ENOUGH} />
+          <Sections label="Comparison" of={[
+            { key: "stats", name: "Who is better", ids: ["stats"], body: alike ? <Main d={d} names={names} mixed={mixed} basis={basis} career={dates.career} thin={names.length === 2 && sc.of < ENOUGH} />
             : <section className="card"><h2>A goalkeeper and an outfield player</h2><p className="muted" style={{ margin: 0 }}>Their stats measure different work, so we don't rank one against the other. Prices still compare.</p>
-              <div className="chips">{names.map((n) => <Link key={n} className="btn-sm" to={link([n])}>Compare {surname(n)} with similar players</Link>)}</div></section>}
-          <div className="grid wide even">
+              <div className="chips">{names.map((n) => <Link key={n} className="btn-sm" to={link([n])}>Compare {surname(n)} with similar players</Link>)}</div></section> },
+            { key: "price", name: "Price", ids: ["history", "prices"], body: <div className="grid wide even">
             <ValueOverTime names={names} asOf={dates.values} />
             <PlotCard id="prices" title="Market price and our estimate" question="Is either of them overpriced? The pale bar shows the prices we'd call fair." words={["actual_value_m", "predicted_value_m", "pred_value_low_m"]} from={PRICES} asOf={dates.values} path={link(names)}
               hook={priceHook(d)} draw={(p) => <Dumbbell rows={d.players.filter((r) => nOf(r, "actual_value_m") !== null && nOf(r, "predicted_value_m") !== null).map((r) => ({ name: sOf(r, "player"), sub: clubOf(r, p), a: nOf(r, "actual_value_m")!, b: nOf(r, "predicted_value_m")!, low: nOf(r, "pred_value_low_m"), high: nOf(r, "pred_value_high_m") }))} aLabel="Market price" bLabel="Our estimate" onPick={(n) => nav(`/player/${enc(n)}`)} {...p} />} />
-          </div>
-          {alike && <Seasons key={String(keepers > 0)} names={names} asOf={dates.stats} choices={keepers ? KEEPER_STATS : SEASON_STATS} />}
-          <SideBySide d={d} names={names} alike={alike} />
+          </div> },
+            alike && { key: "seasons", name: "Season by season", ids: ["seasons"], body: <Seasons key={String(keepers > 0)} names={names} asOf={dates.stats} choices={keepers ? KEEPER_STATS : SEASON_STATS} /> },
+            { key: "numbers", name: "All the numbers", body: <SideBySide d={d} names={names} alike={alike} /> },
+          ]} />
           <div className="chips">{names.map((n) => <span key={n} className="chip-row"><strong>{surname(n)}</strong><SaveButton player={n} /></span>)}</div>
         </Busy>
       )}
