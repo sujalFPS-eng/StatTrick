@@ -22,5 +22,5 @@ in dev) and need no chart library.
 
 ## Making a video
 **Stories** (`GET /stories`) lists football stories the data supports this week, each with its chart. **Share / video**
-on any chart saves a 1080x1920, square or wide picture, or a six-second clip, with the hook, source and closing line
+on any chart saves a vertical 1080x1920 picture or a six-second clip, with the hook, source and closing line
 on it. The closing line can be edited, for example to carry the site's address.
