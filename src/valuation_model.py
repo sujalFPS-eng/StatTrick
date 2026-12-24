@@ -60,6 +60,8 @@ UNDERSTAT_TOTALS = {"gls": "goals", "ast": "assists", "sh": "shots", "xg": "xG",
 FILL_RATES = {"xg": "xG", "xag": "xA", "sot": "shots_on_target", "tkl": "tackles",
               "int": "interceptions", "clr": "clearances", "blk": "blocks", "saves": "saves",
               "psxg_net": "goals_prevented"}
+# FotMob columns that leave out players below its minutes cutoff (see _load_understat)
+CUTOFF_STATS = {"shots", "shots_on_target", "tackles", "interceptions", "clearances", "blocks", "saves", "goals_prevented"}
 
 # ---------------------------------------------------------------------------- sources
 # Column maps are applied AFTER lower-casing + stripping. One explicit map per source.
@@ -198,6 +200,12 @@ def _load_understat(path: Path) -> tuple[str, pd.DataFrame] | None:
         return None
     u["time"] = pd.to_numeric(u["time"], errors="coerce")
     u = u[u["time"] > 0].reset_index(drop=True)
+    if "rating" in u.columns:
+        # FotMob rates, and lists per-90 stats for, only players past a minutes cutoff. For the rest a 0 in
+        # these columns means "not listed", not "none": João Pedro had 5 goals from 0 shots.
+        unlisted = pd.to_numeric(u["rating"], errors="coerce").isna()
+        for c in CUTOFF_STATS & set(u.columns):
+            u[c] = u[c].astype(float).mask(unlisted & u[c].eq(0))
     u["nk"] = u["player_name"].map(name_key)
     u["teams"] = u["team_title"].astype(str).map(lambda t: {canon_club(x.strip()) for x in t.split(",")})
     return season, u

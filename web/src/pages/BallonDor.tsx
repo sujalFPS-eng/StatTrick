@@ -12,7 +12,7 @@ import { EmptyState, ErrorBox, Skeleton } from "../components/Status";
 
 interface RaceRow {
   rank: number; player_name: string; team_title: string; league: string; games: number; time: number;
-  goals: number; assists: number; xG: number; xA: number; g_plus_a: number; g_plus_a_per90: number; ucl_g_plus_a: number | null; ucl_stage: string | null;
+  goals: number; assists: number; xG: number; npxG?: number | null; xA: number; g_plus_a: number; g_plus_a_per90: number; ucl_g_plus_a: number | null; ucl_stage: string | null;
   individual: number; team: number | null; fair_play: number | null; race_score: number; why: string | null; held_back: string | null;
   stattrick_player: string | null; previous_rank: number | null;
 }
@@ -27,8 +27,8 @@ interface Race {
 }
 const points = (r: RaceRow, key: string) => (r as unknown as Record<string, number | null>)[`points_${key}`] ?? 0;
 const nameOf = (r: RaceRow) => r.stattrick_player ?? r.player_name;
-// the API's xG in this sentence leaves penalties out, the charts here keep them in
-const why = (r: RaceRow) => r.why?.replace("expected goals and assists", "expected goals and assists without penalties");
+// Understat's xG in this sentence leaves penalties out, while the charts here keep them in. FotMob's always has them.
+const why = (r: RaceRow) => r.npxG == null || r.npxG === r.xG ? r.why : r.why?.replace("expected goals and assists", "expected goals and assists without penalties");
 
 export default function BallonDor() {
   const nav = useNavigate(), dates = useDates();

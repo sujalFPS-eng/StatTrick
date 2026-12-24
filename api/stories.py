@@ -225,6 +225,7 @@ def _club_premium(store, pool, as_of):
 def _forecasts(store, pool, as_of):
     if "forecast_change_pct" not in pool.columns or "forecast_value_m" not in pool.columns:
         return []
+    pool = _trusted(store.players, detailed=False)       # a forecast rests on price history, not on the detailed stats
     f = pool[_num(pool["forecast_change_pct"]).notna() & _num(pool["forecast_value_m"]).notna()]
     out = []
     for kind, floor, up in [("riser", 10.0, True), ("faller", BIG_PRICE_M, False)]:
@@ -243,7 +244,7 @@ def _forecasts(store, pool, as_of):
                                        "value": r["forecast_value_m"], "low": r.get("forecast_low_m"), "high": r.get("forecast_high_m")}]))[0]
         out.append(_story(kind, f"{r['player']} was priced at {eur(r['actual_value_m'])} in {end:%B %Y}. Our forecast for {due:%B %Y}: {eur(r['forecast_value_m'])}.",
                           f"{_club(r['squad'])}, age {int(r['age_clean'])}. {r['forecast_change_pct']:+.0f}%, the biggest forecast {'rise' if up else 'fall'} "
-                          f"among players worth {eur(floor)} or more.".replace("-", "−"), [r["player"]],
+                          f"among players worth {eur(floor)} or more with {MIN_MINUTES:,}+ minutes in our data.".replace("-", "−"), [r["player"]],
                           {"type": "value", "series": [{"player": r["player"], "points": pts, "forecast": fc}]},
                           _player_url(r["player"]), as_of,
                           caveat=" ".join(filter(None, [f"Likely range {eur(r['forecast_low_m'])} to {eur(r['forecast_high_m'])}." if pd.notna(r.get("forecast_low_m")) else None,

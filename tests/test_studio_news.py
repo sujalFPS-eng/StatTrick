@@ -345,3 +345,23 @@ def test_feed_and_player_searches_are_soccer_only():
     assert [i["title"] for i in c.player("Bukayo Saka", "Arsenal")] == ["Arsenal agree deal for Lamine Yamal"]
     c.general()
     assert "https://www.skysports.com/rss/11095" in urls and not any("12040" in u for u in urls)
+
+
+@pytest.mark.parametrize("text", ["Dallas Cowboys top scorers", "Patrick Mahomes passing yards vs Josh Allen", "best NFL quarterbacks"])
+def test_other_sports_draw_nothing(famous, text):
+    got = studio.parse(famous, text)
+    assert (got["players"], got["suggestions"], got["top"]) == ([], [], None)
+    assert "only covers soccer" in got["notes"][0]
+
+
+def test_fotmob_ages_and_positions_place_players_without_a_page(famous):
+    from api.store import add_fotmob_bio
+    race = pd.DataFrame([{"player_name": "Kid A", "team_title": "X", "goals": 8}, {"player_name": "Old B", "team_title": "X", "goals": 9}]).assign(
+        league="Premier League", games=9, time=700, season="2026-2027", position="F")
+    ids = pd.DataFrame({"player_name": ["Kid A", "Old B"], "team_title": "X", "fotmob_id": [1, 2]})
+    bios = pd.DataFrame({"fotmob_id": [1, 2], "date_of_birth": ["2006-05-05", "1990-01-01"], "sub_position": ["Right Winger", "Centre-Forward"]})
+    race = add_fotmob_bio(race, ids, bios, today=pd.Timestamp("2026-12-24"))
+    store = DataStore(players_raw=famous.players.drop(columns="priced_at"), race=race)
+    young = studio.top(store, "goals", basis="season", under_age=21)
+    assert [r["player"] for r in young["rows"]] == ["Kid A"] and young["left_out"] == 0
+    assert [r["player"] for r in studio.top(store, "goals", basis="season", position=["ST"])["rows"]] == ["Old B"]

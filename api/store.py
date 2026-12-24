@@ -155,12 +155,33 @@ def date_forecasts(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
+# FotMob's position names (as fotmob_values.csv stores them) -> pos_clean
+FOTMOB_POSITIONS = {
+    "Goalkeeper": "GK", "Centre-Back": "CB", "Left-Back": "FULLBACK", "Right-Back": "FULLBACK", "Defensive Midfield": "CDM",
+    "Central Midfield": "CM", "Attacking Midfield": "CAM", "Left Winger": "WINGER", "Right Winger": "WINGER",
+    "Left Midfield": "WINGER", "Right Midfield": "WINGER", "Centre-Forward": "ST", "Second Striker": "ST"}
+
+
+def add_fotmob_bio(race: pd.DataFrame, season: pd.DataFrame, bios: pd.DataFrame, today: pd.Timestamp | None = None) -> pd.DataFrame:
+    """Age and position from FotMob for everyone in the race, so an under-21 or strikers list isn't limited to the
+    players StatTrick prices. `season` (fotmob_YYZZ.csv) links names to ids, `bios` (fotmob_values.csv) ids to bios."""
+    ids = season[["player_name", "team_title", "fotmob_id"]].drop_duplicates(["player_name", "team_title"], keep=False)
+    bio = bios.drop_duplicates("fotmob_id").assign(
+        fotmob_age=lambda d: ((today or pd.Timestamp.now()) - pd.to_datetime(d["date_of_birth"], errors="coerce")).dt.days / 365.25,
+        fotmob_position=lambda d: d["sub_position"].map(FOTMOB_POSITIONS))
+    out = race.merge(ids, on=["player_name", "team_title"], how="left", suffixes=("_old", ""))
+    return out.merge(bio[["fotmob_id", "fotmob_age", "fotmob_position"]], on="fotmob_id", how="left")
+
+
 def load_race() -> tuple[pd.DataFrame | None, pd.DataFrame | None]:
     """The Ballon d'Or race, computed from the FotMob or Understat files in data/ (cheap: a few ms), plus
     the weekly history the pipeline appends to. Missing files leave the race empty."""
     from src.ballon_dor import HISTORY_PATH, compute_race, load_inputs
     try:
         race = compute_race(*load_inputs())
+        files = sorted(DATA_DIR.glob("fotmob_[0-9][0-9][0-9][0-9].csv"))
+        if files and (DATA_DIR / "fotmob_values.csv").exists():
+            race = add_fotmob_bio(race, pd.read_csv(files[-1]), pd.read_csv(DATA_DIR / "fotmob_values.csv"))
     except (FileNotFoundError, KeyError, ValueError):
         race = None
     history = pd.read_csv(HISTORY_PATH) if HISTORY_PATH.exists() else None

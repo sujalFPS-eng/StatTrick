@@ -18,6 +18,7 @@ from difflib import get_close_matches
 import pandas as pd
 
 from api import llm
+from api.news import OTHER_SPORT, SOCCER
 from api.services import GK_RANKED, KEEPER_STATS, _name_linker, _num, clubs_now, comparable, radar_metrics, season_rollup, stat_percentile
 from api.store import DETAIL_MIN, DETAILED_STATS, DataStore, search_key, to_records
 
@@ -341,6 +342,9 @@ def _llm_parse(text: str, columns) -> dict:
 
 
 def parse(store: DataStore, text: str) -> dict:
+    if OTHER_SPORT.search(text) and not SOCCER.search(text):
+        return {"players": [], "stats": [], "chart": "bar", "source": "rules", "suggestions": [], "top": None,
+                "notes": ["StatTrick only covers soccer. Try 'top 10 scorers in La Liga'."]}
     columns = set(store.players.columns)
     text, missing = _cut(text, MISSING_STATS)
     position, text = find_positions(text)
@@ -453,6 +457,9 @@ def top(store: DataStore, stat: str, basis: str = "per90", limit: int = 10, posi
                              "letters": r["position"] if "position" in r.columns else None,
                              "league": r.get("league"), "value": _num(r[col]), "minutes": _num(r["time"]) if "time" in r.columns else None})
         rows = rows.merge(df[["player", "pos_clean", "age_clean"]].rename(columns={"player": "_link"}), on="_link", how="left")
+        for c, known in (("pos_clean", "fotmob_position"), ("age_clean", "fotmob_age")):        # no StatTrick page, but FotMob knows
+            if known in r.columns:
+                rows[c] = rows[c].where(rows[c].notna(), pd.Series(r[known].to_numpy(), index=rows.index))
         rows["linked"] = rows["_link"].notna()
         games = _num(r["games"]).max() if "games" in r.columns else None
         season = str(r["season"].iloc[0]) if "season" in r.columns else "This season"
