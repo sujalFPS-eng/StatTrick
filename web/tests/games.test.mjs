@@ -15,10 +15,11 @@ test("higher or lower: the bigger number is right, but for age the earlier birth
   assert.equal(right(pair("age", "1985-02-05", "1987-06-24")), "a");
 });
 test("back four: a group, one away, or neither; over at four groups or four mistakes", () => {
-  const groups = [{ ids: [1, 2, 3, 4] }, { ids: [5, 6, 7, 8] }];
+  const groups = [{ ids: [1, 2, 3, 4], also: [5, 6] }, { ids: [5, 6, 7, 8] }];
   assert.equal(judge(groups, [4, 3, 2, 1]).group, groups[0]);
-  assert.deepEqual(judge(groups, [1, 2, 3, 5]), { group: null, oneAway: true });
-  assert.deepEqual(judge(groups, [1, 2, 6, 5]), { group: null, oneAway: false });
+  assert.deepEqual(judge(groups, [1, 2, 3, 5]), { group: null, oneAway: true, real: true });
+  assert.deepEqual(judge(groups, [1, 2, 6, 5]), { group: null, oneAway: false, real: true });       // a true link: no mistake
+  assert.deepEqual(judge(groups, [1, 2, 3, 7]), { group: null, oneAway: true, real: false });
   assert.ok(sameFour([1, 2, 3, 4], [4, 2, 3, 1]) && !sameFour([1, 2, 3, 4], [4, 2, 3, 5]));
   assert.deepEqual(["gggx", "ggxgg", "xxxx", "xgxgx"].map(fourOver), [false, true, true, false]);
 });
