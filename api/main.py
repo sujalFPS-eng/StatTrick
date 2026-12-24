@@ -197,7 +197,7 @@ def game_players():
 
 
 @app.get("/game/puzzle")
-def game_puzzle(date: str):
+def game_puzzle(date: Annotated[str, Query(pattern=game.KEY)]):
     return _guard(game.puzzle, date)
 
 

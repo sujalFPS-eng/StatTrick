@@ -16,6 +16,9 @@ Outputs
   data/game_players.json.gz   everyone who can be guessed, legends too: name, clubs, age, position, country, value line
 
 Hand-kept inputs
+  data/game_early_clubs.json  FotMob id -> senior clubs before 2015, where the value history starts, in order. An empty list
+                              means there were none. A possible answer who may have had some and isn't in the file is
+                              printed by the run, and the game says that it doesn't know.
   data/game_clubs.json        FotMob team id -> club name; null = youth or reserve side (left out of careers).
                               FotMob gives ids only. Names come from matching its history to Transfermarkt's by
                               player and date. A player with a club id that isn't here can't be an answer.
@@ -47,6 +50,7 @@ PUZZLES = DATA_DIR / "game_puzzles.json.gz"
 EXTRA = DATA_DIR / "game_extra.json.gz"
 PLAYERS = DATA_DIR / "game_players.json.gz"
 LEGENDS = DATA_DIR / "game_legends.json.gz"      # written by src/build_legends.py, by hand
+EARLY = DATA_DIR / "game_early_clubs.json"       # kept by hand
 
 LAUNCH = date(2026, 12, 23)        # puzzle 1
 PRESEASON = 14                     # earlier puzzles, so the archive isn't empty on day one
@@ -117,6 +121,13 @@ def write_gz(path: Path, payload) -> None:
 
 
 # ---------------------------------------------------------------------------- one career
+def early_clubs(known: dict, pid: int, dob: str, first: str) -> list[str] | None:
+    """Senior clubs from before the value history starts. None = there may be some, and nobody has looked them up."""
+    if str(pid) in known:
+        return known[str(pid)]["clubs"]
+    return None if first < "2015-12" and dob < "1998" else []
+
+
 def club_names(values: pd.DataFrame) -> dict[int, str | None]:
     """Team id -> name, None for youth and reserve sides. The hand-kept file wins over FotMob's current clubs,
     which name clubs a player joined after that file was made."""
@@ -268,7 +279,7 @@ def best_season(rows: pd.DataFrame, group: str) -> dict:
 
 # ---------------------------------------------------------------------------- everyone, then the answers
 def build_players(values: pd.DataFrame, history: pd.DataFrame, bios: pd.DataFrame, facts: dict[str, dict] | None = None) -> dict[int, dict]:
-    names, out = club_names(values), {}
+    names, out, early = club_names(values), {}, read_json(EARLY) or {}
     groups = dict(tuple(history.groupby("fotmob_id")))
     for r in values.itertuples():
         if r.fotmob_id not in groups or not isinstance(r.name, str) or not isinstance(r.date_of_birth, str):
@@ -285,7 +296,8 @@ def build_players(values: pd.DataFrame, history: pd.DataFrame, bios: pd.DataFram
             "name": r.name, "club": now, "dob": r.date_of_birth, "position": r.sub_position if isinstance(r.sub_position, str) else None,
             "group": GROUP.get(r.sub_position), "country": text("country_of_citizenship"), "foot": text("foot"),
             "height": num("height_in_cm"), "caps": num("international_caps"), "goals": num("international_goals"),
-            "shirt": (extra := (facts or {}).get(str(int(r.fotmob_id)), {})).get("shirt"), "trophies": cabinet(extra.get("trophies")), **c}
+            "shirt": (extra := (facts or {}).get(str(int(r.fotmob_id)), {})).get("shirt"), "trophies": cabinet(extra.get("trophies")),
+            "early": early_clubs(early, int(r.fotmob_id), r.date_of_birth, str(c["stints"][0]["from"]) if c["stints"] else "9999"), **c}
     return out
 
 
@@ -315,7 +327,7 @@ def build_pool(players: dict[int, dict], seasons: pd.DataFrame, blocked: set[int
                          "country": p["country"], "foot": p["foot"], "height": p["height"], "caps": p["caps"], "goals": p["goals"],
                          "season": best_season(by_key[k], p["group"]), "points": p["points"], "stints": p["stints"],
                          "hidden": hidden_stint(p["stints"], p["points"][-1][0]), "initials": initials(p["name"]),
-                         "shirt": p.get("shirt"), "trophies": p.get("trophies")}
+                         "shirt": p.get("shirt"), "trophies": p.get("trophies"), "early": p.get("early", [])}
     # the clubs, position and country of two players match: the clues can't tell them apart
     twins = Counter((tuple(s["club"] for s in p["stints"]), p["position"], p["country"]) for p in pool.values())
     return {i: p for i, p in pool.items() if twins[(tuple(s["club"] for s in p["stints"]), p["position"], p["country"])] == 1}
@@ -394,8 +406,8 @@ def schedule(pool: dict[int, dict], old: dict[str, dict], today: date, blocked: 
         if was and (d <= frozen or was["id"] in pools(d)):
             # a player who grew out of a tier keeps the day: difficulty is a guide, a calendar that jumps isn't
             # a frozen puzzle keeps every fact it has, and gains only kinds of fact it was built without;
-            # trophies are a plain list that no other clue depends on, so corrections to it always go in
-            fresh = {k: v for k, v in both.get(was["id"], {}).items() if was.get(k) is None or (k == "trophies" and v is not None)}
+            # trophies and early clubs are plain lists that no other clue depends on, so corrections to them always go in
+            fresh = {k: v for k, v in both.get(was["id"], {}).items() if was.get(k) is None or (k in ("trophies", "early") and v is not None)}
             out[d.isoformat()] = {**was, **fresh} if d <= frozen else both[was["id"]]
     used: dict[int, list[date]] = {}
     for iso, p in out.items():
@@ -451,6 +463,8 @@ def main() -> int:
     sizes = Counter(p["tier"] for p in pool.values())
     print(f"{len(players):,} players to guess, {len(pool)} possible answers: " + ", ".join(f"{t} {sizes[t]}" for t in "ABC"))
     print(f"Trophies known for {sum(p['trophies'] is not None for p in pool.values())}, teammates for {sum(bool(p['teammates']) for p in pool.values())}")
+    if gaps := [f"{p['name']} ({i})" for i, p in pool.items() if p["early"] is None]:
+        print(f"Clubs before 2015 not looked up, add to {EARLY.name}: " + ", ".join(gaps))
     if len(pool) < 100:
         print("Too few possible answers: keeping the calendar as it is.")
         return 1

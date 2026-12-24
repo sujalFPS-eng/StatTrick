@@ -190,6 +190,24 @@ def test_tomorrows_puzzle_stays_shut(client):
     assert c.post("/game/turn", json={"date": day, "turn": 7, "guess": None}).status_code == 422
 
 
+def test_clubs_from_before_2015(client, pool):
+    known = {"7": {"name": "Old Hand", "clubs": ["First", "Hidden"]}}
+    assert bg.early_clubs(known, 7, "1988-01-01", "2014-12-31") == ["First", "Hidden"]
+    assert bg.early_clubs(known, 8, "1988-01-01", "2014-12-31") is None and bg.early_clubs(known, 9, "2003-01-01", "2019-06-30") == []     # not looked up is not "none"
+    path, mates = (next(c for c in game.clues({**player(1), "hidden": "Hidden", "early": ["First", "Hidden"]}) if c["kind"] == k) for k in ("path", "mates"))
+    assert path["early"] == ["First", None] and mates["early"] == ["First", "Hidden"]
+    day = (bg.LAUNCH + timedelta(days=1)).isoformat()
+    old = bg.schedule(pool, {}, bg.LAUNCH)
+    fixed = bg.schedule({i: {**p, "early": ["First"]} for i, p in pool.items()}, old, bg.LAUNCH)
+    assert fixed[day]["early"] == ["First"] and fixed[day]["id"] == old[day]["id"]                      # reaches a frozen day
+
+
+def test_a_date_that_is_no_date_is_refused(client):
+    c, _ = client
+    assert c.get("/game/puzzle", params={"date": "garbage"}).status_code == 422
+    assert c.get("/game/puzzle", params={"date": "2026-99-99"}).status_code == 404
+
+
 def test_extra_puzzles(client, pool):
     c, day = client
     assert c.get("/game/calendar").json()["extra"] == ["x-0000000a"]
@@ -209,6 +227,7 @@ def test_the_published_calendar_is_playable():
     assert len(cal) > 300 and len(more) > 50
     for day, p in [*cal.items(), *more.items()]:
         assert str(p["id"]) in everyone, day
+        assert p.get("legend") or p["early"] is not None, f"{p['name']}: look up their clubs before 2015 for game_early_clubs.json"
         assert len(p["stints"]) >= 2 and p["hidden"] in {s["club"] for s in p["stints"]} and all(s["club"] for s in p["stints"]), day
         assert p["country"] and p["height"] > 150, day
         if p.get("legend"):
