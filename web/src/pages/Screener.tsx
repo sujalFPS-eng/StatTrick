@@ -19,7 +19,7 @@ const MODES = [
 ];
 const COLS = live(["player", "squad", "pos_clean", "age_clean", "contract_years_left", "actual_value_m", "predicted_value_m", "edge_z", "surplus_value_m", "forecast_change_pct", "league", "pred_value_low_m", "surplus_pct", "priced_at"]);
 /** Blue dots: forecast to rise while forecasts are on, else a market price under the fair range. */
-const FLAG = FORECASTS_ON ? { flagLabel: "Forecast to rise" } : { flagLabel: "Below its fair range", restLabel: "Inside its fair range" };
+const FLAG = FORECASTS_ON ? { flagLabel: "Forecast to rise" } : { flagLabel: "Cheaper than fair", restLabel: "Fair price" };
 const flagged = (r: Row) => (FORECASTS_ON ? (nOf(r, "forecast_change_pct") ?? 0) > 0 : (nOf(r, "actual_value_m") ?? 0) < (nOf(r, "pred_value_low_m") ?? 0));
 const START = { rank: "edge_z", max_age: 24, min_score: 1, min_minutes: 1500, max_value: 150, min_contract: 0, only_outside_band: true, only_exact: true, only_rising: false, stayed: true, position: "", league: "" };
 type Filters = typeof START;
@@ -54,7 +54,7 @@ export default function Screener() {
     <>
       <PageHeader title="Find bargains" eyebrow="Players who cost less than their performances suggest" tone="blue" motif="goal"
         finding={res.error ? undefined : !d ? null : !best ? "Nobody matches these filters." : `${plural(d.matched, "player")} ${d.matched === 1 ? "matches" : "match"}. ${sOf(best, "player")} is top of the list: the market says ${eur(best.actual_value_m)}, our estimate is ${eur(best.predicted_value_m)}${best.priced_at ? `, but that price is from their time at ${best.priced_at}` : ""}.`}>
-        {d && best && <HeadStats items={[{ label: "Players", value: d.matched, note: d.matched > rows.length ? `the best ${rows.length} are drawn` : "all drawn below" }, { label: "All the gaps together", value: eur(d.combined_edge_m), note: "our estimates minus their prices" }, { label: "Typical age", value: ageOf(d.median_age), note: `${rows.filter(flagged).length} ${FORECASTS_ON ? "forecast to rise" : "below their fair range"}` }]} />}
+        {d && best && <HeadStats items={[{ label: "Players", value: d.matched, note: d.matched > rows.length ? `the best ${rows.length} are drawn` : "all drawn below" }, { label: "All the gaps together", value: eur(d.combined_edge_m), note: "our estimates minus their prices" }, { label: "Typical age", value: ageOf(d.median_age), note: `${rows.filter(flagged).length} ${FORECASTS_ON ? "forecast to rise" : "cheaper than fair"}` }]} />}
       </PageHeader>
       <SiblingTabs group="scouting" />
 

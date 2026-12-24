@@ -25,7 +25,6 @@ export const POS_UNIT: Record<string, string> = { GK: "GK", CB: "DEF", FULLBACK:
 /** What a column means: on hover in table headers, and spelled out under the table. */
 export const HINTS: Record<string, string> = {
   ...Object.fromEntries(Object.entries(TERMS).map(([k, [, text]]) => [k, text])),
-  fit: "How well the club suits the player, going by past transfers: 80 means better than 80 of 100 clubs. It looks at style, price level and league.",
   forecast_value_m: "The price we expect next June.", forecast_change_pct: "From today's price to the price we expect next June. Blank when the price has moved too far since the forecast was made.",
 };
 
