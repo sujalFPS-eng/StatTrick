@@ -14,7 +14,7 @@ sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 # 2. Now Python can safely find and import from the src folder
 from src.similarity_engine import PlayerSimilarityEngine
 from src.system_fit import SystemFitEngine
-from src.common import DATA_DIR, SURE_MATCHES, canon_club, name_key, read_json
+from src.common import DATA_DIR, FORECASTS_ON, SURE_MATCHES, canon_club, name_key, read_json
 from src.database import SCHEMA as DB_SCHEMA, read_table
 
 st.set_page_config(
@@ -61,7 +61,7 @@ METRIC_LABELS = {
     "tkl_per90": "Tackles / 90",
     "int_per90": "Interceptions / 90",
     "clr_per90": "Clearances / 90",
-    "blk_per90": "Blocks / 90",
+    "blk_per90": "Shots Blocked / 90",
     "aer_won_per90": "Aerials Won / 90",
     "saves_per90": "Saves / 90",
     "psxg_net_per90": "PSxG Net / 90",
@@ -926,6 +926,8 @@ def load_data():
         
     df.columns = [c.lower() for c in df.columns]
     df = df.loc[:, ~df.columns.duplicated()].copy()
+    if not FORECASTS_ON:
+        df = df.drop(columns=[c for c in df.columns if c.startswith("forecast_")])
     
     if "pos_clean" not in df.columns:
         pos_cols = [c for c in df.columns if c.startswith("pos_clean_")]
@@ -1336,11 +1338,11 @@ with tab1:
         if len(vh) >= 2:
             st.write("")
             with st.container(border=True):
-                st.markdown('<div class="panel-title">Transfermarkt value over time · and where the forecast puts it next</div>',
+                st.markdown('<div class="panel-title">Market value over time</div>',
                             unsafe_allow_html=True)
                 fig_val = go.Figure()
                 fig_val.add_trace(go.Scatter(
-                    x=vh["date"], y=vh["value_m"], mode="lines+markers", name="Transfermarkt value",
+                    x=vh["date"], y=vh["value_m"], mode="lines+markers", name="Market value",
                     line=dict(color=CYAN, width=2.5), marker=dict(size=6, color=INK, line=dict(color=CYAN, width=2)),
                     hovertemplate="%{x|%b %Y}<br>€%{y:.1f}M<extra></extra>"))
                 if fc_val is not None and pd.notna(fc_val):
@@ -1367,8 +1369,11 @@ with tab1:
                                       legend=dict(orientation="h", y=1.12, x=0), yaxis_title="€M",
                                       yaxis=dict(rangemode="tozero"))
                 st.plotly_chart(apply_custom_theme(fig_val), use_container_width=True, config={"displayModeBar": False})
-                st.caption("Solid line: Transfermarkt's published valuations. Dashed line and diamond: the forecast, with "
-                           "the range that held 70% of back-test misses. Dotted line: what his output alone is worth today.")
+                st.caption("Solid line: FotMob's market values. FotMob changed how it works them out in January 2026, so a "
+                           "jump at that point is the new method, not a real rise or fall. Dotted line: what his output "
+                           "alone is worth today."
+                           + (" Dashed line and diamond: the forecast, with the range that held 70% of back-test misses."
+                              if fc_val is not None and pd.notna(fc_val) else ""))
 
         st.write("")
         with st.container(border=True):
@@ -1786,8 +1791,7 @@ with tab2:
                                      disabled=not has_edge)
         only_exact = opt2.checkbox("Only exact Transfermarkt name matches", value=True)
         has_fc = "forecast_change_pct" in df_master.columns
-        only_rising = st.checkbox("Only players whose market value is forecast to rise", value=False,
-                                  disabled=not has_fc,
+        only_rising = has_fc and st.checkbox("Only players whose market value is forecast to rise", value=False,
                                   help="Uses the separate 12-month market forecast. Combined with the fair-band "
                                        "filter this finds players who are cheap for their output AND expected "
                                        "to get more expensive.")
@@ -2158,7 +2162,11 @@ with tab5:
     _approx = int((~df_master["match_method"].isin(SURE_MATCHES)).sum()) if "match_method" in df_master.columns else 0
 
     _fc = metrics.get("forecast", {}) if isinstance(metrics, dict) else {}
-    if _fc.get("available"):
+    if not FORECASTS_ON:
+        _fc_text = ("Switched off. FotMob changed how it prices players in January 2026, and a forecast trained across that "
+                    "change misses by more than assuming no change. It comes back once there is a full year of prices "
+                    "from one method.")
+    elif _fc.get("available"):
         _fc_text = (
             f"A third number, separate from the two above: where Transfermarkt is likely to put his value in "
             f"12 months (forecast for {_fc.get('forecast_for')}, from values as of {_fc.get('value_as_of')}). "

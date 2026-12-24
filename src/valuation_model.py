@@ -34,7 +34,8 @@ from src.common import (
     DATA_DIR, canon_club, canon_league, canon_season, current_season_start, make_pkey,
     SURE_MATCHES, name_key, season_start, season_weight, today, write_json,
 )
-from src.common import infer_live_season_start, read_json, season_label
+from src.common import FORECASTS_ON, infer_live_season_start, read_json, season_label
+from src.identity import link_fotmob_ids, load_bios
 from src.market_forecast import build_market_forecast
 
 MIN_CAREER_MINUTES = 1500      # deduplicated minutes across all seasons
@@ -73,8 +74,10 @@ CLEANED_MAP = {
     "total shots": "sh", "tackles attempted": "tkl", "interceptions": "int",
     "clearances": "clr", "saves": "saves",
 }
+# blk = SHOTS blocked. FBref's own "Blocks" also counts blocked passes (about 1.1 per 90 against 0.35), and FotMob,
+# the source since 2025-26, only publishes blocked shots, so that is the one definition used for every season.
 MAP_2425 = {                              # plain 'blocks' (passing table) is dropped first
-    "blocks_stats_defense": "blk", "won": "aer_won", "psxg+/-": "psxg_net",
+    "sh_stats_defense": "blk", "won": "aer_won", "psxg+/-": "psxg_net",
 }
 
 def _yyzz_season(stem: str) -> str | None:
@@ -142,8 +145,8 @@ def load_source(fname, tag, rank, season, colmap, drop) -> pd.DataFrame | None:
 
     # derived stats for the cleaned_* files
     if tag == "cleaned":
-        if {"shots blocked", "passes blocked"} <= set(df.columns):
-            df["blk"] = _num(df["shots blocked"]) + _num(df["passes blocked"])
+        if "shots blocked" in df.columns:
+            df["blk"] = _num(df["shots blocked"])
         # 'total shots' has already been renamed to 'sh' by CLEANED_MAP above
         if {"sh", "% shots on target"} <= set(df.columns):
             df["sot"] = (_num(df["sh"]) * _num(df["% shots on target"]) / 100).round()
@@ -219,6 +222,15 @@ def _match_understat(df: pd.DataFrame, idx, u: pd.DataFrame, minutes_ok) -> list
     by_name = u.groupby("nk").indices
     used: set = set()
     pending = []
+    if "fotmob_id" in u.columns and "fotmob_id" in df.columns:  # pass 0: FotMob's own id, stint by stint
+        by_id = u.groupby("fotmob_id").indices
+        ours = df.loc[idx, ["fotmob_id", "squad"]]
+        ours = ours[ours["fotmob_id"].isin(by_id.keys())]
+        for r in ours.itertuples():
+            cand = sorted(by_id[r.fotmob_id], key=lambda i: (r.squad in u.at[i, "teams"], u.at[i, "time"]), reverse=True)
+            used.update(cand)
+            pending.append((pd.Index([r.Index]), cand[0]))
+        idx = pd.Index(idx).difference(ours.index, sort=False)
     for pkey, g in df.loc[idx].groupby("pkey", sort=False):     # pass 1: exact names
         nk, squads, mins = name_key(g["player"].iloc[0]), set(g["squad"]), g["min"].sum()
         cand = [i for i in by_name.get(nk, []) if i not in used]
@@ -246,6 +258,75 @@ def _match_understat(df: pd.DataFrame, idx, u: pd.DataFrame, minutes_ok) -> list
     return pending
 
 
+def _refresh_by_id(df: pd.DataFrame, season: str, u: pd.DataFrame, src: str, add: bool,
+                   bios: pd.DataFrame | None) -> tuple[pd.DataFrame, set, int, int]:
+    """One FotMob season file against the rows that carry a FotMob id: no names involved.
+    FotMob has one row per player and league (a move inside a league is one row, under the new club), so when it is
+    a full match or more ahead, its rows replace the stints we hold. With `add`, a player with no row this season
+    gets one: from his earlier seasons, else from his FotMob bio.
+    Returns (df, the rows of u that are dealt with, refreshed, added)."""
+    here = df[(df["season"] == season) & df["fotmob_id"].notna()]
+    held = {i: list(g.index) for i, g in here.groupby("fotmob_id")}
+    past = (df[(df["season"] < season) & df["fotmob_id"].notna()].sort_values(["season", "min"])
+            .drop_duplicates("fotmob_id", keep="last").set_index("fotmob_id"))
+    known = bios.set_index("fotmob_id") if bios is not None else pd.DataFrame()
+    taken = set(df["pkey"])
+    done, drop, new, refreshed, added = set(), [], [], 0, 0
+
+    def fill(row, i):
+        """FotMob's totals for row i of u; what FotMob leaves out keeps its per-90 rate."""
+        ut, old = float(u.at[i, "time"]), float(row["min"]) if pd.notna(row["min"]) else 0.0
+        for c in RAW_STATS:
+            row[c] = row[c] * ut / old if old > 0 and pd.notna(row[c]) else np.nan
+        for col, ucol in UNDERSTAT_TOTALS.items():
+            if ucol in u.columns and pd.notna(u.at[i, ucol]):
+                row[col] = float(u.at[i, ucol])
+        row["min"], row["min_src"] = ut, src
+        if "league" in u.columns:
+            row["league"] = canon_league(u.at[i, "league"])
+        return row
+
+    for pid, g in u.groupby("fotmob_id"):
+        rows = held.get(pid, [])
+        if rows:
+            done |= set(g.index)
+            if g["time"].sum() < df.loc[rows, "min"].sum() + 90:
+                continue
+            left = list(rows)
+            for i in g.sort_values("time", ascending=False).index:
+                same = [r for r in left if df.at[r, "squad"] in u.at[i, "teams"]]
+                base = df.loc[same[0] if same else rows[0]].copy()
+                if same:
+                    left.remove(same[0])
+                else:
+                    base["squad"] = next(iter(u.at[i, "teams"]))
+                new.append(fill(base, i))
+            drop += rows
+            refreshed += 1
+        elif add and (pid in past.index or pid in known.index):
+            done |= set(g.index)
+            who = past.loc[pid] if pid in past.index else known.loc[pid]
+            pkey = who["pkey"]
+            if pid not in past.index and pkey in taken:              # a namesake born the same year
+                pkey = f"{pkey}|{int(pid)}"
+            taken.add(pkey)
+            for i in g.index:
+                row = pd.Series({c: np.nan for c in df.columns}, dtype=object)
+                row["player"], row["born"], row["pos"] = who["player" if pid in past.index else "name"], who["born"], who["pos"]
+                row["pkey"], row["fotmob_id"], row["season"] = pkey, pid, season
+                row["squad"], row["age"] = next(iter(u.at[i, "teams"])), season_start(season) - who["born"]
+                row["league"], row["src"], row["rank"] = who.get("league"), src, 3
+                new.append(fill(row, i))
+            added += 1
+    if new:
+        fresh = pd.DataFrame(new, columns=df.columns)
+        for c in df.columns:
+            if pd.api.types.is_numeric_dtype(df[c]):
+                fresh[c] = pd.to_numeric(fresh[c])
+        df = pd.concat([df.drop(index=drop), fresh], ignore_index=True)
+    return df, done, refreshed, added
+
+
 def refresh_from_understat(df: pd.DataFrame, files: list[Path] | None = None) -> pd.DataFrame:
     """Keep recent minutes, goals, assists and shots current when the FBref scrape fails.
 
@@ -261,6 +342,8 @@ def refresh_from_understat(df: pd.DataFrame, files: list[Path] | None = None) ->
         earlier FBref seasons identify him (birth year, position). Players new to the Big 5 have no
         birth year to key on and are left out.
     Players who changed club mid-season (several FBref rows) are left as FBref has them.
+    Rows that carry a FotMob id (src/identity.py) are matched to FotMob's file on that id instead
+    (_refresh_by_id), which also covers mid-season moves and players new to the Big 5.
     Where each row's minutes came from is recorded in `min_src`."""
     df["min_src"] = "fbref"
     if "mp" not in df.columns:
@@ -269,6 +352,8 @@ def refresh_from_understat(df: pd.DataFrame, files: list[Path] | None = None) ->
     files = _understat_files() if files is None else files
     cur = current_season_start()
     refreshed = added = 0
+    by_id = "fotmob_id" in df.columns and df["fotmob_id"].notna().any()
+    bios = load_bios() if by_id else None
     for path in files:
         loaded = _load_understat(path)
         if loaded is None:
@@ -276,7 +361,13 @@ def refresh_from_understat(df: pd.DataFrame, files: list[Path] | None = None) ->
         season, u = loaded
         if season_start(season) < cur - 1:
             continue
-        idx = df.index[df["season"] == season]
+        linked = by_id and "fotmob_id" in u.columns
+        if linked:
+            df, done, n_ref, n_add = _refresh_by_id(df, season, u, _source_name(path), season_start(season) == cur, bios)
+            refreshed, added = refreshed + n_ref, added + n_add
+            u = u.drop(index=sorted(done)).reset_index(drop=True)
+        in_season = set(df.loc[df["season"] == season, "pkey"])
+        idx = df.index[(df["season"] == season) & (df["fotmob_id"].isna() if linked else True)]
         # Understat can be ahead of a stale FBref row, never meaningfully behind it
         pending = _match_understat(df, idx, u, lambda ut, mins: ut >= mins - 120)
         for rows, hit in pending:
@@ -298,7 +389,6 @@ def refresh_from_understat(df: pd.DataFrame, files: list[Path] | None = None) ->
         if season_start(season) != cur:
             continue
         matched = {hit for _, hit in pending if hit is not None}
-        in_season = set(df.loc[idx, "pkey"])
         hist = df[df["season"] < season].sort_values("season").drop_duplicates("pkey", keep="last")
         hist = hist.assign(nk=hist["player"].map(name_key)).reset_index(drop=True)
         by_nk = hist.groupby("nk").indices
@@ -360,7 +450,7 @@ def attach_understat(df: pd.DataFrame, files: list[Path] | None = None) -> pd.Da
                 continue
             matched += 1
             if "fotmob_id" in u.columns and pd.notna(u.at[hit, "fotmob_id"]):
-                df.loc[rows, "fotmob_id"] = u.at[hit, "fotmob_id"]
+                df.loc[rows, "fotmob_id"] = df.loc[rows, "fotmob_id"].fillna(u.at[hit, "fotmob_id"])
             for col, ucol in FILL_RATES.items():
                 if ucol not in u.columns or pd.isna(u.at[hit, ucol]):
                     continue
@@ -408,6 +498,7 @@ def build_player_seasons() -> pd.DataFrame:
     twins = df.groupby(["pkey", "season"]).filter(lambda g: len(g) > 1 and g["min"].nunique() < len(g))
     print(f"Possible residual club-spelling duplicates: {len(twins)} rows")
 
+    df = link_fotmob_ids(df)
     df = refresh_from_understat(df)
     df = attach_understat(df)
 
@@ -970,7 +1061,10 @@ def build_valuation_model():
                          gone_match[["pkey", "tm_player_id", "dob"]] if len(gone_match) else None],
                         ignore_index=True)
         forecast, forecast_metrics, value_history = build_market_forecast(ps, ids)
-        if forecast is not None:
+        if forecast is not None and not FORECASTS_ON:           # the dated price history is still used
+            forecast_metrics = {"available": False, "reason": "switched off: see FORECASTS_ON in src/common.py"}
+            value_history = value_history[value_history["pkey"].isin(set(df["pkey"]))]
+        elif forecast is not None:
             df = df.merge(forecast, on="pkey", how="left")
             value_history = value_history[value_history["pkey"].isin(set(df["pkey"]))]
         else:

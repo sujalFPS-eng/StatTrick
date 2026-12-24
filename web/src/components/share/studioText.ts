@@ -1,5 +1,6 @@
 import type { StudioData } from "../../lib/api";
 import { eur, label, monthYear, posPlural, season } from "../../lib/format";
+import { NEW_PRICES, PRICE_NOTE } from "../../lib/flags";
 import { lower } from "../charts/geometry";
 import { ordinal } from "../charts/shared";
 import { ENOUGH, NOUN } from "../pages/bits";
@@ -28,7 +29,7 @@ export function headline(d: StudioData): string {
     const got = (d.series ?? []).map((x) => ({ name: x.player, pts: x.points.filter((p) => p.value !== null) })).filter((x) => x.pts.length > 1);
     const show = (v: number) => (d.chart === "value" ? eur(v) : v.toFixed(2)), when = (p: { season?: string; date?: string }) => (p.date ? monthYear(p.date) : season(p.season));
     if (got.length === 1) {
-      const { name, pts } = got[0], p0 = pts[0], p1 = pts[pts.length - 1], top = pts.reduce((m, p) => (p.value! > m.value! ? p : m)), its = d.chart === "value" ? "market price" : `${noun(s)} per 90`;
+      const { name, pts: all } = got[0], recent = all.filter((p) => p.date && p.date >= NEW_PRICES), pts = recent.length > 1 ? recent : all, p0 = pts[0], p1 = pts[pts.length - 1], top = pts.reduce((m, p) => (p.value! > m.value! ? p : m)), its = d.chart === "value" ? "market price" : `${noun(s)} per 90`;
       if (top.value! > p1.value!) return `${name}'s ${its} peaked at ${show(top.value!)} in ${when(top)}. In ${when(p1)}: ${show(p1.value!)}.`;
       return `${name}'s ${its}: ${show(p0.value!)} in ${when(p0)}, ${show(p1.value!)} in ${when(p1)}.`;
     }
@@ -59,7 +60,7 @@ export function explain(d: StudioData): string {
     case "swarm": return `Every dot is one of the ${poolOf(d)} active this season, with at least 450 minutes recorded. Recent seasons count more.`;
     case "scatter": return `Every dot is one of the ${poolOf(d)} active this season, with at least 450 minutes recorded. Recent seasons count more.`;
     case "line": return "One point per season. A gap means the stat wasn't recorded.";
-    case "value": return "FotMob's market price at each update.";
+    case "value": return `FotMob's market price at each update.${(d.series ?? []).some((x) => x.points.some((p) => p.date && p.date < NEW_PRICES)) ? ` ${PRICE_NOTE}` : ""}`;
     default: return "Each stat has its own scale. Per-90 numbers start in 2021-22 and count recent seasons more.";
   }
 }

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { enc, url, useApi, useDebounced, type Compare, type Meta, type PlayerDetail, type Replace as R, type SearchHit } from "../lib/api";
+import { live } from "../lib/flags";
 import { eur, HINTS, posName, posPlural } from "../lib/format";
 import { useShortlist } from "../lib/shortlist";
 import { useUrlState } from "../lib/urlState";
@@ -11,7 +12,7 @@ import PageHeader, { SiblingTabs } from "../components/PageHeader";
 import { ageOf, clubOf, ENOUGH, flyRows, nOf, PlotCard, plural, PRICES, SaveButton, score, settled, sOf, STATS, tall, useDates } from "../components/pages/bits";
 import { Busy, EmptyState, ErrorBox, Skeleton } from "../components/Status";
 
-const COLS = ["player", "squad", "pos_clean", "age_clean", "similarity", "fit", "actual_value_m", "predicted_value_m", "edge_z", "forecast_change_pct", "contract_years_left"];
+const COLS = live(["player", "squad", "pos_clean", "age_clean", "similarity", "fit", "actual_value_m", "predicted_value_m", "edge_z", "forecast_change_pct", "contract_years_left"]);
 /** budget 0 = let the API suggest one; vs = the candidate shown face to face. */
 const START = { club: "", budget: 0, age: 28, same: true, rank: "blend", vs: "" };
 const RANKS = [["blend", "Best overall"], ["similarity", "Most alike"], ["edge", "Best value"], ["fit", "Best club fit"]];

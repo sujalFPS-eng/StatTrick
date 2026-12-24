@@ -102,7 +102,7 @@ export function HeadStats({ items }: { items: { label: string; value: ReactNode;
 /** Stats as they read in a sentence. */
 export const NOUN: Record<string, string> = {
   gls_per90: "goals", ast_per90: "assists", xg_per90: "xG", xag_per90: "xA", sh_per90: "shots", sot_per90: "shots on target", prgc_per90: "progressive carries", prgp_per90: "progressive passes",
-  tkl_per90: "tackles", int_per90: "interceptions", clr_per90: "clearances", blk_per90: "blocks", aer_won_per90: "aerial duels won", saves_per90: "saves", psxg_net_per90: "goals prevented",
+  tkl_per90: "tackles", int_per90: "interceptions", clr_per90: "clearances", blk_per90: "shots blocked", aer_won_per90: "aerial duels won", saves_per90: "saves", psxg_net_per90: "goals prevented",
 };
 
 const CLUB = "stattrick.club";

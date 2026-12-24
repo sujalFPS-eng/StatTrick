@@ -2,7 +2,7 @@ export const LABELS: Record<string, string> = {
   gls_per90: "Goals / 90", ast_per90: "Assists / 90", xg_per90: "xG / 90", xag_per90: "xA / 90",
   sh_per90: "Shots / 90", sot_per90: "Shots on target / 90", prgc_per90: "Prog. carries / 90",
   prgp_per90: "Prog. passes / 90", tkl_per90: "Tackles / 90", int_per90: "Interceptions / 90",
-  clr_per90: "Clearances / 90", blk_per90: "Blocks / 90", aer_won_per90: "Aerials won / 90",
+  clr_per90: "Clearances / 90", blk_per90: "Shots blocked / 90", aer_won_per90: "Aerials won / 90",
   saves_per90: "Saves / 90", psxg_net_per90: "Goals prevented / 90", min_per_app: "Minutes per app",
   min: "Minutes since 2021-22", actual_value_m: "Market price", predicted_value_m: "Model price",
   pred_value_low_m: "Fair range from", status_premium_m: "Status premium", forecast_value_m: "Forecast",
@@ -15,7 +15,7 @@ export const LABELS: Record<string, string> = {
 export const SHORT: Record<string, string> = {
   gls_per90: "Goals", ast_per90: "Assists", xg_per90: "xG", xag_per90: "xA", sh_per90: "Shots",
   sot_per90: "On target", prgc_per90: "Carries", prgp_per90: "Prog. passes", tkl_per90: "Tackles",
-  int_per90: "Interceptions", clr_per90: "Clearances", blk_per90: "Blocks", aer_won_per90: "Aerials",
+  int_per90: "Interceptions", clr_per90: "Clearances", blk_per90: "Shots blocked", aer_won_per90: "Aerials",
   saves_per90: "Saves", psxg_net_per90: "Goals prevented", min: "Minutes",
 };
 

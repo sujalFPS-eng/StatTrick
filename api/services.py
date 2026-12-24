@@ -12,7 +12,7 @@ from html import unescape
 import numpy as np
 import pandas as pd
 
-from src.common import DATA_DIR, SURE_MATCHES, read_json
+from src.common import DATA_DIR, FORECASTS_ON, SURE_MATCHES, read_json
 from api.llm import available as llm_available
 from api.store import DETAIL_MIN, DataStore, search_key, to_records
 
@@ -459,8 +459,11 @@ def team(store: DataStore, club: str, active_only: bool = True) -> dict:
 
 
 def methodology() -> dict:
+    metrics = read_json(DATA_DIR / "model_metrics.json", default={})
+    if not FORECASTS_ON:
+        metrics.pop("forecast", None)
     return {
-        "model_metrics": read_json(DATA_DIR / "model_metrics.json", default={}),
+        "model_metrics": metrics,
         "feature_importance": read_json(DATA_DIR / "feature_importance.json", default={}),
         "clone_validation": read_json(DATA_DIR / "clone_validation.json", default={}),
     }

@@ -3,6 +3,7 @@ import { PlayerNews } from "./News";
 import { useEffect, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { enc, getJson, url, useApi, type Clone, type Fit, type Meta, type PlayerDetail, type Row, type SearchHit, type StudioData, type ValueHistory } from "../lib/api";
+import { FORECASTS_ON, NEW_PRICES, PRICE_NOTE } from "../lib/flags";
 import { eur, int, label, monthYear, pct, POS_UNIT, posName, posPlural, season, short, UNITS, years } from "../lib/format";
 import { useShortlist } from "../lib/shortlist";
 import { useUrlState } from "../lib/urlState";
@@ -95,7 +96,7 @@ function PlayerView({ d }: { d: PlayerDetail }) {
         <Link className="btn ghost" to="/stories">See stories</Link>
       </section>
 
-      <div className="grid trio">
+      <div className={FORECASTS_ON ? "grid trio" : "grid"}>
         <section className="card">
           <h2>Style</h2>
           {!tiles.length && <p className="muted" style={{ margin: 0 }}>{tooFew(d)}</p>}
@@ -109,7 +110,7 @@ function PlayerView({ d }: { d: PlayerDetail }) {
           </div>
           {tiles.length > 0 && <div className="small muted">Percentile among {posPlural(p.pos_clean)}, per 90 minutes.{unproven && ` ${tooFew(d)}`}</div>}
         </section>
-        <ForecastCard p={p} />
+        {FORECASTS_ON && <ForecastCard p={p} />}
         <FitCard player={p.player} home={p.squad} />
       </div>
 
@@ -175,11 +176,14 @@ function ValueCard({ player, p }: { player: string; p: PlayerDetail["profile"] }
   if (!vh.data && !vh.error) return <section className="card"><Skeleton height={320} /></section>;
   if (!vh.data || vh.data.points.length < 2) return null;
   const pts = vh.data.points, last = pts[pts.length - 1].date;
-  const peak = pts.reduce((a, b) => ((b.value_m ?? 0) > (a.value_m ?? 0) ? b : a)), now = pts[pts.length - 1].value_m ?? 0, atPeak = now >= (peak.value_m ?? 0);
+  // prices from before January 2026 came from another method, so peaks and changes are only read inside one of the two
+  const recent = pts.filter((x) => x.date >= NEW_PRICES), same = recent.length > 1 ? recent : pts, mixed = recent.length > 0 && recent.length < pts.length, since = monthYear(same[0].date);
+  const peak = same.reduce((a, b) => ((b.value_m ?? 0) > (a.value_m ?? 0) ? b : a)), now = pts[pts.length - 1].value_m ?? 0, atPeak = now >= (peak.value_m ?? 0);
   return (
-    <PlotCard id="value" title="Market value over time" question={atPeak ? `At their highest price yet, ${eur(now)}.` : `Peaked at ${eur(peak.value_m)} in ${peak.date.slice(0, 4)}, now ${eur(now)}.`} from="FotMob" asOf={dates.values} path={`/player/${enc(player)}`}
-      hook={atPeak ? `${player} went from ${eur(pts[0].value_m)} to ${eur(now)}` : `${player} was worth ${eur(peak.value_m)} in ${peak.date.slice(0, 4)}. By ${new Date(last).toLocaleDateString("en-GB", { month: "long", year: "numeric" })}: ${eur(now)}`}
-      draw={(q) => <ValueLines series={[{ name: player, points: pts.map((x) => ({ x: x.date, y: x.value_m })), forecast: p.forecast_value_m != null && p.forecast_for ? { x: p.forecast_for, y: p.forecast_value_m, low: p.forecast_low_m, high: p.forecast_high_m } : null }]} yLabel="Market price" yFormat={eurTick} tipFormat={eur} {...q} />} />
+    <PlotCard id="value" title="Market value over time" question={atPeak ? `${eur(now)} now, the highest since ${since}.` : `${eur(now)} now. The highest since ${since} was ${eur(peak.value_m)}, in ${monthYear(peak.date)}.`}
+      note={mixed && PRICE_NOTE} from="FotMob" asOf={dates.values} path={`/player/${enc(player)}`}
+      hook={atPeak ? (same[0].value_m === now ? `${player} is priced at ${eur(now)}` : `${player} went from ${eur(same[0].value_m)} to ${eur(now)} since ${since}`) : `${player} was priced at ${eur(peak.value_m)} in ${monthYear(peak.date)}. By ${new Date(last).toLocaleDateString("en-GB", { month: "long", year: "numeric" })}: ${eur(now)}`}
+      draw={(q) => <ValueLines series={[{ name: player, points: pts.map((x) => ({ x: x.date, y: x.value_m })), forecast: FORECASTS_ON && p.forecast_value_m != null && p.forecast_for ? { x: p.forecast_for, y: p.forecast_value_m, low: p.forecast_low_m, high: p.forecast_high_m } : null }]} yLabel="Market price" yFormat={eurTick} tipFormat={eur} {...q} />} />
   );
 }
 
