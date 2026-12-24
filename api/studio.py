@@ -473,6 +473,8 @@ def top(store: DataStore, stat: str, basis: str = "per90", limit: int = 10, posi
         rows = _pool(df, []).assign(value=lambda d: _num(d[stat]), linked=True).rename(columns={"min": "minutes"})
         if stat in DETAILED_STATS and "detail_minutes" in rows.columns:
             rows = rows[rows["detail_minutes"] >= TOP_DETAIL_MINUTES].assign(minutes=lambda d: d["detail_minutes"])
+        elif not money and "minutes" in rows.columns:
+            rows = rows[_num(rows["minutes"]) >= TOP_DETAIL_MINUTES]
         if stat in KEEPER_STATS or stat not in (*GK_RANKED, "actual_value_m"):
             rows = rows[(rows["pos_clean"] == "GK") == (stat in KEEPER_STATS)]
         stat_label = "Market value" if money else f"{label[:1].upper()}{label[1:]} per full match"
@@ -483,7 +485,7 @@ def top(store: DataStore, stat: str, basis: str = "per90", limit: int = 10, posi
             if len(on):
                 span = " to ".join(dict.fromkeys(f"{x[:4]}-{x[-2:]}" for x in (on.min(), on.max())))
                 source = f"League games {span}, recent seasons count more. Players with {rows['minutes'].min() // 100 * 100:,.0f}+ minutes" \
-                    if " to " in span else f"League games {span}. Players with {DETAIL_MIN}+ minutes"
+                    if " to " in span else f"League games {span}. Players with {TOP_DETAIL_MINUTES}+ minutes"
     if league:
         rows = rows[rows["league"].astype(str) == league]
     if club:

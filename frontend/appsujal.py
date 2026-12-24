@@ -2105,7 +2105,7 @@ with tab_team:
                            file_name=f"stattrick_team_{tv_club.replace(' ', '_')}.csv", mime="text/csv")
         st.caption("Clubs are as FBref lists them this season. Market values and contracts come from the Transfermarkt "
                    "snapshot, so a player who moved here recently carries his previous club's valuation and a blank contract. "
-                   "Only players with 1,500+ career minutes in the top five leagues are in the database.")
+                   "Players need 1,500+ career minutes in the top five leagues, or 450+ if they are playing this season.")
 
 # --- SHORTLIST ---
 with tab_short:
@@ -2269,7 +2269,7 @@ are trained to approximate and the benchmark they are compared against.
 | Market value, contract, position | Transfermarkt | latest snapshot |
 
 Leagues covered: Premier League, La Liga, Serie A, Bundesliga, Ligue 1. A player needs 1,500 career minutes
-and an appearance in one of the last two seasons to be included.
+and an appearance in one of the last two seasons, or 450 minutes and an appearance this season.
 """)
     with m_right:
         with st.container(border=True):

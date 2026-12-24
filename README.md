@@ -33,9 +33,16 @@ contract length.
   memorising its own training rows.
 * **Conformalised quantile bands:** the 15th/85th percentile "fair value band" is calibrated
   on out-of-fold residuals so its coverage matches its nominal rate.
-* **Current calibration** (regenerated `2026-12-24`): **2,040 qualified players**,
-  out-of-fold **R² = 0.78 (EUR) / 0.83 (log)**, **MAE = €5.80M**, **70% band coverage**
-  against a 70% nominal target. See `data/model_metrics.json` after any run.
+* **Who is in:** 1,500+ league minutes and seen in the last two seasons, or a newcomer with 450+ minutes who is
+  playing this season. Newcomers get their own, wider band, a notice on their page, and no say in other players' ranks.
+* **Current calibration** (`2026-12-24`, out-of-fold, 70% nominal band):
+
+  | | Players | R² (log) | MAE | Band coverage |
+  |---|---|---|---|---|
+  | Regulars | 2,040 | 0.84 | €5.7M | 70% |
+  | Newcomers | 384 | 0.57 | €4.8M | 70% |
+
+  See `data/model_metrics.json` after any run.
 
 ### 2. Tactical Similarity & Cloning Index
 An on-demand similarity engine (no precomputed N×N matrix) that finds statistical clones for

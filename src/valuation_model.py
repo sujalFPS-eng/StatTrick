@@ -8,7 +8,7 @@ What changed vs. the original:
       actually contribute minutes (their 'Avg Mins per Match' column is total minutes).
   #3  missing data stays NaN (XGBoost handles NaN natively); a has_advanced flag is exported.
   #4  Transfermarkt match is blocked on birth year, prefers active players, is accent-proof,
-      and every unmatched >=1500-minute player is written to data/unmatched_players.csv.
+      and every unmatched player is written to data/unmatched_players.csv.
   #5  players who have not played in the last two seasons are excluded (not recruitable).
   #6  predictions are OUT-OF-FOLD for every player (no in-sample flattery); metrics are honest.
   #7  surplus is also exported in % / log terms (surplus_pct, surplus_log).
@@ -42,6 +42,7 @@ from src.similarity_engine import STYLE_COLS
 from src.market_forecast import build_market_forecast
 
 MIN_CAREER_MINUTES = 1500      # deduplicated minutes across all seasons
+NEWCOMER_MINUTES = 450         # enough for a player seen this season: below it the price model is close to guessing
 MIN_MARKET_VALUE_M = 0.25      # was 0.5 - less truncation of the target
 RECENT_SEASONS = 2             # must have played in one of the last N seasons
 TM_ACTIVE_LOOKBACK = 2         # TM 'last_season' >= current_start - 2
@@ -999,9 +1000,11 @@ def build_valuation_model():
     print(f"\nUnique players: {len(players):,}")
     cur = current_season_start()
     players_all = players[players["min"] >= MIN_CAREER_MINUTES].copy()      # incl. players who have left
-    players = players[(players["min"] >= MIN_CAREER_MINUTES)
-                      & (players["last_season_start"] >= cur - (RECENT_SEASONS - 1))].copy()
-    print(f"After >= {MIN_CAREER_MINUTES} min and played in last {RECENT_SEASONS} seasons: {len(players):,}")
+    regular = (players["min"] >= MIN_CAREER_MINUTES) & (players["last_season_start"] >= cur - (RECENT_SEASONS - 1))
+    newcomer = (players["min"] >= NEWCOMER_MINUTES) & (players["last_season_start"] == cur) & ~regular
+    players = players[regular | newcomer].copy()
+    print(f"{regular.sum():,} players with {MIN_CAREER_MINUTES}+ min in the last {RECENT_SEASONS} seasons, "
+          f"{newcomer.sum():,} newcomers with {NEWCOMER_MINUTES}+")
 
     print("Matching Transfermarkt (birth-year blocked)...")
     tm = _prep_tm()
@@ -1091,6 +1094,7 @@ def build_valuation_model():
 
     y_raw = df["actual_value_m"].values
     y_log = np.log1p(y_raw)
+    new = (df["min"] < MIN_CAREER_MINUTES).to_numpy()
 
     # ---- OUT-OF-FOLD predictions: nobody is priced by a model that has seen his price
     print(f"Training the value model (XGBoost + LightGBM + CatBoost) on {len(df):,} players...")
@@ -1113,7 +1117,10 @@ def build_valuation_model():
         # but only ~47% for the most valuable fifth, where the band matters most.
         lo_log, hi_log = np.minimum(lo_log, oof_log), np.maximum(hi_log, oof_log)
         score = np.maximum(lo_log - y_log, y_log - hi_log)
-        tier = pd.qcut(pd.Series(oof_log).rank(method="first"), CONFORMAL_TIERS, labels=False).values
+        # Newcomers are harder to price, so they are a tier of their own with a wider band.
+        tier = pd.qcut(pd.Series(oof_log).rank(method="first"), CONFORMAL_TIERS, labels=False).to_numpy(copy=True)
+        if new.sum() >= 50:
+            tier[new] = CONFORMAL_TIERS
         q = np.zeros_like(score)
         for t_ in np.unique(tier):
             s_ = score[tier == t_]
@@ -1183,6 +1190,14 @@ def build_valuation_model():
     cover = float(((y_raw >= df["pred_value_low_m"]) & (y_raw <= df["pred_value_high_m"])).mean())
     print("\n--- Out-of-fold model evaluation (honest, every row) ---")
     print(f"R2 (EUR): {r2:.3f} | R2 (log): {r2_log:.3f} | MAE: EUR {mae:.2f}M | 15-85 band coverage: {cover:.0%}")
+    in_band = ((y_raw >= df["pred_value_low_m"]) & (y_raw <= df["pred_value_high_m"])).to_numpy()
+    groups = {}
+    for name, g in (("regulars", ~new), ("newcomers", new)):
+        if g.sum() >= 50:
+            groups[name] = {"players": int(g.sum()), "oof_r2_log": round(float(r2_score(y_log[g], oof_log[g])), 3),
+                            "oof_mae_eur_m": round(float(mean_absolute_error(y_raw[g], pred[g])), 2),
+                            "band_coverage_15_85": round(float(in_band[g].mean()), 3)}
+            print(f"  {name}: {groups[name]}")
 
    # ---- export (keeps the columns the app already expects + the new ones)
     out = pd.concat([df.reset_index(drop=True), league_d.reset_index(drop=True),
@@ -1207,6 +1222,7 @@ def build_valuation_model():
         "non_exact_tm_matches": int((~out["match_method"].isin(SURE_MATCHES)).sum()),
         "xg_coverage_current_season": round(float(cur_rows["xg"].notna().mean()), 3),
         "smearing_factor": round(smear, 4),
+        "by_minutes": groups,
         "forecast": forecast_metrics,
     }
 
