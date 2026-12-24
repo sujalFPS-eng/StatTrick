@@ -16,7 +16,7 @@ export default function Pizza({ slices, name, basis, onPick, ...size }: { slices
   const edge = c.H ? 25 : 40;                                             // room for labels above and below
   const labels = s.map((x, i) => (W < 420 && !(c.H && Math.abs(Math.cos(ang(i))) < 0.3) ? wrapText(PHONE[x.label] ?? x.label, 60, 12, 500) : wrapText(x.label, 110, 12, 500)));
   // the largest radius at which every side label still fits
-  const R = Math.min(170, c.H ? Math.max(70, (c.H - lg.h - 2 * edge) / 2) : 170, ...labels.map((l, i) => {
+  const R = Math.min(c.fixed || W < 700 ? 170 : 210, c.H ? Math.max(70, (c.H - lg.h - 2 * edge) / 2) : 170, ...labels.map((l, i) => {
     const w = Math.max(...l.map((x) => textWidth(x, 12, 500))), cos = Math.abs(Math.cos(ang(i)));
     return cos < 0.12 ? 170 : (W / 2 - w - 2) / cos - 12;
   }));

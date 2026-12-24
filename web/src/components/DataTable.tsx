@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { enc, type Row } from "../lib/api";
 import { cell, eurSigned, HINTS, isNumericCol, label, POS_SHORT, posName } from "../lib/format";
@@ -34,8 +34,8 @@ interface Props {
 }
 
 /** Whether a scrolling box is cut off on either side. */
-export function useCut(dep: unknown) {
-  const wrap = useRef<HTMLDivElement>(null), [cut, setCut] = useState({ l: false, r: false });
+export function useCut(dep: unknown, given?: React.RefObject<HTMLDivElement | null>) {
+  const own = useRef<HTMLDivElement>(null), wrap = given ?? own, [cut, setCut] = useState({ l: false, r: false });
   const measure = () => {
     const e = wrap.current;
     if (e) { const l = e.scrollLeft > 2, r = e.scrollLeft + e.clientWidth < e.scrollWidth - 2; setCut((c) => (c.l === l && c.r === r ? c : { l, r })); }
@@ -51,6 +51,25 @@ function usePhone() {
   return on;
 }
 
+/** How many columns to drop so the table fits its box: one more after each draw that is still too wide, none again when the box resizes. */
+function useDrop(wrap: React.RefObject<HTMLDivElement | null>, most: number, key: string) {
+  const [width, setWidth] = useState(0), [state, set] = useState({ key: "", drop: 0 });
+  const now = `${key} ${width}`, drop = state.key === now ? state.drop : 0;
+  useLayoutEffect(() => {
+    const e = wrap.current;
+    if (!e) return;
+    const f = () => setWidth(e.clientWidth), ro = new ResizeObserver(f);
+    f(); ro.observe(e);
+    document.fonts?.ready.then(f);
+    return () => ro.disconnect();
+  }, [wrap]);
+  useLayoutEffect(() => {
+    const e = wrap.current;
+    if (e && width && drop < most && e.scrollWidth > e.clientWidth + 1) set({ key: now, drop: drop + 1 });
+  });
+  return drop;
+}
+
 export default function DataTable({ rows, cols, headers = {}, caption, signed = [], sort = true, initialSort, bars = {}, sticky = true, hidden = [], phoneCols, rank, onRemove, selected, onSelect, render = {}, foldSquad = true }: Props) {
   const [by, setBy] = useState<Sort | null>(initialSort ?? null);
   const [more, setMore] = useState(false);
@@ -62,7 +81,11 @@ export default function DataTable({ rows, cols, headers = {}, caption, signed = 
   const fold = foldSquad && cols[0] === "player" && cols.includes("squad");
   const every = cols.filter((c) => has(c) && !(fold && c === "squad"));
   const wide = every.filter((c) => more || !hidden.includes(c));
-  const shown = phone ? (phoneCols ?? every.slice(0, 4)).filter((c) => every.includes(c)) : wide, rest = phone ? every.filter((c) => !shown.includes(c)) : [];
+  const main = (phoneCols ?? every.slice(0, 4)).filter((c) => every.includes(c)), start = phone ? main : wide;
+  // too many columns for the box: the least important go behind the row's arrow. "More columns" is a request to scroll instead.
+  const box = useRef<HTMLDivElement>(null), drop = useDrop(box, more && !phone ? 0 : Math.max(0, start.length - 3), `${start.join()} ${rows.length}`);
+  const order = [...start.filter((c) => !main.includes(c)).reverse(), ...start.filter((c) => main.includes(c)).reverse()], gone = order.slice(0, drop);
+  const shown = start.filter((c) => !gone.includes(c)), rest = phone || drop ? every.filter((c) => !shown.includes(c)) : [];
   const text = (c: string) => headers[c] ?? label(c);
 
   const sorted = useMemo(() => {
@@ -77,7 +100,7 @@ export default function DataTable({ rows, cols, headers = {}, caption, signed = 
   const click = (c: string) => setBy((s) => (s?.col === c ? { col: c, dir: s.dir === "desc" ? "asc" : "desc" } : { col: c, dir: isNumericCol(c) || typeof rows.find((r) => r[c] != null)?.[c] === "number" ? "desc" : "asc" }));
 
   // fade the side that is cut off, and let the keyboard scroll it
-  const { wrap, cut, measure, className: boxClass } = useCut(`${shown.length} ${rows.length}`);
+  const { cut, measure, className: boxClass } = useCut(`${shown.length} ${rows.length}`, box), wrap = box;
 
   const num = (c: string) => isNumericCol(c) || (rows.some((r) => typeof r[c] === "number") && !(c in render));
   const show = (c: string, r: Row): ReactNode => {
@@ -133,7 +156,7 @@ export default function DataTable({ rows, cols, headers = {}, caption, signed = 
           </tbody>
         </table>
       </div>
-      {!phone && hidden.some((c) => every.includes(c)) && <button type="button" className="btn-sm" aria-expanded={more} onClick={() => setMore(!more)}>{more ? "Fewer columns" : "More columns"}</button>}
+      {!phone && !drop && hidden.some((c) => every.includes(c)) && <button type="button" className="btn-sm" aria-expanded={more} onClick={() => setMore(!more)}>{more ? "Fewer columns" : "More columns"}</button>}
     </div>
   );
 }

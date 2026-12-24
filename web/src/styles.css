@@ -34,7 +34,7 @@ h1, h2, h3 { font-family: var(--display); margin: 0; letter-spacing: -0.01em; }
 button, input, select { font: inherit; color: inherit; }
 :focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
 
-.shell { max-width: 1240px; margin: 0 auto; padding: 22px 28px 56px; display: flex; flex-direction: column; gap: 22px; }
+.shell { max-width: 3600px; margin: 0 auto; padding: 22px clamp(14px, 2.2vw, 56px) 56px; display: flex; flex-direction: column; gap: 22px; }
 @media (max-width: 640px) { .shell { padding: 16px 14px 40px; } }
 
 main, .stack { display: flex; flex-direction: column; gap: 22px; min-width: 0; }
@@ -80,7 +80,7 @@ main, .stack { display: flex; flex-direction: column; gap: 22px; min-width: 0; }
 .page-head-text { flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
 .page-head-actions { flex: 0 1 auto; min-width: min(280px, 100%); display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
 .page-head h1 { font-size: 48px; line-height: 1; letter-spacing: -0.03em; }
-.page-head .finding { margin: 0; max-width: 680px; font: 500 18px/1.45 var(--display); color: var(--ink-2); }
+.page-head .finding { margin: 0; max-width: 960px; text-wrap: pretty; font: 500 18px/1.45 var(--display); color: var(--ink-2); }
 .page-head.night .finding, .page-head.night .muted, .page-head.night .eyebrow { color: var(--night-text); }
 .page-head .motif { position: absolute; right: -40px; top: 50%; width: 260px; transform: translateY(-50%); opacity: .1; pointer-events: none; }
 .page-head > :not(.motif) { position: relative; }
@@ -220,7 +220,7 @@ tr.detail dd { margin: 2px 0 0; font-weight: 600; }
 .kpi .s { font-size: 13px; color: var(--ink-2); margin-top: 2px; }
 
 /* clone cards */
-.clones { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 14px; }
+.clones { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
 .clone { background: var(--card); border-radius: var(--radius-md); padding: 18px; display: flex; flex-direction: column; gap: 6px; color: var(--ink); }
 .clone:hover { color: var(--ink); box-shadow: 0 0 0 2px var(--blue); }
 .clone .top { display: flex; justify-content: space-between; font-size: 12px; color: var(--ink-2); }
@@ -431,7 +431,6 @@ details > summary { cursor: pointer; font: 700 22px/1.3 var(--display); }
 tr.pickable { cursor: pointer; }
 .row-btn { border: none; background: none; padding: 0; font-weight: 600; color: var(--ink); cursor: pointer; text-align: left; }
 .row-btn:hover { color: var(--blue); }
-.story-grid { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(min(480px, 100%), 1fr)); align-items: stretch; }
 .story .chart-head { display: contents; }                          /* so the buttons can follow the chart */
 .story .chart-head > div:first-child { flex: none; }
 .story h2 { font-size: 26px; line-height: 1.12; letter-spacing: -.02em; }
@@ -504,3 +503,41 @@ tr.pickable { cursor: pointer; }
 @media (max-width: 640px) { .make-strip { padding: 16px 18px; } .make-strip .btn { flex: 1; } }
 .mean { display: flex; flex-direction: column; gap: 10px; }
 .mean p { margin: 0; }
+
+/* ===== every screen size ===== */
+/* Rows of equal cards that never end on a hole: the cards left over in the last row share its width. */
+.story-grid, .fill-grid { display: grid; gap: 18px; grid-template-columns: minmax(0, 1fr); align-items: stretch; }
+@media (min-width: 1000px) and (max-width: 1599px) {
+  .story-grid, .fill-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  :is(.story-grid, .fill-grid) > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+@media (min-width: 1600px) and (max-width: 2299px) {
+  .story-grid, .fill-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  :is(.story-grid, .fill-grid) > * { grid-column: span 2; }
+  :is(.story-grid, .fill-grid) > :nth-last-child(-n + 2):nth-child(3n + 1), :is(.story-grid, .fill-grid) > :nth-child(3n + 1) + :last-child { grid-column: span 3; }
+  :is(.story-grid, .fill-grid) > :last-child:nth-child(3n + 1) { grid-column: 1 / -1; }
+}
+@media (min-width: 2300px) {
+  .story-grid, .fill-grid { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  :is(.story-grid, .fill-grid) > * { grid-column: span 3; }
+  :is(.story-grid, .fill-grid) > :nth-last-child(3):nth-child(4n + 1), :is(.story-grid, .fill-grid) > :nth-last-child(3):nth-child(4n + 1) ~ * { grid-column: span 4; }
+  :is(.story-grid, .fill-grid) > :nth-last-child(2):nth-child(4n + 1), :is(.story-grid, .fill-grid) > :nth-last-child(2):nth-child(4n + 1) + * { grid-column: span 6; }
+  :is(.story-grid, .fill-grid) > :last-child:nth-child(4n + 1) { grid-column: 1 / -1; }
+}
+/* beside a taller card, a chart sits in the middle of its own and the small print at the foot */
+:is(.even, .fill-grid, .split-7-5, .split-2-1) > .chart-card > div:nth-child(2) { margin-block: auto; }
+@media (min-width: 1000px) { .p-tiles { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); } }
+@media (min-width: 1500px) {
+  .topbar .search { flex-basis: 340px; }
+  .grid.wide.even, .split-7-5, .split-2-1, .story-grid, .fill-grid { gap: 22px; }
+  .news-cols .news-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 36px; }
+  .news-cols .news-item:nth-child(2) { border-top: none; padding-top: 0; }
+  .case { max-width: 720px; }
+}
+@media (min-width: 2300px) { .news-cols { grid-template-columns: minmax(0, 3fr) minmax(0, 1fr); } .type-tiles { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); } }
+@media (min-width: 1000px) and (max-width: 2299px) { .type-tiles { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+.story > div:nth-child(2) { margin-block: auto; }
+.grid.trio { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 960px) { .grid.trio { grid-template-columns: repeat(2, minmax(0, 1fr)); } .grid.trio > :last-child { grid-column: 1 / -1; } }
+@media (max-width: 640px) { .grid.trio { grid-template-columns: minmax(0, 1fr); } }
+.figures td { white-space: normal; }

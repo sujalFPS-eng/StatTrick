@@ -1,7 +1,7 @@
 import Frame, { legend, NoChart, T, type Mark } from "./Frame";
 import { eurTick, type Format } from "./axes";
 import { fitText, lower, squarify, surname, textWidth } from "./geometry";
-import { DARK_TEXT, useChart, type ChartProps } from "./shared";
+import { DARK_TEXT, useChart, type ChartProps, roomy } from "./shared";
 
 /** tone: 1 priced below the fair range (blue), -1 above it (orange), 0 inside (grey). */
 export interface TreemapItem { name: string; group: string; value: number; tone: -1 | 0 | 1; sub?: string }
@@ -14,7 +14,7 @@ export default function Treemap({ items, format = eurTick, toneLabels = ["Priced
   if (!good.length) return <NoChart>No prices recorded.</NoChart>;
   const fill = { [-1]: t.overTint, 0: t.neutral, 1: t.underTint } as Record<number, string>;
   const lg = legend(([-1, 0, 1] as const).filter((k) => good.some((i) => i.tone === k)).map((k) => ({ label: toneLabels[k + 1], color: fill[k] })), W, t.ink2);
-  const plot = (c.H ?? (W < 560 ? 320 : 400) + lg.h) - lg.h, total = sum(good);
+  const plot = (c.H ?? (W < 560 ? 320 : roomy(W, 400)) + lg.h) - lg.h, total = sum(good);
   const groups = [...new Set(good.map((i) => i.group))].map((g) => ({ gs: [g], items: good.filter((i) => i.group === g).sort((a, b) => b.value - a.value) })).sort((a, b) => sum(b.items) - sum(a.items));
   // a unit too small for a heading of its own (one keeper) joins the smallest other unit, and that heading names both
   while (groups.length > 1 && sum(groups[groups.length - 1].items) < 0.07 * total) {

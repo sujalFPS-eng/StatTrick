@@ -31,7 +31,7 @@ function Lines({ P, land, t }: { P: (along: number, across: number) => [number, 
 /** A pitch, upright on phones and lying down (attack to the right) from 700px. Squad: names by position. Units: four zones coloured against target. */
 export default function PitchMap(props: Props) {
   const c = useChart(props), { W, theme: t } = c, hatch = useId();
-  const land = W >= 700, PW = land ? Math.min(W, 800) : Math.min(W, 440), PH = c.H ?? (land ? (PW * 68) / 105 : (PW * 105) / 68), ox = (W - PW) / 2 + 1, w = PW - 2, h = PH - 2;
+  const land = W >= 700, PW = land ? Math.min(W, c.fixed ? 800 : 960) : Math.min(W, 440), PH = c.H ?? (land ? (PW * 68) / 105 : (PW * 105) / 68), ox = (W - PW) / 2 + 1, w = PW - 2, h = PH - 2;
   const P = (along: number, across: number): [number, number] => (land ? [ox + (along / 105) * w, 1 + (across / 68) * h] : [ox + (across / 68) * w, 1 + (1 - along / 105) * h]);
   const pitch = <><rect x={ox} y={1} width={w} height={h} rx="3" fill={t.pitch} /></>;
 
