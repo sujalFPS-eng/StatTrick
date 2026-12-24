@@ -371,7 +371,7 @@ def _race_fields() -> list[str]:
 
     return ["rank", "player_name", "team_title", "league", "league_weight", "position", "games", "time", "goals",
             "assists", "xG", "npxG", "xA", "rating", "yellow_cards", "red_cards", "g_plus_a", "g_plus_a_per90",
-            "ucl_goals", "ucl_assists", "ucl_g_plus_a", "ucl_stage",
+            "ucl_goals", "ucl_assists", "ucl_g_plus_a", "ucl_club", "ucl_stage",
             *[f"part_{k}" for k in PART_WEIGHTS], *[f"points_{k}" for k in PART_WEIGHTS],
             *ASPECTS, "race_score", "why", "held_back", "stattrick_player", "previous_rank"]
 

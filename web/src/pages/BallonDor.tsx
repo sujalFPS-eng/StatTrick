@@ -15,7 +15,7 @@ interface Part { key: string; aspect: "individual" | "team" | "fair_play"; label
 interface TrackSeason { award: number; winner: string; winner_rank: number | null; top10_hits: number; top10_in_data: number }
 interface Race {
   season: string | null; team_data: boolean; ucl_data: boolean; contenders: number;
-  weights: { individual: number; team: number; fair_play: number }; parts: Part[]; league_weights: Record<string, number>;
+  parts: Part[]; league_weights: Record<string, number>;
   track_record: { seasons: TrackSeason[]; winners_first: number } | null;
   rows: RaceRow[]; history: { player: string; points: { date: string; rank: number; race_score: number }[] }[];
 }
@@ -64,6 +64,7 @@ export default function BallonDor() {
   const defaultShare = Math.round((100 * sum("team")) / (sum("team") + sum("individual")));
   const share = teamShare ?? defaultShare;
   const custom = teamShare !== null && teamShare !== defaultShare;
+  const hasData = (key: string) => d.parts.some((p) => p.key === key && p.has_data);
   const leagues = Object.entries(d.league_weights).sort((a, b) => b[1] - a[1]);
   const [first, second, third] = rows;
 
@@ -75,13 +76,13 @@ export default function BallonDor() {
           <p>Who would win if voting closed today, {d.season}. The Race Score follows the award's own criteria: individual performance first, then team success, then fair play. Goals in stronger leagues count for more. {d.contenders.toLocaleString("en-GB")} regular starters are ranked.</p>
         </div>
       </div>
-      {!d.team_data && <div className="notice">Club results aren't in the score yet. They're added after the next weekly data run.</div>}
-      {!d.ucl_data && <div className="notice">Champions League goals and assists aren't in the score yet. They're added after the next weekly data run.</div>}
+      {!hasData("league_form") && <div className="notice">Club results aren't in the score yet. They're added after the next weekly data run.</div>}
+      {!hasData("ucl_output") && <div className="notice">Champions League goals and assists aren't in the score yet. They're added after the next weekly data run.</div>}
 
       <div className="row">
         {[first, second, third].filter(Boolean).map((r, i) => (
           <section key={r.player_name} className={`card ${i === 0 ? "hero" : ""}`} style={{ flex: i === 0 ? "2 1 420px" : "1 1 240px", minHeight: 0 }}>
-            <div className="chips"><span className={`chip ${i === 0 ? "" : ""}`}>#{i + 1}</span><span className="chip">{r.team_title}</span></div>
+            <div className="chips"><span className="chip">#{i + 1}</span><span className="chip">{r.team_title}</span></div>
             <h2 style={{ fontSize: i === 0 ? 44 : 28, lineHeight: 1 }}>{r.stattrick_player ? <Link to={`/player/${enc(r.stattrick_player)}`} style={{ color: "inherit" }}>{r.player_name}</Link> : r.player_name}</h2>
             <div style={{ display: "flex", gap: 24, flexWrap: "wrap", marginTop: "auto" }}>
               <div><div style={{ opacity: 0.8, fontSize: 13 }}>Race Score</div><div className="stat-num">{r.score.toFixed(1)}</div></div>
@@ -170,11 +171,11 @@ export default function BallonDor() {
         {d.track_record && (
           <p className="muted" style={{ lineHeight: 1.6, margin: 0 }}>
             Checked on the last {d.track_record.seasons.length} awards, it puts the real winner first in {d.track_record.winners_first}: {d.track_record.seasons.map((x) => `${x.award} ${x.winner} (#${x.winner_rank ?? "–"})`).join(", ")}.
-            It can't see World Cups or Euros, which swing the vote in the years they're played.
+            The weights were tuned on those same awards, so read this as a fit, not a forecast. It can't see World Cups or Euros, which swing the vote, and it gives deep midfielders less credit than voters do.
           </p>
         )}
         <p className="muted" style={{ lineHeight: 1.6, margin: 0 }}>
-          Only players in the top five leagues with at least 35% of the busiest player's minutes are ranked. Updated weekly.
+          Only players in the top five leagues with at least 30% of the busiest player's minutes are ranked. Updated weekly.
         </p>
       </section>
     </>

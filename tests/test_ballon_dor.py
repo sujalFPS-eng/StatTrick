@@ -3,7 +3,8 @@ import pandas as pd
 import pytest
 
 from src import ballon_dor as bd
-from src.backtest_ballon_dor import backtest
+from src.backtest_ballon_dor import INPUTS, SEASONS, backtest
+from src.common import DATA_DIR, name_key
 from src.ingest_understat import teams_frame
 
 
@@ -132,6 +133,45 @@ def test_champions_league_run_before_and_during_the_knockouts():
     assert after.loc["Star", "ucl_stage"] == "QF" and after.loc["Rival", "ucl_stage"] == "R16"
     assert after.loc["Star", "part_ucl_output"] == 100 and after.loc["Rival", "part_ucl_output"] == 50
     assert after.loc["Solid", "ucl_g_plus_a"] == 0
+
+
+def test_top_eight_clubs_are_not_punished_while_others_play_the_play_off():
+    race = bd.compute_race(players(), ucl_teams([8, 8]), ucl_players(8, 9)).set_index("player_name")
+    assert race.loc["Star", "ucl_stage"] == "R16" and race.loc["Rival", "ucl_stage"] == "PO"
+    assert race.loc["Star", "part_ucl_run"] == 100 > race.loc["Rival", "part_ucl_run"]
+
+
+def test_finals_file_names_the_winner(tmp_path, monkeypatch):
+    path = tmp_path / "finals.csv"
+    path.write_text("season,winner,runner_up\n2026-2027,Mid FC,Top FC\n")
+    monkeypatch.setattr(bd, "UCL_FINALS_PATH", path)
+    t = ucl_teams([8, 8]).assign(season="2026-2027")
+    race = bd.compute_race(players(), t, ucl_players(14, 17)).set_index("player_name")
+    assert race.loc["Rival", "part_ucl_run"] == 100 and race.loc["Star", "part_ucl_run"] == 70
+    assert race.loc["Rival", "why"].count("won the Champions League") <= 1
+
+
+def test_the_sentence_names_the_club_that_had_the_run():
+    race = bd.compute_race(players(), ucl_teams([8, 8]), ucl_players(15, 8)).set_index("player_name")
+    mover = race.loc["Mover"]                              # Top FC (final) and Low FC (not in the competition)
+    assert mover["part_ucl_run"] == pytest.approx(50)
+    r = mover.copy()
+    r["team_title"] = "Low FC,Top FC"
+    assert bd._strength_text("ucl_run", r) == "Top FC reached the Champions League final"
+
+
+def test_a_row_without_a_club_does_not_stop_the_race():
+    df = players()
+    df.loc[2, "team_title"] = None
+    assert len(bd.compute_race(df, teams())) == 4
+
+
+def test_backtest_names_all_match_the_league_data():
+    ucl = pd.read_csv(INPUTS / "ucl_players.csv")
+    for start in SEASONS:
+        names = set(pd.read_csv(DATA_DIR / f"understat_{bd.season_label(start)}.csv")["player_name"].map(name_key))
+        wanted = ucl[ucl["season"] == f"{start}-{start + 1}"]["player_name"]
+        assert not [n for n in wanted if name_key(n) not in names]
 
 
 def test_cards_cost_fair_play_and_ratings_feed_all_round_play():

@@ -22,7 +22,7 @@
       "score_top3": [
         "Erling Haaland",
         "Kevin De Bruyne",
-        "Kylian Mbappe-Lottin"
+        "Kylian Mbapp\u00e9"
       ],
       "winner_rank": 5,
       "top10_hits": 6,
@@ -39,10 +39,10 @@
         "Jude Bellingham",
         "Vin\u00edcius J\u00fanior"
       ],
-      "winner_rank": 28,
+      "winner_rank": 27,
       "top10_hits": 5,
       "top10_in_data": 10,
-      "order_quality": 0.525,
+      "order_quality": 0.527,
       "summer_tournament": "Euro and Copa Am\u00e9rica"
     },
     {
@@ -57,7 +57,7 @@
       "winner_rank": 1,
       "top10_hits": 6,
       "top10_in_data": 10,
-      "order_quality": 0.858,
+      "order_quality": 0.856,
       "summer_tournament": null
     },
     {
@@ -70,12 +70,12 @@
         "Luis D\u00edaz"
       ],
       "winner_rank": 1,
-      "top10_hits": 6,
-      "top10_in_data": 7,
-      "order_quality": 0.828,
+      "top10_hits": 7,
+      "top10_in_data": 9,
+      "order_quality": 0.815,
       "summer_tournament": "World Cup"
     }
   ],
   "winners_first": 3,
-  "mean_order_quality": 0.764
+  "mean_order_quality": 0.762
 }

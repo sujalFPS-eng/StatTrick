@@ -83,17 +83,23 @@ PART_WEIGHTS = {key: pts / 100 for key, _, pts, _, _ in PARTS}
 PART_ASPECT = {key: aspect for key, aspect, *_ in PARTS}
 WEIGHTS = {a: round(sum(PART_WEIGHTS[k] for k in PART_WEIGHTS if PART_ASPECT[k] == a), 2) for a in ASPECTS}
 
-MIN_MINUTES_SHARE = 0.35        # a contender has played at least 35% of the busiest player's minutes
+MIN_MINUTES_SHARE = 0.30        # a contender has played at least 30% of the busiest player's minutes
 RATING_FLOOR = 6.0              # an ordinary match rating; the all-round part counts what is above it
 CARD_POINTS = 20                # fair play lost per yellow per 10 full matches (a red counts as 3)
 UCL_LEAGUE_PHASE_GAMES = 8
-UCL_STAGE_SCORE = {"W": 100, "F": 70, "SF": 50, "QF": 30, "R16": 15, "PO": 5}
+UCL_STAGE_SCORE = {"W": 100, "F": 70, "SF": 50, "QF": 30, "R16": 15, "PO": 5, "LP": 0}
 UCL_STAGE_TEXT = {"W": "won the Champions League", "F": "reached the Champions League final",
                   "SF": "reached the Champions League semi-finals",
                   "QF": "reached the Champions League quarter-finals",
-                  "R16": "reached the Champions League last 16", "PO": "reached the Champions League play-offs"}
+                  "R16": "reached the Champions League last 16", "PO": "reached the Champions League play-offs",
+                  "LP": "went out in the Champions League league phase"}
 HISTORY_TOP_N = 50
 
+# Understat's registered names -> the names fans know
+DISPLAY_NAMES = {"Kylian Mbappe-Lottin": "Kylian Mbappé", "Fabián": "Fabián Ruiz", "Dayotchanculle Upamecano":
+                 "Dayot Upamecano", "Jonathan Christian David": "Jonathan David", "William Pacho": "Willian Pacho"}
+
+UCL_FINALS_PATH = DATA_DIR / "ucl_finals.csv"            # season, winner, runner_up: add a row after each final
 RACE_PATH = DATA_DIR / "ballon_dor.csv"
 HISTORY_PATH = DATA_DIR / "ballon_dor_history.csv"
 
@@ -121,34 +127,44 @@ def _clubs(titles) -> list[str]:
     return [x.strip() for x in str(titles).split(",") if x.strip()]
 
 
-def _club_mean(titles: pd.Series, lookup: dict) -> pd.Series:
-    """Mean of a club value over a player's clubs ("Aston Villa,Chelsea"); NaN when none is known."""
+def _club_mean(titles: pd.Series, lookup: dict, missing: float | None = None) -> pd.Series:
+    """Mean of a club value over a player's clubs ("Aston Villa,Chelsea"). Clubs not in `lookup` count
+    as `missing`, or are skipped when that is None; NaN when no club is left."""
     def one(t):
-        vals = [lookup[k] for k in map(_club_key, _clubs(t)) if k in lookup and pd.notna(lookup[k])]
+        vals = [lookup.get(k, missing) for k in map(_club_key, _clubs(t))]
+        vals = [v for v in vals if v is not None and pd.notna(v)]
         return float(np.mean(vals)) if vals else np.nan
     return titles.map(one).astype(float)
 
 
 # --------------------------------------------------------------------------- Champions League
 def ucl_stages(table: pd.DataFrame, ucl: pd.DataFrame | None) -> dict[str, str]:
-    """{club key: furthest knockout stage} from matches played.
+    """{club key: furthest stage reached} once the league phase is over; empty before that.
 
-    The league phase is 8 matches; clubs placed 9th-24th then play a two-legged play-off, the top 8
-    skip it. So the most matches any of a club's players has appeared in says how far it got. The
-    winner and the runner-up play the same number, so the winner comes from the table's optional
-    `ucl_round` column."""
-    if ucl is None or ucl.empty or "games" not in ucl.columns:
+    The league phase is 8 matches. Clubs placed 1st-8th go straight to the last 16, 9th-24th play a
+    two-legged play-off, the rest are out. From there, the most matches any of a club's players has
+    appeared in says how far it got. A final isn't always visible that way (nobody may have played
+    every match) and never says who won, so finalists come from data/ucl_finals.csv."""
+    games = pd.Series(dtype=float)
+    if ucl is not None and not ucl.empty and "games" in ucl.columns:
+        games = ucl.assign(_k=ucl["team_title"].map(_club_key)).groupby("_k")["games"].max()
+    league_phase_over = (pd.to_numeric(table["played"], errors="coerce") >= UCL_LEAGUE_PHASE_GAMES).all()
+    if not (league_phase_over or games.max() > UCL_LEAGUE_PHASE_GAMES):
         return {}
-    games = ucl.assign(_k=ucl["team_title"].map(_club_key)).groupby("_k")["games"].max()
     out = {}
     for club, position in zip(table["team"], table["position"]):
-        extra = games.get(_club_key(club), 0) - UCL_LEAGUE_PHASE_GAMES
-        if extra <= 0:
-            continue
-        if position > 8:
-            extra -= 2
-        out[_club_key(club)] = ("PO" if extra <= 0 else "R16" if extra <= 2 else "QF" if extra <= 4
-                                else "SF" if extra <= 6 else "F")
+        key = _club_key(club)
+        extra = games.get(key, 0) - UCL_LEAGUE_PHASE_GAMES - (0 if position <= 8 else 2)
+        if position > 24:
+            out[key] = "LP"
+        elif position > 8 and extra <= 0:
+            out[key] = "PO"
+        else:
+            out[key] = "R16" if extra <= 2 else "QF" if extra <= 4 else "SF" if extra <= 6 else "F"
+    if "season" in table.columns and UCL_FINALS_PATH.exists():
+        finals = pd.read_csv(UCL_FINALS_PATH)
+        for f in finals[finals["season"] == table["season"].iloc[0]].itertuples():
+            out[_club_key(f.winner)], out[_club_key(f.runner_up)] = "W", "F"
     return out
 
 
@@ -164,7 +180,7 @@ def ucl_run(teams: pd.DataFrame | None, ucl: pd.DataFrame | None) -> tuple[dict,
     if not stages and len(table):
         stages = ucl_stages(table, ucl)
     if stages:
-        raw = {k: UCL_STAGE_SCORE[s] for k, s in stages.items()}
+        raw = {k: UCL_STAGE_SCORE[stage] for k, stage in stages.items()}
     else:                                                 # league phase: points per game so far
         raw = {_club_key(t): float(p) for t, p in zip(table["team"], table["ppg"]) if pd.notna(p)}
     top = max(raw.values(), default=0)
@@ -214,13 +230,14 @@ def _per_player(players: pd.DataFrame) -> pd.DataFrame:
 
     key = next((c for c in ("fotmob_id", "id") if c in df.columns), "player_name")
     df = df.sort_values("time", ascending=False)
+    df["team_title"] = df["team_title"].fillna("Unknown club").astype(str)
     first = lambda s: s.iloc[0]                           # noqa: E731  (the club with most minutes)
     total = lambda s: s.sum(min_count=1)                  # noqa: E731  (all missing stays missing)
     keep = {c: first for c in ("player_name", "league", "position", "season") if c in df.columns and c != key}
     sums = {c: total for c in ("time", "games", "goals", "assists", "npg", "xG", "npxG", "xA", "yellow_cards",
                                "red_cards", "_output", "_underlying", "_chain", "_minutes",
                                "_rating_min", "_rated_min")}
-    out = df.groupby(key, sort=False).agg({**keep, "team_title": lambda s: ",".join(dict.fromkeys(s.astype(str))),
+    out = df.groupby(key, sort=False).agg({**keep, "team_title": lambda s: ",".join(dict.fromkeys(s)),
                                            **sums}).reset_index()
     out["league_weight"] = out["_minutes"] / out["time"].replace(0, np.nan)
     out["rating"] = out["_rating_min"] / out["_rated_min"].replace(0, np.nan)
@@ -260,10 +277,11 @@ def compute_race(players: pd.DataFrame, teams: pd.DataFrame | None = None,
         p["league_form"] = _club_mean(df["team_title"], dict(zip(t["team"].map(_club_key), form)))
     run, stages = ucl_run(teams, ucl)
     # a club that isn't in the Champions League scores 0, not "unknown"
-    p["ucl_run"] = _club_mean(df["team_title"], run).fillna(0.0) if run else np.nan
-    df["ucl_stage"] = df["team_title"].map(
-        lambda ts: max((stages[k] for k in map(_club_key, _clubs(ts)) if k in stages),
-                       key=UCL_STAGE_SCORE.get, default=None))
+    p["ucl_run"] = _club_mean(df["team_title"], run, missing=0.0) if run else np.nan
+    best = df["team_title"].map(lambda ts: max((c for c in _clubs(ts) if _club_key(c) in stages), default=None,
+                                               key=lambda c: UCL_STAGE_SCORE[stages[_club_key(c)]]))
+    df["ucl_club"] = best                                 # the club that stage belongs to
+    df["ucl_stage"] = [stages[_club_key(c)] if isinstance(c, str) else None for c in best]
 
     cards = df["yellow_cards"] + 3 * df["red_cards"].fillna(0)
     p["fair_play"] = (100 - CARD_POINTS * cards / (df["time"] / 900)).clip(0, 100)
@@ -284,10 +302,11 @@ def compute_race(players: pd.DataFrame, teams: pd.DataFrame | None = None,
 
     df = df.sort_values(["race_score", "g_plus_a"], ascending=False).reset_index(drop=True)
     df["rank"] = np.arange(1, len(df) + 1)
+    df["player_name"] = df["player_name"].replace(DISPLAY_NAMES)
     df = _add_reasons(df)
     cols = ["rank", "player_name", "team_title", "league", "league_weight", "position", "games", "time", "goals",
             "assists", "npg", "xG", "npxG", "xA", "rating", "yellow_cards", "red_cards", "g_plus_a",
-            "g_plus_a_per90", "ucl_goals", "ucl_assists", "ucl_g_plus_a", "ucl_stage",
+            "g_plus_a_per90", "ucl_goals", "ucl_assists", "ucl_g_plus_a", "ucl_club", "ucl_stage",
             *[f"part_{k}" for k in w.index], *[f"points_{k}" for k in w.index],
             *ASPECTS, "race_score", "why", "held_back", "season"]
     return df[[c for c in cols if c in df.columns]]
@@ -302,10 +321,15 @@ def _league_name(name: str) -> str:
     return f"the {name}" if name in ("Premier League", "Bundesliga") else str(name)
 
 
+def _goals_text(goals, assists) -> str:
+    both = [_n(goals, "goal")] * (goals > 0) + [_n(assists, "assist")] * (assists > 0)
+    return " and ".join(both) or "no goals or assists"
+
+
 def _strength_text(key: str, r) -> str:
     club = _clubs(r["team_title"])[0]
     if key == "output":
-        return f"{_n(r['goals'], 'goal')} and {_n(r['assists'], 'assist')} in {_league_name(r['league'])}"
+        return f"{_goals_text(r['goals'], r['assists'])} in {_league_name(r['league'])}"
     if key == "underlying":
         return f"{r['npxG'] + r['xA']:.1f} expected goals and assists"
     if key == "allround":
@@ -313,11 +337,11 @@ def _strength_text(key: str, r) -> str:
     if key == "availability":
         return f"{int(r['time']):,} league minutes"
     if key == "ucl_output":
-        return f"{_n(r['ucl_goals'], 'goal')} and {_n(r['ucl_assists'], 'assist')} in the Champions League"
+        return f"{_goals_text(r['ucl_goals'], r['ucl_assists'])} in the Champions League"
     if key == "league_form":
         return f"{club} are among the best sides in the top five leagues"
     if key == "ucl_run":
-        return f"{club} {UCL_STAGE_TEXT[r['ucl_stage']]}" if r["ucl_stage"] else f"{club}'s strong Champions League league phase"
+        return f"{r['ucl_club']} {UCL_STAGE_TEXT[r['ucl_stage']]}" if isinstance(r["ucl_stage"], str) else f"{club}'s strong Champions League league phase"
     return "few cards"
 
 
@@ -337,9 +361,11 @@ def _weakness_text(key: str, r) -> str:
     if key == "league_form":
         return f"{club}'s league results"
     if key == "ucl_run":
-        if r["part_ucl_run"] == 0:
-            return f"{club} have no Champions League run"
-        return f"{club} only {UCL_STAGE_TEXT[r['ucl_stage']]}" if r["ucl_stage"] else f"{club}'s Champions League results"
+        if r["ucl_stage"] == "LP":
+            return f"{r['ucl_club']} {UCL_STAGE_TEXT['LP']}"
+        if isinstance(r["ucl_stage"], str):
+            return f"{r['ucl_club']} only {UCL_STAGE_TEXT[r['ucl_stage']]}"
+        return f"{club} not getting a Champions League run" if r["part_ucl_run"] == 0 else f"{club}'s Champions League results"
     reds = r["red_cards"] if pd.notna(r["red_cards"]) else 0
     return _n(r["yellow_cards"], "yellow card") + (f" and {_n(reds, 'red card')}" if reds else "")
 
