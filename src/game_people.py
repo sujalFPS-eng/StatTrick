@@ -17,7 +17,7 @@ def person(p: dict, early: dict | None = None) -> dict:
     won = None if p["trophies"] is None else {t for t, _ in p["trophies"]}
     ballon = ["Ballon d'Or"] if p["name"] in TODAY_BALLON else []
     return {"name": p["name"], "dob": p["dob"], "group": p["group"], "country": p["country"], "also": (early or {}).get("also", []), "height": p["height"], "caps": p["caps"], "shirt": p["shirt"],
-            "goals": p["goals"], "club": p["club"], "clubs": sorted({s["club"] for s in p["stints"]} | {s["club"] for s in (early or {}).get("stints", [])}),
+            "goals": p["goals"], "club": p["club"], "clubs": sorted({s["club"] for s in p["stints"]} | {s["club"] for s in (early or {}).get("stints", [])} | set(p.get("early") or [])),
             "won": [t for t in TROPHIES if t in (won or ())] + ballon, "unsure": [t for t in TROPHIES if t != "Ballon d'Or"] if won is None else [], "legend": False, "star": False}
 
 

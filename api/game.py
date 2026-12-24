@@ -69,15 +69,17 @@ def number(day: str) -> int | None:
 def clues(p: dict) -> list[dict]:
     """The six clues, vaguest first. A fact we don't have is null and the page leaves it out."""
     path = [s["club"] for s in p["stints"]]
+    early = [] if p.get("legend") else p.get("early")          # before the line starts; None = not known
     # a legend has no market values: the career is drawn from years, games and goals
     spells = [{k: s[k] for k in ("from", "to", "games", "goals")} for s in p["stints"]] if p.get("legend") else None
     season = p["season"] or dict.fromkeys(("season", "games", "minutes", "goals", "assists"))
     return [
         {"kind": "line", "points": p["points"], "moves": [s["from"] for s in p["stints"]], "position": p["position"], "group": p["group"], "spells": spells},
         {"kind": "honours", "country": p["country"], "trophies": p.get("trophies")},
-        {"kind": "path", "clubs": [None if c == p["hidden"] else c for c in path]},
+        {"kind": "path", "clubs": [None if c == p["hidden"] else c for c in path],
+         "early": early and [None if c == p["hidden"] else c for c in early]},
         {"kind": "season", **season, "caps": p["caps"], "intl_goals": p["goals"], "foot": p["foot"], "height": p["height"]},
-        {"kind": "mates", "teammates": p.get("teammates") or [], "clubs": path},
+        {"kind": "mates", "teammates": p.get("teammates") or [], "clubs": path, "early": early},
         {"kind": "initials", "initials": p["initials"], "shirt": p.get("shirt")},
     ]
 
@@ -94,7 +96,8 @@ def calendar() -> dict:
 
 
 def puzzle(day: str) -> dict:
-    return {"date": day, "number": number(day), "turns": TURNS, "clue": clues(_get(day))[0]}
+    first = clues(_get(day))[0]                 # refuses a day that doesn't exist
+    return {"date": day, "number": number(day), "turns": TURNS, "clue": first}
 
 
 def _page(pid: int, name: str) -> str | None:
@@ -111,7 +114,7 @@ def _chips(p: dict, g: dict) -> dict:
     return {"age": "same" if a[:4] == b[:4] else "older" if a < b else "younger",
             "position": None if not g["group"] else g["group"] == p["group"], "group": g["group"],
             "country": None if not g["country"] else g["country"] == p["country"], "country_name": g["country"],
-            "club": bool(set(g["clubs"]) & {s["club"] for s in p["stints"]})}
+            "club": bool(set(g["clubs"]) & ({s["club"] for s in p["stints"]} | set(p.get("early") or [])))}
 
 
 def turn(day: str, n: int, guess: int | None) -> dict:

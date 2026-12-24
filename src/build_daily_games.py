@@ -87,6 +87,11 @@ def sound(groups: list[dict], famous: dict[int, dict]) -> bool:
     return all(n < 4 or t in asked for t, n in others.items())
 
 
+def with_also(group: dict, players: list, people: dict[int, dict]) -> dict:
+    """also: the others of the sixteen who fit the group too. Picking them isn't a mistake, only not the way that uses all 16."""
+    return {**group, "also": [i for i, _ in players if i not in group["ids"] and i in people and fits(people[i], group["kind"], group["value"]) is not False]}
+
+
 def make_four(rng: random.Random, famous: dict[int, dict], by: dict[str, list[tuple]], avoid: set, resting: set[int]) -> dict:
     """Four groups, the easiest kind first. avoid: groups asked in the last days; resting: players seen in the last days."""
     order = {"country": 0, "club": 1, "trophy": 2}
@@ -153,17 +158,34 @@ def make_sheet(rng: random.Random, players: dict[int, dict], known: set[int], to
 # Legends join in wherever a price isn't asked for.
 QUESTIONS = {"value": "Who is worth more right now?", "goals": "Who scored more league goals in {season}?", "caps": "Who played more games for their country?",
              "intl": "Who scored more goals for their country?", "age": "Who is older?", "height": "Who is taller?"}
+ask = lambda kind, season: QUESTIONS[kind].format(season=f"{season[:4]}-{season[-2:]}")                         # noqa: E731
 ORDER = ["value", "intl", "value", "goals", "age", "value", "caps", "height", "intl", "value"]
 
 
-def facts_for_duels(today: dict[int, dict], stars: dict[int, dict], value: dict[int, float], seasons: pd.DataFrame) -> dict[str, dict[int, float]]:
-    season = seasons["season"].max()
-    goals = seasons[seasons["season"] == season].groupby("k")["goals"].sum()
+def facts_for_duels(today: dict[int, dict], stars: dict[int, dict], value: dict[int, float], goals: dict[int, int]) -> dict[str, dict[int, float]]:
     both = {**today, **stars}
     return {"value": {i: value[i] for i in today},
-            "goals": {i: int(goals[k]) for i, p in today.items() if (k := name_key(p["name"])) in goals.index and p["group"] in ("FWD", "MID") and goals[k] >= 3},
+            "goals": {i: goals[i] for i, p in today.items() if p["group"] in ("FWD", "MID") and goals.get(i, 0) >= 3},
             "caps": {i: p["caps"] for i, p in both.items() if p["caps"]}, "intl": {i: p["goals"] for i, p in both.items() if p["caps"] and p["goals"] and p["goals"] >= 5},
             "age": {i: date.fromisoformat(p["dob"][:10]).toordinal() for i, p in both.items()}, "height": {i: p["height"] for i, p in both.items() if p["height"]}}
+
+
+def season_goals(season: str) -> dict[int, int]:
+    """League goals by FotMob id in "2025-2026". FotMob's count: Understat's differs by one here and there."""
+    df = pd.read_csv(DATA_DIR / f"fotmob_{season[2:4]}{season[-2:]}.csv", usecols=["fotmob_id", "goals"])
+    return {int(i): int(n) for i, n in df.groupby("fotmob_id")["goals"].sum().items()}
+
+
+def corrected(duel: dict, goals: dict[int, int], season: str) -> dict:
+    """A published day keeps its pairs and its answers, but a wrong count of goals is put right."""
+    pairs = []
+    for p in duel["pairs"]:
+        if p["kind"] == "goals" and p["question"] == ask("goals", season):
+            a, b = (goals.get(p[s]["id"], p[s]["value"]) for s in "ab")
+            if a != b and (a > b) == (p["a"]["value"] > p["b"]["value"]):
+                p = {**p, "a": {**p["a"], "value": a}, "b": {**p["b"], "value": b}}
+        pairs.append(p)
+    return {**duel, "pairs": pairs}
 
 
 def apart(kind: str, a: float, b: float, hard: float) -> bool:
@@ -188,12 +210,12 @@ def make_duel(rng: random.Random, famous: dict[int, dict], data: dict[str, dict[
         used |= {a, b}
         side = lambda i: {"id": i, "name": famous[i]["name"], "club": famous[i]["club"], "shirt": famous[i]["shirt"],         # noqa: E731
                           "legend": famous[i]["legend"], "value": famous[i]["dob"][:10] if kind == "age" else data[kind][i]}
-        pairs.append({"kind": kind, "question": QUESTIONS[kind].format(season=f"{season[:4]}-{season[-2:]}"), "a": side(a), "b": side(b)})
+        pairs.append({"kind": kind, "question": ask(kind, season), "a": side(a), "b": side(b)})
     return {"pairs": pairs}
 
 
 # ---------------------------------------------------------------------------- the calendar
-def build(players: dict[int, dict], legends: dict[str, dict], seasons: pd.DataFrame, old: dict, today: date, blocked: set[int] = frozenset()) -> dict:
+def build(players: dict[int, dict], legends: dict[str, dict], seasons: pd.DataFrame, old: dict, today: date, blocked: set[int] = frozenset(), goals: dict[int, int] | None = None) -> dict:
     minutes = seasons.groupby("k")["time"].sum()
     twice = Counter(name_key(p["name"]) for p in players.values())
     peak = {i: max(v for _, v in p["points"]) for i, p in players.items()}
@@ -209,8 +231,9 @@ def build(players: dict[int, dict], legends: dict[str, dict], seasons: pd.DataFr
         raise RuntimeError("Too few well-known players")
 
     season = seasons["season"].max()
+    goals = season_goals(season) if goals is None else goals
     value = {i: p["points"][-1][1] for i, p in players.items()}
-    by, by_now, tops, cache, data = topics(famous), topics(now), grid_topics(people, known), {}, facts_for_duels(now, stars, value, seasons)
+    by, by_now, tops, cache, data = topics(famous), topics(now), grid_topics(people, known), {}, facts_for_duels(now, stars, value, goals)
     first, frozen = LAUNCH - timedelta(days=PRESEASON), today + timedelta(days=FREEZE_DAYS)
     days = [(first + timedelta(days=i)).isoformat() for i in range((today + timedelta(days=HORIZON) - first).days + 1)]
     out: dict = {"duel": {}, "four": {}, "sheet": {}}
@@ -228,9 +251,9 @@ def build(players: dict[int, dict], legends: dict[str, dict], seasons: pd.DataFr
             modern = date.fromisoformat(d).weekday() % 3 == 0                    # Monday, Thursday and Sunday: today's players only
             keep["four"] = make_four(rng("four"), now if modern else famous, by_now if modern else by, recent("four", 6, lambda p: asked(p["groups"])),
                                      recent("four", 2, lambda p: [i for i, _ in p["players"]]))
-        out["four"][d] = keep["four"]
+        out["four"][d] = {**keep["four"], "groups": [with_also(g, keep["four"]["players"], people) for g in keep["four"]["groups"]]}
         out["sheet"][d] = keep.get("sheet") or make_sheet(rng("sheet"), people, known, tops, recent("sheet", 2, lambda p: asked(p["rows"] + p["cols"])), cache)
-        out["duel"][d] = keep.get("duel") or make_duel(rng("duel"), famous, data, season, recent("duel", 3, lambda p: [x[s]["id"] for x in p["pairs"] for s in "ab"]))
+        out["duel"][d] = corrected(keep["duel"], goals, season) if keep.get("duel") else make_duel(rng("duel"), famous, data, season, recent("duel", 3, lambda p: [x[s]["id"] for x in p["pairs"] for s in "ab"]))
     best = sorted(now, key=lambda i: (-value[i], i))[:DECK]
     out["deck"] = [[i, now[i]["name"], now[i]["club"], now[i]["shirt"], value[i]] for i in best]
     return out

@@ -42,6 +42,10 @@ def test_ways_counts_solutions():
     assert bdg.ways(herring) == 1
 
 
+def GOALS(seasons):                                    # by FotMob id, as season_goals() reads them
+    return dict(zip(seasons["id"], seasons["goals"]))
+
+
 @pytest.fixture(scope="module")
 def world():
     """600 made-up players of today, 100 legends, and their games."""
@@ -56,7 +60,7 @@ def world():
                          "height": 180, "stints": [{"club": c, "from": "1990", "to": "1995", "games": 9, "goals": 1} for c in sorted(some(1))], "won": [t for t in gp.EVERYONE if rng.random() < 0.15],
                          "unsure": [], "star": True, "fotmob_id": None} for i in range(1, 101)}
     seasons = pd.DataFrame([{"id": i, "k": bg.name_key(p["name"]), "season": "2025-2026", "time": 9000, "games": 30, "goals": rng.randint(0, 25), "assists": 3} for i, p in today.items()])
-    return today, legends, seasons, bdg.build(today, legends, seasons, {}, bdg.LAUNCH)
+    return today, legends, seasons, bdg.build(today, legends, seasons, {}, bdg.LAUNCH, goals=GOALS(seasons))
 
 
 def test_every_day_has_three_sound_puzzles(world):
@@ -77,7 +81,7 @@ def test_every_day_has_three_sound_puzzles(world):
 def test_days_near_now_never_change(world):
     today, legends, seasons, out = world
     richer = {i: {**p, "points": [["2020-01-01", 45.0], ["2027-01-01", p["points"][-1][1] * 1.5]]} for i, p in today.items()}
-    later = bdg.build(richer, legends, seasons, out, bdg.LAUNCH + timedelta(days=1))
+    later = bdg.build(richer, legends, seasons, out, bdg.LAUNCH + timedelta(days=1), goals=GOALS(seasons))
     near = [d for d in out["duel"] if d <= (bdg.LAUNCH + timedelta(days=1 + bdg.FREEZE_DAYS)).isoformat()]
     assert all(later[g][d] == out[g][d] for g in ("duel", "four", "sheet") for d in near)
 
@@ -120,3 +124,18 @@ def test_points():
     assert [daily.points("four", m) for m in ("gggg", "xggxgg", "ggxxxx")] == [100, 60, 20]
     assert [daily.points("sheet", m) for m in ("g" * 9, "gggggggxx")] == [100, 70] and daily.points("duel", "ggggggxxxx") == 60
     assert [daily.finished("four", m) for m in ("gggg", "gggxxxg", "xxxx", "ggg", "ggggx", "xxxxg", "ggggxxxx")] == [True, True, True, False, False, False, False]
+
+
+def test_a_true_link_that_isnt_the_group_is_listed(world):
+    today, legends, _, out = world
+    people = gp.everyone(today, legends)
+    for p in out["four"].values():
+        for g in p["groups"]:
+            fit = {i for i, _ in p["players"] if gp.fits(people[i], g["kind"], g["value"])}
+            assert set(g["ids"]) | set(g["also"]) == fit and not set(g["ids"]) & set(g["also"])
+
+
+def test_a_wrong_count_is_put_right_but_an_answer_never_flips():
+    duel = {"pairs": [{"kind": "goals", "question": bdg.ask("goals", "2025-2026"), "a": {"id": 1, "value": 5}, "b": {"id": 2, "value": 13}}]}
+    assert bdg.corrected(duel, {2: 12}, "2025-2026")["pairs"][0]["b"]["value"] == 12
+    assert bdg.corrected(duel, {2: 4}, "2025-2026") == duel and bdg.corrected(duel, {2: 12}, "2026-2027") == duel

@@ -575,6 +575,7 @@ tr.pickable { cursor: pointer; }
 .curl-shirt { display: inline-block; margin-left: 12px; min-width: 34px; padding: 3px 8px; border-radius: 9px 9px 5px 5px; background: var(--blue); color: #fff; text-align: center; }
 .curl-path li { display: inline-flex; align-items: center; gap: 6px; background: var(--bg); border-radius: 10px; padding: 4px 10px 4px 5px; font-size: 15px; }
 .curl-path i { font: 600 12px/20px Inter, sans-serif; min-width: 20px; text-align: center; border-radius: 6px; background: var(--blue-soft); color: var(--blue-dark); }
+.curl-clues .curl-before { margin: 6px 0 0; line-height: 1.45; }
 .curl-path .hidden { background: var(--orange-soft); color: var(--orange-dark); }
 .curl-guess { display: flex; flex-direction: column; gap: 8px; padding: 12px 0; border-top: 1px solid var(--line); }
 .curl-guesses h2 + .curl-guess { border-top: none; padding-top: 0; }
@@ -863,13 +864,14 @@ a.tile:hover { color: inherit; box-shadow: inset 0 0 0 2px var(--blue); }
 .sheet-note { margin: 0; padding: 0 6px; }
 
 @media (max-width: 1100px) { .games { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 1000px) { .sheet-wrap { grid-template-columns: minmax(0, 1fr); } }
+/* below the grid, never over it */
+@media (max-width: 1000px) { .sheet-wrap { grid-template-columns: minmax(0, 1fr); } .curl-bar.sheet-bar { position: static; margin: 0; box-shadow: none; padding-bottom: 12px; } }
 @media (max-width: 640px) {
   .games { gap: 12px; } .game { min-height: 214px; padding: 18px 16px; } .game svg { width: 60px; height: 42px; margin-bottom: 4px; } .game strong { font-size: 21px; } .game-ask { font-size: 14px; }
   .duel-steps { gap: 4px; } .duel-steps li { height: 28px; border-radius: 8px; }
   .duel-two { gap: 10px; } .duel-card { min-height: 250px; padding: 16px 8px; border-radius: var(--radius-md); } .duel-shirt { width: 78px; height: 72px; font-size: 23px; }
   .duel-list li { flex-wrap: wrap; justify-content: space-between; } .duel-list li > div { flex-basis: 100%; order: 3; } .four-grid .long { font-size: 11px; letter-spacing: -.02em; } .four-grid { gap: 6px; } .four-grid button { min-height: 70px; padding: 6px 3px; } .four-acts { width: 100%; } .four-acts .btn { flex: 1; padding: 10px; } .four-acts .orange { flex: 1.6; min-width: 0; }
-  .sheet, .sheet > div { gap: 6px; } .sheet > div { grid-template-columns: 76px repeat(3, minmax(0, 1fr)); } .sheet-head { padding: 4px 2px; }
+  .sheet-sq { min-height: 74px; } .sheet, .sheet > div { gap: 6px; } .sheet > div { grid-template-columns: 76px repeat(3, minmax(0, 1fr)); } .sheet-head { padding: 4px 2px; }
   .game-after { padding: 22px 18px; } .game-after h2 { font-size: 27px; }
 }
 @media (prefers-reduced-motion: reduce) { .duel-card.win, .sheet-sq.full, .four-grid[data-shake], .four-found { animation: none; } }
