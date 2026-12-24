@@ -157,7 +157,15 @@ export interface StudioSpec { players: string[]; stats: string[]; chart: ChartTy
   suggestions?: { typed: string; options: string[]; picked: string | null }[];
   top?: TopSpec | null;
 }
-export interface TopSpec { stat: string; basis: "season" | "per90"; limit: number; position: string[]; league: string | null; club: string | null; under_age: number | null }
+export interface TopSpec { stat: string; basis: "season" | "per90"; limit: number; position: string[]; league: string | null; club: string | null; under_age: number | null;
+  /** "2023-2024"; without one, the season under way. */
+  season?: string | null;
+  competition?: "ucl" | null;
+  country?: string | null; born_from?: number | null; born_to?: number | null; over_age?: number | null;
+  /** Market price in millions of euros. */
+  max_value?: number | null; min_value?: number | null;
+  /** "asc" ranks from the lowest up: cheapest, youngest, fewest. */
+  order?: "asc" | "desc" }
 export interface StudioData {
   /** May differ from the chart asked for when the player count didn't suit it; `notes` says so. */
   chart: ChartType; players: string[]; stats: string[]; notes: string[];
@@ -174,6 +182,8 @@ export interface StudioData {
 /** chart=top: one ranked list. `title` is its finding. */
 export interface TopData {
   chart: "top"; players: string[]; stats: string[]; title: string; stat_label: string; source?: string | null; basis: "season" | "per90"; notes: string[];
+  /** The seasons this stat is recorded in, newest first. Empty for stats that have no season totals. */
+  seasons?: string[];
   rows: { player: string; squad: string; league: string | null; pos_clean: string | null; value: number; minutes?: Num; linked: boolean }[];
 }
 export interface NewsItem { title: string; link: string; source: string; published: string | null; summary: string; players?: string[] }
