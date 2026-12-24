@@ -26,7 +26,7 @@ import requests
 
 from api import llm
 from api.store import search_key
-from src.common import name_key
+from src.common import canon_club, club_aliases, name_key
 
 FEEDS = {
     "BBC Sport": "https://feeds.bbci.co.uk/sport/football/rss.xml",
@@ -151,14 +151,20 @@ def tag_players(items: list[dict], names: list[str] | dict[str, list[str]]) -> l
 
 WORD_RE = re.compile(r"[^\W_]+(?:[-'’.][^\W_]+)*")
 # Sites that keep a page per player: these are not stories, and Google dates them by their last refresh.
-PROFILE_PAGE = re.compile(r"\b(stats, goals|player profile|goals and injuries|transfer history|detailed stats)\b", re.I)
+PROFILE_PAGE = re.compile(r"\b(stats, goals|player profile|goals and injuries|transfer history|detailed stats|match cent(?:re|er)|stats \d\d/\d\d)\b", re.I)
 JOINS = re.compile(r"\b(?:signs? for|joins?|completes? (?:his )?(?:move|transfer|switch) to|(?:move|transfer|switch) to) (.+)", re.I)
 
 
-def names_player(item: dict, names: list[str], clubs: list[str]) -> bool:
+def _club_keys(clubs: list[str]) -> list[str]:
+    """Every way to write these clubs: a headline says PSG, our data Paris Saint-Germain."""
+    other = club_aliases()
+    return list(dict.fromkeys(k for c in clubs for k in (search_key(c), search_key(canon_club(c)), *other.get(canon_club(c), [])) if k))
+
+
+def names_player(item: dict, names: list[str], clubs: list[str], shared: bool = False) -> bool:
     """Is this story about the player? A full name of two words or more is enough. One word ("Beto", or a surname) also
     fits namesakes, so there no other name may be attached: "Beto Avila" and "Zé Beto" are other people. In A Headline
-    Like This every word looks like a name, so a one-word name needs a club of theirs in it."""
+    Like This every word looks like a name, so a one-word name needs a club of theirs in it. shared: another player of ours has the same name, so a club is needed too."""
     keys = [search_key(n) for n in names]
     full = {k for k in keys if len(k.split()) >= 2}
     # headlines say "Courtois", but "Vinicius" and "Bernardo": the last word there is Júnior or Silva
@@ -169,7 +175,9 @@ def names_player(item: dict, names: list[str], clubs: list[str]) -> bool:
     plain = _plain(text)
     if any(f" {k} " in plain for k in full):
         return True
-    at_club = any(f" {max(search_key(c).split(), key=len, default='?')} " in plain for c in clubs)
+    at_club = any(f" {k} " in plain for k in _club_keys(clubs))
+    if shared and not at_club:
+        return False
     words = list(WORD_RE.finditer(text))
     named = lambda w: w.group(0)[:1].isupper()      # noqa: E731
     title = list(WORD_RE.finditer(item["title"]))
@@ -195,10 +203,10 @@ def is_old_page(item: dict, names: list[str], clubs: list[str]) -> bool:
     keeps giving a fresh date ("CONFIRMED: Thibaut Courtois signs for Real Madrid", December 2026).
     clubs: where the player was before this season began, their present club included if they already played there."""
     title = search_key(item["title"])
-    if PROFILE_PAGE.search(item["title"]) or (item.get("source") == "Transfermarkt" and len(title.split()) <= max(len(search_key(n).split()) for n in names) + 1):
+    if PROFILE_PAGE.search(item["title"]) or ("transfermarkt" in item.get("source", "").lower() and len(title.split()) <= max(len(search_key(n).split()) for n in names) + 1):
         return True
     m = JOINS.search(item["title"])
-    return bool(m) and any(re.match(rf"{re.escape(search_key(c))}\b", search_key(m.group(1))) for c in clubs if search_key(c))
+    return bool(m) and any(re.match(rf"{re.escape(k)}\b", search_key(m.group(1))) for k in _club_keys(clubs))
 
 
 def dedupe(items: list[dict]) -> list[dict]:
@@ -248,10 +256,12 @@ class NewsCache:
 
     def player(self, name: str, club: str | None = None, spellings: list[str] | None = None, before: list[str] | None = None) -> list[dict]:
         """Stories about one player. spellings: other names they go by; before: the clubs they had in earlier seasons."""
-        q = urllib.parse.quote(_player_query(name, club))
+        bare = re.sub(r" \(.*", "", name)        # "Vitinha (Genoa)" and "Vitinha (Paris Saint-Germain)" are both Vitinha in the papers
+        q = urllib.parse.quote(_player_query(bare, club))
         items = [dict(i) for i in self._get(f"google:{name_key(name)}", GOOGLE_NEWS.format(q=q), None)]
-        names, clubs = [name, *(spellings or [])], list(dict.fromkeys([*([club] if club else []), *(before or [])]))
-        return dedupe([i for i in items if names_player(i, names, clubs) and not is_old_page(i, names, before or [])])
+        names = list(dict.fromkeys([bare, *(s for s in spellings or [] if bare == name or not s.startswith(search_key(bare) + " "))]))
+        clubs = [club] if club and bare != name else list(dict.fromkeys([*([club] if club else []), *(before or [])]))
+        return dedupe([i for i in items if names_player(i, names, clubs, shared=bare != name) and not is_old_page(i, names, before or [])])
 
     def roundup(self, transfer_items: list[dict]) -> dict:
         with self._lock:

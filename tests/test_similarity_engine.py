@@ -162,3 +162,17 @@ def test_saves_never_explain_an_outfield_match():
     df = make_pool().assign(saves_per90=0.0)
     why = PlayerSimilarityEngine(df=df).explain("ST0", "ST1", n=10)
     assert "saves_per90" not in {c for c, _, _ in why["alike"] + why["differ"]}
+
+
+def test_keepers_are_compared_with_keepers_on_keeper_stats():
+    rng = np.random.default_rng(1)
+    keepers = pd.DataFrame([{"player": f"GK{k}", "pos_clean": "GK", "min": 5000.0, **{f"{s}_per90": 0.0 for s in STATS},
+                             "clr_per90": rng.uniform(0.3, 1.5), "saves_per90": rng.uniform(2, 4), "psxg_net_per90": rng.normal(0, 0.2)}
+                            for k in range(20)])
+    eng = PlayerSimilarityEngine(df=pd.concat([make_pool().assign(saves_per90=0.0), keepers], ignore_index=True))
+    found = eng.find_similar_players("GK0", top_n=60)
+    assert set(found["Position"]) == {"GK"} and len(found) == 19
+    for other in found["Player"]:
+        why = eng.explain("GK0", other)
+        assert why["alike"] and {c for c, _, _ in why["alike"] + why["differ"]} <= {"saves_per90", "psxg_net_per90", "clr_per90"}
+    assert "GK" not in set(eng.find_similar_players("ST0", top_n=99)["Position"])

@@ -47,7 +47,8 @@ function PlayerView({ d }: { d: PlayerDetail }) {
   useEffect(() => rememberPlayer(p.player), [p.player]);
   const [first, ...rest] = p.player.split(" ");
   const surplus = p.surplus_value_m ?? 0;
-  const band = p.outside_band === 1 ? ["Cheaper than we'd call fair", ""] : p.outside_band === -1 ? ["Dearer than we'd call fair", "orange"] : ["Fair price", ""];
+  const band = p.outside_band === 1 ? ["Cheaper than we'd call fair", ""] : p.outside_band === -1 ? ["Dearer than we'd call fair", "orange"] : ["Inside our fair range", ""];
+  const estimated = p.predicted_value_m != null;
   // the first things to know: three strengths and three weak spots; every stat is a tab away
   const ranked = pizzaSlices(d).filter((x) => x.pct !== null).sort((a, b) => b.pct! - a.pct!), ends = p.pos_clean !== "GK" && ranked.length >= 6;
   const tiles = ends ? [...ranked.slice(0, 3), ...ranked.slice(-3)].map((x) => ({ stat: x.stat, percentile: x.pct })) : (p.pos_clean === "GK" ? pizzaSlices(d).map((s) => ({ stat: s.stat, percentile: s.pct })) : d.radar).filter((r) => r.percentile != null).slice(0, 6);
@@ -55,9 +56,12 @@ function PlayerView({ d }: { d: PlayerDetail }) {
   return (
     <>
       {d.current_season && !p.active_now && (
-        <div className="notice">No top-five-league minutes in {d.current_season}. Last recorded season {p.last_season} at {p.squad}; club, value and contract may be out of date.</div>
+        <div className="notice">{p.left_club
+          ? <><strong>Now at {p.squad}.</strong> The stats are from the top five leagues, last at {p.left_club} in {season(p.last_season)}. We don't have {surname(p.player)}'s games since.</>
+          : <>No top-five-league minutes in {season(d.current_season)}. The last we have are from {season(p.last_season)}, at {p.squad}.</>}</div>
       )}
-      {d.few_minutes && <div className="notice"><strong>Early numbers.</strong> {surname(p.player)} has played only {int(p.min)} league minutes in our data, about {Math.round((p.min ?? 0) / 90)} full matches. Our estimate and the stats can still change a lot.</div>}
+      {p.active_now && p.left_club && <div className="notice"><strong>Now at {p.squad}.</strong> The stats are from {p.left_club}, {surname(p.player)}'s club earlier this season.</div>}
+      {d.few_minutes && <div className="notice"><strong>Early numbers.</strong> {surname(p.player)} has played only {int(p.min)} league minutes in our data, about {Math.round((p.min ?? 0) / 90)} full matches. {estimated ? "Our estimate and the stats" : "The stats"} can still change a lot.</div>}
       <div className="row">
         <section className="card hero" style={{ flex: "2 1 560px" }}>
           <svg viewBox="0 0 200 200" aria-hidden="true" style={{ position: "absolute", right: -40, bottom: -60, width: 320, opacity: 0.14 }}>
@@ -65,8 +69,8 @@ function PlayerView({ d }: { d: PlayerDetail }) {
           </svg>
           <div className="chips">
             <span className="chip">{posName(p.pos_clean)}</span>
-            <Link className="chip" to={`/team/${enc(p.squad)}`}>{p.squad}</Link>
-            <span className="chip">{p.league}</span>
+            {p.league ? <Link className="chip" to={`/team/${enc(p.squad)}`}>{p.squad}</Link> : <span className="chip">{p.squad}</span>}
+            {p.league && <span className="chip">{p.league}</span>}
           </div>
           <h1 style={{ fontSize: "clamp(44px, 7vw, 72px)", lineHeight: 0.95, letterSpacing: "-0.03em" }}>{first}<br />{rest.join(" ")}</h1>
           <div style={{ marginTop: "auto", display: "flex", flexWrap: "wrap", gap: 28, fontSize: 14, alignItems: "flex-end" }}>
@@ -83,6 +87,8 @@ function PlayerView({ d }: { d: PlayerDetail }) {
         </section>
         <section className="card" style={{ flex: "1 1 300px" }}>
           <h2 className="eyebrow">Price check</h2>
+          {!estimated && <p style={{ margin: 0 }}>{p.actual_value_m == null ? `There is no market price for ${surname(p.player)} on FotMob yet, so there is nothing to check.` : <>The <Term k="actual_value_m">market price</Term> is <strong>{eur(p.actual_value_m)}</strong>, too low for us to make a fair estimate.</>} The stats are all here.</p>}
+          {estimated && <>
           <div className="big-num">{eur(p.predicted_value_m)}</div>
           <div className="muted">is <Term k="predicted_value_m">our estimate</Term>. The <Term k="actual_value_m">market price</Term> is <strong style={{ color: "var(--ink)" }}>{eur(p.actual_value_m)}</strong>.</div>
           <span className={`chip ${band[1]}`} style={{ alignSelf: "flex-start", padding: "8px 14px", fontSize: 14 }}>{band[0]}</span>
@@ -92,8 +98,10 @@ function PlayerView({ d }: { d: PlayerDetail }) {
           </div>
           {p.priced_at && <div className="small"><strong>This price is from before the move</strong> to {p.squad}, when they played for {p.priced_at} ({month}).</div>}
           {p.pred_value_low_m != null && p.pred_value_high_m != null && p.actual_value_m != null && (
-            <div style={{ marginTop: "auto" }}><BandBar low={p.pred_value_low_m} high={p.pred_value_high_m} market={p.actual_value_m} /></div>
+            <div style={{ marginTop: "auto" }}><BandBar low={p.pred_value_low_m} high={p.pred_value_high_m} market={p.actual_value_m} />
+              <div className="small muted" style={{ marginTop: 6 }}>{d.range_share == null ? "About 7 in 10 real prices land in a range like this." : `At prices like this, about ${Math.round(10 * d.range_share)} in 10 players land inside our range.`}</div></div>
           )}
+          </>}
         </section>
       </div>
 
@@ -117,7 +125,7 @@ function PlayerView({ d }: { d: PlayerDetail }) {
               {tiles.length > 0 && <div className="small muted">How many of 100 {posPlural(p.pos_clean)} {surname(p.player)} beats. 50 is the middle. Pick one to see who does it best.{unproven && ` ${tooFew(d)}`}</div>}
             </section>
             {FORECASTS_ON && <ForecastCard p={p} />}
-            <FitCard player={p.player} home={p.squad} />
+            <FitCard player={p.player} home={p.league ? p.squad : p.left_club ?? p.squad} />
           </div>
           <section className="make-strip">
             <strong>Make your own chart</strong><span>Start with {surname(p.player)}, swap in anyone, save it as a picture or a clip.</span>

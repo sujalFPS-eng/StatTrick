@@ -418,6 +418,8 @@ def movers():
     i = raw.index[raw["pos_clean"] == "ST"][:2]
     raw.loc[i, ["age_clean", "min", "edge_z", "outside_band", "tm_club_mismatch"]] = [21.0, 3000.0, 9.0, 1, 1]
     raw.loc[i, "tm_club"] = ["1. Fußballclub Heidenheim 1846", "Olympique Club3"]
+    raw["past_clubs"] = ""
+    raw.loc[i, "past_clubs"] = ["Heidenheim|Club5", "Club3"]              # the page is older than the move
     set_store(DataStore(players_raw=raw))
     yield TestClient(app), raw.loc[i, "player"].tolist()
     set_store(None)
@@ -438,6 +440,50 @@ def test_priced_at_travels_with_the_player(movers):
     assert client.get("/compare", params={"player": [one, "Club9 CM6"]}).json()["players"][0]["priced_at"] == "Heidenheim"
     rows = client.get("/clubs/Club0").json()["rows"]
     assert {r["player"] for r in rows if r["priced_at"]} == {one}
+
+
+def test_a_player_who_left_is_at_todays_club():
+    """FotMob's page says where a player is now; our stats say where he was. He used to be shown the wrong way round."""
+    raw = make_players().assign(last_season="2026-27", tm_club_mismatch=0, tm_club=None, past_clubs="")
+    gone, home, still = raw["player"].iloc[:3]
+    old = raw.set_index("player")["squad"]
+    raw.loc[:1, "tm_club_mismatch"] = 1
+    raw.loc[0, ["tm_club", "last_season"]] = ["Trabzonspor", "2025-26"]
+    raw.loc[1, "tm_club"] = "Club7"
+    s = DataStore(players_raw=raw)
+    row = s.row(gone)
+    assert (row["squad"], row["league"], row["left_club"], row["priced_at"]) == ("Trabzonspor", "", old[gone], None)
+    assert old[gone] in row["past_clubs"]
+    assert s.row(home)["squad"] == "Club7" and s.row(home)["league"] and s.row(home)["left_club"] == old[home]
+    assert pd.isna(s.row(still)["left_club"])
+    m = services.meta(s)
+    assert "Trabzonspor" not in m["clubs"] and "" not in m["leagues"] and s.club("Trabzonspor") is None
+    again = DataStore(players_raw=s.players)
+    assert again.row(gone)["left_club"] == old[gone] and again.row(gone)["squad"] == "Trabzonspor"
+
+
+def test_a_nickname_is_found_with_the_surname():
+    raw = make_players().assign(tm_match_name=None)
+    raw.loc[3, ["player", "tm_match_name"]] = ["Cucho", "Juan Hernández"]
+    s = DataStore(players_raw=raw)
+    for q in ("cucho", "cucho hernandez", "juan hernandez"):
+        assert services.search_players(s, q)[0]["player"] == "Cucho"
+
+
+def test_a_player_without_a_price_has_a_page():
+    raw = make_players().assign(last_season="2026-27")
+    name = raw["player"].iloc[0]
+    raw.loc[0, [c for c in raw.columns if c.endswith("_value_m") or c in ("surplus_pct", "edge_z", "outside_band")]] = None
+    set_store(DataStore(players_raw=raw))
+    try:
+        client = TestClient(app)
+        d = client.get(f"/players/{name}").json()
+        assert d["profile"]["predicted_value_m"] is None and d["stats"]
+        assert client.get("/players", params={"q": name}).status_code == 200
+        assert name not in {r["player"] for r in client.get("/screener", params={"limit": 200, "min_score": -99}).json()["rows"]}
+        assert client.get(f"/clubs/{raw['squad'].iloc[0]}").json()["summary"]["unpriced"] >= 1
+    finally:
+        set_store(None)
 
 
 def test_a_race_player_with_two_clubs_is_shown_where_they_play_now():
@@ -475,3 +521,21 @@ def test_forecasts_are_dated_and_dropped_once_the_price_has_moved_on(monkeypatch
     assert p["forecast_change_pct"].round(1).tolist()[:2] == [21.0, 10.0]       # from today's price, not June's
     assert pd.isna(p["forecast_value_m"].iloc[2]) and pd.isna(p["forecast_change_pct"].iloc[2])
     assert p["forecast_for"].iloc[0] == "2027-06-01"
+
+
+def test_club_labels_keep_the_name_and_second_teams_stay_second():
+    from api.store import short_club
+    ours = {services.search_key(c): c for c in ("Bayern Munich", "Heidenheim", "Monaco")}
+    for name in ("PSV Eindhoven", "AEK Athens", "PAOK Thessaloniki", "CSKA Sofia", "LA Galaxy", "Racing Club", "CF América", "United FC"):
+        assert short_club(name, ours) == name
+    assert short_club("1. Fußballclub Heidenheim 1846", ours) == "Heidenheim"
+    assert short_club("Bayern München II", ours) == "Bayern Munich II"
+
+
+def test_range_share_is_measured_among_players_priced_alike():
+    n = 200
+    price = np.arange(1.0, n + 1)
+    df = pd.DataFrame({"actual_value_m": price, "pred_value_low_m": price - 1, "pred_value_high_m": price + 1})
+    df.loc[160:, "pred_value_high_m"] = df.loc[160:, "actual_value_m"] - np.tile([0.5, -0.5], 20)      # half of the dearest fifth are above it
+    assert services.range_share(df, 10.0) == 1.0 and services.range_share(df, 190.0) == 0.5
+    assert services.range_share(df, None) is None

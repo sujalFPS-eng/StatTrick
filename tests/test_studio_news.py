@@ -471,3 +471,81 @@ def test_old_transfers_are_not_news(title, kept):
 def test_headlines_are_linked_by_nickname(famous):
     items = [_item("Arsenal may reignite Vinicius Jr interest"), _item("Bukayo Saka's new deal"), _item("Gabriel wins it")]
     assert [i["players"] for i in news.tag_players(items, famous.names)] == [["Vinicius Júnior"], ["Bukayo Saka"], []]
+
+
+@pytest.mark.parametrize("text", ["top scorers not at Barcelona", "players with most goals not from Spain", "best non-English strikers", "top scorers outside the Premier League",
+                                  "top scorers except Haaland's club", "former Barcelona strikers", "best strikers who aren't in La Liga"])
+def test_leaving_out_never_draws_the_opposite(famous, text):
+    r = studio.parse(famous, text)
+    assert r["top"] is None and r["notes"]
+
+
+@pytest.mark.parametrize("text,want", [
+    ("top scorers aged 19", (19, 20)), ("top scorers aged 20 to 23", (20, 24)), ("strikers aged 22-23", (22, 24)), ("best 19 year old players", (19, 20)), ("wingers between 20 and 23", (20, 24)),
+    ("strikers aged 30+", (30, None)), ("strikers over 30", (30, None)), ("U21 strikers with most goals", (None, 21)), ("strikers with 10+ goals", (None, None)), ("strikers with over 10 goals", (None, None)),
+    ("strikers with under 10 goals", (None, None)),
+])
+def test_ages(famous, text, want):
+    r = studio.parse(famous, text)
+    assert (r["top"]["over_age"], r["top"]["under_age"]) == want
+    assert any("left out" in n for n in r["notes"]) is ("10" in text)
+
+
+def test_age_titles_and_a_rough_price(famous):
+    assert "players aged 25 to 29 in" in studio.top(famous, "actual_value_m", over_age=25, under_age=30)["title"]
+    r = studio.parse(famous, "strikers worth 50 million")
+    assert (r["top"]["min_value"], r["top"]["max_value"]) == (45, 55) and "within 10%" in " ".join(r["notes"])
+    assert "2025-26 and the Champions League were left out" in " ".join(studio.parse(famous, "Saka goals in the Champions League last season")["notes"])
+
+
+@pytest.mark.parametrize("title,kept", [("Vitinha joins PSG from Porto", False), ("PSG v Lyon: Vitinha - Match Centre", False), ("Vitinha fires PSG ahead with a penalty", True),
+                                        ("Cagliari reopen talks for Genoa's Vitinha", False)])
+def test_news_of_a_player_who_shares_his_name(title, kept):
+    urls = []
+
+    def fetch(url):
+        urls.append(url)
+        return FEED.replace("Arsenal agree deal for Lamine Yamal", title)
+    got = news.NewsCache(fetch=fetch).player("Vitinha (Paris Saint-Germain)", "Paris Saint-Germain", ["vitinha", "vitinha paris saint germain"], ["Paris Saint-Germain"])
+    assert (title in [i["title"] for i in got]) is kept and "%22Vitinha%22" in urls[0]
+
+
+@pytest.fixture(scope="module")
+def every_club(famous):
+    """The famous names plus a striker at every club in our season files."""
+    import re as _re
+    from src.common import DATA_DIR, canon_club
+    names = {canon_club(c) for f in DATA_DIR.glob("fotmob_2[0-9][0-9][0-9].csv") for c in pd.read_csv(f)["team_title"].dropna().unique()}
+    old = famous.players.drop(columns="priced_at")
+    more = [{**old.iloc[0].to_dict(), "player": n, "tm_match_name": n, "squad": c, "pos_clean": "ST", "actual_value_m": 1.0, "pkey": f"c{i}", "dob": "2001-01-01"}
+            for i, (c, n) in enumerate(zip(sorted(names), [f"Zq{_re.sub('[^a-z]', '', c.lower())} Xw{i}" for i, c in enumerate(sorted(names))]))]
+    trap = [{**more[0], "player": n, "tm_match_name": n, "squad": "Arsenal", "pkey": f"t{i}"} for i, n in enumerate(
+        ["Milan van Ewijk", "Unai Vencedor Paris", "Pablo Marí", "Paris Brunner", "Philipp Sander", "Andriy Lunin", "Timo Werner", "Gleison Bremer", "Lautaro Valenti"])]
+    return DataStore(players_raw=pd.concat([old, pd.DataFrame(more + trap)], ignore_index=True), race=famous.race)
+
+
+def test_every_club_is_known(every_club):
+    clubs = [c for c in every_club.players["squad"].unique()]
+    assert len(clubs) > 90
+    wrong = []
+    for c in clubs:
+        for text in (f"top scorers at {c}", f"top scorers at {c}".lower(), f"{c} top scorers last season", f"best {c} strikers by goals"):
+            r = studio.parse(every_club, text)
+            if not r["top"] or r["top"]["club"] != c or any("left out" in n for n in r["notes"]):
+                wrong.append((text, r["players"], r["notes"]))
+    assert wrong == []
+
+
+def test_club_words_inside_a_name_stay_the_player(every_club):
+    assert studio.parse(every_club, "Milan van Ewijk tackles")["players"] == ["Milan van Ewijk"]
+    assert studio.parse(every_club, "Paris Brunner goals")["players"] == ["Paris Brunner"]
+    assert studio.parse(every_club, "Real Madrid Vinicius Jr goals")["players"] == ["Vinicius Júnior"]
+    assert studio.parse(every_club, "nice chart of Saka")["players"] == ["Bukayo Saka"]
+    r = studio.parse(every_club, "top scorers at Real Madrid and Barcelona")
+    assert r["top"]["club"] == "Real Madrid" and any("Barcelona was left out" in n for n in r["notes"])
+    assert studio.parse(every_club, "top scorers at psg")["top"]["club"] == "Paris Saint-Germain"
+
+
+def test_a_club_list_names_the_champions_league(famous):
+    r = studio.top(famous, "goals", "season", season="2024-2025", competition="ucl", club="Barcelona")
+    assert "Barcelona for goals in the Champions League in 2024-25" in r["title"]

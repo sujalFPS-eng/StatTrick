@@ -53,7 +53,7 @@ export default function Screener() {
   const hidden = [f.min_score > m.lo, f.min_minutes > 1500, f.min_contract > 0, f.only_outside_band, f.only_exact, limits.only_rising].filter(Boolean).length;
   const open = (p: string) => nav(`/player/${enc(p)}`);
   const age = f.max_age < 36 ? `, ${f.max_age} or younger` : "", who = `${f.position ? posPlural(f.position) : "players"}${f.league ? ` in ${f.league === "Premier League" || f.league === "Bundesliga" ? "the " : ""}${f.league}` : ""}${age}`;
-  const moves = f.stayed ? left > 0 && `${plural(left, "more player")} fit but ${left === 1 ? "is" : "are"} hidden: priced at a club they have since left.` : rows.length > safe.length && `${plural(rows.length - safe.length, "player")} here ${rows.length - safe.length === 1 ? "was" : "were"} priced at a club they have since left.`;
+  const moves = f.stayed ? left > 0 && `${plural(left, "more player")} fit but ${left === 1 ? "is" : "are"} hidden: they have changed clubs, so the price and the stats don't belong together.` : rows.length > safe.length && `${plural(rows.length - safe.length, "player")} here ${rows.length - safe.length === 1 ? "was" : "were"} priced at a club they have since left.`;
   const title = f.max_age <= 24 && !f.position && !f.league ? "Young and underpriced" : `${f.only_outside_band ? "Underpriced" : "Price gaps:"} ${who}`;
 
   return (

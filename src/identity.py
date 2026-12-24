@@ -9,6 +9,7 @@ and lists his birth date, so link_fotmob_ids():
      minutes gets the pkey "<name>|<year>|<id>"; everyone else keeps the pkey they had;
   2. gives every other pkey the id of the FotMob player it matches (exact name, or a similar name with the same
      birth year and a club he has played for);
+     Someone whose names have nothing in common is matched on his minutes and goals instead;
   3. gives two pkeys that turn out to be one id a single pkey, unless their seasons contradict each other.
 """
 from __future__ import annotations
@@ -20,6 +21,7 @@ from rapidfuzz import fuzz
 from src.common import DATA_DIR, canon_club, name_key, read_json
 
 SAME_MINUTES = 0.10            # two rows for one club and season are one person's if their minutes agree this well
+ENOUGH_MINUTES = 450           # five full games: below that, two team-mates of one age can share their minutes by chance
 SUB_POSITION_GROUP = {"Goalkeeper": "GK", "Centre-Back": "DF", "Left-Back": "DF", "Right-Back": "DF",
                       "Defensive Midfield": "MF", "Central Midfield": "MF", "Attacking Midfield": "MF",
                       "Left Midfield": "MF", "Right Midfield": "MF", "Left Winger": "FW", "Right Winger": "FW",
@@ -130,6 +132,53 @@ def _match_by_career(df: pd.DataFrame, bios: pd.DataFrame) -> pd.Series:
     return pd.Series(out, dtype=float)
 
 
+def _season_files() -> pd.DataFrame:
+    """Everyone's minutes and goals per club and season, from FotMob's own season files."""
+    need = ["fotmob_id", "team_title", "time", "goals", "season"]
+    parts = [pd.read_csv(p, usecols=lambda c: c in need) for p in sorted(DATA_DIR.glob("fotmob_[0-9][0-9][0-9][0-9].csv"))]
+    parts = [p for p in parts if set(need) <= set(p.columns)]             # the oldest files have goals but no minutes
+    if not parts:
+        return pd.DataFrame(columns=["fotmob_id", "time", "goals", "season", "squad"])
+    out = pd.concat(parts, ignore_index=True).dropna(subset=["fotmob_id", "time"])
+    return out.assign(squad=out["team_title"].map(canon_club))
+
+
+def _match_by_minutes(df: pd.DataFrame, bios: pd.DataFrame, files: pd.DataFrame) -> pd.Series:
+    """pkey -> fotmob_id for those whose two names have nothing in common ("José Luis García Vayá" is FotMob's
+    "Pepelu", "Cucho" its "Juan Hernández"). Same birth year, and in the same club and season the same goals and
+    all but the same minutes: in most of his seasons, or in one of them if the names are at least alike.
+    FBref's rows for the season in progress run weeks behind, so that season never counts against a match, and there
+    a name almost the same ("Chupete", "Chupe") only needs FotMob to be ahead.
+    Names that are nothing alike need real minutes behind them, and nobody else holding that place in the squad."""
+    if not {"gls", "min"} <= set(df.columns) or files.empty:
+        return pd.Series(dtype=float)
+    todo = df[df["fotmob_id"].isna() & df["born"].notna() & (df["min"] >= 90)]
+    seen = files.merge(bios[["fotmob_id", "name", "born"]], on="fotmob_id")
+    both = todo[["pkey", "player", "born", "season", "squad", "min", "gls"]].merge(seen, on=["season", "squad", "born"])
+    latest = files["season"].max()
+    behind = (both["season"] == latest) & (both["time"] >= both["min"]) & np.array(
+        [fuzz.ratio(name_key(a), name_key(b)) >= 80 for a, b in zip(both["player"], both["name"])], dtype=bool)
+    close = (both["min"] - both["time"]).abs() <= (0.02 * both["min"]).clip(lower=15)
+    both = both[behind | (close & (both["gls"] == both["goals"]))]
+    past = todo[todo["season"] < latest].groupby("pkey").size()
+    seasons, out = past.reindex(todo["pkey"].unique()).fillna(1), {}
+    taken = set(df.dropna(subset=["fotmob_id"])[["fotmob_id", "season", "squad"]].itertuples(index=False, name=None))
+    for pkey, g in both.groupby("pkey"):
+        hits = g.groupby("fotmob_id").agg(n=("season", "size"), name=("name", "first"), minutes=("min", "max"))
+        a = name_key(g["player"].iloc[0])
+        free = {i: not any((i, s, c) in taken for s, c in zip(g["season"], g["squad"])) for i in hits.index}
+        ok = [i for i, h in hits.iterrows() if _alike(a, name_key(h["name"]))
+              or (h["n"] > seasons[pkey] / 2 and h["minutes"] >= ENOUGH_MINUTES and free[i])]
+        if len(ok) == 1:
+            out[pkey] = ok[0]
+    return pd.Series(out, dtype=float)
+
+
+def _alike(a: str, b: str) -> bool:
+    """Any word in common, give or take a letter: "chuky san jose" and "chuki", "danny loader" and "danny namaso"."""
+    return any(fuzz.ratio(x, y) >= 80 for x in a.split() for y in b.split() if min(len(x), len(y)) > 2)
+
+
 def _same_name(a: str, b: str) -> bool:
     """One name holds every word of the other ("pape sarr", "pape matar sarr"), or they are a letter or so apart."""
     x, y = set(a.split()), set(b.split())
@@ -155,7 +204,13 @@ def link_fotmob_ids(df: pd.DataFrame, bios: pd.DataFrame | None = None) -> pd.Da
     late = _match_by_career(df, bios)
     df["fotmob_id"] = df["fotmob_id"].fillna(df["pkey"].map(late))
 
+    twins = _match_by_minutes(df, bios, _season_files())
+    df["fotmob_id"] = df["fotmob_id"].fillna(df["pkey"].map(twins))
+
     names = dict(zip(bios["fotmob_id"].astype(float), bios["name"]))
+    # a one-word nickname ("Cucho") says more than FotMob's "Juan Hernández"; a full name says less than "Pepelu"
+    called = {twins[k]: (p if len(p.split()) == 1 else names[twins[k]])
+              for k, p in df[df["pkey"].isin(twins.index)].drop_duplicates("pkey")[["pkey", "player"]].itertuples(index=False)}
     merged, pairs = 0, []
     for _, g in df.dropna(subset=["fotmob_id"]).groupby("fotmob_id"):
         if g["pkey"].nunique() < 2:
@@ -171,6 +226,10 @@ def link_fotmob_ids(df: pd.DataFrame, bios: pd.DataFrame | None = None) -> pd.Da
             df.loc[o.index, "pkey"] = order[0]
             df.loc[df["pkey"] == order[0], "player"] = names[float(o["fotmob_id"].iloc[0])]      # the name fans know him by
             kept, merged = pd.concat([kept, o]), merged + 1
+    named = df["fotmob_id"].map(called)
+    df["player"] = named.fillna(df["player"])
+    if len(twins):
+        print("  same minutes under another name: " + ", ".join(f"{k} -> {names[i]}" for k, i in twins.items()))
     if merged:
         sort = [c for c in ("rank", "min") if c in df.columns]
         df = (df.sort_values(sort, ascending=[c == "rank" for c in sort], kind="stable")

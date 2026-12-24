@@ -64,6 +64,17 @@ BORN = re.compile(r"\b(?:(?:who (?:are|were) )?born (?:(in|after|since|before) )
 SEASON = re.compile(r"\b(?:(?:in|from|for|during|of) )?(?:the )?(?:season )?(?:((?:19|20)\d\d)\s?[-/–]\s?((?:19|20)?\d\d)|(\d\d)\s?[-/–]\s?(\d\d))(?: season)?\b", re.I)
 LAST_SEASON = re.compile(r"\b(?:(?:in|from|for|during) )?(?:the )?(?:(?:last|previous) (?:season|year)|(one|two|three|four|five|\d) (?:seasons|years) ago)\b(?:'s)?", re.I)
 YEAR = re.compile(r"\b(?:in|of|from|for|during) ((?:19|20)\d\d)(?: season)?\b", re.I)
+# "not at Barcelona", "non-English", "outside the Premier League": a list can't leave out, and dropping the word would draw the opposite
+NEGATED = re.compile(r"\b(?:not|non|never|excluding|excludes?|except|outside|without|other than|apart from|aside from|(?:is|are|was|were|do|does|has|have)n['’]?t|"
+                     r"(?:anyone|anybody|everyone|players?|all) but|former|ex)\b(?:[- ]+[\w'’-]+){0,3}", re.I)
+_THINGS = r"(?:goals?|assists?|shots?|tackles?|interceptions?|clearances?|blocks?|saves?|clean sheets?|(?:yellow |red )?cards?|bookings?|passes|carries|dribbles?|games?|matches|appearances?|starts?|minutes|caps|trophies|xg|xa)"
+# "10+ goals", "at least 5 assists": a bar to clear, not an age
+AT_LEAST = re.compile(rf"\b(?:with |scored )?((?:(?:at least|at most|more than|less than|fewer than|over|under|exactly|minimum|min) \d+\+?|\d+ ?\+|\d+ or (?:more|fewer))) (?=(?:[a-z]+ )?{_THINGS}\b)", re.I)
+_OLD = r"(?:[- ]?years?[- ]?olds?|[- ]?yos?)"
+AGE_RANGE = re.compile(rf"\b(?:(aged?|ages) )?(?:between |from )?(\d\d) ?(?:and|to|-|–) ?(\d\d)\b({_OLD})?(?! ?(?:m|mil|million)\b)", re.I)
+AGE = re.compile(rf"\b(?:aged?|ages) (\d\d)\b(?!\+| or )|\b(\d\d){_OLD}\b", re.I)
+OLDER = re.compile(r"\b(?:over|older than|above|aged over)[ -](?:the age of )?(\d\d)s?\b|\b(?:aged? )?(\d\d)(?:\+| or (?:older|over))", re.I)
+EXACT_PRICE = re.compile(rf"{_WORTH}\b(?:(?:around|about|roughly|exactly) )?{_NUM}", re.I)
 _COUNT = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5}
 CARDS = {"yellow_cards": r"yellow cards?|yellows|bookings?|booked|cautions?|cautioned", "red_cards": r"red cards?|sendings?[- ]off|sent off", "cards": r"(?<!report )(?<!score )cards?|carded|dirtiest"}
 
@@ -91,9 +102,9 @@ def _millions(cur, num, unit, words) -> float:
 
 def read(text: str) -> dict:
     """{text: what is left, plus the conditions found: season, competition, country, born_from, born_to, max_value,
-    min_value, over_age, left_out: phrases we understand but can't follow, notes}."""
+    min_value, over_age, under_age, left_out: phrases we understand but can't follow, notes}."""
     got = {"season": None, "competition": None, "country": None, "born_from": None, "born_to": None, "max_value": None, "min_value": None,
-           "over_age": None, "left_out": [], "notes": [], "cards": None, "league": None}
+           "over_age": None, "under_age": None, "left_out": [], "notes": [], "cards": None, "league": None}
 
     def cut(pattern, act) -> None:
         nonlocal text
@@ -149,9 +160,33 @@ def read(text: str) -> dict:
     def comes_from(m):
         got["country"] = _COUNTRIES[search_key(m.group(1))]
 
+    def ages(m):
+        low, high = sorted((int(m.group(2)), int(m.group(3))))
+        if not (15 <= low and high <= 45) or not (m.group(1) or m.group(4) or re.search(r"between", m.group(0), re.I)):
+            return False
+        got.update(over_age=float(low), under_age=float(high + 1))
+
+    def older(m):
+        n = int(m.group(1) or m.group(2))
+        got.update(over_age=float(n)) if 15 <= n <= 45 else got["left_out"].append(m.group(0).strip())
+
+    def about(m):
+        worth, cur, num, unit, words = m.groups()
+        if not ((cur or "").strip() or unit or words):
+            return False
+        v = _millions(cur, num, unit, words)
+        got.update(min_value=round(v * 0.9, 3), max_value=round(v * 1.1, 3))
+        got["notes"].append("Read that price as roughly, within 10% either way.")
+        money(cur, words)
+
+    cut(AT_LEAST, lambda m: got["left_out"].append(f"'{m.group(1)}'"))
     cut(BORN, born)
     cut(PRICE_RANGE, price_range)
     cut(PRICE, price)
+    if got["max_value"] is None and got["min_value"] is None:
+        cut(EXACT_PRICE, about)
+    cut(AGE_RANGE, ages)                       # before seasons: "aged 22-23"
+    cut(AGE, lambda m: got.update(over_age=float(m.group(1) or m.group(2)), under_age=float(m.group(1) or m.group(2)) + 1))
     cut(SEASON, season)
     if not got["season"]:
         cut(LAST_SEASON, last)
@@ -165,7 +200,7 @@ def read(text: str) -> dict:
     cut(re.compile(rf"\b({names})\b(?! {_LEAGUE_NEXT})", re.I), country)
     places = "|".join(re.escape(w) for w in sorted([*DEMONYMS, *COUNTRY_SPELLINGS], key=len, reverse=True))
     cut(re.compile(rf"\b(?:from|born in) ({places})\b", re.I), comes_from)
-    cut(re.compile(r"\b(?:over|older than|above|aged over)[ -](?:the age of )?(\d\d)s?\b|\b(\d\d)\+", re.I), lambda m: got.update(over_age=float(m.group(1) or m.group(2))))
+    cut(OLDER, older)
     for stat, words in CARDS.items():
         cut(re.compile(rf"\b(?:{words})\b", re.I), lambda m, s=stat: got.update(cards=got["cards"] or s))
     return {"text": text, **got}

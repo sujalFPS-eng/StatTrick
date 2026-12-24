@@ -75,3 +75,16 @@ def test_past_clubs_and_compatriots_pull():
     assert f["been_there"].to_dict() == {f"Club{c}": float(c == 5) for c in range(6)}
     assert f.loc["Club4", "compatriots"] == 1 and f.loc["Club1", "compatriots"] == 0
     assert ClubFit(players()).features(0)[["been_there", "compatriots"]].to_numpy().sum() == 0      # older tables
+
+
+def test_no_price_means_no_word_on_price_and_an_old_league_is_not_new():
+    df = players()
+    i = 0
+    df.loc[i, "actual_value_m"] = np.nan
+    fit = ClubFit(df)
+    row = fit.rank(i).iloc[0]
+    assert not any("Costs" in r for r in reasons(row, "X", "MID", "La Liga"))
+    elsewhere = row.copy()
+    elsewhere["league"] = 0.0
+    assert "Has played in La Liga before" in reasons(elsewhere, "X", "MID", "La Liga", knows_league=True)
+    assert "Would be new to La Liga" in reasons(elsewhere, "X", "MID", "La Liga")

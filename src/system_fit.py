@@ -205,8 +205,9 @@ class SystemFitEngine:
                     "target_squad": target_squad, "position_group": group, "reasons": [], "best_clubs": []}
         ranks = self.rank_clubs(player_name)
         home = canon_club(str(p.iloc[0]["squad"]))
-        best = ranks.drop(index=home, errors="ignore").sort_values("score", ascending=False).index[:3].tolist()
         club = next((c for c in ranks.index if c.lower() == canon_club(target_squad).lower()), None)
+        # the best of the others: neither where he is nor the club being looked at
+        best = ranks.drop(index=[home, club], errors="ignore").sort_values("score", ascending=False).index[:3].tolist()
         out = {"target_squad": club or target_squad, "position_group": group, "best_clubs": best}
         if club is None:
             return {**out, "fit_score": None, "archetype": "No profile", "reasons": [],
@@ -217,7 +218,7 @@ class SystemFitEngine:
         league = self.club_fit.league[self.club_fit.squads[club][0]]
         return {**out, "fit_score": round(float(row["score"]), 1), "tier": tier(row["score"]),
                 "archetype": s.iloc[0].get("tactical_archetype", "Unknown") if len(s) else "No profile",
-                "reasons": reasons(row, club, group, league)}
+                "reasons": reasons(row, club, group, league, self.club_fit.played_in(int(p.index[0]), league))}
 
 
 if __name__ == "__main__":

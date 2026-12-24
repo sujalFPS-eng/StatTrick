@@ -45,6 +45,10 @@ MAX_PRICE_DRIFT = 0.25           # how far a price may move before last June's f
 # Transfermarkt writes club names out in full: "1. Fußballclub Heidenheim 1846", "Società Sportiva Lazio S.p.A."
 _CLUB_FORMS = re.compile(r"^(1\. ?(FC|Fußballclub)|Fußballclub|Associazione Sportiva|Società Sportiva|Olympique|Deportivo|S\. A\. F\.|VfL|[A-Z]{2,4}) "
                          r"| (Saudi Football Club|Football Club|Sporting Club|Club|Calcio|Balompié|Alsace|S\.p\.A\.|[A-Z]{2,3}|\d{2,4})(?= |$)")
+# Only what FotMob never writes: "PSV", "LA" or "Racing Club" are the name itself, and PSV without PSV is another club.
+_LONG_FORMS = re.compile(r"^(1\. ?Fußballclub|Fußballclub|Associazione Sportiva|Società Sportiva|S\. A\. F\.) "
+                         r"| (Saudi Football Club|Football Club|S\.p\.A\.|\d{4})(?= |$)")
+_RESERVES = re.compile(r" (II|III|B|C|U\d\d)$")             # "Bayern München II", "Lyon B", "Chelsea U21"
 _CLUB_SHORT = {"Stade Brestois": "Brest", "Espanyol Barcelona": "Espanyol", "1899 Hoffenheim": "Hoffenheim", "Ajax Amsterdam": "Ajax", "Feyenoord Rotterdam": "Feyenoord",
                "Beşiktaş Jimnastik Kulübü": "Beşiktaş", "Athlitiki Enosi Kifisias": "Kifisia"}
 
@@ -79,6 +83,53 @@ def clean_players(df: pd.DataFrame) -> pd.DataFrame:
 
     current = str(df["last_season"].max()) if "last_season" in df.columns and len(df) else None
     df["active_now"] = (df["last_season"].astype(str) == current) if current else True
+    return df
+
+
+def short_club(name: str, ours: dict[str, str]) -> str:
+    """A full Transfermarkt club name as a fan says it, spelled like ours when we have the club (`ours`: search key -> label)."""
+    second = _RESERVES.search(name)
+    if second:                                    # a second team is not the first team
+        return short_club(name[:second.start()], ours) + second.group()
+    bare = _CLUB_FORMS.sub("", name)
+    bare = _CLUB_SHORT.get(bare, bare)
+    for n in (name, bare):
+        hit = ours.get(search_key(n)) or ours.get(search_key(canon_club(n)))
+        if hit:
+            return hit
+    return canon_club(bare if bare in _CLUB_SHORT.values() else _LONG_FORMS.sub("", name))
+
+
+def settle_clubs(df: pd.DataFrame) -> pd.DataFrame:
+    """Put players who have moved on at the club they play for now.
+
+    Stats only cover the top five leagues, so `squad` is the last club we saw a player at. FotMob's own page
+    (`tm_club`) is where he is today: Salah's last stats are Liverpool's, but he plays for Trabzonspor and is priced
+    there. For them `squad` becomes today's club, `league` its league if it is one of ours and "" if not, and
+    `left_club` the club the stats are from. The exception is a page that still shows a club he had before the one he
+    is playing for this season: that page is behind, so `squad` stands and the price is from before the move
+    (priced_at). Settled rows no longer count as a mismatch, so running this twice changes nothing."""
+    if not {"tm_club_mismatch", "tm_club", "squad", "league", "last_season"} <= set(df.columns):
+        return df
+    df = df.copy()
+    now = df["last_season"].astype(str) == str(df["last_season"].dropna().astype(str).max())
+    ours = {search_key(c): c for c in df["squad"].dropna().astype(str).map(canon_club).unique()}
+    leagues = df[now].groupby(df["squad"].astype(str).map(canon_club))["league"].agg(lambda s: s.mode().iloc[0]).to_dict()
+    if "left_club" not in df.columns:
+        df["left_club"] = None
+    df["left_club"] = df["left_club"].astype(object)
+    for i in df.index[(df["tm_club_mismatch"] == 1) & df["tm_club"].map(lambda c: isinstance(c, str) and bool(c))]:
+        old, new = canon_club(str(df.at[i, "squad"])), short_club(df.at[i, "tm_club"], ours)
+        past = [canon_club(c) for c in str(df.at[i, "past_clubs"] or "").split("|") if c] if "past_clubs" in df.columns else []
+        if now[i] and new in past:
+            continue
+        if _RESERVES.sub("", new) == old:              # their own club's second team: they haven't gone anywhere
+            df.at[i, "tm_club_mismatch"] = 0
+            continue
+        df.at[i, "squad"], df.at[i, "league"], df.at[i, "left_club"] = new, leagues.get(new, ""), old
+        df.at[i, "tm_club_mismatch"] = 0
+        if "past_clubs" in df.columns:
+            df.at[i, "past_clubs"] = "|".join(dict.fromkeys(c for c in (*past, old) if c != new))
     return df
 
 
@@ -211,7 +262,7 @@ class DataStore:
                  race_history: pd.DataFrame | None = None):
         timeline = timeline if timeline is not None else pd.DataFrame()
         values = value_history if value_history is not None else pd.DataFrame(columns=["pkey", "date", "value_m"])
-        merged, self.timeline, self.value_history, self.merged_names = merge_twins(clean_players(players_raw), timeline, values)
+        merged, self.timeline, self.value_history, self.merged_names = merge_twins(settle_clubs(clean_players(players_raw)), timeline, values)
         self.players = date_forecasts(blank_thin_stats(merged, profile_seasons(self.timeline)))
         self.current_season = (str(self.players["last_season"].max())
                                if "last_season" in self.players.columns and len(self.players) else None)
@@ -229,17 +280,26 @@ class DataStore:
         for p, keys in self.names.items():
             for k in keys:
                 self._by_key.setdefault(k, []).append(p)
-        self._clubs = {search_key(c): c for c in self.players.get("squad", pd.Series(dtype=str)).dropna().unique()}
+        here = self.players if "league" not in self.players.columns else self.players[self.players["league"] != ""]
+        self.leagues = sorted(here["league"].dropna().unique()) if "league" in here.columns else []
+        self.clubs = sorted(here.get("squad", pd.Series(dtype=str)).dropna().unique())       # clubs of our leagues only
+        self._clubs = {search_key(c): c for c in self.clubs}
         self.players["priced_at"] = self._priced_at()
+        if "left_club" not in self.players.columns:
+            self.players["left_club"] = None
+        # changed clubs since the price or the stats, so the two don't belong together: never call these a bargain
+        self.players["moved"] = self.players["left_club"].notna() | (
+            self.players["tm_club_mismatch"] == 1 if "tm_club_mismatch" in self.players.columns else False)
 
     def _priced_at(self) -> pd.Series:
-        """The club a player had when their price was set, for those who have moved since; None for everyone else.
-        Prices stop in June, so a mover's price belongs to another club and often another league."""
+        """The club a player had when their price was set, for those who have moved since; None for everyone else,
+        also when FotMob's page names no club, as it does for a player between two clubs.
+        Only pages that have not caught up with a move are left here, see settle_clubs."""
         df = self.players
         if "tm_club_mismatch" not in df.columns:
             return pd.Series(None, index=df.index, dtype=object)
         old = df["tm_club"] if "tm_club" in df.columns else pd.Series(None, index=df.index, dtype=object)
-        return pd.Series([(self._short_club(c) if isinstance(c, str) else "another club") if m == 1 else None
+        return pd.Series([self._short_club(c) if m == 1 and isinstance(c, str) and c else None
                           for m, c in zip(df["tm_club_mismatch"], old)], index=df.index, dtype=object)
 
     def _known_names(self) -> dict[str, list[str]]:
@@ -249,16 +309,16 @@ class DataStore:
         out = {p: [re.sub(r" \(.*", "", p), p, a] for p, a in zip(df["player"], known_as)}
         for dropped, kept in self.merged_names.items():
             out[kept].append(dropped)
+        for p, a in zip(df["player"], known_as):             # "Cucho", FotMob's "Juan Hernández": fans type "Cucho Hernández"
+            if isinstance(a, str) and " " not in p and " " in a:
+                out[p].append(f"{p} {a.split()[-1]}")
         for nick, p in NICKNAMES.items():
             if p in out:
                 out[p].append(nick)
         return {p: list(dict.fromkeys(filter(None, (search_key(n) for n in names if isinstance(n, str))))) for p, names in out.items()}
 
     def _short_club(self, name: str) -> str:
-        """A full Transfermarkt club name as a fan says it, spelled like ours when we have the club."""
-        bare = _CLUB_FORMS.sub("", name)
-        bare = _CLUB_SHORT.get(bare, bare)
-        return self.club(name) or self.club(bare) or canon_club(bare)
+        return short_club(name, self._clubs)
 
     # -- construction ----------------------------------------------------------------
     @classmethod
@@ -272,7 +332,7 @@ class DataStore:
             df.columns = [c.lower() for c in df.columns]
             return df.assign(player=df["player"].map(canon_label, na_action="ignore")) if "player" in df.columns else df
 
-        raw = named(read_table("players_master"))
+        raw = settle_clubs(named(read_table("players_master")))
 
         try:
             tl = read_table("player_timeline",
