@@ -128,7 +128,8 @@ def is_transfer(item: dict) -> bool:
 
 def _plain(text: str) -> str:
     """A text as space-padded search words; "Saka's" counts as "Saka"."""
-    return f" {search_key(re.sub(r"['’]s\b", "", text))} "
+    key = search_key(re.sub(r"['’]s\b", "", text))
+    return f" {key} "
 
 
 def tag_players(items: list[dict], names: list[str] | dict[str, list[str]]) -> list[dict]:
