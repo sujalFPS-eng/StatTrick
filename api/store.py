@@ -314,7 +314,8 @@ class DataStore:
     def profiled_clubs(self) -> list[str]:
         if self.fit_engine is None or "squad" not in getattr(self.fit_engine, "club_profiles", pd.DataFrame()).columns:
             return []
-        return sorted(self.fit_engine.club_profiles["squad"].dropna().astype(str).unique().tolist())
+        named = set(self.fit_engine.club_profiles["squad"].dropna().astype(str))
+        return sorted(named & set(self.fit_engine.club_fit.squads))          # clubs with players this season
 
 
 _lock = threading.Lock()

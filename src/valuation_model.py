@@ -26,6 +26,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import numpy as np
 import pandas as pd
 from rapidfuzz import fuzz, process
+from catboost import CatBoostRegressor, Pool
+from lightgbm import LGBMRegressor
 from sklearn.metrics import mean_absolute_error, r2_score
 from sklearn.model_selection import KFold, cross_val_predict
 from xgboost import XGBRegressor
@@ -36,6 +38,7 @@ from src.common import (
 )
 from src.common import FORECASTS_ON, infer_live_season_start, read_json, season_label
 from src.identity import link_fotmob_ids, load_bios
+from src.similarity_engine import STYLE_COLS
 from src.market_forecast import build_market_forecast
 
 MIN_CAREER_MINUTES = 1500      # deduplicated minutes across all seasons
@@ -61,8 +64,15 @@ UNDERSTAT_TOTALS = {"gls": "goals", "ast": "assists", "sh": "shots", "xg": "xG",
 FILL_RATES = {"xg": "xG", "xag": "xA", "sot": "shots_on_target", "tkl": "tackles",
               "int": "interceptions", "clr": "clearances", "blk": "blocks", "saves": "saves",
               "psxg_net": "goals_prevented"}
+# Style and output stats only the stand-in files have, kept as per-90 rates ("_p90", not "_per90": the app's stat lists
+# show every "_per90" column). Understat's four cover 2021-22 on; FotMob's start in 2025-26.
+UNDERSTAT_EXTRA = {"npxg_p90": "npxG", "kp_p90": "key_passes", "xgc_p90": "xGChain", "xgb_p90": "xGBuildup"}
+FOTMOB_EXTRA = {"fm_kp_p90": "key_passes", "fm_bcc_p90": "big_chances_created", "fm_drb_p90": "dribbles_won",
+                "fm_poss_p90": "poss_won_final_third", "fm_cs_p90": "clean_sheets"}
+EXTRA_COLS = [*UNDERSTAT_EXTRA, *FOTMOB_EXTRA, "fm_rating"]
 # FotMob columns that leave out players below its minutes cutoff (see _load_understat)
-CUTOFF_STATS = {"shots", "shots_on_target", "tackles", "interceptions", "clearances", "blocks", "saves", "goals_prevented"}
+CUTOFF_STATS = {"shots", "shots_on_target", "tackles", "interceptions", "clearances", "blocks", "saves", "goals_prevented",
+                "key_passes", "big_chances_created", "dribbles_won", "poss_won_final_third"}
 
 # ---------------------------------------------------------------------------- sources
 # Column maps are applied AFTER lower-casing + stripping. One explicit map per source.
@@ -437,6 +447,7 @@ def attach_understat(df: pd.DataFrame, files: list[Path] | None = None) -> pd.Da
     filled = 0
     if "fotmob_id" not in df.columns:
         df["fotmob_id"] = np.nan
+    df[EXTRA_COLS] = np.nan
     for path in files:
         loaded = _load_understat(path)
         if loaded is None:
@@ -445,10 +456,16 @@ def attach_understat(df: pd.DataFrame, files: list[Path] | None = None) -> pd.Da
         idx = df.index[df["season"] == season]
         pending = _match_understat(df, idx, u, lambda ut, mins: abs(ut - mins) <= max(120, 0.2 * mins))
         matched = 0
+        extra = FOTMOB_EXTRA if path.stem.startswith("fotmob") else UNDERSTAT_EXTRA
         for rows, hit in pending:
             if hit is None:
                 continue
             matched += 1
+            for col, ucol in extra.items():
+                if ucol in u.columns:
+                    df.loc[rows, col] = u.at[hit, ucol] / u.at[hit, "time"] * 90
+            if "rating" in u.columns:
+                df.loc[rows, "fm_rating"] = u.at[hit, "rating"]
             if "fotmob_id" in u.columns and pd.notna(u.at[hit, "fotmob_id"]):
                 df.loc[rows, "fotmob_id"] = df.loc[rows, "fotmob_id"].fillna(u.at[hit, "fotmob_id"])
             for col, ucol in FILL_RATES.items():
@@ -519,7 +536,7 @@ def aggregate_players(ps: pd.DataFrame) -> pd.DataFrame:
     ps["_eff_min"] = ps["w90"] * 90.0
     agg = {"min": ("min", "sum"), "eff_min": ("_eff_min", "sum"), "n_seasons": ("season", "nunique"),
            "last_season_start": ("season_start", "max")}
-    for c in PER90_COLS:
+    for c in PER90_COLS + [c for c in STYLE_COLS if c in ps.columns]:
         valid = ps[c].notna()
         ps[f"{c}__num"] = np.where(valid, ps[c] * ps["w90"], 0.0)
         ps[f"{c}__den"] = np.where(valid, ps["w90"], 0.0)
@@ -543,7 +560,7 @@ def aggregate_players(ps: pd.DataFrame) -> pd.DataFrame:
     agg["_xg_min"] = ("_xg_min", "sum")
 
     out = ps.groupby("pkey").agg(**agg).reset_index()
-    for c in PER90_COLS:
+    for c in PER90_COLS + [c for c in STYLE_COLS if c in ps.columns]:
         den = out.pop(f"{c}__den")
         num = out.pop(f"{c}__num")
         out[c] = np.where(den > 0, num / den.replace(0, np.nan), np.nan)   # NaN, not 0
@@ -768,8 +785,9 @@ WHY_GROUPS = ["age", "output", "experience", "league", "position", "coverage"]  
 def _why_group(col: str) -> str:
     if col == "age_clean": return "age"
     if col == "contract_years_left": return "contract"
-    if col == "min": return "experience"
-    if col in ("club_goals_pm", "club_caps"): return "club"
+    if col in ("min", "eff_min", "min_per_app", "min_per_year", "n_seasons", "debut_age") or col.startswith("min_s"):
+        return "experience"
+    if col in ("club_goals_pm", "club_caps") or col.startswith(("team_", "ucl_min")): return "club"
     if col == "international_caps": return "international"
     if col.startswith("league_"): return "league"
     if col.startswith("pos_clean_"): return "position"
@@ -788,7 +806,6 @@ def _oof_with_contribs(X: pd.DataFrame, y: np.ndarray, cv, perm_repeats: int = 3
     """Out-of-fold predictions PLUS out-of-fold SHAP contributions: each player's explanation
     comes from the same fold model that priced him, so the factors sum exactly to his estimate.
     Also returns feature importances measured on the same held-out folds (see _importances)."""
-    import xgboost as xgb
     oof = np.zeros(len(y))
     contrib = np.zeros((len(y), X.shape[1] + 1))       # last column = baseline
     fams = [_feature_family(c) for c in X.columns]
@@ -800,10 +817,10 @@ def _oof_with_contribs(X: pd.DataFrame, y: np.ndarray, cv, perm_repeats: int = 3
     gain = dict.fromkeys(dict.fromkeys(fams), 0.0)
     rng = np.random.default_rng(42)
     for tr, te in cv.split(X):
-        model = _xgb().fit(X.iloc[tr], y[tr])
+        model = Blend().fit(X.iloc[tr], y[tr])
         X_te = X.iloc[te]
         oof[te] = model.predict(X_te)
-        contrib[te] = model.get_booster().predict(xgb.DMatrix(X_te), pred_contribs=True)
+        contrib[te] = model.contributions(X_te)
         base = r2_score(y[te], oof[te])
         for u, cols in units.items():               # shuffle the unit's columns together, rows intact
             drops = []
@@ -812,7 +829,7 @@ def _oof_with_contribs(X: pd.DataFrame, y: np.ndarray, cv, perm_repeats: int = 3
                 Xp[cols] = X_te[cols].to_numpy()[rng.permutation(len(te))]
                 drops.append(base - r2_score(y[te], model.predict(Xp)))
             perm[u].append(float(np.mean(drops)))
-        for c, v in model.get_booster().get_score(importance_type="total_gain").items():
+        for c, v in zip(X.columns, model.gain()):
             gain[_feature_family(c)] += v
     out = {g: contrib[:, [i for i, gg in enumerate(groups) if gg == g]].sum(axis=1) for g in WHY_GROUPS}
     out["base"] = contrib[:, -1]
@@ -824,7 +841,7 @@ def _importances(contrib: np.ndarray, fams: list, groups: list, perm: dict, gain
       mean_abs_shap  average size of the feature's push on a player's log value (dummies summed
                      per player first, so 'league' is one variable, not five)
       perm_r2_drop   fall in held-out log R2 when the feature is shuffled (mean and SD over folds)
-      gain_share     XGBoost's native split gain, as a share of the total (training folds)"""
+      gain_share     split gain as a share of the total, averaged over the three models (training folds)"""
     total_gain = sum(gain.values()) or 1.0
     fam_of_group = dict(zip(fams, groups))
 
@@ -882,8 +899,92 @@ def _append_history(metrics: dict) -> None:
 
 
 def _xgb(**kw):
-    return XGBRegressor(n_estimators=400, learning_rate=0.03, max_depth=5, subsample=0.8,
-                        colsample_bytree=0.8, random_state=42, n_jobs=-1, **kw)
+    return XGBRegressor(n_estimators=900, learning_rate=0.02, max_depth=4, subsample=0.7, colsample_bytree=0.4,
+                        min_child_weight=5, reg_lambda=5, random_state=42, n_jobs=-1, **kw)
+
+
+class Blend:
+    """The value model: XGBoost, LightGBM and CatBoost, averaged. They miss on different players, so the average
+    beats each of them. All three explain a prediction as a sum of per-feature pushes; so does their average."""
+
+    def __init__(self):
+        self.models = [
+            _xgb(),
+            LGBMRegressor(n_estimators=700, learning_rate=0.02, num_leaves=15, min_child_samples=20, subsample=0.7,
+                          subsample_freq=1, colsample_bytree=0.4, reg_lambda=5, random_state=42, verbose=-1),
+            CatBoostRegressor(iterations=1000, learning_rate=0.04, depth=5, l2_leaf_reg=6, random_seed=42, verbose=0,
+                              allow_writing_files=False)]
+
+    def fit(self, X, y):
+        for m in self.models:
+            m.fit(X, y)
+        return self
+
+    def predict(self, X):
+        return np.mean([m.predict(X) for m in self.models], axis=0)
+
+    def contributions(self, X) -> np.ndarray:
+        """One column per feature plus the baseline; every row sums to predict()."""
+        import xgboost as xgb
+        x, l, c = self.models
+        return np.mean([x.get_booster().predict(xgb.DMatrix(X), pred_contribs=True),
+                        l.predict(X, pred_contrib=True),
+                        c.get_feature_importance(Pool(X), type="ShapValues")], axis=0)
+
+    def gain(self) -> np.ndarray:
+        """Each feature's share of the split gain, averaged over the three."""
+        x, l, c = self.models
+        gains = [x.get_booster().get_score(importance_type="total_gain")]
+        gains[0] = np.array([gains[0].get(f, 0.0) for f in x.get_booster().feature_names])
+        gains += [l.booster_.feature_importance("gain"), c.get_feature_importance()]
+        return np.mean([g / max(g.sum(), 1e-9) for g in gains], axis=0)
+
+
+def recent_form(ps: pd.DataFrame, df: pd.DataFrame) -> pd.DataFrame:
+    """What the career averages hide, one row per player in df: minutes, xG + xA and goals + assists in each of the
+    last three seasons, how early and how much he has played, and FotMob's match rating and chance stats."""
+    cur, out = current_season_start(), pd.DataFrame(index=df.index)
+    total = lambda v: v.sum(min_count=1)                                  # noqa: E731 - all blank stays blank
+    s = ps.groupby(["pkey", "season_start"]).agg(min=("min", "sum"), gls=("gls", total), ast=("ast", total),
+                                                 xg=("xg", total), xag=("xag", total))
+    w = ps.assign(**{c: ps[c] * ps["min"] for c in [*FOTMOB_EXTRA, "fm_rating"]})
+    fm = w.groupby(["pkey", "season_start"])[[*FOTMOB_EXTRA, "fm_rating"]].agg(total)
+    for ago in range(3):
+        at = pd.MultiIndex.from_arrays([df["pkey"], np.full(len(df), cur - ago)])
+        q = s.reindex(at).reset_index(drop=True).set_index(df.index)
+        out[f"min_s{ago}"], n90 = q["min"].fillna(0), q["min"] / 90
+        out[f"xgxa_s{ago}"], out[f"ga_s{ago}"] = (q["xg"] + q["xag"]) / n90, (q["gls"] + q["ast"]) / n90
+        if ago < 2:
+            f = fm.reindex(at).reset_index(drop=True).set_index(df.index)
+            for c in f:
+                out[f"{c}_s{ago}"] = f[c] / q["min"]
+    out["fm_rating_avg"] = out[["fm_rating_s0", "fm_rating_s1"]].mean(axis=1)
+    first = df["pkey"].map(ps.groupby("pkey")["season_start"].min())
+    out["debut_age"] = first - df["born"]
+    out["min_per_year"] = df["min"] / (cur + 1 - first)
+    for c in ("eff_min", "min_per_app", "n_seasons", "npxg_p90", "kp_p90"):
+        out[c] = df[c]
+    return out.astype(float)
+
+
+def club_context(df: pd.DataFrame) -> pd.DataFrame:
+    """How strong his team is this season: points per game, league position, Champions League minutes. Says who he
+    plays for more than how well he plays, so only the market-profile model sees it."""
+    cur, out = current_season_start(), pd.DataFrame(index=df.index)
+    yy = lambda y: f"{y % 100:02d}{(y + 1) % 100:02d}"                       # noqa: E731
+    teams = next((p for y in (cur, cur - 1) if (p := DATA_DIR / f"fotmob_teams_{yy(y)}.csv").exists()), None)
+    if teams is not None:
+        t = pd.read_csv(teams)
+        t["squad"] = t["team"].map(canon_club)
+        ucl = t["league"].eq("Champions League")
+        home = t[~ucl].drop_duplicates("squad").set_index("squad")
+        out["team_ppg"], out["team_position"] = df["squad"].map(home["ppg"]), df["squad"].map(home["position"])
+        out["team_in_ucl"] = df["squad"].isin(set(t.loc[ucl, "squad"])).astype(float)
+    for ago in range(2):
+        path = DATA_DIR / f"fotmob_ucl_{yy(cur - ago)}.csv"
+        if path.exists():
+            out[f"ucl_min_s{ago}"] = df["fotmob_id"].map(pd.read_csv(path).groupby("fotmob_id")["time"].sum()).fillna(0)
+    return out.astype(float)
 
 
 def build_valuation_model():
@@ -966,7 +1067,7 @@ def build_valuation_model():
     df["n_comparables"] = [int(((np.abs(_age - a) <= 2) & (_val >= 0.5 * v)).sum()) - 1
                            for a, v in zip(_age, _val)]
 
-   # ---- design matrix (NaN preserved for XGBoost)
+   # ---- design matrix (NaN preserved: the trees handle it)
     league_d = pd.get_dummies(df["league"], prefix="league").astype(int)
     pos_d = pd.get_dummies(df["pos_clean"], prefix="pos_clean").astype(int)
     
@@ -979,24 +1080,20 @@ def build_valuation_model():
     #                        is exported as market_profile_value_m; the difference between the two
     #                        is the status_premium_m shown beside the performance value.
     market_side = ["contract_years_left", "club_goals_pm", "club_caps", "international_caps"]
-    # Model B is for players without the full event feed; it still gets xG / xA (Understat has them)
-    basic_per90 = [f"{s}_per90" for s in RAW_STATS if s not in ("prgc", "prgp")]
+    # Players without the full event feed used to get a model of their own. The trees cope with blanks, so one model
+    # now prices everyone, and has_advanced tells it which rows those are.
+    feats = ["age_clean", "min", "has_advanced", "adv_minutes_share", "adv_seasons_ago"] + PER90_COLS
+    form = recent_form(ps, df)
+    held_back = [c for c in form if c.startswith("fm_cs_p90")]               # clean sheets are the team's doing
+    X = pd.concat([df[feats].apply(pd.to_numeric, errors="coerce"), form.drop(columns=held_back), league_d, pos_d], axis=1)
+    X_full = pd.concat([X, df[market_side].apply(pd.to_numeric, errors="coerce"), form[held_back],
+                        df[["xgc_p90", "xgb_p90"]].astype(float), club_context(df)], axis=1)
 
-    # Model A: advanced event data available
-    feats_adv = ["age_clean", "min", "has_advanced", "adv_minutes_share", "adv_seasons_ago"] + PER90_COLS
-    X_adv = pd.concat([df[feats_adv].apply(pd.to_numeric, errors="coerce"), league_d, pos_d], axis=1)
-    # Model B: basic output only (no event data)
-    feats_basic = ["age_clean", "min"] + basic_per90
-    X_basic = pd.concat([df[feats_basic].apply(pd.to_numeric, errors="coerce"), league_d, pos_d], axis=1)
-    # the same two models with the market-side factors added
-    _mkt = df[market_side].apply(pd.to_numeric, errors="coerce")
-    X_adv_full, X_basic_full = pd.concat([X_adv, _mkt], axis=1), pd.concat([X_basic, _mkt], axis=1)
-    
     y_raw = df["actual_value_m"].values
     y_log = np.log1p(y_raw)
 
-    # ---- OUT-OF-FOLD predictions: Dual-Model Architecture
-    print(f"Training XGBoost Dual-Model Architecture on {len(df):,} players...")
+    # ---- OUT-OF-FOLD predictions: nobody is priced by a model that has seen his price
+    print(f"Training the value model (XGBoost + LightGBM + CatBoost) on {len(df):,} players...")
     cv = KFold(n_splits=5, shuffle=True, random_state=42)
     importances = {}                                   # model -> feature importances (held-out folds)
 
@@ -1024,27 +1121,16 @@ def build_valuation_model():
         # clamp AFTER shifting so a negative q can never push a bound across the estimate
         return oof_log, np.minimum(lo_log - q, oof_log), np.maximum(hi_log + q, oof_log), why
         
-    oof_log_a, lo_log_a, hi_log_a, why_a = _train_and_conformalize(X_adv, "A (Advanced/Historical)")
-    oof_log_b, lo_log_b, hi_log_b, why_b = _train_and_conformalize(X_basic, "B (Basic/Live)")
-    
-    # Splice Predictions: Route to Model B if advanced stats are missing
-    has_adv = df["has_advanced"].astype(bool).values
-    oof_log = np.where(has_adv, oof_log_a, oof_log_b)
-    lo_log = np.where(has_adv, lo_log_a, lo_log_b)
-    hi_log = np.where(has_adv, hi_log_a, hi_log_b)
-    # log-space contribution of each factor to this player's estimate (same routing as the price)
+    oof_log, lo_log, hi_log, why = _train_and_conformalize(X, "A (performance)")
+    # log-space contribution of each factor to this player's estimate
     for g in WHY_GROUPS + ["base"]:
-        df[f"why_{g}"] = np.round(np.where(has_adv, why_a[g], why_b[g]), 4)
+        df[f"why_{g}"] = np.round(why[g], 4)
 
     # market-profile estimate (performance + club level, caps, contract) and the premium it implies
-    print("  -> Training market-profile models (performance + club, caps, contract)...")
-    full_a, _, imp_fa = _oof_with_contribs(X_adv_full, y_log, cv)
-    full_b, _, imp_fb = _oof_with_contribs(X_basic_full, y_log, cv)
-    importances["A_full"] = {**imp_fa, "n_features": int(X_adv_full.shape[1]),
-                             "oof_r2_log": round(float(r2_score(y_log, full_a)), 3)}
-    importances["B_full"] = {**imp_fb, "n_features": int(X_basic_full.shape[1]),
-                             "oof_r2_log": round(float(r2_score(y_log, full_b)), 3)}
-    full_log = np.where(has_adv, full_a, full_b)
+    print(f"  -> Training the market-profile model (performance + club, caps, contract; {X_full.shape[1]} features)...")
+    full_log, _, imp_full = _oof_with_contribs(X_full, y_log, cv, perm_repeats=1)
+    importances["A_full"] = {**imp_full, "n_features": int(X_full.shape[1]),
+                             "oof_r2_log": round(float(r2_score(y_log, full_log)), 3)}
     df["market_profile_value_m"] = np.round(np.expm1(full_log), 2)
     df["status_premium_m"] = np.round(np.expm1(full_log) - np.expm1(oof_log), 2)
 
@@ -1146,7 +1232,7 @@ def build_valuation_model():
     write_json(DATA_DIR / "model_metrics.json", metrics)
     write_json(DATA_DIR / "feature_importance.json", {
         "built_on": metrics["built_on"], "players": int(len(df)),
-        "players_with_advanced": int(has_adv.sum()), "models": importances})
+        "players_with_advanced": int((df["has_advanced"] == 1).sum()), "models": importances})
     _append_history(metrics)
     print(f"Uploaded players_master to Postgres ({len(out):,} players); quality gate passed")
 

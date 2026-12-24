@@ -26,6 +26,13 @@ Sample size (Oct 2026):
   - Role volume (minutes per appearance) is a feature, a "Stability" score resamples every profile
     by its sample-size noise and counts how often a clone stays in the top 10, and the blend /
     position emphasis / role weight were tuned out of sample (see the constants below).
+
+Newer stats (Dec 2026):
+  - Progressive passes, progressive carries and aerial duels have no source after 2024-25, so they compared players
+    on who they were two seasons ago. They are out.
+  - In come non-penalty xG, key passes, xGChain and xGBuildup (Understat) and dribbles and possession won high up
+    the pitch (FotMob): what a player does in build-up and with the ball at his feet.
+  - Finding a player's 2026-27 season among 553 from his earlier ones: in the first ten for 24% before, 38% now.
 """
 from __future__ import annotations
 
@@ -54,13 +61,21 @@ POSITION_WEIGHTS: dict[str, dict[str, float]] = {
     "ST":       {"xg": 2.5, "gls": 2.0, "sh": 1.8, "aer_won": 1.2, "sot": 1.2, "prgp": 0.3},
 }
 WEIGHT_DEFAULT = 0.7
-# The three settings below were chosen with src/validate_clones.py --tune: grid search on the
+# Style stats the app doesn't list elsewhere: "_p90" columns written by src/valuation_model.py
+STYLE_COLS = ["npxg_p90", "kp_p90", "xgc_p90", "xgb_p90", "fm_drb_p90", "fm_poss_p90"]
+# Nobody publishes these after 2024-25
+DEAD_STATS = ("prgc", "prgp", "aer_won")
+# How much each stat tells one player from another, on top of the position weights; 1 where not listed. Found by
+# coordinate search on the 2023-24 and 2024-25 holdouts, rounded, then checked on 2025-26 and 2026-27.
+STAT_WEIGHTS = {"gls": 0.55, "ast": 0.3, "xg": 2.5, "xag": 0.7, "sh": 1.4, "sot": 0.2, "tkl": 0.7, "blk": 1.4,
+                "saves": 2.0, "psxg_net": 0.4, "npxg_p90": 2.5, "xgc_p90": 2.5, "xgb_p90": 1.4}
+# Position emphasis and role weight were chosen in Oct 2026 with src/validate_clones.py --tune: grid search on the
 # 2023-24 season, checked on 2024-25 (which the search never saw). Self-retrieval is best with no
 # position emphasis and no role term at all (blend 0.2: test MRR 0.222, top-10 40.0%), because
 # role and position weighting trade "is this the same player?" for "does he do this job?". The
 # values used keep half the position emphasis and a light role term for that scouting intent at
-# a small cost (test MRR 0.216, top-10 40.4%; the pre-Oct-2026 engine scored 0.139 and 27.8%).
-MAGNITUDE_BLEND = 0.20   # 0 = pure cosine (shape only), 1 = pure distance (magnitude only)
+# a small cost. The blend moved from 0.20 to 0.35 in Dec 2026, with the stat weights above.
+MAGNITUDE_BLEND = 0.35   # 0 = pure cosine (shape only), 1 = pure distance (magnitude only)
 POSITION_EMPHASIS = 0.5  # 0 = every stat weighted the same, 1 = POSITION_WEIGHTS as written
 # Role volume: recency-weighted minutes per appearance (aggregate_players), so an impact sub and
 # an everyday starter with similar per-90s are less likely to be clones. Not position-specific.
@@ -146,7 +161,9 @@ def _weight_vector(pos: str, feature_cols: list[str], emphasis: float = POSITION
 class PlayerSimilarityEngine:
     def __init__(self, data_path=None, df: pd.DataFrame | None = None, shrink: bool = True,
                  blend: float = MAGNITUDE_BLEND, emphasis: float = POSITION_EMPHASIS,
-                 role_weight: float = ROLE_WEIGHT):
+                 role_weight: float = ROLE_WEIGHT, stat_weights: dict | None = None,
+                 skip: tuple = DEAD_STATS):
+        self.stat_weights = STAT_WEIGHTS if stat_weights is None else stat_weights
         self.blend, self.emphasis, self.role_weight = blend, emphasis, role_weight
         if df is None:
             from src.database import read_table          # lazy, so tests and validation can pass a frame
@@ -155,7 +172,8 @@ class PlayerSimilarityEngine:
         self.df.columns = [c.lower() for c in self.df.columns]
         self.df = self.df.dropna(subset=["player"]).drop_duplicates(subset=["player"]).reset_index(drop=True)
 
-        self.feature_cols = ([c for c in self.df.columns if c.endswith("per90")]
+        self.feature_cols = ([c for c in self.df.columns if c.endswith("per90") and c.replace("_per90", "") not in skip]
+                             + [c for c in STYLE_COLS if c in self.df.columns]
                              + [c for c in ROLE_COLS if c in self.df.columns])
         self.raw = self.df[self.feature_cols].apply(pd.to_numeric, errors="coerce")
         self.observed = self.raw.notna().to_numpy()                       # True = real data, not imputed
@@ -199,7 +217,8 @@ class PlayerSimilarityEngine:
 
     def _weights(self, i: int) -> np.ndarray:
         pos = self.df.at[i, "pos_clean"] if "pos_clean" in self.df.columns else ""
-        return _weight_vector(pos, self.feature_cols, self.emphasis, self.role_weight)
+        own = np.array([self.stat_weights.get(c.replace("_per90", ""), 1.0) for c in self.feature_cols])
+        return own * _weight_vector(pos, self.feature_cols, self.emphasis, self.role_weight)
 
     def _similarity(self, Z: np.ndarray, i: int, w: np.ndarray) -> np.ndarray:
         """Blend of profile shape (cosine) and level (distance) of row i against every row of Z."""
@@ -246,7 +265,7 @@ class PlayerSimilarityEngine:
         return hits / draws
 
     def explain(self, target_player: str, other_player: str, n: int = 3) -> dict | None:
-        """Why are these two similar, and where do they differ? Uses only stats that were actually
+        """Why are these two similar, and where do they differ? Uses only stats the app shows that were
         recorded for BOTH players, weighted the same way as the similarity score for the target's
         position. Returns {'alike': [...], 'differ': [...]} of (column, target value, other value)."""
         i, j = self._row(target_player), self._row(other_player)
@@ -255,7 +274,11 @@ class PlayerSimilarityEngine:
         w = self._weights(i)
         both = self.observed[i] & self.observed[j]
         gap = np.abs(self.Z[i] - self.Z[j])
-        rows = [(k, gap[k], w[k]) for k in range(len(self.feature_cols)) if both[k]]
+        hidden = set(STYLE_COLS)
+        if str(self.df.at[i, "pos_clean"]) != "GK":                      # two wingers with no saves say nothing
+            hidden |= {"saves_per90", "psxg_net_per90"}
+        rows = [(k, gap[k], w[k]) for k in range(len(self.feature_cols))
+                if both[k] and self.feature_cols[k] not in hidden]
         if not rows:
             return {"alike": [], "differ": []}
         val = lambda k: (self.feature_cols[k], float(self.raw.iat[i, k]), float(self.raw.iat[j, k]))   # noqa: E731

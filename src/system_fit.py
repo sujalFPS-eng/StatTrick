@@ -11,6 +11,8 @@ Fixes vs. the original:
     is unchanged (still a 1:1 greedy match to the theoretical profiles) but is now computed
     per position group so a "high-press CB corps" can be labelled independently of the
     club's attacking identity.
+  - The fit score itself comes from src/club_fit.py (learned from real transfers); the
+    profiles here only name a club's style and feed the Gaps tab.
 """
 from __future__ import annotations
 
@@ -22,7 +24,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import numpy as np
 import pandas as pd
 
-from src.common import DATA_DIR, POS_GROUP
+from src.club_fit import ClubFit, reasons, tier
+from src.common import DATA_DIR, POS_GROUP, canon_club
 from src.database import read_table, replace_tables
 
 STYLE_FEATURES = [
@@ -115,6 +118,10 @@ class SystemFitEngine:
                              float(std) if pd.notna(std) and std > 1e-5 else 1.0)
             self.group_stats[grp] = st_
 
+        named = self.df_players.assign(squad=self.df_players["squad"].astype(str).map(canon_club))
+        self.club_fit = ClubFit(named)
+        self._ranks: dict[int, pd.DataFrame] = {}
+
         # 2. Check Postgres for club profiles, rebuild if missing or forced
         if not force_rebuild:
             try:
@@ -180,49 +187,37 @@ class SystemFitEngine:
         return club_agg
 
     # ------------------------------------------------------------------
+    def rank_clubs(self, player_name: str) -> pd.DataFrame:
+        """Every club ranked for one player, see ClubFit.rank. Kept, as pages ask for the same players again."""
+        i = int(self.df_players.index[self.df_players["player"] == player_name][0])
+        if i not in self._ranks:
+            self._ranks[i] = self.club_fit.rank(i)
+        return self._ranks[i]
+
     def calculate_system_fit(self, player_name: str, target_squad: str) -> dict:
         p = self.df_players[self.df_players["player"] == player_name]
         if p.empty:
-            return {"fit_score": 50.0, "archetype": "Unknown", "tier": "Unknown", "target_squad": target_squad}
-        prow = p.iloc[0]
-        group = prow["pos_group"]
-
-        s = self.club_profiles[(self.club_profiles["squad"].str.lower() == target_squad.lower())
+            return {"fit_score": None, "archetype": "Unknown", "tier": "Unknown", "target_squad": target_squad,
+                    "reasons": [], "best_clubs": []}
+        group = p.iloc[0]["pos_group"]
+        if group == "GK":                  # clubs have one or two keepers to compare with, and the model never saw one
+            return {"fit_score": None, "archetype": "No profile", "tier": "Club fit doesn't cover goalkeepers",
+                    "target_squad": target_squad, "position_group": group, "reasons": [], "best_clubs": []}
+        ranks = self.rank_clubs(player_name)
+        home = canon_club(str(p.iloc[0]["squad"]))
+        best = ranks.drop(index=home, errors="ignore").sort_values("score", ascending=False).index[:3].tolist()
+        club = next((c for c in ranks.index if c.lower() == canon_club(target_squad).lower()), None)
+        out = {"target_squad": club or target_squad, "position_group": group, "best_clubs": best}
+        if club is None:
+            return {**out, "fit_score": None, "archetype": "No profile", "reasons": [],
+                    "tier": "Too few players in this position at this club to judge"}
+        s = self.club_profiles[(self.club_profiles["squad"].str.lower() == club.lower())
                                & (self.club_profiles["pos_group"] == group)]
-        if s.empty:
-            # No profiled cohort in this position group. The old fallback took the club's FIRST
-            # row of any group, so attackers were scored against a defence profile (always 50.0).
-            return {"fit_score": None, "archetype": "No profile",
-                    "tier": f"Too few {group} players at this club to profile",
-                    "target_squad": target_squad, "position_group": group}
-        srow = s.iloc[0]
-        stats = self.group_stats.get(group, self.feature_stats)
-
-        p_vec, s_vec = [], []
-        for feat in STYLE_FEATURES:
-            mean, std = stats.get(feat, (0.0, 1.0))
-            pv = prow.get(feat, np.nan)
-            sv = srow.get(feat, np.nan)
-            p_vec.append(((float(pv) if pd.notna(pv) else mean) - mean) / std)
-            s_vec.append(((float(sv) if pd.notna(sv) else mean) - mean) / std)
-
-        p_vec, s_vec = np.array(p_vec).reshape(1, -1), np.array(s_vec).reshape(1, -1)
-        cos = float(cosine_similarity(p_vec, s_vec)[0][0])
-        fit_score = float(np.clip(np.round(((cos + 1) / 2) * 100, 1), 1.0, 99.0))   # no artificial floor at 50
-
-        # 50 = no relationship to the club's profile for this position group (cosine 0)
-        tier = ("Exceptional System Synergy" if fit_score >= 80 else
-                "High Tactical Portability" if fit_score >= 65 else
-                "Moderate / Role Adjustment Required" if fit_score >= 45 else
-                "System Friction / Counter-Profile")
-
-        return {
-            "fit_score": fit_score,
-            "archetype": srow.get("tactical_archetype", "Unknown"),
-            "tier": tier,
-            "target_squad": srow.get("squad", target_squad),
-            "position_group": group,
-        }
+        row = ranks.loc[club]
+        league = self.club_fit.league[self.club_fit.squads[club][0]]
+        return {**out, "fit_score": round(float(row["score"]), 1), "tier": tier(row["score"]),
+                "archetype": s.iloc[0].get("tactical_archetype", "Unknown") if len(s) else "No profile",
+                "reasons": reasons(row, club, group, league)}
 
 
 if __name__ == "__main__":

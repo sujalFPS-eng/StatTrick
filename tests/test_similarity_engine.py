@@ -156,3 +156,9 @@ def test_stability_is_reproducible():
     a = eng.find_similar_players("ST0", top_n=5)["Stability"].tolist()
     b = eng.find_similar_players("ST0", top_n=5)["Stability"].tolist()
     assert a == b
+
+
+def test_saves_never_explain_an_outfield_match():
+    df = make_pool().assign(saves_per90=0.0)
+    why = PlayerSimilarityEngine(df=df).explain("ST0", "ST1", n=10)
+    assert "saves_per90" not in {c for c, _, _ in why["alike"] + why["differ"]}

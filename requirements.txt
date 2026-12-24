@@ -6,6 +6,8 @@ seleniumbase
 beautifulsoup4
 lxml
 xgboost
+lightgbm
+catboost
 scikit-learn
 google-genai
 rapidfuzz

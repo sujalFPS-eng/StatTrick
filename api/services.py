@@ -466,6 +466,7 @@ def methodology() -> dict:
         "model_metrics": metrics,
         "feature_importance": read_json(DATA_DIR / "feature_importance.json", default={}),
         "clone_validation": read_json(DATA_DIR / "clone_validation.json", default={}),
+        "fit_validation": read_json(DATA_DIR / "fit_validation.json", default={}),
     }
 
 

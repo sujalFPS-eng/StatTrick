@@ -13,7 +13,7 @@ matches - the player is the best possible clone of himself. This script:
 once with minutes shrinkage and once without, so the effect of the change is measured, not assumed.
 
 Usage:
-    python src/validate_clones.py                 # holdout = last completed season with full event data
+    python src/validate_clones.py                 # holdout = latest season with enough players
     python src/validate_clones.py --holdout 2024  # holdout = 2024-25
 """
 from __future__ import annotations
@@ -28,10 +28,11 @@ import numpy as np
 import pandas as pd
 
 from src.common import DATA_DIR, current_season_start, season_label, today, write_json
-from src.similarity_engine import MAGNITUDE_BLEND, POSITION_EMPHASIS, ROLE_WEIGHT, PlayerSimilarityEngine
+from src.similarity_engine import MAGNITUDE_BLEND, POSITION_EMPHASIS, ROLE_WEIGHT, STAT_WEIGHTS, STYLE_COLS, PlayerSimilarityEngine
 
 MIN_PAST_MINUTES = 1500        # same bar as the live clone pool
 MIN_HOLDOUT_MINUTES = 900      # ten full matches in the holdout season
+MIN_HOLDOUT_PLAYERS = 400      # fewer than this and the season in progress is too young to test on
 TOP_K = 10
 
 
@@ -48,12 +49,12 @@ def _positions() -> pd.Series:
 
 
 def default_holdout(ps: pd.DataFrame) -> int:
-    """Last completed season with the full event feed. A season without progressive/defensive
-    stats would test mostly imputed values (FBref lost its Opta feed after 2024-25)."""
-    done = ps[ps["season_start"] < current_season_start()]
-    coverage = done.groupby("season_start")["prgp_per90"].apply(lambda s: s.notna().mean())
-    full = coverage[coverage >= 0.5]
-    return int(full.index.max() if len(full) else coverage.index.max())
+    """The latest season enough players have MIN_HOLDOUT_MINUTES in: the one whose stats the app compares on."""
+    played = ps.groupby(["season_start", "pkey"])["min"].sum()
+    past = ps.groupby("season_start")["pkey"].agg(set)
+    counts = {y: sum(m >= MIN_HOLDOUT_MINUTES and any(k in past[p] for p in past.index if p < y)
+                     for k, m in played[y].items()) for y in past.index}
+    return max(y for y, n in counts.items() if n >= MIN_HOLDOUT_PLAYERS)
 
 
 def build_pool(ps: pd.DataFrame, holdout: int) -> pd.DataFrame:
@@ -109,11 +110,15 @@ def evaluate(eng: PlayerSimilarityEngine, overlap: bool = True) -> dict:
     return out
 
 
+# The stats compared before Dec 2026: the dead ones still in, no style stats, no weights of their own
+OLD_STATS = {"stat_weights": {}, "skip": ()}
+
+
 # Variants compared on the test season. "original" is the engine as it was before Oct 2026.
 def variants(tuned: dict) -> dict:
     return {
-        "original": dict(shrink=False, blend=0.35, emphasis=1.0, role_weight=0.0),
-        "+ minutes shrinkage": dict(shrink=True, blend=0.35, emphasis=1.0, role_weight=0.0),
+        "original": dict(shrink=False, blend=0.35, emphasis=1.0, role_weight=0.0, **OLD_STATS),
+        "before December 2026": dict(shrink=True, blend=0.2, emphasis=0.5, role_weight=0.25, **OLD_STATS),
         "current settings": dict(shrink=True, blend=MAGNITUDE_BLEND, emphasis=POSITION_EMPHASIS,
                                  role_weight=ROLE_WEIGHT),
         **({"tuned (this run)": dict(shrink=True, **tuned)} if tuned else {}),
@@ -145,7 +150,7 @@ def tune(pool: pd.DataFrame) -> tuple[dict, pd.DataFrame]:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--holdout", type=int, default=None,
-                    help="start year of the test season (default: last completed season with event data)")
+                    help="start year of the test season (default: the latest with enough players)")
     ap.add_argument("--tune", action="store_true",
                     help="grid-search blend / position emphasis / role weight on the season before the "
                          "test season, then report the tuned settings on the test season")
@@ -173,12 +178,15 @@ def main() -> None:
     results = {}
     for name, kw in variants(tuned).items():
         shrink = kw.pop("shrink")
-        results[name] = evaluate(PlayerSimilarityEngine(df=pool, shrink=shrink, **kw))
+        old = kw.get("skip") == ()
+        results[name] = evaluate(PlayerSimilarityEngine(df=pool.drop(columns=STYLE_COLS, errors="ignore") if old else pool,
+                                                        shrink=shrink, **kw))
 
     # the Methodology tab in the app reads this file
     payload = {"holdout": season_label(args.holdout), "players": n, "run_on": str(today()),
                "variants": {k: {m: round(v, 4) for m, v in r.items()} for k, r in results.items()},
-               "settings": {"blend": MAGNITUDE_BLEND, "emphasis": POSITION_EMPHASIS, "role_weight": ROLE_WEIGHT}}
+               "settings": {"blend": MAGNITUDE_BLEND, "emphasis": POSITION_EMPHASIS, "role_weight": ROLE_WEIGHT,
+                            "stat_weights": STAT_WEIGHTS}}
     if tuning:
         payload["tuning"] = tuning
     write_json(DATA_DIR / "clone_validation.json", payload)

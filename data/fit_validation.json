@@ -1,0 +1,66 @@
+{
+  "run_on": "2026-12-24",
+  "tested_on": [
+    "2024-2025",
+    "2025-2026",
+    "2026-2027"
+  ],
+  "moves_learned_from": 1610,
+  "clubs": 95,
+  "results": {
+    "old score": {
+      "moves": 984,
+      "beats": 0.562,
+      "margin": 0.019,
+      "top10pct": 0.165
+    },
+    "new score": {
+      "moves": 984,
+      "beats": 0.772,
+      "margin": 0.014,
+      "top10pct": 0.405
+    },
+    "style only": {
+      "moves": 984,
+      "beats": 0.579,
+      "margin": 0.018,
+      "top10pct": 0.172
+    },
+    "level only": {
+      "moves": 984,
+      "beats": 0.682,
+      "margin": 0.015,
+      "top10pct": 0.212
+    }
+  },
+  "by_summer": {
+    "2024": {
+      "moves": 343,
+      "beats": 0.757,
+      "margin": 0.025,
+      "top10pct": 0.364
+    },
+    "2025": {
+      "moves": 341,
+      "beats": 0.788,
+      "margin": 0.023,
+      "top10pct": 0.434
+    },
+    "2026": {
+      "moves": 300,
+      "beats": 0.77,
+      "margin": 0.026,
+      "top10pct": 0.42
+    }
+  },
+  "weights": {
+    "style": 0.1381,
+    "near": 0.585,
+    "dist": 0.0786,
+    "price_gap": -0.1122,
+    "price_gap2": -0.5463,
+    "club_gap": 0.3712,
+    "club_gap2": -0.2993,
+    "league": 1.4518
+  }
+}

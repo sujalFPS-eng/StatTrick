@@ -50,7 +50,7 @@ export interface Clone {
   coverage: Num; stability: Num; actual_value_m: Num; predicted_value_m: Num; surplus_value_m: Num; priced_at?: string | null;
   alike: StatPair[]; differ: StatPair[];
 }
-export interface Fit { fit_score: Num; archetype: string; tier: string; target_squad: string; position_group?: string }
+export interface Fit { fit_score: Num; archetype: string; tier: string; target_squad: string; position_group?: string; reasons?: string[]; best_clubs?: string[] }
 export interface ValueHistory { points: { date: string; value_m: Num }[]; forecast: Record<string, Num | string> }
 export interface Screener { rank_by: string; matched: number; /** Matches priced at another club, listed or not. */ moved?: number; combined_edge_m: number; median_age: Num; rows: Row[] }
 export interface Replace { club: string; max_value: number; rank_by?: string; /** The target has too few detailed minutes for a reliable match. */ thin?: boolean; rows: Row[] }
