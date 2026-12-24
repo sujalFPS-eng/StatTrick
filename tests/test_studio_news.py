@@ -471,3 +471,40 @@ def test_old_transfers_are_not_news(title, kept):
 def test_headlines_are_linked_by_nickname(famous):
     items = [_item("Arsenal may reignite Vinicius Jr interest"), _item("Bukayo Saka's new deal"), _item("Gabriel wins it")]
     assert [i["players"] for i in news.tag_players(items, famous.names)] == [["Vinicius Júnior"], ["Bukayo Saka"], []]
+
+
+@pytest.mark.parametrize("text", ["top scorers not at Barcelona", "players with most goals not from Spain", "best non-English strikers", "top scorers outside the Premier League",
+                                  "top scorers except Haaland's club", "former Barcelona strikers", "best strikers who aren't in La Liga"])
+def test_leaving_out_never_draws_the_opposite(famous, text):
+    r = studio.parse(famous, text)
+    assert r["top"] is None and r["notes"]
+
+
+@pytest.mark.parametrize("text,want", [
+    ("top scorers aged 19", (19, 20)), ("top scorers aged 20 to 23", (20, 24)), ("strikers aged 22-23", (22, 24)), ("best 19 year old players", (19, 20)), ("wingers between 20 and 23", (20, 24)),
+    ("strikers aged 30+", (30, None)), ("strikers over 30", (30, None)), ("U21 strikers with most goals", (None, 21)), ("strikers with 10+ goals", (None, None)), ("strikers with over 10 goals", (None, None)),
+    ("strikers with under 10 goals", (None, None)),
+])
+def test_ages(famous, text, want):
+    r = studio.parse(famous, text)
+    assert (r["top"]["over_age"], r["top"]["under_age"]) == want
+    assert any("left out" in n for n in r["notes"]) is ("10" in text)
+
+
+def test_age_titles_and_a_rough_price(famous):
+    assert "players aged 25 to 29 in" in studio.top(famous, "actual_value_m", over_age=25, under_age=30)["title"]
+    r = studio.parse(famous, "strikers worth 50 million")
+    assert (r["top"]["min_value"], r["top"]["max_value"]) == (45, 55) and "within 10%" in " ".join(r["notes"])
+    assert "2025-26 and the Champions League were left out" in " ".join(studio.parse(famous, "Saka goals in the Champions League last season")["notes"])
+
+
+@pytest.mark.parametrize("title,kept", [("Vitinha joins PSG from Porto", False), ("PSG v Lyon: Vitinha - Match Centre", False), ("Vitinha fires PSG ahead with a penalty", True),
+                                        ("Cagliari reopen talks for Genoa's Vitinha", False)])
+def test_news_of_a_player_who_shares_his_name(title, kept):
+    urls = []
+
+    def fetch(url):
+        urls.append(url)
+        return FEED.replace("Arsenal agree deal for Lamine Yamal", title)
+    got = news.NewsCache(fetch=fetch).player("Vitinha (Paris Saint-Germain)", "Paris Saint-Germain", ["vitinha", "vitinha paris saint germain"], ["Paris Saint-Germain"])
+    assert (title in [i["title"] for i in got]) is kept and "%22Vitinha%22" in urls[0]

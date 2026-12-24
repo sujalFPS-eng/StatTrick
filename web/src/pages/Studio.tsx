@@ -196,7 +196,7 @@ const extras = (t: TopSpec): [string, Partial<TopSpec>][] => [
   ...(t.club ? [[`${t.club} only`, { club: null }] as [string, Partial<TopSpec>]] : []),
   ...(t.country ? [[`From ${t.country}`, { country: null }] as [string, Partial<TopSpec>]] : []),
   ...(t.born_from || t.born_to ? [[t.born_from === t.born_to ? `Born in ${t.born_from}` : `Born ${t.born_from ? `${t.born_from} or later` : ""}${t.born_from && t.born_to ? ", " : ""}${t.born_to ? `${t.born_to} or earlier` : ""}`, { born_from: null, born_to: null }] as [string, Partial<TopSpec>]] : []),
-  ...(t.over_age ? [[`Aged ${t.over_age} or older`, { over_age: null }] as [string, Partial<TopSpec>]] : []),
+  ...(t.over_age ? [[t.under_age ? `Aged ${t.over_age}${t.under_age - t.over_age > 1 ? ` to ${t.under_age - 1}` : ""}` : `Aged ${t.over_age} or older`, { over_age: null, under_age: null }] as [string, Partial<TopSpec>]] : []),
   ...(t.max_value || t.min_value ? [[`Worth ${t.min_value ? `${eur(t.min_value)} ` : ""}${t.min_value && t.max_value ? "to " : t.min_value ? "or more" : "up to "}${t.max_value ? eur(t.max_value) : ""}`, { max_value: null, min_value: null }] as [string, Partial<TopSpec>]] : []),
   ...(t.order === "asc" ? [["Lowest first", { order: "desc" }] as [string, Partial<TopSpec>]] : []),
 ];
