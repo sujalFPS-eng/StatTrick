@@ -9,7 +9,7 @@ export interface Side { id: number; name: string; club: string | null; shirt: nu
 export interface Pair { kind: "value" | "goals" | "caps" | "intl" | "age" | "height"; question: string; a: Side; b: Side }
 export interface DuelPuzzle { date: string; number: number; pairs: Pair[] }
 export interface Topic { kind: string; value: string | number; label: string }
-export interface Group extends Topic { ids: number[] }
+export interface Group extends Topic { ids: number[]; /** Others of the sixteen who fit it too. */ also?: number[] }
 export interface FourPuzzle { date: string; number: number; players: [id: number, name: string][]; groups: Group[] }
 export interface SheetPuzzle { date: string; number: number; rows: Topic[]; cols: Topic[] }
 export interface Check { ok: boolean | null; id: number; name: string; clubs: string[]; country: string | null; misses: string[] }
@@ -27,10 +27,10 @@ export function points(game: DailyKey, marks: string): number {
 
 /** Which of the two is the right answer. For age the older one: the earlier birthday. */
 export const right = (p: Pair): "a" | "b" => (p.kind === "age" ? p.a.value < p.b.value : p.a.value > p.b.value) ? "a" : "b";
-/** The group these four make, or how close they come. */
-export function judge(groups: Group[], four: number[]): { group: Group | null; oneAway: boolean } {
+/** The group these four make, or how close they come. real: they do share a group, but these aren't the four that let the rest work out. */
+export function judge(groups: Group[], four: number[]): { group: Group | null; oneAway: boolean; real: boolean } {
   const best = groups.map((g) => ({ g, n: g.ids.filter((i) => four.includes(i)).length })).sort((a, b) => b.n - a.n)[0];
-  return { group: best.n === 4 ? best.g : null, oneAway: best.n === 3 };
+  return { group: best.n === 4 ? best.g : null, oneAway: best.n === 3, real: best.n < 4 && groups.some((g) => four.every((i) => g.ids.includes(i) || g.also?.includes(i))) };
 }
 export const sameFour = (a: number[], b: number[]) => a.length === b.length && a.every((x) => b.includes(x));
 export const fourOver = (marks: string) => count(marks, "g") === 4 || count(marks, "x") === MISTAKES;

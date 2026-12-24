@@ -16,7 +16,7 @@ const last = (n: string) => n.split(" ").slice(-1)[0];
 /** Nine squares, nine guesses. A player has to fit the row and the column. */
 export default function CleanSheet() {
   const d = useDaily<SheetPuzzle, SheetGame>("sheet", BLANK), { puzzle, open } = d, players = useApi<Candidate[]>(url("/game/players"));
-  const [at, setAt] = useState(0), [busy, setBusy] = useState(false), [say, setSay] = useState<{ bad: boolean; text: string } | null>(null), [cheer, setCheer] = useState(false), lock = useRef(false), grid = useRef<HTMLDivElement>(null);
+  const [at, setAt] = useState(0), [busy, setBusy] = useState(false), [say, setSay] = useState<{ bad: boolean; text: string } | null>(null), [cheer, setCheer] = useState(false), lock = useRef(false), bar = useRef<HTMLDivElement>(null);
   const answers = useApi<{ count: number; names: string[] }[]>(open.done ? url("/game/daily/sheet/solutions", { date: d.date }) : null);
   useEffect(() => { setAt(Math.max(0, open.squares.findIndex((s) => !s))); setSay(null); setCheer(false); }, [d.date]);      // eslint-disable-line react-hooks/exhaustive-deps
   const marks = open.squares.map((s) => (s ? "g" : "x")).join(""), filled = open.squares.filter(Boolean).length, pts = points("sheet", marks), left = SQUARES - open.used;
@@ -31,7 +31,8 @@ export default function CleanSheet() {
       setSay(r.ok ? { bad: false, text: `Yes, ${r.name} fits.` } : { bad: true, text: `${r.name} doesn't fit "${r.misses[0]}". ${r.misses.some((m) => m.startsWith("From")) || !r.clubs.length ? `Country: ${r.country}.` : `Clubs we have: ${r.clubs.join(", ")}.`}` });
       if (next.used >= SQUARES) end(next); else { d.save(next, null); if (r.ok) setAt(next.squares.findIndex((s) => !s)); }
     } catch { setSay({ bad: true, text: "We can't reach the game. No guess was used. Try again in a few seconds." }); }
-    finally { lock.current = false; setBusy(false); }
+    // the answer makes the box taller: keep all of it on screen
+    finally { lock.current = false; setBusy(false); requestAnimationFrame(() => bar.current?.scrollIntoView({ block: "nearest" })); }
   };
   const row = puzzle?.rows[Math.floor(at / 3)], col = puzzle?.cols[at % 3];
   return (
@@ -41,7 +42,7 @@ export default function CleanSheet() {
       </GameHead>
       {puzzle && (
         <div className="sheet-wrap">
-          <div className="sheet" ref={grid} role="grid" aria-label="The grid">
+          <div className="sheet" role="grid" aria-label="The grid">
             <div role="row"><span role="gridcell" />{puzzle.cols.map((c) => <div key={c.label} role="columnheader" className="sheet-head">{short(c)}</div>)}</div>
             {puzzle.rows.map((r, y) => (
               <div role="row" key={r.label}>
@@ -61,7 +62,7 @@ export default function CleanSheet() {
             ))}
           </div>
           {!open.done && row && col && (
-            <div className="curl-bar sheet-bar">
+            <div className="curl-bar sheet-bar" ref={bar}>
               <div className="sheet-ask"><b>{row.label}</b> and <b>{col.label.charAt(0).toLowerCase() + col.label.slice(1)}</b></div>
               {say && <div className={`notice${say.bad ? "" : " good"}`} role="status">{say.text}</div>}
               {players.error && <div className="notice" role="alert">The player list didn't load. <button type="button" className="link-btn" onClick={players.retry}>Try again</button></div>}

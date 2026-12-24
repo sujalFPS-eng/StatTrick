@@ -16,7 +16,7 @@ export default function GuessBox({ list, busy, tried, onGuess, hint = "Who is it
     onGuess(pick[0]); setPick(null); setQ("");
   };
   return (
-    <form className="guess-box" onSubmit={(e) => { e.preventDefault(); if (show && !pick) choose(hits[active]); else go(); }}>
+    <form className="guess-box" onSubmit={(e) => { e.preventDefault(); if (hits.length) choose(hits[active]); else go(); }}>
       <div className="search">
         <label className="sr-only" htmlFor={`${id}-in`}>{label}</label>
         <input id={`${id}-in`} ref={input} role="combobox" aria-expanded={show} aria-controls={`${id}-list`} aria-activedescendant={show ? `${id}-${active}` : undefined} aria-autocomplete="list"
