@@ -165,6 +165,12 @@ def competition(name: str, team: str | None) -> str:
     return RENAME.get(name, name)
 
 
+def titles(seasons: list[str]) -> int:
+    """How many times it was won. FotMob can list one win twice: '2016  USA' and '2016 USA', or '2021' and '2021 Liga'."""
+    names = {" ".join(s.split()) for s in seasons if "Phase" not in s}
+    return sum(not any(o.startswith(f"{n} ") for o in names) for n in names) or 1
+
+
 def cabinet(trophies: list | None) -> list[list] | None:
     """[[competition, times won], ...], the biggest first. None = we don't know; [] = nothing won yet."""
     if trophies is None:
@@ -172,7 +178,7 @@ def cabinet(trophies: list | None) -> list[list] | None:
     won: Counter = Counter()
     for team, name, seasons in trophies:
         if not MINOR.search(name) and (name == "Summer Olympics" or not YOUTH.search(team or "")):   # Olympic sides are under-23s
-            won[competition(name, team)] += len(seasons)
+            won[competition(name, team)] += titles(seasons)
     rank = lambda n: next((i for i, p in enumerate(PRESTIGE) if re.search(p, n)), len(PRESTIGE))               # noqa: E731
     return [[n, k] for n, k in sorted(won.items(), key=lambda x: (rank(x[0]), -x[1], x[0]))]
 
