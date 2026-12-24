@@ -2,7 +2,7 @@ import { useId } from "react";
 import Frame, { legend, NoChart, T, type Mark } from "./Frame";
 import { axis, eurTick, Grid, leftMargin, type Format } from "./axes";
 import { fitText, linear, segments, surname, textWidth } from "./geometry";
-import { useChart, type ChartProps } from "./shared";
+import { useChart, type ChartProps, roomy } from "./shared";
 
 /** x: an ISO date ("time") or a label such as a season ("steps"). A null y breaks the line. */
 export interface LinePoint { x: string; y: number | null }
@@ -26,7 +26,7 @@ export default function ValueLines({ series, kind = "time", yFormat = eurTick, t
   const t0 = Math.min(...ts), t1 = Math.max(...ts), ay = axis(ys, phone ? 4 : 5, { zero });
   const fc = s.some((x) => x.forecast);
   const items = [...(many ? s.map((x) => ({ label: x.name, color: t.series[x.k], shape: "dot" as const })) : []), ...(fc ? [{ label: many ? "Forecast" : "Forecast and likely range", color: many ? t.axis : t.series[1], shape: "dash" as const }] : [])];
-  const lg = legend(items, W, t.ink2), top = lg.h + (yLabel ? 28 : 12), H = c.H ?? (phone ? 260 : 300) + lg.h, B = 28;
+  const lg = legend(items, W, t.ink2), top = lg.h + (yLabel ? 28 : 12), H = c.H ?? (phone ? 260 : roomy(W, 300)) + lg.h, B = 28;
   const ends0 = s.map((x) => { const p = x.pts[x.pts.length - 1]; return { x, text: many ? fitText(surname(x.name), phone ? 70 : 110, 12, 600) : "", y: x.forecast ? x.forecast.y : p.y! }; });
   const Y = ay.scale(H - B, top);
   // name lines at their ends only if the ends sit apart; otherwise the legend does it

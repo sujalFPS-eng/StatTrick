@@ -1,7 +1,7 @@
 import Frame, { legend, NoChart, T, type LegendItem, type Mark } from "./Frame";
 import { axis, Grid, leftMargin, numTick, type Format } from "./axes";
 import { lower, fitName, fitText, placeLabels, textWidth } from "./geometry";
-import { useChart, type ChartProps, type ChartTheme } from "./shared";
+import { useChart, type ChartProps, type ChartTheme, roomy } from "./shared";
 
 /** tone colours a dot: "under" blue, "over" orange, "fair" grey. Left out, dots are blue (or grey once some are picked). */
 export interface ScatterPoint { name: string; sub?: string; x: number; y: number; tone?: "under" | "fair" | "over"; r?: number; hollow?: boolean; note?: string }
@@ -35,7 +35,7 @@ export default function LabelledScatter({ points, xLabel, yLabel, xFormat = numT
   const items: LegendItem[] = [...chosen.map((p) => ({ label: p.name, color: t.series[picked.indexOf(p.name)], shape: "dot" as const })),
     ...(["under", "fair", "over"] as const).filter((k) => toneLabels?.[k] && points.some((p) => p.tone === k)).map((k) => ({ label: toneLabels![k]!, color: toneColor({ tone: k } as ScatterPoint, t, true), shape: "dot" as const })), ...legendExtra];
   const lg = legend(items, W, t.ink2);
-  const H = c.H ?? (phone ? 360 : 440) + lg.h, top = lg.h + 30, B = 44;
+  const H = c.H ?? (phone ? 360 : roomy(W, 440)) + lg.h, top = lg.h + 30, B = 44;
   const xs = points.map((p) => p.x), ys = points.map((p) => p.y), n = phone ? 4 : 6;
   const both = diagonal !== undefined ? axis([...xs, ...ys], phone ? 4 : 5, { zero: z.x && !log, log }) : null;
   const ax = both ?? axis([...xs, ...(vline ? [vline.x] : []), ...(xMax ? [xMax] : [])], n, { zero: z.x && !log, log }), ay = both ?? axis(ys, 5, { zero: z.y && !log, log });

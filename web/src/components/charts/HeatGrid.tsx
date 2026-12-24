@@ -21,12 +21,12 @@ const signed = (v: number) => { const a = Math.abs(v).toFixed(1); return a === "
 export default function HeatGrid({ rows, cols, value, scale, format = (v) => (scale === "diverging" ? signed(v) : `${Math.round(v)}`), tipLine, missing = "Not judged", text, basis, selected, onPick, ...size }: Props) {
   const c = useChart(size), { W, theme: t } = c;
   const headW = (hs: HeatHead[]) => Math.min(W * 0.36, Math.max(...hs.map((r) => textWidth(r.label, 13, 600))) + 14);
-  const flip = (W - headW(rows)) / cols.length < 58, snug = c.fixed && !!c.H, foot = basis ? 22 : 0;
-  const R = flip ? cols : rows, C = flip ? rows : cols, L = headW(R), cw = Math.min(snug ? 170 : 110, (W - L) / C.length);
+  const flip = (W - headW(rows)) / cols.length < (c.fixed ? 58 : 84), snug = c.fixed && !!c.H, foot = basis ? 22 : 0;
+  const R = flip ? cols : rows, C = flip ? rows : cols, L = headW(R), cw = Math.min(c.fixed ? (snug ? 170 : 110) : 240, (W - L) / C.length);
   const items: LegendItem[] = scale === "diverging"
     ? [{ label: "Below target", color: t.over }, { label: "On target", color: t.neutral }, { label: "Above target", color: t.under }]
     : [{ label: "Under 40th percentile", color: percentileFill(0, t).fill }, { label: "60th", color: percentileFill(60, t).fill }, { label: "95th and up", color: percentileFill(99, t).fill }];
-  const lg = legend(items, W, t.ink2), heads = C.map((x) => wrapText(x.short && x.label.split(" ").some((w) => textWidth(w, 12, 600) > cw - 6) ? x.short : x.label, cw - 6, 12, 600)), y0 = lg.h + Math.max(...heads.map((x) => x.length)) * 15 + 8, ch = snug ? Math.max(18, Math.min(46, (c.H! - y0 - foot - 4) / R.length)) : 42;
+  const lg = legend(items, W, t.ink2), heads = C.map((x) => wrapText(x.short && x.label.split(" ").some((w) => textWidth(w, 12, 600) > cw - 6) ? x.short : x.label, cw - 6, 12, 600)), y0 = lg.h + Math.max(...heads.map((x) => x.length)) * 15 + 8, ch = snug ? Math.max(18, Math.min(46, (c.H! - y0 - foot - 4) / R.length)) : flip || c.fixed ? 42 : Math.max(42, Math.min(80, 440 / R.length));
   const cells = R.flatMap((r, i) => C.map((k, j) => ({ row: flip ? k : r, col: flip ? r : k, v: value(flip ? k.key : r.key, flip ? r.key : k.key), x: L + j * cw, y: y0 + i * ch })));
   const marks: Mark[] = cells.map((q) => ({ x: q.x, y: q.y, w: cw, h: ch, pick: `${q.row.key}\n${q.col.key}`, tip: { title: `${q.row.label}: ${q.col.label}`, note: q.v === null ? missing : undefined, lines: q.v === null ? [] : tipLine?.(q.row.key, q.col.key) ?? [{ label: scale === "diverging" ? "standard deviations against target" : "percentile", value: format(q.v) }] } })), print = (q: (typeof cells)[number]) => text?.(q.row.key, q.col.key) ?? (q.v === null ? null : format(q.v));
   return (

@@ -46,7 +46,7 @@ export default function Methodology() {
               <div><h3>Club fit</h3><p>Each club's defence, midfield and attack gets a style from the players with 400 or more minutes. Fit compares a player's style with that unit's, from 1 to 99. It says nothing about how good the player is.</p></div>
             </div>
           </section>
-          <div className="grid wide even">
+          <div className="fill-grid">
             {f && <PlotCard id="forecasts" title="How close were the price forecasts?" question={`We forecast ${f.backtest_players.toLocaleString("en-GB")} players a year ahead, then checked against ${year ?? "the real"} prices${f.direction_right ? `. Rise or fall was right ${p100(f.direction_right)} of the time` : ""}.`} hook={`We forecast ${f.backtest_players.toLocaleString("en-GB")} player prices a year ahead. ${said} landed within 25%`} from="StatTrick model against FotMob" asOf={year ? `Tested on ${year} prices` : undefined} path="/methodology"
               draw={(p) => <AccuracyBars rows={[{ label: "Within 10% of the real price", value: f.within_10pct }, { label: "Within 25%", value: f.within_25pct, marker: { value: f.no_change_within_25pct, label: "If we'd guessed no change" } }, { label: "Within 50%", value: f.within_50pct }]} {...p} />}
               note={`The average miss was ${eur(f.mae_eur_m)}; guessing no change would have missed by ${eur(f.mae_eur_m_if_no_change)}.${f.forecast_for ? ` Today's forecasts are for ${monthYear(`${f.forecast_for}-01`)}.` : ""}`} />}
@@ -55,7 +55,7 @@ export default function Methodology() {
             {cover !== undefined && <PlotCard id="range" title="Does the fair range hold?" question="It should contain 70% of real prices. A range that caught everything would say nothing." hook={`How often is our fair range right? ${Math.round(cover * 10)} times in 10`} from="StatTrick model against FotMob" path="/methodology" draw={(p) => <AccuracyBars rows={[{ label: "Real prices inside the fair range", value: cover, marker: { value: 0.7, label: "What we aim for" } }]} {...p} />} />}
             {clones && <PlotCard id="style" title="Can it recognise a player by style alone?" question={`We hid the names of ${clones.players.toLocaleString("en-GB")} players and searched for each one using only their ${season(d.clone_validation.holdout)} stats. ${p100(clones.top1)} came up first.`} hook={`We hid ${clones.players.toLocaleString("en-GB")} players' names. For ${p100(clones.top10)}, style alone put the right one in the first 10 results`} from="StatTrick similarity engine" path="/methodology" draw={(p) => <AccuracyBars rows={[{ label: "First result is the same player", value: clones.top1 }, { label: "In the first 5", value: clones.top5 }, { label: "In the first 10", value: clones.top10, marker: luck }]} {...p} />} />}
           </div>
-          <section className="card"><details><summary>All figures</summary><div className="table-wrap" style={{ marginTop: 14 }}><table><tbody>{all.map(([k, v]) => <tr key={k}><td>{NAMES[k] ?? k.replace(/_/g, " ")}</td><td className="num">{show(k, v)}</td></tr>)}</tbody></table></div></details></section>
+          <section className="card"><details><summary>All figures</summary><div className="table-wrap figures" style={{ marginTop: 14 }}><table><tbody>{all.map(([k, v]) => <tr key={k}><td>{NAMES[k] ?? k.replace(/_/g, " ")}</td><td className="num">{show(k, v)}</td></tr>)}</tbody></table></div></details></section>
         </>
       )}
     </>

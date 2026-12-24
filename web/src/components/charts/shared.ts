@@ -75,6 +75,9 @@ export function useChart({ width, height, fontScale = 1, progress }: ChartProps)
     theme: useContext(ChartThemeContext), grow, reveal: Math.min(1, Math.max(0, (grow - 0.7) / 0.3)) };
 }
 
+/** A page chart's height: `base`, and more on wide screens, so a line across a monitor isn't a flat ribbon. */
+export const roomy = (W: number, base: number) => base + Math.min(180, Math.max(0, (W - 800) * 0.14));
+
 /** For row charts in an export of fixed height: how many of `n` rows fit in what `other` leaves, and how tall each may grow. On a page: all rows, as designed. */
 export function fitRows(c: Chart, n: number, rowH: number, other: number, max: number): { n: number; rowH: number; note: string } {
   if (!c.fixed || !c.H) return { n, rowH, note: "" };

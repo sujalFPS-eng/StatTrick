@@ -1,7 +1,7 @@
 import Frame, { legend, NoChart, T, type Mark } from "./Frame";
 import { axis, eurTick, Grid, leftMargin, numTick, type Format } from "./axes";
 import { lower, fitName, median, placeLabels, textWidth } from "./geometry";
-import { useChart, type ChartProps } from "./shared";
+import { useChart, type ChartProps, roomy } from "./shared";
 
 export interface Bubble { name: string; sub?: string; x: number; y: number; size: number; flag?: boolean }
 interface Props extends ChartProps {
@@ -21,7 +21,7 @@ export default function BubbleMap({ points, xLabel, yLabel, sizeLabel = "Price",
   // size key: three round sizes, top right (own row on phones)
   const nice = [cap, cap / 4, cap / 20].map((v) => { const m = 10 ** Math.floor(Math.log10(v)); return ([5, 2, 1].find((k) => k * m <= v) ?? 1) * m; }).filter((v, i, a) => a.indexOf(v) === i).reverse();
   const keyH = phone ? 40 : 0, top = Math.max(lg.h, 28) + keyH + 26;
-  const H = c.H ?? (phone ? 380 : 440) + (phone ? keyH : 0), B = 44;
+  const H = c.H ?? (phone ? 380 : roomy(W, 440)) + (phone ? keyH : 0), B = 44;
   const ax = axis(points.map((p) => p.x), phone ? 4 : 7), ay = axis(points.map((p) => p.y), 5);
   const L = leftMargin(ay, yFormat), box = { l: L, r: W - 14, t: top, b: H - B };
   const X = ax.scale(L + 14, W - 26), Y = ay.scale(H - B - 10, top + 12);

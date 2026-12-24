@@ -95,7 +95,7 @@ function PlayerView({ d }: { d: PlayerDetail }) {
         <Link className="btn ghost" to="/stories">See stories</Link>
       </section>
 
-      <div className="grid">
+      <div className="grid trio">
         <section className="card">
           <h2>Style</h2>
           {!tiles.length && <p className="muted" style={{ margin: 0 }}>{tooFew(d)}</p>}
