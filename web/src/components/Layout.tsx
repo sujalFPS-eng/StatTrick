@@ -8,7 +8,7 @@ import { monthYear } from "../lib/format";
 import { useShortlist } from "../lib/shortlist";
 
 type Item = readonly [to: string, name: string];
-const MAIN: Item[] = [["/player", "Player"], ["/ballon-dor", "Ballon d'Or"], ["/studio", "Chart Studio"], ["/stories", "Stories"], ["/news", "News"]];
+const MAIN: Item[] = [["/player", "Player"], ["/play", "Play"], ["/ballon-dor", "Ballon d'Or"], ["/studio", "Chart Studio"], ["/stories", "Stories"], ["/news", "News"]];
 const GROUPS: { name: string; items: Item[] }[] = [
   { name: "Scouting", items: [["/screener", "Screener"], ["/replace", "Replace"], ["/compare", "Head-to-head"]] },
   { name: "Clubs", items: [["/team", "Team"], ["/gaps", "Gaps"]] },

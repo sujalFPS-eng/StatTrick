@@ -75,6 +75,10 @@ jobs:
       run: python src/ballon_dor.py
       continue-on-error: true
 
+    - name: Stage 3B - Curler, the daily game (calendar and clues)
+      run: python src/build_game.py
+      continue-on-error: true
+
     # Copies the data files the app reads (race, stories, methodology, FotMob files) to Neon; a
     # running API checks for this every 5 minutes and reloads, so no git pull or restart is needed.
     - name: Stage 4 - Publish app data files to Neon

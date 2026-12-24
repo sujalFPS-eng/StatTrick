@@ -1,0 +1,288 @@
+"""Curler, the daily guess-the-player game: which player on which day, and the six clues.
+
+A career is drawn as one line, the player's market value over the years. The clues come from data we
+already hold: FotMob's value history (its team ids give the clubs), Transfermarkt's June 2026 snapshot
+(country, height, foot, caps) and Understat's season files (goals, assists, games).
+
+Outputs
+  data/game_puzzles.json.gz   {date: puzzle}, a year ahead. A puzzle is frozen from FREEZE_DAYS before its
+                              day, so a data refresh never changes one that people are playing.
+  data/game_players.json.gz   everyone who can be guessed: name, club, age, position, country, value line
+
+Hand-kept inputs
+  data/game_clubs.json        FotMob team id -> club name; null = youth or reserve side (left out of careers).
+                              FotMob gives ids only. Names come from matching its history to Transfermarkt's by
+                              player and date. A player with a club id that isn't here can't be an answer.
+  data/game_blocklist.json    FotMob player ids that must never be an answer. Holds players whose clubs
+                              differ between FotMob and Transfermarkt; add any mistake a visitor reports.
+
+Usage:  python src/build_game.py        # weekly, after src/ingest_fotmob_values.py
+"""
+from __future__ import annotations
+
+import gzip
+import json
+import random
+import re
+import sys
+from collections import Counter
+from datetime import date, timedelta
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+import pandas as pd
+
+from src.common import DATA_DIR, current_season_start, name_key, read_json, today as pipeline_today
+
+PUZZLES = DATA_DIR / "game_puzzles.json.gz"
+PLAYERS = DATA_DIR / "game_players.json.gz"
+
+LAUNCH = date(2026, 12, 23)        # puzzle 1
+PRESEASON = 14                     # earlier puzzles, so the archive isn't empty on day one
+HORIZON = 365                      # days ahead that always have a puzzle
+FREEZE_DAYS = 7
+NO_REPEAT = 365
+
+MIN_POINTS = 24                    # value points (half-yearly at first, monthly later)
+MAX_STINTS = 12
+SPIKE = 1.15                       # a point this far above both neighbours is an estimate glitch
+OPENING_DAYS = 7                   # the first week is all household names
+TIER_OF_WEEKDAY = "AABBCCB"        # Monday to Sunday: household names first, the hard ones at the weekend
+
+YOUTH = re.compile(r"\bU-?\d\d\b|\bYouth\b|Primavera|\bJong\b|Castilla|Atl[eè]tic$|Futures|NXT|Next Gen|Futuro|\bB\b| II$|Reserves|Academy")
+GROUP = {"Goalkeeper": "GK", "Centre-Back": "DEF", "Left-Back": "DEF", "Right-Back": "DEF",
+         "Defensive Midfield": "MID", "Central Midfield": "MID", "Attacking Midfield": "MID",
+         "Left Midfield": "MID", "Right Midfield": "MID",
+         "Left Winger": "FWD", "Right Winger": "FWD", "Centre-Forward": "FWD", "Second Striker": "FWD"}
+
+
+def read_gz(path: Path, default):
+    try:
+        return json.loads(gzip.decompress(path.read_bytes()))
+    except (OSError, ValueError):
+        return default
+
+
+def write_gz(path: Path, payload) -> None:
+    # mtime=0: the same content gives the same file, so git only sees real changes
+    path.write_bytes(gzip.compress(json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode(), mtime=0))
+
+
+# ---------------------------------------------------------------------------- one career
+def club_names(values: pd.DataFrame) -> dict[int, str | None]:
+    """Team id -> name, None for youth and reserve sides. The hand-kept file wins over FotMob's current clubs,
+    which name clubs a player joined after that file was made."""
+    cur = values.dropna(subset=["current_club_id", "current_club_name"]).drop_duplicates("current_club_id")
+    names = {int(i): None if YOUTH.search(n) else n for i, n in zip(cur["current_club_id"], cur["current_club_name"])}
+    names.update({int(k): v for k, v in (read_json(DATA_DIR / "game_clubs.json") or {}).items()})
+    names[-1] = None
+    return names
+
+
+def drop_spikes(points: list[tuple]) -> list[tuple]:
+    """Points far above both neighbours are glitches of the estimate, not something that happened to the player."""
+    return [p for i, p in enumerate(points)
+            if not (0 < i < len(points) - 1 and p[1] > SPIKE * max(points[i - 1][1], points[i + 1][1]))]
+
+
+def career(history: pd.DataFrame, names: dict[int, str | None], club_now: str | None) -> dict:
+    """One player's value line and senior clubs. `known` is False when a club can't be named."""
+    rows = history.dropna(subset=["value"]).sort_values("date")
+    known, stints, last = True, [], None
+    for d, t in zip(rows["date"], rows["team_id"]):
+        if pd.isna(t):
+            continue
+        if int(t) not in names:
+            known, last = False, None
+            continue
+        club = names[int(t)]
+        if club and club != last:
+            stints.append({"club": club, "from": d})
+            last = club
+    if club_now and club_now != last and not YOUTH.search(club_now):      # moved since the last value point
+        stints.append({"club": club_now, "from": rows["date"].iloc[-1] if len(rows) else None})
+    pts = drop_spikes([(d, round(v / 1e6, 2)) for d, v in zip(rows["date"], rows["value"])])
+    return {"points": pts, "stints": stints, "known": known}
+
+
+def hidden_stint(stints: list[dict], end: str) -> str:
+    """The club with the longest stay, the one that gives a player away."""
+    days: Counter = Counter()
+    for a, b in zip(stints, [*[s["from"] for s in stints[1:]], end]):
+        days[a["club"]] += (pd.Timestamp(b) - pd.Timestamp(a["from"])).days
+    return max(days, key=lambda c: (days[c], c))
+
+
+def initials(name: str) -> str:
+    return " ".join(f"{w[0].upper()}." for w in re.split(r"[\s-]+", name) if w)
+
+
+# ---------------------------------------------------------------------------- bios and seasons
+def link_bios(values: pd.DataFrame, tm: pd.DataFrame) -> pd.DataFrame:
+    """Transfermarkt's bio columns per fotmob_id: same name and birth date, else the only player born that day
+    who shares a name ("Vitinha" / "Vítor Ferreira" stays unmatched rather than guessed)."""
+    v = values[["fotmob_id", "name", "date_of_birth"]].assign(k=lambda d: d["name"].map(name_key))
+    tm = tm.assign(k=tm["name"].map(name_key), dob=tm["date_of_birth"].astype(str).str[:10])
+    exact = tm.drop_duplicates(["k", "dob"], keep=False).set_index(["k", "dob"]).index
+    pos = {key: i for key, i in zip(exact, tm.drop_duplicates(["k", "dob"], keep=False).index)}
+    born: dict[str, list] = {}
+    wanted = set(v["date_of_birth"].dropna())
+    for i, k, d in zip(tm.index, tm["k"], tm["dob"]):
+        if d in wanted:
+            born.setdefault(d, []).append((i, {w for w in k.split() if len(w) > 2}))
+    rows = {}
+    for pid, k, d in zip(v["fotmob_id"], v["k"], v["date_of_birth"]):
+        i = pos.get((k, d))
+        if i is None:
+            near = [j for j, words in born.get(d, []) if words & {w for w in k.split() if len(w) > 2}]
+            i = near[0] if len(near) == 1 else None
+        if i is not None:
+            rows[int(pid)] = i
+    cols = ["country_of_citizenship", "foot", "height_in_cm", "international_caps", "international_goals"]
+    return tm.loc[list(rows.values()), cols].set_axis(list(rows), axis=0)
+
+
+def load_seasons() -> pd.DataFrame:
+    """Finished league seasons since 2021-22 from Understat, one row per player and season."""
+    frames = []
+    for path in sorted(DATA_DIR.glob("understat_[0-9][0-9][0-9][0-9].csv")):
+        if int(path.stem[-4:-2]) < current_season_start() % 100:
+            frames.append(pd.read_csv(path, usecols=["id", "player_name", "games", "time", "goals", "assists", "season"]))
+    df = pd.concat(frames, ignore_index=True)
+    df["k"] = df["player_name"].map(name_key)
+    clash = df.groupby("k")["id"].nunique()
+    return df[~df["k"].isin(clash[clash > 1].index)]                 # two people, one name: neither can be linked
+
+
+def best_season(rows: pd.DataFrame, group: str) -> dict:
+    """Most goals and assists; for goalkeepers and defenders the season with most minutes."""
+    r = rows.assign(ga=rows["goals"] + rows["assists"])
+    r = r.sort_values(["time"] if group in ("GK", "DEF") else ["ga", "time"], ascending=False).iloc[0]
+    return {"season": r["season"], "games": int(r["games"]), "minutes": int(r["time"]), "goals": int(r["goals"]), "assists": int(r["assists"])}
+
+
+# ---------------------------------------------------------------------------- everyone, then the answers
+def build_players(values: pd.DataFrame, history: pd.DataFrame, bios: pd.DataFrame) -> dict[int, dict]:
+    names, out = club_names(values), {}
+    groups = dict(tuple(history.groupby("fotmob_id")))
+    for r in values.itertuples():
+        if r.fotmob_id not in groups or not isinstance(r.name, str) or not isinstance(r.date_of_birth, str):
+            continue
+        now = r.current_club_name if isinstance(r.current_club_name, str) else None
+        cid = None if pd.isna(r.current_club_id) else int(r.current_club_id)
+        c = career(groups[r.fotmob_id], names, names.get(cid, now) if cid else None)
+        if not c["points"]:
+            continue
+        b = bios.loc[r.fotmob_id] if r.fotmob_id in bios.index else None
+        text = lambda col: b[col] if b is not None and isinstance(b[col], str) and b[col].strip() else None      # noqa: E731
+        num = lambda col: int(b[col]) if b is not None and pd.notna(b[col]) else None                              # noqa: E731
+        out[int(r.fotmob_id)] = {
+            "name": r.name, "club": now, "dob": r.date_of_birth, "position": r.sub_position if isinstance(r.sub_position, str) else None,
+            "group": GROUP.get(r.sub_position), "country": text("country_of_citizenship"), "foot": text("foot"),
+            "height": num("height_in_cm"), "caps": num("international_caps"), "goals": num("international_goals"), **c}
+    return out
+
+
+def tier(peak: float, minutes: float, caps: int) -> str | None:
+    if not ((peak >= 30 and minutes >= 3000) or (peak >= 20 and minutes >= 5000)):
+        return None
+    return "A" if peak >= 50 and minutes >= 5000 and caps >= 10 else "B" if peak >= 30 and caps >= 5 else "C"
+
+
+def build_pool(players: dict[int, dict], seasons: pd.DataFrame, blocked: set[int]) -> dict[int, dict]:
+    """Players who can be an answer, each with their six clues. Anyone with a missing or doubtful fact is left out."""
+    by_key = dict(tuple(seasons.groupby("k")))
+    same_name = Counter(name_key(p["name"]) for p in players.values())
+    pool = {}
+    for pid, p in players.items():
+        k = name_key(p["name"])
+        clubs = [s["club"] for s in p["stints"]]
+        # friendly caps don't matter here, but an unknown count does: the clue would say "0 caps" about a regular
+        facts = (p["group"], p["foot"], p["height"], p["country"], p["caps"], p["goals"])
+        if pid in blocked or any(f is None for f in facts) or same_name[k] > 1 or k not in by_key or not p["known"]:
+            continue
+        if len(p["points"]) < MIN_POINTS or len(set(clubs)) < 2 or len(clubs) > MAX_STINTS:
+            continue
+        t = tier(max(v for _, v in p["points"]), by_key[k]["time"].sum(), p["caps"])
+        if t:
+            pool[pid] = {"id": pid, "tier": t, "name": p["name"], "dob": p["dob"], "position": p["position"], "group": p["group"],
+                         "country": p["country"], "foot": p["foot"], "height": p["height"], "caps": p["caps"], "goals": p["goals"],
+                         "season": best_season(by_key[k], p["group"]), "points": p["points"], "stints": p["stints"],
+                         "hidden": hidden_stint(p["stints"], p["points"][-1][0]), "initials": initials(p["name"])}
+    # the clubs, position and country of two players match: the clues can't tell them apart
+    twins = Counter((tuple(s["club"] for s in p["stints"]), p["position"], p["country"]) for p in pool.values())
+    return {i: p for i, p in pool.items() if twins[(tuple(s["club"] for s in p["stints"]), p["position"], p["country"])] == 1}
+
+
+def thin(points: list[tuple]) -> list[tuple]:
+    """Enough of a guessed player's line to draw it faintly: every half-year, the peak and both ends."""
+    peak = max(points, key=lambda p: p[1])
+    return [p for i, p in enumerate(points) if i in (0, len(points) - 1) or p is peak or p[0][5:7] in ("06", "12")]
+
+
+# ---------------------------------------------------------------------------- the calendar
+def club_now(p: dict) -> str:
+    return p["stints"][-1]["club"]
+
+
+def schedule(pool: dict[int, dict], old: dict[str, dict], today: date, blocked: set[int] = frozenset()) -> dict[str, dict]:
+    """Every day from pre-season to a year ahead. Days up to FREEZE_DAYS from now keep their puzzle as it was
+    published; later days keep their player if still in the pool, with fresh data. A player blocked since then
+    is replaced on every day that nobody has played yet."""
+    first, frozen = LAUNCH - timedelta(days=PRESEASON), today + timedelta(days=FREEZE_DAYS)
+    # the calendar grows a month at a time, so a daily run doesn't rewrite the file every day
+    end = (pd.Timestamp(today + timedelta(days=HORIZON)) + pd.offsets.MonthEnd(0)).date()
+    days = [first + timedelta(days=i) for i in range((end - first).days + 1)]
+    out: dict[str, dict] = {}
+    for d in days:
+        was = old.get(d.isoformat())
+        if was and d > today + timedelta(days=1) and was["id"] in blocked:        # tomorrow has already begun in New Zealand
+            continue
+        if was and (d <= frozen or was["id"] in pool):
+            # a player who grew out of a tier keeps the day: difficulty is a guide, a calendar that jumps isn't
+            out[d.isoformat()] = was if d <= frozen else pool[was["id"]]
+    used: dict[int, list[date]] = {}
+    for iso, p in out.items():
+        used.setdefault(p["id"], []).append(date.fromisoformat(iso))
+    for d in days:
+        if d.isoformat() in out:
+            continue
+        rng = random.Random(f"curler {d.isoformat()}")
+        near = [out[x] for x in ((d - timedelta(days=1)).isoformat(), (d + timedelta(days=1)).isoformat()) if x in out]
+        gap = lambda i: min((abs((d - u).days) for u in used.get(i, [])), default=10_000)                       # noqa: E731
+        fresh = [i for i in sorted(pool) if gap(i) > NO_REPEAT]
+        varied = [i for i in fresh if all(pool[i]["country"] != n["country"] and club_now(pool[i]) != club_now(n) for n in near)]
+        want = "A" if 0 <= (d - LAUNCH).days < OPENING_DAYS else TIER_OF_WEEKDAY[d.weekday()]
+        choice = ([i for i in varied if pool[i]["tier"] == want] or varied or fresh
+                  or sorted(pool, key=lambda i: (-gap(i), i))[:1])      # a pool too small for a year: the one seen longest ago
+        pick = rng.choice(choice)
+        out[d.isoformat()] = pool[pick]
+        used.setdefault(pick, []).append(d)
+    return dict(sorted(out.items()))
+
+
+def main() -> int:
+    values = pd.read_csv(DATA_DIR / "fotmob_values.csv").drop_duplicates("fotmob_id")
+    history = pd.read_csv(DATA_DIR / "fotmob_value_history.csv.gz")
+    tm = pd.read_csv(DATA_DIR / "transfermarkt_players.csv", low_memory=False)
+    players = build_players(values, history, link_bios(values, tm))
+    blocked = set(read_json(DATA_DIR / "game_blocklist.json") or [])
+    pool = build_pool(players, load_seasons(), blocked)
+    sizes = Counter(p["tier"] for p in pool.values())
+    print(f"{len(players):,} players to guess, {len(pool)} possible answers: " + ", ".join(f"{t} {sizes[t]}" for t in "ABC"))
+    if len(pool) < 100:
+        print("Too few possible answers: keeping the calendar as it is.")
+        return 1
+    old = read_gz(PUZZLES, {})
+    puzzles = schedule(pool, old, pipeline_today(), blocked)
+    write_gz(PUZZLES, puzzles)
+    guess = {i: {k: p[k] for k in ("name", "club", "dob", "group", "country")} | {"points": thin(p["points"]), "clubs": sorted({s["club"] for s in p["stints"]})}
+             for i, p in sorted(players.items(), key=lambda x: -max(v for _, v in x[1]["points"]))}      # best known first: search keeps this order
+    write_gz(PLAYERS, guess)
+    print(f"{len(puzzles)} days, {min(puzzles)} to {max(puzzles)}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

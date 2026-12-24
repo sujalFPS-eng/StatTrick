@@ -1,6 +1,7 @@
 export { default as AccuracyBars, type AccuracyRow } from "./AccuracyBars";
 export { default as BubbleMap, type Bubble } from "./BubbleMap";
 export { default as Butterfly, type ButterflyRow } from "./Butterfly";
+export { default as CareerLine, ClueLines } from "./CareerLine";
 export { default as ContractRunway, type ContractRow } from "./ContractRunway";
 export { default as Dumbbell, type DumbbellRow } from "./Dumbbell";
 export { default as FactorBars, FACTOR_LABELS, whyFactors, type Factor } from "./FactorBars";
