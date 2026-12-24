@@ -205,8 +205,9 @@ class SystemFitEngine:
                     "target_squad": target_squad, "position_group": group, "reasons": [], "best_clubs": []}
         ranks = self.rank_clubs(player_name)
         home = canon_club(str(p.iloc[0]["squad"]))
-        best = ranks.drop(index=home, errors="ignore").sort_values("score", ascending=False).index[:3].tolist()
         club = next((c for c in ranks.index if c.lower() == canon_club(target_squad).lower()), None)
+        # the best of the others: neither where he is nor the club being looked at
+        best = ranks.drop(index=[home, club], errors="ignore").sort_values("score", ascending=False).index[:3].tolist()
         out = {"target_squad": club or target_squad, "position_group": group, "best_clubs": best}
         if club is None:
             return {**out, "fit_score": None, "archetype": "No profile", "reasons": [],

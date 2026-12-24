@@ -45,6 +45,10 @@ MAX_PRICE_DRIFT = 0.25           # how far a price may move before last June's f
 # Transfermarkt writes club names out in full: "1. Fußballclub Heidenheim 1846", "Società Sportiva Lazio S.p.A."
 _CLUB_FORMS = re.compile(r"^(1\. ?(FC|Fußballclub)|Fußballclub|Associazione Sportiva|Società Sportiva|Olympique|Deportivo|S\. A\. F\.|VfL|[A-Z]{2,4}) "
                          r"| (Saudi Football Club|Football Club|Sporting Club|Club|Calcio|Balompié|Alsace|S\.p\.A\.|[A-Z]{2,3}|\d{2,4})(?= |$)")
+# Only what FotMob never writes: "PSV", "LA" or "Racing Club" are the name itself, and PSV without PSV is another club.
+_LONG_FORMS = re.compile(r"^(1\. ?Fußballclub|Fußballclub|Associazione Sportiva|Società Sportiva|S\. A\. F\.) "
+                         r"| (Saudi Football Club|Football Club|S\.p\.A\.|\d{4})(?= |$)")
+_RESERVES = re.compile(r" (II|III|B|C|U\d\d)$")             # "Bayern München II", "Lyon B", "Chelsea U21"
 _CLUB_SHORT = {"Stade Brestois": "Brest", "Espanyol Barcelona": "Espanyol", "1899 Hoffenheim": "Hoffenheim", "Ajax Amsterdam": "Ajax", "Feyenoord Rotterdam": "Feyenoord",
                "Beşiktaş Jimnastik Kulübü": "Beşiktaş", "Athlitiki Enosi Kifisias": "Kifisia"}
 
@@ -84,13 +88,16 @@ def clean_players(df: pd.DataFrame) -> pd.DataFrame:
 
 def short_club(name: str, ours: dict[str, str]) -> str:
     """A full Transfermarkt club name as a fan says it, spelled like ours when we have the club (`ours`: search key -> label)."""
+    second = _RESERVES.search(name)
+    if second:                                    # a second team is not the first team
+        return short_club(name[:second.start()], ours) + second.group()
     bare = _CLUB_FORMS.sub("", name)
     bare = _CLUB_SHORT.get(bare, bare)
     for n in (name, bare):
         hit = ours.get(search_key(n)) or ours.get(search_key(canon_club(n)))
         if hit:
             return hit
-    return canon_club(bare)
+    return canon_club(bare if bare in _CLUB_SHORT.values() else _LONG_FORMS.sub("", name))
 
 
 def settle_clubs(df: pd.DataFrame) -> pd.DataFrame:
@@ -115,6 +122,9 @@ def settle_clubs(df: pd.DataFrame) -> pd.DataFrame:
         old, new = canon_club(str(df.at[i, "squad"])), short_club(df.at[i, "tm_club"], ours)
         past = [canon_club(c) for c in str(df.at[i, "past_clubs"] or "").split("|") if c] if "past_clubs" in df.columns else []
         if now[i] and new in past:
+            continue
+        if _RESERVES.sub("", new) == old:              # their own club's second team: they haven't gone anywhere
+            df.at[i, "tm_club_mismatch"] = 0
             continue
         df.at[i, "squad"], df.at[i, "league"], df.at[i, "left_club"] = new, leagues.get(new, ""), old
         df.at[i, "tm_club_mismatch"] = 0

@@ -99,7 +99,7 @@ function PlayerView({ d }: { d: PlayerDetail }) {
           {p.priced_at && <div className="small"><strong>This price is from before the move</strong> to {p.squad}, when they played for {p.priced_at} ({month}).</div>}
           {p.pred_value_low_m != null && p.pred_value_high_m != null && p.actual_value_m != null && (
             <div style={{ marginTop: "auto" }}><BandBar low={p.pred_value_low_m} high={p.pred_value_high_m} market={p.actual_value_m} />
-              <div className="small muted" style={{ marginTop: 6 }}>About 7 in 10 real prices land in a range like this.</div></div>
+              <div className="small muted" style={{ marginTop: 6 }}>{d.range_share == null ? "About 7 in 10 real prices land in a range like this." : `At prices like this, about ${Math.round(10 * d.range_share)} in 10 players land inside our range.`}</div></div>
           )}
           </>}
         </section>

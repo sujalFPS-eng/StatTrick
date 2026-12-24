@@ -521,3 +521,21 @@ def test_forecasts_are_dated_and_dropped_once_the_price_has_moved_on(monkeypatch
     assert p["forecast_change_pct"].round(1).tolist()[:2] == [21.0, 10.0]       # from today's price, not June's
     assert pd.isna(p["forecast_value_m"].iloc[2]) and pd.isna(p["forecast_change_pct"].iloc[2])
     assert p["forecast_for"].iloc[0] == "2027-06-01"
+
+
+def test_club_labels_keep_the_name_and_second_teams_stay_second():
+    from api.store import short_club
+    ours = {services.search_key(c): c for c in ("Bayern Munich", "Heidenheim", "Monaco")}
+    for name in ("PSV Eindhoven", "AEK Athens", "PAOK Thessaloniki", "CSKA Sofia", "LA Galaxy", "Racing Club", "CF América", "United FC"):
+        assert short_club(name, ours) == name
+    assert short_club("1. Fußballclub Heidenheim 1846", ours) == "Heidenheim"
+    assert short_club("Bayern München II", ours) == "Bayern Munich II"
+
+
+def test_range_share_is_measured_among_players_priced_alike():
+    n = 200
+    price = np.arange(1.0, n + 1)
+    df = pd.DataFrame({"actual_value_m": price, "pred_value_low_m": price - 1, "pred_value_high_m": price + 1})
+    df.loc[160:, "pred_value_high_m"] = df.loc[160:, "actual_value_m"] - np.tile([0.5, -0.5], 20)      # half of the dearest fifth are above it
+    assert services.range_share(df, 10.0) == 1.0 and services.range_share(df, 190.0) == 0.5
+    assert services.range_share(df, None) is None

@@ -41,7 +41,7 @@ export interface PlayerDetail {
   stats: { stat: string; value: Num; percentile: Num }[];
   radar: { stat: string; percentile: Num }[];
   /** The model's log contributions: expm1 of their sum is predicted_value_m. */
-  why: Why | null;
+  why: Why | null; range_share?: Num;
   current_season: string | null;
   /** Minutes behind the detailed stats (carries, tackles, aerials…); under 450 they are left blank. */
   detail_minutes?: Num; detail_min_required?: number;
