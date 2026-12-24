@@ -12,7 +12,7 @@ from html import unescape
 import numpy as np
 import pandas as pd
 
-from src.common import DATA_DIR, read_json
+from src.common import DATA_DIR, SURE_MATCHES, read_json
 from api.llm import available as llm_available
 from api.store import DETAIL_MIN, DataStore, search_key, to_records
 
@@ -42,7 +42,7 @@ PROFILE_COLS = ["player", "squad", "league", "pos_clean", "age_clean", "min", "c
                 "last_season", "active_now", "actual_value_m", "predicted_value_m", "pred_value_low_m",
                 "pred_value_high_m", "predicted_mean_m", "surplus_value_m", "surplus_pct", "status_premium_m",
                 "edge_z", "outside_band", "forecast_value_m", "forecast_change_pct", "forecast_low_m",
-                "forecast_high_m", "forecast_base_value_m", "forecast_base_date", "match_method", "has_advanced", "priced_at"]
+                "forecast_high_m", "forecast_base_value_m", "forecast_base_date", "forecast_for", "match_method", "has_advanced", "priced_at"]
 
 
 class NotFound(LookupError):
@@ -85,7 +85,8 @@ def meta(store: DataStore) -> dict:
         "stats_rounds": stats_rounds(store),
         "stats_since": str(store.timeline["season"].min()) if "season" in store.timeline.columns and len(store.timeline) else None,
         "values_as_of": values_as_of(store),
-        "contracts_as_of": values_as_of(store),            # both come from the same Transfermarkt export
+        "forecast_for": (lambda d: str(d.mode().iloc[0]) if len(d) else None)(df["forecast_for"].dropna()) if "forecast_for" in df.columns else None,
+        "contracts_as_of": values_as_of(store),            # both come from the same FotMob pages
     }
 
 
@@ -289,7 +290,7 @@ def screener(store: DataStore, rank_by: str = "edge_z", max_age: float = 24, min
     if only_outside_band and "outside_band" in out.columns:
         out = out[out["outside_band"] == 1]
     if only_exact and "match_method" in out.columns:
-        out = out[out["match_method"] == "exact"]
+        out = out[out["match_method"].isin(SURE_MATCHES)]
     out = out[out["player"].isin(store.recruitable(active_only))]
     if positions:
         out = out[out["pos_clean"].isin(positions)]
@@ -345,7 +346,7 @@ def replace(store: DataStore, player: str, club: str | None = None, max_value: f
                 & (_num(cand["actual_value_m"]) <= max_value)
                 & (_num(cand["age_clean"]) <= max_age)]
     if "match_method" in cand.columns:
-        cand = cand[cand["match_method"] == "exact"]
+        cand = cand[cand["match_method"].isin(SURE_MATCHES)]
     cand = cand.head(40).copy()
     if cand.empty:
         return empty

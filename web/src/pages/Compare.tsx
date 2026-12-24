@@ -118,7 +118,7 @@ function ValueOverTime({ names, asOf }: { names: string[]; asOf?: string }) {
   if (res.error) return <ErrorBox error={res.error} retry={res.retry} />;
   if (!res.data) return <section className="card"><Skeleton height={300} /></section>;
   const peak = s.flatMap((x) => x.points.map((p) => ({ n: x.player, v: p.value ?? 0, d: p.date! }))).sort((a, b) => b.v - a.v)[0];
-  return <PlotCard id="history" title="Price over the years" question={peak && `Highest so far: ${surname(peak.n)} at ${eur(peak.v)} in ${peak.d.slice(0, 4)}.`} busy={res.loading} from="Transfermarkt" asOf={asOf} path={link(names)} hook={`${names.map(surname).join(" v ")}: whose price climbed faster?`}
+  return <PlotCard id="history" title="Price over the years" question={peak && `Highest so far: ${surname(peak.n)} at ${eur(peak.v)} in ${peak.d.slice(0, 4)}.`} busy={res.loading} from="FotMob" asOf={asOf} path={link(names)} hook={`${names.map(surname).join(" v ")}: whose price climbed faster?`}
     draw={(p) => <ValueLines series={s.map((x) => ({ name: x.player, points: x.points.map((q) => ({ x: q.date!, y: q.value })) }))} yLabel="Market price" yFormat={eurTick} tipFormat={eur} {...p} />} />;
 }
 

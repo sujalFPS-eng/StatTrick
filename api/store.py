@@ -15,7 +15,7 @@ import time
 import numpy as np
 import pandas as pd
 
-from src.common import DATA_DIR, canon_club, name_key, read_json
+from src.common import DATA_DIR, SURE_MATCHES, canon_club, name_key, read_json
 
 log = logging.getLogger("stattrick.api")
 
@@ -36,6 +36,8 @@ NICKNAMES = {"vini jr": "Vinicius Júnior", "vini": "Vinicius Júnior", "viniciu
              "kvara": "Khvicha Kvaratskhelia", "vvd": "Virgil van Dijk", "auba": "Pierre-Emerick Aubameyang", "szobo": "Dominik Szoboszlai",
              "big gabi": "Gabriel Magalhães", "jude": "Jude Bellingham"}
 
+
+MAX_PRICE_DRIFT = 0.25           # how far a price may move before last June's forecast no longer applies
 
 # Transfermarkt writes club names out in full: "1. Fußballclub Heidenheim 1846", "Società Sportiva Lazio S.p.A."
 _CLUB_FORMS = re.compile(r"^(1\. ?(FC|Fußballclub)|Fußballclub|Associazione Sportiva|Società Sportiva|Olympique|Deportivo|S\. A\. F\.|VfL|[A-Z]{2,4}) "
@@ -89,7 +91,7 @@ def merge_twins(df: pd.DataFrame, timeline: pd.DataFrame, values: pd.DataFrame):
     names, pkeys, drop = {}, {}, []
     per90 = [c for c in df.columns if c.endswith("_per90")]
     for _, g in dup.groupby(["tm_match_name", "dob"]):
-        order = g.assign(_exact=g.get("match_method") == "exact").sort_values(["active_now", "min", "_exact"], ascending=False).index
+        order = g.assign(_exact=g.get("match_method", pd.Series(index=g.index, dtype=object)).isin(SURE_MATCHES)).sort_values(["active_now", "min", "_exact"], ascending=False).index
         i, rest = order[0], list(order[1:])
         for j in rest:
             fill = [c for c in per90 if pd.isna(df.at[i, c]) and pd.notna(df.at[j, c])]
@@ -137,6 +139,22 @@ def blank_thin_stats(df: pd.DataFrame, timeline: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
+def date_forecasts(df: pd.DataFrame) -> pd.DataFrame:
+    """Forecasts are made each June for the June after, but prices now update monthly. The change is counted from
+    today's price, so it agrees with the price next to it, and a forecast made on a price that has since moved by
+    more than MAX_PRICE_DRIFT is dropped: it answers a question nobody is asking any more."""
+    if not {"forecast_value_m", "forecast_base_value_m", "actual_value_m"} <= set(df.columns):
+        return df
+    price, base = pd.to_numeric(df["actual_value_m"], errors="coerce"), pd.to_numeric(df["forecast_base_value_m"], errors="coerce")
+    stale = (price / base - 1).abs() > MAX_PRICE_DRIFT
+    if "forecast_base_date" in df.columns:
+        made = pd.to_datetime(df["forecast_base_date"], errors="coerce")
+        df["forecast_for"] = (made + pd.DateOffset(years=1)).dt.strftime("%Y-%m-%d").where(made.notna(), None)
+    df["forecast_change_pct"] = 100 * (pd.to_numeric(df["forecast_value_m"], errors="coerce") / price - 1)
+    df.loc[stale, [c for c in df.columns if c.startswith("forecast_")]] = None
+    return df
+
+
 def load_race() -> tuple[pd.DataFrame | None, pd.DataFrame | None]:
     """The Ballon d'Or race, computed from the FotMob or Understat files in data/ (cheap: a few ms), plus
     the weekly history the pipeline appends to. Missing files leave the race empty."""
@@ -159,7 +177,7 @@ class DataStore:
         timeline = timeline if timeline is not None else pd.DataFrame()
         values = value_history if value_history is not None else pd.DataFrame(columns=["pkey", "date", "value_m"])
         merged, self.timeline, self.value_history, self.merged_names = merge_twins(clean_players(players_raw), timeline, values)
-        self.players = blank_thin_stats(merged, self.timeline)
+        self.players = date_forecasts(blank_thin_stats(merged, self.timeline))
         self.current_season = (str(self.players["last_season"].max())
                                if "last_season" in self.players.columns and len(self.players) else None)
         self.sim_engine = sim_engine

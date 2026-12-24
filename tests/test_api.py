@@ -408,3 +408,21 @@ def test_a_race_player_with_two_clubs_is_shown_where_they_play_now():
     store = DataStore(players_raw=make_players())
     got = services.clubs_now(store, pd.Series(["Club1 ST10", None, None]), pd.Series(["Club7,Club1", "club2,Elsewhere", "Club4"]))
     assert got.tolist() == ["Club1", "Club2 / Elsewhere", "Club4"]
+
+
+def test_players_matched_by_fotmob_id_count_as_sure_matches():
+    """The weekly run now writes match_method "fotmob_id"; accepting only "exact" would empty the Screener."""
+    raw = make_players()
+    wide = dict(max_age=40, min_score=-9, only_outside_band=False)
+    want = services.screener(DataStore(players_raw=raw), **wide)["matched"]
+    assert want and services.screener(DataStore(players_raw=raw.assign(match_method="fotmob_id")), **wide)["matched"] == want
+    assert services.screener(DataStore(players_raw=raw.assign(match_method="fuzzy")), **wide)["matched"] == 0
+
+
+def test_forecasts_are_dated_and_dropped_once_the_price_has_moved_on():
+    raw = make_players().head(3).assign(actual_value_m=[10.0, 11.0, 20.0], forecast_base_value_m=10.0, forecast_value_m=12.1,
+                                        forecast_base_date="2026-06-01", forecast_change_pct=21.0)
+    p = DataStore(players_raw=raw).players
+    assert p["forecast_change_pct"].round(1).tolist()[:2] == [21.0, 10.0]       # from today's price, not June's
+    assert pd.isna(p["forecast_value_m"].iloc[2]) and pd.isna(p["forecast_change_pct"].iloc[2])
+    assert p["forecast_for"].iloc[0] == "2027-06-01"

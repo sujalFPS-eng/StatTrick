@@ -84,8 +84,8 @@ export default function Layout() {
       </main>
       <footer>
         <Freshness /> <Link to="/methodology">How it works</Link><br />
-        Tactical data from <a href="https://fbref.com/">FBref</a>, xG and xA from <a href="https://understat.com/">Understat</a>,
-        values from <a href="https://www.transfermarkt.com/">Transfermarkt</a>.
+        This season's stats from <a href="https://www.fotmob.com/">FotMob</a>, earlier seasons from <a href="https://fbref.com/">FBref</a> and <a href="https://understat.com/">Understat</a>,
+        values from <a href="https://www.fotmob.com/">FotMob</a>.
         {meta.data && <> {meta.data.players.toLocaleString("en-GB")} players{meta.data.built_on && <>, price model last run in {monthYear(meta.data.built_on)}</>}.</>}
       </footer>
     </div>

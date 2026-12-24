@@ -25,7 +25,7 @@ export default function ValueLines({ series, kind = "time", yFormat = eurTick, t
   const ts = [...s.flatMap((x) => [...x.pts.map((p) => time(p.x)), ...(x.forecast ? [time(x.forecast.x)] : [])]), ...(kind === "steps" ? [0, steps.length - 1] : [])];
   const t0 = Math.min(...ts), t1 = Math.max(...ts), ay = axis(ys, phone ? 4 : 5, { zero });
   const fc = s.some((x) => x.forecast);
-  const items = [...(many ? s.map((x) => ({ label: x.name, color: t.series[x.k], shape: "dot" as const })) : []), ...(fc ? [{ label: many ? "12-month forecast" : "12-month forecast and likely range", color: many ? t.axis : t.series[1], shape: "dash" as const }] : [])];
+  const items = [...(many ? s.map((x) => ({ label: x.name, color: t.series[x.k], shape: "dot" as const })) : []), ...(fc ? [{ label: many ? "Forecast" : "Forecast and likely range", color: many ? t.axis : t.series[1], shape: "dash" as const }] : [])];
   const lg = legend(items, W, t.ink2), top = lg.h + (yLabel ? 28 : 12), H = c.H ?? (phone ? 260 : 300) + lg.h, B = 28;
   const ends0 = s.map((x) => { const p = x.pts[x.pts.length - 1]; return { x, text: many ? fitText(surname(x.name), phone ? 70 : 110, 12, 600) : "", y: x.forecast ? x.forecast.y : p.y! }; });
   const Y = ay.scale(H - B, top);
@@ -39,7 +39,7 @@ export default function ValueLines({ series, kind = "time", yFormat = eurTick, t
   const at = (x: (typeof s)[number], d: string) => (kind === "steps" ? x.pts.find((p) => p.x === d) : [...x.pts].reverse().find((p) => time(p.x) <= time(d)));   // a price holds until the next valuation
   const marks: Mark[] = [...xs.map((d) => ({ x: X(d), y: Math.min(...s.map((x) => at(x, d)?.y).filter((v): v is number => v != null).map(Y)) - 4,
     tip: { title: kind === "time" ? month(d) : d, lines: s.map((x) => ({ label: many ? x.name : "", value: at(x, d) ? tipFormat(at(x, d)!.y!) : kind === "steps" ? "not recorded" : "–", color: many ? t.series[x.k] : undefined })) } })),
-    ...(fc ? [{ x: X(s.find((x) => x.forecast)!.forecast!.x), y: Math.min(...s.filter((x) => x.forecast).map((x) => Y(x.forecast!.high ?? x.forecast!.y))), tip: { title: "In 12 months (forecast)", lines: s.filter((x) => x.forecast).map((x) => ({ label: `${many ? `${x.name}, ` : ""}${x.forecast!.low != null && x.forecast!.high != null ? `likely ${tipFormat(x.forecast!.low)} – ${tipFormat(x.forecast!.high)}` : ""}`, value: tipFormat(x.forecast!.y), color: many ? t.series[x.k] : undefined })) } }] : [])];
+    ...(fc ? [{ x: X(s.find((x) => x.forecast)!.forecast!.x), y: Math.min(...s.filter((x) => x.forecast).map((x) => Y(x.forecast!.high ?? x.forecast!.y))), tip: { title: `${month(s.find((x) => x.forecast)!.forecast!.x)} (forecast)`, lines: s.filter((x) => x.forecast).map((x) => ({ label: `${many ? `${x.name}, ` : ""}${x.forecast!.low != null && x.forecast!.high != null ? `likely ${tipFormat(x.forecast!.low)} – ${tipFormat(x.forecast!.high)}` : ""}`, value: tipFormat(x.forecast!.y), color: many ? t.series[x.k] : undefined })) } }] : [])];
   const cut = L + (W - R - L) * c.grow;
   // the forecast's label goes above its range, or below when the line runs through that spot
   const f0 = many ? null : s[0].forecast, fText = f0 && `Forecast ${yFormat(+f0.y.toPrecision(2))}`;

@@ -21,12 +21,13 @@ export const plural = (k: number, one: string, many = `${one}s`) => `${k} ${k ==
 /** "Arsenal's", "Wolves'". */
 export const poss = (s: string) => `${s}'${s.endsWith("s") ? "" : "s"}`;
 
-export const PRICES = "Transfermarkt prices, StatTrick model", STATS = "FBref and Understat stats";
+export const PRICES = "FotMob prices, StatTrick model", STATS = "FotMob, FBref and Understat stats";
 /** How recent the numbers are, for captions and exports. */
 export function useDates() {
   const m = useApi<Meta>(url("/meta")).data;
   return {
     values: m?.values_as_of ? `Values: ${monthYear(m.values_as_of)}` : undefined,
+    forecast: m?.forecast_for ? monthYear(m.forecast_for) : "next June",
     month: m?.values_as_of ? monthYear(m.values_as_of) : "the last update",
     stats: m?.stats_rounds ? `Stats: up to ${m.stats_rounds} games in ${season(m.current_season)}` : undefined,
     career: m?.current_season ? `2021-22 to ${season(m.current_season)}, recent seasons count more` : undefined,

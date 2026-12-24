@@ -14,7 +14,7 @@ sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 # 2. Now Python can safely find and import from the src folder
 from src.similarity_engine import PlayerSimilarityEngine
 from src.system_fit import SystemFitEngine
-from src.common import DATA_DIR, canon_club, name_key, read_json
+from src.common import DATA_DIR, SURE_MATCHES, canon_club, name_key, read_json
 from src.database import SCHEMA as DB_SCHEMA, read_table
 
 st.set_page_config(
@@ -1384,7 +1384,7 @@ with tab1:
             notes.append(f"**Market value pre-dates his move.** Transfermarkt still lists him at "
                          f"{target_row.get('tm_club', 'his previous club')}; the value shown and the missing "
                          "contract length describe that spell, not his current one.")
-        if str(target_row.get("match_method", "exact")) != "exact":
+        if str(target_row.get("match_method", "exact")) not in SURE_MATCHES:
             notes.append(f"**Name matched approximately** to Transfermarkt's “{target_row.get('tm_match_name', '?')}” "
                          f"({target_row.get('match_method')}). Check it is the same person.")
         n_comp = target_row.get("n_comparables")
@@ -1716,7 +1716,7 @@ with tab_replace:
                     & (cand["actual_value_m"] <= rp_budget)
                     & (pd.to_numeric(cand["age_clean"], errors="coerce") <= rp_age)]
         if "match_method" in cand.columns:
-            cand = cand[cand["match_method"] == "exact"]
+            cand = cand[cand["match_method"].isin(SURE_MATCHES)]
         cand = cand.head(40).copy()                       # the 40 closest that pass the filters
         if cand.empty:
             st.warning("No one fits. Raise the budget or the age limit, or untick 'Same position only'.")
@@ -1817,7 +1817,7 @@ with tab2:
         if only_outside and "outside_band" in screener_df.columns:
             screener_df = screener_df[screener_df["outside_band"] == 1]
         if only_exact and "match_method" in screener_df.columns:
-            screener_df = screener_df[screener_df["match_method"] == "exact"]
+            screener_df = screener_df[screener_df["match_method"].isin(SURE_MATCHES)]
         screener_df = screener_df[screener_df["player"].isin(RECRUITABLE)]
         if pos_pick:
             screener_df = screener_df[screener_df["pos_clean"].isin(pos_pick)]
@@ -2155,7 +2155,7 @@ with tab5:
     _r2 = 1 - ((_ylog - _plog) ** 2).sum() / ((_ylog - _ylog.mean()) ** 2).sum()
     _cov = (df_master["outside_band"] == 0).mean() if "outside_band" in df_master.columns else np.nan
     _stale = int(df_master["tm_club_mismatch"].sum()) if "tm_club_mismatch" in df_master.columns else 0
-    _approx = int((df_master["match_method"] != "exact").sum()) if "match_method" in df_master.columns else 0
+    _approx = int((~df_master["match_method"].isin(SURE_MATCHES)).sum()) if "match_method" in df_master.columns else 0
 
     _fc = metrics.get("forecast", {}) if isinstance(metrics, dict) else {}
     if _fc.get("available"):

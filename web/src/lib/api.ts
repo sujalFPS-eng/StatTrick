@@ -18,7 +18,7 @@ export interface Meta {
   /** Games the season stats cover at most; null without race data. */
   stats_rounds: Num;
   /** Where the match data starts, "2021-2022". */
-  stats_since?: string | null; contracts_as_of?: string | null;
+  stats_since?: string | null; contracts_as_of?: string | null; forecast_for?: string | null;
   /** ISO date of the newest market value. */
   values_as_of: string | null;
 }
@@ -29,7 +29,7 @@ export interface Profile {
   actual_value_m: Num; predicted_value_m: Num; pred_value_low_m: Num; pred_value_high_m: Num;
   surplus_value_m: Num; surplus_pct: Num; status_premium_m: Num; edge_z: Num; outside_band: Num;
   forecast_value_m: Num; forecast_change_pct: Num; forecast_low_m: Num; forecast_high_m: Num;
-  forecast_base_value_m: Num; forecast_base_date: string | null;
+  forecast_base_value_m: Num; forecast_base_date: string | null; forecast_for?: string | null;
   /** The club the price was set at, for a player who has moved since; null for everyone else. Compare, club, gap, screener and replace rows carry it too. */
   priced_at?: string | null;
 }

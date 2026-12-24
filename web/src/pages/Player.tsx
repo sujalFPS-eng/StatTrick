@@ -133,14 +133,14 @@ function ForecastCard({ p }: { p: PlayerDetail["profile"] }) {
   const chg = p.forecast_change_pct;
   return (
     <section className="card">
-      <h2>12-month outlook</h2>
+      <h2>{p.forecast_for ? `Outlook for ${monthYear(p.forecast_for)}` : "Price outlook"}</h2>
       {p.forecast_value_m == null ? (
-        <p className="muted">No market forecast for this player yet.</p>
+        <p className="muted">No forecast right now. The price may have moved too far since the last one was made.</p>
       ) : (
         <>
           <div className="big-num" style={{ fontSize: 48 }}>{eur(p.forecast_value_m)}</div>
-          <div className="muted">{pct(chg)} from {eur(p.forecast_base_value_m)}{p.forecast_base_date ? ` (${monthYear(p.forecast_base_date)})` : ""}</div>
-          <div className="small muted">Likely range {eur(p.forecast_low_m)} – {eur(p.forecast_high_m)}. Predicts Transfermarkt's next valuation from past prices, age, club and output.</div>
+          <div className="muted">{pct(chg)} from today's {eur(p.actual_value_m)}</div>
+          <div className="small muted">Likely range {eur(p.forecast_low_m)} – {eur(p.forecast_high_m)}. {p.forecast_base_date && `Made from ${monthYear(p.forecast_base_date)} prices. `}Uses past prices, age, club and output.</div>
         </>
       )}
     </section>
@@ -174,12 +174,12 @@ function ValueCard({ player, p }: { player: string; p: PlayerDetail["profile"] }
   // hold the space: "Why this price?" would start in this column and jump, wider than its own for a frame
   if (!vh.data && !vh.error) return <section className="card"><Skeleton height={320} /></section>;
   if (!vh.data || vh.data.points.length < 2) return null;
-  const pts = vh.data.points, last = pts[pts.length - 1].date, fdate = new Date(Date.parse(last) + 365 * 864e5).toISOString().slice(0, 10);
+  const pts = vh.data.points, last = pts[pts.length - 1].date;
   const peak = pts.reduce((a, b) => ((b.value_m ?? 0) > (a.value_m ?? 0) ? b : a)), now = pts[pts.length - 1].value_m ?? 0, atPeak = now >= (peak.value_m ?? 0);
   return (
-    <PlotCard id="value" title="Market value over time" question={atPeak ? `At their highest price yet, ${eur(now)}.` : `Peaked at ${eur(peak.value_m)} in ${peak.date.slice(0, 4)}, now ${eur(now)}.`} from="Transfermarkt" asOf={dates.values} path={`/player/${enc(player)}`}
+    <PlotCard id="value" title="Market value over time" question={atPeak ? `At their highest price yet, ${eur(now)}.` : `Peaked at ${eur(peak.value_m)} in ${peak.date.slice(0, 4)}, now ${eur(now)}.`} from="FotMob" asOf={dates.values} path={`/player/${enc(player)}`}
       hook={atPeak ? `${player} went from ${eur(pts[0].value_m)} to ${eur(now)}` : `${player} was worth ${eur(peak.value_m)} in ${peak.date.slice(0, 4)}. By ${new Date(last).toLocaleDateString("en-GB", { month: "long", year: "numeric" })}: ${eur(now)}`}
-      draw={(q) => <ValueLines series={[{ name: player, points: pts.map((x) => ({ x: x.date, y: x.value_m })), forecast: p.forecast_value_m != null ? { x: fdate, y: p.forecast_value_m, low: p.forecast_low_m, high: p.forecast_high_m } : null }]} yLabel="Market price" yFormat={eurTick} tipFormat={eur} {...q} />} />
+      draw={(q) => <ValueLines series={[{ name: player, points: pts.map((x) => ({ x: x.date, y: x.value_m })), forecast: p.forecast_value_m != null && p.forecast_for ? { x: p.forecast_for, y: p.forecast_value_m, low: p.forecast_low_m, high: p.forecast_high_m } : null }]} yLabel="Market price" yFormat={eurTick} tipFormat={eur} {...q} />} />
   );
 }
 

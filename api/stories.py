@@ -2,7 +2,7 @@
 
 Written for football videos, so every hook states numbers that are in the data and says "model" or
 "forecast" when that's where a number comes from. A kind is skipped when its data is thin (short
-careers, uncertain Transfermarkt matches, no detailed stats, ties) instead of padding the list.
+careers, uncertain price matches, no detailed stats, ties) instead of padding the list.
 Computed once per DataStore, which is replaced when the data is refreshed.
 """
 from __future__ import annotations
@@ -18,6 +18,7 @@ from api import services
 from api.services import MIN_SQUAD, _num, stat_percentile
 from api.store import DataStore, to_records
 from api.studio import default_stats
+from src.common import SURE_MATCHES
 
 log = logging.getLogger("stattrick.api")
 
@@ -79,7 +80,7 @@ def _trusted(df: pd.DataFrame, detailed: bool = True) -> pd.DataFrame:
     out = df[df["active_now"].astype(bool) & (_num(df["min"]) >= MIN_MINUTES)
              & _num(df["actual_value_m"]).notna() & _num(df["predicted_value_m"]).notna()]
     if "match_method" in out.columns:
-        out = out[out["match_method"] == "exact"]
+        out = out[out["match_method"].isin(SURE_MATCHES)]
     if detailed and "adv_minutes_share" in out.columns:
         out = out[_num(out["adv_minutes_share"]) >= MIN_ADV_SHARE]
     return out
@@ -227,7 +228,7 @@ def _forecasts(store, pool, as_of):
     f = pool[_num(pool["forecast_change_pct"]).notna() & _num(pool["forecast_value_m"]).notna()]
     out = []
     for kind, floor, up in [("riser", 10.0, True), ("faller", BIG_PRICE_M, False)]:
-        g = f[_num(f["forecast_base_value_m"]) >= floor].sort_values("forecast_change_pct", ascending=not up)
+        g = f[_num(f["actual_value_m"]) >= floor].sort_values("forecast_change_pct", ascending=not up)
         if g.empty or (g.iloc[0]["forecast_change_pct"] > 0) != up:
             continue
         r = g.iloc[0]
@@ -235,10 +236,12 @@ def _forecasts(store, pool, as_of):
         pts = [{"date": p["date"], "value": p["value_m"]} for p in pts if p["value_m"] is not None]
         if len(pts) < 2:
             continue
-        end = date.fromisoformat(pts[-1]["date"])
-        fc = to_records(pd.DataFrame([{"date": end.replace(year=end.year + 1, day=min(end.day, 28)).isoformat(),
+        if not isinstance(r.get("forecast_for"), str):
+            continue
+        end, due = date.fromisoformat(pts[-1]["date"]), date.fromisoformat(r["forecast_for"])
+        fc = to_records(pd.DataFrame([{"date": r["forecast_for"],
                                        "value": r["forecast_value_m"], "low": r.get("forecast_low_m"), "high": r.get("forecast_high_m")}]))[0]
-        out.append(_story(kind, f"{r['player']} was valued at {eur(r['forecast_base_value_m'])} in {end:%B %Y}. Our forecast a year on: {eur(r['forecast_value_m'])}.",
+        out.append(_story(kind, f"{r['player']} was priced at {eur(r['actual_value_m'])} in {end:%B %Y}. Our forecast for {due:%B %Y}: {eur(r['forecast_value_m'])}.",
                           f"{_club(r['squad'])}, age {int(r['age_clean'])}. {r['forecast_change_pct']:+.0f}%, the biggest forecast {'rise' if up else 'fall'} "
                           f"among players worth {eur(floor)} or more.".replace("-", "−"), [r["player"]],
                           {"type": "value", "series": [{"player": r["player"], "points": pts, "forecast": fc}]},

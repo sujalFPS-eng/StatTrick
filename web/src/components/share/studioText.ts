@@ -59,7 +59,7 @@ export function explain(d: StudioData): string {
     case "swarm": return `Every dot is one of the ${poolOf(d)} active this season, with at least 450 minutes recorded. Recent seasons count more.`;
     case "scatter": return `Every dot is one of the ${poolOf(d)} active this season, with at least 450 minutes recorded. Recent seasons count more.`;
     case "line": return "One point per season. A gap means the stat wasn't recorded.";
-    case "value": return "Transfermarkt's market price at each update.";
+    case "value": return "FotMob's market price at each update.";
     default: return "Each stat has its own scale. Per-90 numbers start in 2021-22 and count recent seasons more.";
   }
 }

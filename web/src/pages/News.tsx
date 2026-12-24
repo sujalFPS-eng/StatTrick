@@ -93,7 +93,7 @@ export default function News() {
               </>}
             </section>
             <aside className="news-side">
-              {talk.length >= 3 && <PlotCard title="Most mentioned" question="Stories that name each player. Pick one to filter the list." hook={`${talk[0][0]} is the most mentioned player in today's ${kind} news`} from={`${plural(every.length, "headline")} from ${plural(outlets.length, "outlet")}`} asOf={new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })} path="/news"
+              {(talk[2]?.[1] ?? 0) >= 2 && <PlotCard title="Most mentioned" question="Stories that name each player. Pick one to filter the list." hook={`${talk[0][0]} is the most mentioned player in today's ${kind} news`} from={`${plural(every.length, "headline")} from ${plural(outlets.length, "outlet")}`} asOf={new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })} path="/news"
                 draw={(p) => <HeadlineBars rows={talk.map(([name, value]) => ({ name, value }))} valueLabel="Stories" highlight={who ? [who] : undefined} onPick={(n) => setWho(who === n ? "" : n)} {...p} />} />}
               {outlets.length > 1 && <section className="card"><h2>Outlets</h2><div className="chips" role="group" aria-label="Outlet">{outlets.map(([s, n]) => <button key={s} type="button" className={`chip toggle ${source === s ? "on" : ""}`} aria-pressed={source === s} onClick={() => setSource(source === s ? "" : s)}>{s} {n}</button>)}</div></section>}
             </aside>

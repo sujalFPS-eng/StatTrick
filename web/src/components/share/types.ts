@@ -7,7 +7,7 @@ export interface ShareRenderProps { width: number; height: number; fontScale: nu
 export interface ShareSpec {
   /** The finding, used as the editable headline. State only what the data shows. */
   hook: string;
-  /** Under the chart, e.g. "FBref, Transfermarkt". */
+  /** Under the chart, e.g. "FBref, FotMob". */
   source: string;
   /** e.g. "Values: June 2026". */
   asOf?: string;

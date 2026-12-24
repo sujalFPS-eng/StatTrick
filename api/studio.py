@@ -470,7 +470,7 @@ def top(store: DataStore, stat: str, basis: str = "per90", limit: int = 10, posi
             rows = rows[(rows["pos_clean"] == "GK") == (stat in KEEPER_STATS)]
         stat_label = "Market value" if money else f"{label[:1].upper()}{label[1:]} per 90"
         tail = "by market value" if money else f"for {label} per 90"
-        source = "Transfermarkt" if money else "Recent seasons count more"
+        source = "FotMob" if money else "Recent seasons count more"
         if not money and stat in store.timeline.columns and len(rows) and "minutes" in rows.columns:
             on = store.timeline.loc[store.timeline[stat].notna(), "season"].astype(str)
             if len(on):

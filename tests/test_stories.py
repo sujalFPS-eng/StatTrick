@@ -33,7 +33,8 @@ def store():
     j = raw.index[raw["player"] == "Club5 WINGER8"][0]           # bigger gap, but on fewer minutes than the Screener asks for
     raw.loc[j, ["age_clean", "edge_z", "outside_band", "min"]] = [19.0, 12.0, 1, 1400.0]
     k = raw.index[raw["player"] == "Club6 CM6"][0]
-    raw.loc[k, ["actual_value_m", "forecast_base_value_m", "forecast_value_m", "forecast_change_pct"]] = [60.0, 60.0, 30.0, -50.0]
+    raw.loc[k, ["actual_value_m", "forecast_base_value_m", "forecast_value_m"]] = [60.0, 60.0, 30.0]
+    raw["forecast_base_date"] = "2026-06-01"
     vh = pd.DataFrame({"pkey": raw.at[k, "pkey"], "date": pd.to_datetime(["2025-06-01", "2026-06-01"]), "value_m": [40.0, 60.0]})
     return DataStore(players_raw=raw, race=race(), value_history=vh, sim_engine=PlayerSimilarityEngine(df=raw))
 
@@ -53,7 +54,7 @@ def test_hooks_carry_the_data(store):
     names = {p["name"] for p in s["hot"]["chart"]["points"]}
     for k, hero in (("hot", "Club1 ST10"), ("cold", "Unlinked Man")):              # the chart marks the player the hook is about
         assert s[k]["chart"]["highlight"][0] == hero and hero in names
-    assert s["faller"]["hook"] == "Club6 CM6 was valued at €60M in June 2026. Our forecast a year on: €30M."
+    assert s["faller"]["hook"] == "Club6 CM6 was priced at €60M in June 2026. Our forecast for June 2027: €30M."
     assert s["faller"]["chart"]["series"][0]["forecast"]["date"] == "2027-06-01"
     assert "riser" not in s                                                       # no value history to draw it from
 

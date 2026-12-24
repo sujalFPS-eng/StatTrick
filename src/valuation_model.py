@@ -32,7 +32,7 @@ from xgboost import XGBRegressor
 
 from src.common import (
     DATA_DIR, canon_club, canon_league, canon_season, current_season_start, make_pkey,
-    name_key, season_start, season_weight, today, write_json,
+    SURE_MATCHES, name_key, season_start, season_weight, today, write_json,
 )
 from src.common import infer_live_season_start, read_json, season_label
 from src.market_forecast import build_market_forecast
@@ -1016,7 +1016,7 @@ def build_valuation_model():
         "oof_mae_eur_m": round(float(mae), 2), "band_coverage_15_85": round(cover, 3),
         "players_without_advanced_stats": int((out["has_advanced"] == 0).sum()),
         "tm_club_mismatch": int(out["tm_club_mismatch"].sum()),
-        "non_exact_tm_matches": int((out["match_method"] != "exact").sum()),
+        "non_exact_tm_matches": int((~out["match_method"].isin(SURE_MATCHES)).sum()),
         "xg_coverage_current_season": round(float(cur_rows["xg"].notna().mean()), 3),
         "smearing_factor": round(smear, 4),
         "forecast": forecast_metrics,

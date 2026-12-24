@@ -112,7 +112,7 @@ export default function Studio() {
       {players.length > 0 && !d && res.loading && <section className="card"><Skeleton height={420} what="Drawing" /></section>}
       {d && !d.players.length && !res.loading && <div className="notice">We don't have {players.join(" or ")} in the database. Search for another player below.</div>}
       {d && d.players.length > 0 && (() => {
-        const t = tableOf(d), price = d.chart === "value" || d.stats.some((s) => s.endsWith("_m")), asOf = price ? dates.values : d.chart === "line" ? dates.stats : dates.career, from = d.chart === "value" ? "Transfermarkt prices" : price ? "Transfermarkt prices, FBref and Understat stats" : FROM;
+        const t = tableOf(d), price = d.chart === "value" || d.stats.some((s) => s.endsWith("_m")), asOf = price ? dates.values : d.chart === "line" ? dates.stats : dates.career, from = d.chart === "value" ? "FotMob prices" : price ? "FotMob prices, FotMob, FBref and FotMob stats" : FROM;
         return (
           <Busy on={res.loading}>
             <ChartCard title={headline(d)} question={explain(d)} source={[from, asOf].filter(Boolean).join(" · ")} table={<ChartTable d={d} t={t} />}
@@ -179,7 +179,7 @@ const topBars = (d: TopData, p: ChartProps, onPick?: (n: string) => void) => <He
 
 function Top({ spec, meta, onChange, onPlayer }: { spec: TopSpec; meta: Meta | null; onChange: (t: TopSpec) => void; onPlayer: (p: string) => void }) {
   const nav = useNavigate(), dates = useDates(), res = useApi<TopData>(topUrl(spec)), d = res.data?.chart === "top" ? res.data : null, set = (x: Partial<TopSpec>) => onChange({ ...spec, ...x });
-  const price = spec.stat.endsWith("_m"), asOf = !d ? undefined : price ? dates.values : d.basis === "season" ? dates.stats : dates.career, from = price ? "Transfermarkt" : d?.basis === "season" ? "League games only, Understat stats" : FROM;
+  const price = spec.stat.endsWith("_m"), asOf = !d ? undefined : price ? dates.values : d.basis === "season" ? dates.stats : dates.career, from = price ? "FotMob" : d?.basis === "season" ? "League games only, FotMob stats" : FROM;
   const table = d ? { rows: d.rows.map((r) => ({ player: r.player, squad: r.squad, value: r.value, minutes: r.minutes ?? null })), cols: ["player", "squad", "value", "minutes"], headers: { value: d.stat_label, minutes: "Minutes" } } : null;
   const per90 = Object.keys(STAT_GROUP).filter((s) => !meta || meta.stat_columns.includes(s));
   return (
