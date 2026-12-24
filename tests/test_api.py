@@ -38,6 +38,13 @@ def make_players(seed: int = 0) -> pd.DataFrame:
                    "actual_value_m": value, "predicted_value_m": value * float(rng.uniform(0.6, 1.6)),
                    "edge_z": float(rng.normal(0.5, 1)), "outside_band": int(rng.choice([-1, 0, 1])),
                    "match_method": "exact", "forecast_change_pct": float(rng.normal(0, 15))}
+            why = dict(zip(["base", "age", "output", "experience", "league", "position"], rng.normal(0.3, 0.2, 6)))
+            why["coverage"] = float(np.log1p(row["predicted_value_m"])) - sum(why.values())
+            row.update({f"why_{k}": v for k, v in why.items()})
+            row.update({"tm_sub_position": "Left-Back" if pos == "FULLBACK" else "Centre-Back",
+                        "pred_value_low_m": 0.8 * row["predicted_value_m"], "pred_value_high_m": 1.3 * row["predicted_value_m"],
+                        "adv_minutes_share": 0.8, "forecast_base_value_m": value, "forecast_low_m": 0.8 * value, "forecast_high_m": 1.2 * value,
+                        "forecast_value_m": value * (1 + row["forecast_change_pct"] / 100)})
             row["surplus_value_m"] = row["predicted_value_m"] - value
             row["surplus_pct"] = 100 * row["surplus_value_m"] / value
             for s in STATS:
@@ -177,6 +184,172 @@ def test_club_and_gaps(client):
         assert gap["gap"] > 0 and all(c["squad"] != "Club3" for c in gap["candidates"])
 
 
+def test_meta_says_how_far_the_data_reaches(client):
+    m = client.get("/meta").json()
+    assert m["values_as_of"] == "2026-01-01" and m["stats_rounds"] is None         # this race table has no games column
+
+
+def test_player_why_multiplies_out_to_the_model_price(client):
+    d = client.get("/players/Club1 CB1").json()
+    assert np.expm1(sum(d["why"].values())) == pytest.approx(d["profile"]["predicted_value_m"])
+
+
+def test_keeper_stats_need_a_keeper():
+    raw = make_players()
+    raw["saves_per90"] = raw["saves_per90"].fillna(0.0)                            # FBref gives outfielders 0, not blank
+    store = DataStore(players_raw=raw)
+    winger = {s["stat"]: s for s in services.player_detail(store, "Club1 WINGER8")["stats"]}
+    keeper = {s["stat"]: s for s in services.player_detail(store, "Club1 GK0")["stats"]}
+    assert winger["saves_per90"]["percentile"] is None and keeper["saves_per90"]["percentile"] is not None
+    mixed = services.compare(store, ["Club1 WINGER8", "Club1 GK0"])["percentiles_all"]
+    assert mixed["Club1 GK0"]["saves_per90"] is None                               # no wingers to rank a keeper's saves against
+
+
+def test_compare_percentiles_all(client):
+    r = client.get("/compare", params={"player": ["Club1 ST10", "Club2 WINGER8"]}).json()
+    assert set(r["percentiles_all"]) == {"Club1 ST10", "Club2 WINGER8"}
+    assert r["percentiles_all"]["Club1 ST10"]["saves_per90"] is None
+    assert 0 <= r["percentiles_all"]["Club2 WINGER8"]["xg_per90"] <= 100
+
+
+def test_team_and_gaps_additions(client):
+    t = client.get("/clubs/Club3", params={"active_only": False}).json()
+    assert {"Left-Back", "Centre-Back"} == {r["tm_sub_position"] for r in t["rows"]}
+    g = client.get("/clubs/Club3/gaps").json()
+    assert {m["pos_group"] for m in g["metrics"]} == {"GK", "DEF", "MID", "ATT"}
+    assert set(g["metrics"][0]) == {"pos_group", "metric", "gap", "club_z", "target_z", "club_value", "peer_mean"}
+    assert any(m["gap"] < 0 for m in g["metrics"])                                 # strengths too, not only gaps
+    assert {m["pos_group"] for m in client.get("/clubs/Club3/gaps", params={"unit": "DEF"}).json()["metrics"]} == {"DEF"}
+
+
+def test_race_names_link_by_first_name_and_surname_start():
+    link = services._name_linker(["Kylian Mbappé", "João Pedro", "Joao Pedro Silva", "Pedro Neto", "Vitinha"])
+    assert link("Kylian Mbappe-Lottin") == "Kylian Mbappé"
+    assert link("Joao Pedro") == "João Pedro"                                      # exact beats longer
+    assert link("Joao Pedro Santos") == "João Pedro"
+    assert link("Pedro Gomes") is None and link("Vitinha Ferreira") is None
+
+
+def people(**cols):
+    """Forty centre-backs and forty keepers, plus whatever columns a test cares about."""
+    raw = pd.DataFrame([{"player": f"{pos} {i}", "pkey": f"{pos}{i}", "squad": f"Club{i % 5}", "league": "L", "pos_clean": pos, "age_clean": 25.0, "min": 3000.0, "last_season": "2026-27",
+                         "actual_value_m": 5.0, "predicted_value_m": 5.0, "adv_minutes_share": 1.0, "clr_per90": 3.0 + i / 100, "gls_per90": 0.0, "xg_per90": 0.0, "psxg_net_per90": i / 100, "saves_per90": 3.0}
+                        for pos in ("CB", "GK") for i in range(40)])
+    return raw.assign(**cols)
+
+
+def test_thin_detailed_stats_are_blank_everywhere():
+    raw = people()
+    raw.loc[0, ["clr_per90", "adv_minutes_share"]] = [90.0, 0.0003]                # one clearance in one recorded minute
+    store = DataStore(players_raw=raw)
+    d = services.player_detail(store, "CB 0")
+    clr = next(s for s in d["stats"] if s["stat"] == "clr_per90")
+    assert clr["value"] is None and clr["percentile"] is None and d["detail_minutes"] == 1 and d["detail_min_required"] == 450
+    assert store.players["clr_per90"].max() < 4 and raw["clr_per90"].max() == 90    # the engines' raw table is untouched
+    # the seasons know better than the share: aerials are recorded in one season only
+    tl = pd.DataFrame([{"pkey": "CB1", "season": "2024-2025", "squad": "Club1", "min": 200, "clr_per90": 3.0}, {"pkey": "CB1", "season": "2025-2026", "squad": "Club1", "min": 2800, "clr_per90": np.nan}])
+    assert pd.isna(DataStore(players_raw=raw, timeline=tl).row("CB 1")["clr_per90"])
+
+
+def test_impossible_goals_prevented_is_blank():
+    raw = people()
+    raw.loc[raw["player"] == "GK 3", "psxg_net_per90"] = -1.4
+    store = DataStore(players_raw=raw)
+    assert pd.isna(store.row("GK 3")["psxg_net_per90"]) and store.row("GK 4")["psxg_net_per90"] == 0.04
+
+
+def test_keepers_are_not_ranked_on_goals_and_zero_is_no_strength():
+    store = DataStore(players_raw=people())
+    pct = lambda p: {s["stat"]: s["percentile"] for s in services.player_detail(store, p)["stats"]}      # noqa: E731
+    assert pct("GK 1")["gls_per90"] is None and pct("GK 39")["psxg_net_per90"] == 100
+    assert pct("CB 1")["gls_per90"] == 50                                         # level with every other centre-back, not 100th
+    assert "gls_per90" not in services.radar_metrics("GK", store.players.columns)
+
+
+def test_keeper_against_outfield_has_no_verdict(client):
+    r = client.get("/compare", params={"player": ["Club1 WINGER8", "Club1 GK0"]}).json()
+    assert r["comparable"] is False and r["radar"]["stats"] == [] and set(r["percentiles_all"]["Club1 GK0"].values()) == {None}
+    assert client.get("/compare", params={"player": ["Club2 GK0", "Club1 GK0"]}).json()["comparable"] is True
+
+
+def test_one_person_listed_twice_is_merged():
+    raw = people(tm_match_name=[f"T{i}" for i in range(80)], dob="2000-01-01")
+    raw.loc[0, ["player", "pkey", "tm_match_name", "last_season", "min"]] = ["Andrew Robertson", "andrew", "Andrew Robertson", "2025-26", 9000.0]
+    raw.loc[1, ["player", "pkey", "tm_match_name", "min", "clr_per90", "adv_minutes_share"]] = ["Andy Robertson", "andy", "Andrew Robertson", 9500.0, np.nan, 0.0]
+    tl = pd.DataFrame([{"pkey": k, "season": s, "squad": "L", "min": 3000, "clr_per90": c} for k, s, c in
+                       [("andrew", "2024-2025", 2.0), ("andy", "2024-2025", np.nan), ("andy", "2026-2027", np.nan)]])
+    vh = pd.DataFrame({"pkey": ["andrew"], "date": pd.to_datetime(["2026-06-01"]), "value_m": [7.0]})
+    store = DataStore(players_raw=raw, timeline=tl, value_history=vh)
+    assert len(store.players) == 79 and store.merged_names == {"Andrew Robertson": "Andy Robertson"}
+    d = services.player_detail(store, "Andrew Robertson")                          # old links keep working
+    assert d["profile"]["player"] == "Andy Robertson" and next(s for s in d["stats"] if s["stat"] == "clr_per90")["value"] == 3.0
+    assert [(r["season"], r["clr_per90"]) for r in services.form(store, "Andy Robertson")] == [("2024-2025", 2.0), ("2026-2027", None)]
+    assert len(services.value_history(store, "Andy Robertson")["points"]) == 1
+    assert [r["player"] for r in services.search_players(store, "andrew rob")] == ["Andy Robertson"]
+
+
+def test_search_folds_letters_and_offers_close_spellings():
+    raw = people()
+    raw.loc[[0, 1, 2, 3], "player"] = ["Rasmus Højlund", "Kenan Yıldız", "Đorđe Petrović", "Nico O’Reilly"]
+    store = DataStore(players_raw=raw)
+    find = lambda q: [r["player"] for r in services.search_players(store, q)]      # noqa: E731
+    assert find("Hojlund") == ["Rasmus Højlund"] and find("yildiz") == ["Kenan Yıldız"] and find("Dorde") == ["Đorđe Petrović"]
+    assert find("oreilly") == find("O'Reilly") == find("o reilly") == ["Nico O’Reilly"]
+    assert find("Hoilund") == ["Rasmus Højlund"] and find("zzzzzz") == []
+    assert services.player_detail(store, "rasmus hojlund")["profile"]["player"] == "Rasmus Højlund"
+
+
+def test_player_and_club_names_in_any_case(client):
+    assert client.get("/players/club1 cb1").json()["profile"]["player"] == "Club1 CB1"
+    assert client.get("/players/fermin lopez/form").status_code == 200
+    assert client.get("/clubs/club3").json()["club"] == "Club3" == client.get("/clubs/CLUB3/gaps").json()["club"]
+    assert client.get("/clubs/Nowhere/gaps").status_code == 404
+
+
+def test_a_handful_of_players_is_not_a_squad():
+    raw = people()
+    raw.loc[:4, "squad"] = "Hull City"
+    store = DataStore(players_raw=raw)
+    t, g = services.team(store, "Hull City"), services.gaps(store, "Hull City")
+    assert t["thin"] and t["summary"]["players"] == 5 and services.team(store, "Club1")["thin"] is False
+    assert g["thin"] and g["players"] == 5 and g["status"] == "thin" and g["gaps"] == g["metrics"] == []
+
+
+def test_gaps_say_whose_stats_they_use(client):
+    assert "other clubs" in client.get("/clubs/Club3/gaps", params={"active_only": False}).json()["basis_note"]
+
+
+def test_lookalikes_on_thin_data_are_dropped():
+    raw = make_players()
+    raw.loc[raw["player"] == "Club1 CB1", ["min", "adv_minutes_share"]] = [100.0, 0.0]
+    store = DataStore(players_raw=raw, sim_engine=PlayerSimilarityEngine(df=raw))
+    assert all(r["confidence"] >= services.MIN_CONFIDENCE for r in services.clones(store, "Club1 CB2", 10))
+    r = services.replace(store, "Club1 CB1", max_value=200, max_age=40)
+    assert services.clones(store, "Club1 CB1") == [] and r["thin"] and r["rows"] == []
+
+
+def test_race_names_the_build_up_part_for_what_it_is():
+    race = pd.DataFrame({"rank": [1, 2], "player_name": ["A", "Nico O&#039;Reilly"], "team_title": ["X", "Y"], "race_score": [89.1, 88.7], "team": [None, None],
+                         "rating": [np.nan, np.nan], "part_allround": [100.0, 70.0], "part_output": [90.0, 100.0]})
+    r = services.ballon_dor(DataStore(players_raw=people(), race=race))
+    part = next(p for p in r["parts"] if p["key"] == "allround")
+    assert part["label"] == "Build-up involvement" and "xG chain" in part["note"]
+    assert r["points_known"] == 32 and r["lead"] == pytest.approx(0.4) and r["rows"][1]["player_name"] == "Nico O'Reilly"
+    rated = services.ballon_dor(DataStore(players_raw=people(), race=race.assign(rating=[8.0, 7.5])))
+    assert next(p for p in rated["parts"] if p["key"] == "allround")["label"] == "All-round play"
+
+
+def test_leaderboard_endpoint_needs_no_player(client):
+    r = client.get("/studio/data", params={"chart": "top", "stat": "xg_per90", "position": ["ST", "WINGER"], "limit": 5}).json()
+    assert r["chart"] == "top" and len(r["rows"]) == 5 and {x["pos_clean"] for x in r["rows"]} <= {"ST", "WINGER"}
+
+
+def test_studio_data_defaults_and_stat_limit(client):
+    r = client.get("/studio/data", params={"player": "Club1 WINGER8", "chart": "pizza"}).json()
+    assert r["chart"] == "pizza" and len(r["stats"]) == 13
+    assert client.get("/studio/data", params={"player": "Club1 WINGER8", "stat": ["xg_per90"] * 16}).status_code == 422
+
+
 def test_to_records_is_json_safe():
     df = pd.DataFrame({"a": [np.nan, np.inf, 1.5], "b": [np.int64(2), np.int64(3), np.int64(4)]})
     assert to_records(df) == [{"a": None, "b": 2}, {"a": None, "b": 3}, {"a": 1.5, "b": 4}]
@@ -199,3 +372,57 @@ def test_ballon_dor_without_data():
     r = TestClient(app).get("/ballon-dor").json()
     assert r["rows"] == [] and r["season"] is None
     set_store(None)
+
+
+# -- players priced at another club, and where race players play now ---------------------------------------
+@pytest.fixture()
+def movers():
+    raw = make_players()
+    raw["last_season"], raw["tm_club_mismatch"], raw["tm_club"] = "2026-27", 0, None
+    i = raw.index[raw["pos_clean"] == "ST"][:2]
+    raw.loc[i, ["age_clean", "min", "edge_z", "outside_band", "tm_club_mismatch"]] = [21.0, 3000.0, 9.0, 1, 1]
+    raw.loc[i, "tm_club"] = ["1. Fußballclub Heidenheim 1846", "Olympique Club3"]
+    set_store(DataStore(players_raw=raw))
+    yield TestClient(app), raw.loc[i, "player"].tolist()
+    set_store(None)
+
+
+def test_screener_hides_movers_unless_asked(movers):
+    client, moved = movers
+    stay, all_ = (client.get("/screener", params={"limit": 200, "stayed": s}).json() for s in (True, False))
+    assert stay == client.get("/screener", params={"limit": 200}).json()
+    assert all(r["priced_at"] is None for r in stay["rows"]) and stay["matched"] == len(stay["rows"])
+    assert all_["matched"] == stay["matched"] + 2 and stay["moved"] == all_["moved"] == 2
+    assert {r["player"]: r["priced_at"] for r in all_["rows"] if r["priced_at"]} == dict(zip(moved, ["Heidenheim", "Club3"]))
+
+
+def test_priced_at_travels_with_the_player(movers):
+    client, (one, _) = movers
+    assert client.get(f"/players/{one}").json()["profile"]["priced_at"] == "Heidenheim"
+    assert client.get("/compare", params={"player": [one, "Club9 CM6"]}).json()["players"][0]["priced_at"] == "Heidenheim"
+    rows = client.get("/clubs/Club0").json()["rows"]
+    assert {r["player"] for r in rows if r["priced_at"]} == {one}
+
+
+def test_a_race_player_with_two_clubs_is_shown_where_they_play_now():
+    store = DataStore(players_raw=make_players())
+    got = services.clubs_now(store, pd.Series(["Club1 ST10", None, None]), pd.Series(["Club7,Club1", "club2,Elsewhere", "Club4"]))
+    assert got.tolist() == ["Club1", "Club2 / Elsewhere", "Club4"]
+
+
+def test_players_matched_by_fotmob_id_count_as_sure_matches():
+    """The weekly run now writes match_method "fotmob_id"; accepting only "exact" would empty the Screener."""
+    raw = make_players()
+    wide = dict(max_age=40, min_score=-9, only_outside_band=False)
+    want = services.screener(DataStore(players_raw=raw), **wide)["matched"]
+    assert want and services.screener(DataStore(players_raw=raw.assign(match_method="fotmob_id")), **wide)["matched"] == want
+    assert services.screener(DataStore(players_raw=raw.assign(match_method="fuzzy")), **wide)["matched"] == 0
+
+
+def test_forecasts_are_dated_and_dropped_once_the_price_has_moved_on():
+    raw = make_players().head(3).assign(actual_value_m=[10.0, 11.0, 20.0], forecast_base_value_m=10.0, forecast_value_m=12.1,
+                                        forecast_base_date="2026-06-01", forecast_change_pct=21.0)
+    p = DataStore(players_raw=raw).players
+    assert p["forecast_change_pct"].round(1).tolist()[:2] == [21.0, 10.0]       # from today's price, not June's
+    assert pd.isna(p["forecast_value_m"].iloc[2]) and pd.isna(p["forecast_change_pct"].iloc[2])
+    assert p["forecast_for"].iloc[0] == "2027-06-01"

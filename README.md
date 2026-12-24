@@ -171,6 +171,9 @@ surnames, close spellings, stat words). Only when the rules find no player and `
 is set does it ask Gemini, and Gemini only picks names and stat ids: every number comes from
 the database. Parsing is limited to `STUDIO_RATE_PER_MIN` requests per IP per minute.
 
+**Stories** (`GET /stories`) finds the week's football stories in the data (underpriced youngsters, hot and cold
+finishing, biggest forecast rise and fall, ...), each a hook sentence, a chart and a link, ready to film.
+
 **News** (`GET /news`, `/news/roundup`, `/players/{player}/news`) reads public RSS feeds (BBC
 Sport, The Guardian, Sky Sports, ESPN) and Google News, refreshed every 30 minutes, so every
 item carries its outlet and a link. It is soccer only: the outlet feeds are their soccer feeds, and

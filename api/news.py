@@ -60,7 +60,7 @@ OTHER_SPORT_PATH = re.compile(
     r"racing|horse-racing|cycling|athletics|netball|olympics)(/|$)", re.I)
 OTHER_SPORT = re.compile(
     r"\b(nfl|super bowl|quarterbacks?|touchdowns?|linebackers?|wide receivers?|running backs?|tight ends?|cornerbacks?|"
-    r"american football|college football|state football|transfer portal|ncaa|redshirt|pro football|247sports|on3|"
+    r"american football|(?:passing|rushing|receiving) yards|college football|state football|transfer portal|ncaa|redshirt|pro football|247sports|on3|"
     # NFL clubs by full name: the nicknames alone are also Palace (Eagles), Southampton (Saints), Kaizer Chiefs...
     r"arizona cardinals|atlanta falcons|baltimore ravens|buffalo bills|carolina panthers|chicago bears|"
     r"cincinnati bengals|cleveland browns|dallas cowboys|denver broncos|detroit lions|green bay packers|"

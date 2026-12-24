@@ -22,7 +22,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from src.common import POS_GROUP
+from src.common import POS_GROUP, SURE_MATCHES
 
 GROUP_TO_POS = {"GK": ["GK"], "DEF": ["CB", "FULLBACK"], "MID": ["CM", "CDM", "CAM"], "ATT": ["ST", "WINGER"]}
 GROUP_NAMES = {"GK": "Goalkeeping", "DEF": "Defence", "MID": "Midfield", "ATT": "Attack"}
@@ -151,7 +151,7 @@ def rank_candidates(players: pd.DataFrame, metric: str, group: str, exclude_club
           & (pd.to_numeric(c["surplus_pct"], errors="coerce") > 0)
           & (c["metric_z"] > 0)]
     if "match_method" in c.columns:
-        c = c[c["match_method"] == "exact"]
+        c = c[c["match_method"].isin(SURE_MATCHES)]
     if recruitable is not None:
         c = c[c["player"].isin(recruitable)]
     if only_below_band and "outside_band" in c.columns:

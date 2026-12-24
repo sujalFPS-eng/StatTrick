@@ -58,7 +58,8 @@ HEADERS = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/
 PAUSE_S = 1.5
 
 # FotMob stat file -> our column. Each file lists every player with a non-zero value; a player
-# missing from a file had none (0). Files whose title says "per 90" are converted to totals.
+# missing from a file had none (0), except in the per-90 files, which also leave out everyone below a
+# minutes cutoff (they have no rating either); valuation_model reads those 0s as unknown. Files whose title says "per 90" are converted to totals.
 STATS = {
     "goals": "goals", "goal_assist": "assists",
     "expected_goals": "xG", "expected_assists": "xA",

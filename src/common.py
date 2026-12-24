@@ -85,6 +85,10 @@ def strip_accents(text) -> str:
     )
 
 
+# How a player was matched to a market value: by FotMob's player id, or by exact name. The rest are guesses.
+SURE_MATCHES = ("fotmob_id", "exact")
+
+
 def name_key(text) -> str:
     """Accent-stripped, lower-case, punctuation-free key used for matching people."""
     s = strip_accents(text).lower().replace("-", " ").replace("'", "")

@@ -17,5 +17,10 @@ New Project > import the repo > Root Directory `web` (Vite is detected). Set `VI
 Render API URL, then add the Vercel URL to the API's `ALLOWED_ORIGINS` on Render. `vercel.json`
 sends every path to the app so links like `/player/Bukayo%20Saka` load directly.
 
-Charts are small hand-written SVG components (`src/components/charts.tsx`) instead of Plotly,
-so the whole app is about 95 KB gzipped.
+Charts are hand-written SVG components in `src/components/charts/` (all of them on one page at `/__charts`
+in dev) and need no chart library.
+
+## Making a video
+**Stories** (`GET /stories`) lists football stories the data supports this week, each with its chart. **Share / video**
+on any chart saves a vertical 1080x1920 picture or a six-second clip, with the hook, source and closing line
+on it. The closing line can be edited, for example to carry the site's address.

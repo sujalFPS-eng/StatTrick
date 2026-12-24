@@ -127,3 +127,13 @@ def test_standings_are_found_wherever_the_page_nests_them():
     assert df["ppg"].iloc[0] == pytest.approx(40 / 17, abs=1e-3)
     assert fm.teams_frame(fm.table_rows({"details": {}}), "Premier League", 2026) is None
     assert fm.table_rows(None) == []
+
+
+def test_a_player_below_fotmobs_minutes_cutoff_has_unknown_stats_not_zero(tmp_path):
+    from src.valuation_model import _load_understat
+    path = tmp_path / "fotmob_2627.csv"
+    pd.DataFrame({"player_name": ["Rated", "Unrated"], "team_title": "X", "time": [900, 500], "goals": [0, 5], "xG": [0.0, 3.1],
+                  "xA": 0.0, "shots": 0.0, "tackles": 0.0, "rating": [7.0, None]}).to_csv(path, index=False)
+    _, u = _load_understat(path)
+    assert u["tackles"].tolist()[0] == 0 and u.loc[1, ["shots", "tackles"]].isna().all()
+    assert u["goals"].tolist() == [0, 5]
