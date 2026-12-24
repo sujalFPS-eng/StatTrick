@@ -299,6 +299,9 @@ class DataStore:
         out = {p: [re.sub(r" \(.*", "", p), p, a] for p, a in zip(df["player"], known_as)}
         for dropped, kept in self.merged_names.items():
             out[kept].append(dropped)
+        for p, a in zip(df["player"], known_as):             # "Cucho", FotMob's "Juan Hernández": fans type "Cucho Hernández"
+            if isinstance(a, str) and " " not in p and " " in a:
+                out[p].append(f"{p} {a.split()[-1]}")
         for nick, p in NICKNAMES.items():
             if p in out:
                 out[p].append(nick)
