@@ -11,18 +11,20 @@ import logging
 import os
 import threading
 from contextlib import asynccontextmanager
+from datetime import date
 from typing import Annotated
 
 from api import live_data
 
 live_data.activate()       # before src.common is imported: data files come from data/.live
 
-from fastapi import Depends, FastAPI, HTTPException, Query, Request  # noqa: E402
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request  # noqa: E402
 from pydantic import BaseModel, Field  # noqa: E402
 from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
 from fastapi.middleware.gzip import GZipMiddleware  # noqa: E402
+from sqlalchemy.exc import SQLAlchemyError  # noqa: E402
 
-from api import game, news, services, stories, studio  # noqa: E402
+from api import accounts, game, news, services, stories, studio  # noqa: E402
 from api.store import DataStore, get_store  # noqa: E402
 
 log = logging.getLogger("stattrick.api")
@@ -207,6 +209,96 @@ def game_calendar():
 @app.post("/game/turn")
 def game_turn(body: GameTurn):
     return _guard(game.turn, body.date, body.turn, body.guess)
+
+
+# -- Curler accounts and friends (guests never call these) -----------------------------------------------
+Token = Annotated[str | None, Header(alias="X-Curler-Token", max_length=100)]
+Password = Annotated[str, Field(max_length=200)]
+
+
+class Login(BaseModel):
+    name: str = Field(max_length=40)
+    password: Password
+
+
+class GameResult(BaseModel):
+    marks: str = Field(pattern=accounts.MARKS.pattern)
+    daily: bool
+
+
+class Results(BaseModel):
+    results: dict[Annotated[str, Field(pattern=game.KEY)], GameResult] = Field(max_length=5000)
+
+
+class FriendCode(BaseModel):
+    code: str = Field(max_length=40)
+
+
+class FriendName(BaseModel):
+    name: str = Field(max_length=40)
+
+
+class Closing(BaseModel):
+    password: Password
+
+
+def _account(fn, *args):
+    try:
+        return fn(*args) or {"ok": True}
+    except accounts.Refused as e:
+        raise HTTPException(status_code=e.status, detail=str(e)) from e
+    except SQLAlchemyError as e:
+        log.exception("Curler accounts: database error")
+        raise HTTPException(status_code=503, detail="We can't reach accounts right now. Your game is saved on this device.") from e
+
+
+def _visitor(request: Request) -> str:
+    return request.client.host if request.client else "?"
+
+
+@app.post("/game/signup")
+def game_signup(body: Login, request: Request):
+    return _account(accounts.sign_up, body.name.strip(), body.password, _visitor(request))
+
+
+@app.post("/game/login")
+def game_login(body: Login, request: Request):
+    return _account(accounts.log_in, body.name.strip(), body.password, _visitor(request))
+
+
+@app.post("/game/logout")
+def game_logout(token: Token = None):
+    return _account(accounts.log_out, token)
+
+
+@app.post("/game/close-account")
+def game_close(body: Closing, token: Token = None):
+    return _account(accounts.close_account, token, body.password)
+
+
+@app.post("/game/results")
+def game_results(body: Results, token: Token = None):
+    return _account(accounts.sync, token, {k: r.model_dump() for k, r in body.results.items()})
+
+
+@app.get("/game/friends")
+def game_friends(today: Annotated[date, Query()], token: Token = None):
+    return _account(accounts.table, token, today.isoformat())
+
+
+@app.post("/game/friends")
+def game_add_friend(body: FriendCode, token: Token = None):
+    return _account(accounts.add_friend, token, body.code)
+
+
+@app.post("/game/friends/remove")
+def game_remove_friend(body: FriendName, token: Token = None):
+    return _account(accounts.remove_friend, token, body.name)
+
+
+@app.post("/game/friends/code")
+def game_new_code(token: Token = None):
+    return _account(accounts.new_code, token)
 
 
 # -- News -------------------------------------------------------------------------------------------

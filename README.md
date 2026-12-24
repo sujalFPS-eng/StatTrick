@@ -15,6 +15,10 @@ data (FBref) with financial transfer valuations (Transfermarkt).
 and `api/game.py` serves it, plus extra players to go on with (`data/game_extra.json.gz`). Points: 100 at 15' down to 10 at 90'. To pull a wrong or unfair answer, add its FotMob id to
 `data/game_blocklist.json`. A club that has no name yet goes into `data/game_clubs.json`.
 
+Guests play without an account. An account (name and password, no email) keeps the points on every device and shows a
+friends table; friends are added with a code or a link. `api/accounts.py` makes its four `game_*` tables in the app's database.
+`TEST_ACCOUNTS_URL=postgresql+psycopg://...` runs `tests/test_accounts.py` on an empty Postgres instead of SQLite (it drops those tables).
+
 ## Core Architecture & Engine Capabilities
 
 ### 1. Fair-Value Modeling (three boosted models + our own network, out-of-fold)

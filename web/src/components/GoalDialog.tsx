@@ -9,10 +9,12 @@ interface Props {
   /** All points, this game's included. */
   sum: number; points: number;
   /** Opens another puzzle; null when none is left. */
-  more: (() => void) | null; onClose: () => void;
+  more: (() => void) | null;
+  /** For guests; null when logged in. */
+  onLogin: (() => void) | null; onClose: () => void;
 }
 /** The end of a game: the shot, the points counting up, and a way to play on. */
-export default function GoalDialog({ marks, name, daily, run, sum, points, more, onClose }: Props) {
+export default function GoalDialog({ marks, name, daily, run, sum, points, more, onLogin, onClose }: Props) {
   const won = marks.endsWith("g"), box = useRef<HTMLDialogElement>(null), [shown, setShown] = useState(won && !calm() ? 0 : points);
   useEffect(() => {
     const page = document.documentElement, was = page.style.overflow;
@@ -47,6 +49,7 @@ export default function GoalDialog({ marks, name, daily, run, sum, points, more,
           {more && <button type="button" className="btn orange" onClick={more} autoFocus>Play another player</button>}
           <button type="button" className="btn ghost" onClick={onClose}>See my result</button>
         </div>
+        {onLogin && <button type="button" className="link-btn" onClick={onLogin}>Save your points and play against friends</button>}
         {more && daily && <p className="small muted">Extra players earn points too. Your next daily puzzle comes at midnight.</p>}
       </div>
     </dialog>

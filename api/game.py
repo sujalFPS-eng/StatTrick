@@ -31,7 +31,7 @@ def _load(path) -> dict:
         return _cache[path][1]
 
 
-def _last_day() -> str:
+def last_day() -> str:
     """The furthest day that has begun anywhere (UTC+14). Later puzzles aren't handed out."""
     return (datetime.now(timezone.utc) + timedelta(hours=14)).date().isoformat()
 
@@ -42,9 +42,21 @@ def _get(day: str) -> dict:
             raise NotFound("That extra puzzle is gone")
         return extra
     p = _load(PUZZLES).get(day)
-    if p is None or day > _last_day():
+    if p is None or day > last_day():
         raise NotFound(f"No puzzle for {day}")
     return p
+
+
+def exists(key: str) -> bool:
+    try:
+        return bool(_get(key))
+    except NotFound:
+        return False
+
+
+def points(marks: str) -> int:
+    """marks: one letter per turn, g = found."""
+    return POINTS[len(marks) - 1] if marks.endswith("g") else 0
 
 
 def number(day: str) -> int | None:
@@ -74,7 +86,7 @@ def guessable() -> list[list]:
 
 def calendar() -> dict:
     """The days that can be played. No names. extra: puzzles to play after today's, easiest first."""
-    last = _last_day()
+    last = last_day()
     return {"launch": LAUNCH.isoformat(), "days": [d for d in _load(PUZZLES) if d <= last], "extra": list(_load(EXTRA))}
 
 
