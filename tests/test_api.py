@@ -462,6 +462,14 @@ def test_a_player_who_left_is_at_todays_club():
     assert again.row(gone)["left_club"] == old[gone] and again.row(gone)["squad"] == "Trabzonspor"
 
 
+def test_a_nickname_is_found_with_the_surname():
+    raw = make_players().assign(tm_match_name=None)
+    raw.loc[3, ["player", "tm_match_name"]] = ["Cucho", "Juan Hernández"]
+    s = DataStore(players_raw=raw)
+    for q in ("cucho", "cucho hernandez", "juan hernandez"):
+        assert services.search_players(s, q)[0]["player"] == "Cucho"
+
+
 def test_a_player_without_a_price_has_a_page():
     raw = make_players().assign(last_season="2026-27")
     name = raw["player"].iloc[0]
