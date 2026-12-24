@@ -103,3 +103,12 @@ def test_endpoint_computes_once_per_store(store, monkeypatch):
 
 def test_thin_data_skips_stories_instead_of_failing():
     assert stories.build(DataStore(players_raw=pd.DataFrame([{"player": "A", "squad": "B", "league": "L", "pos_clean": "CM"}]))) == []
+
+
+def test_underpriced_story_skips_players_priced_at_another_club(store):
+    first = by_kind(store)["underpriced_u23"]["players"][0]
+    raw = store.players.copy()
+    raw["tm_club_mismatch"] = (raw["player"] == first).astype(int)
+    moved = DataStore(players_raw=raw, sim_engine=store.sim_engine, fit_engine=store.fit_engine, race=store.race)
+    s = by_kind(moved).get("underpriced_u23")
+    assert s is None or first not in s["players"]

@@ -90,18 +90,22 @@ def _price_rows(df: pd.DataFrame) -> dict:
 
 
 def _underpriced_u23(store, pool, as_of):
-    """The Screener's own list and order, so the page and the video name the same player."""
+    """The Screener's own list and order, minus players who moved since the June prices: their price tag is
+    from another league, so "the market says" would be the wrong claim to put in a video."""
     if not {"age_clean", "outside_band", "edge_z", "pred_value_low_m"} <= set(store.players.columns):
         return None
-    names = [r["player"] for r in services.screener(store, max_age=22.99, min_minutes=SCREENER_MINUTES, limit=5)["rows"]]
-    if not names:
-        return None
+    names = [r["player"] for r in services.screener(store, max_age=22.99, min_minutes=SCREENER_MINUTES, limit=100)["rows"]]
     u = store.players.set_index("player", drop=False).loc[names]
+    if "tm_club_mismatch" in u.columns:
+        u = u[_num(u["tm_club_mismatch"]) != 1]
+    if u.empty:
+        return None
+    u = u.head(5)
     r = u.iloc[0]
     return _story("underpriced_u23", f"The model prices {r['player']} at {eur(r['predicted_value_m'])}. The market says {eur(r['actual_value_m'])}.",
                   f"Age {int(r['age_clean'])}, {_club(r['squad'])}. The model's fair range starts at {eur(r['pred_value_low_m'])}. Of the under-23s "
-                  f"with {SCREENER_MINUTES:,}+ league minutes since 2021-22, nobody has a bigger gap score.",
-                  [r["player"]], _price_rows(u), _player_url(r["player"]), as_of, caveat=_priced_elsewhere(r))
+                  f"with {SCREENER_MINUTES:,}+ league minutes since 2021-22 and still at the club they were priced at, nobody has a bigger gap score.",
+                  [r["player"]], _price_rows(u), _player_url(r["player"]), as_of)
 
 
 def _big_price_gap(store, pool, as_of):
