@@ -75,6 +75,13 @@ export function useChart({ width, height, fontScale = 1, progress }: ChartProps)
     theme: useContext(ChartThemeContext), grow: useGrow(progress ?? (fixed ? 1 : undefined)) };
 }
 
+/** For row charts in an export of fixed height: how many of `n` rows fit in what `other` leaves, and how tall each may grow. On a page: all rows, as designed. */
+export function fitRows(c: Chart, n: number, rowH: number, other: number, max: number): { n: number; rowH: number; note: string } {
+  if (!c.fixed || !c.H) return { n, rowH, note: "" };
+  const all = n * rowH <= c.H - other, room = c.H - other - (all ? 0 : 20), k = Math.max(1, Math.min(n, Math.floor(room / rowH)));
+  return { n: k, rowH: Math.max(rowH, Math.min(max, room / k)), note: k < n ? `Showing ${k} of ${n}` : "" };
+}
+
 /* ---------- football facts the charts share ---------- */
 export const STAT_GROUP: Record<string, string> = {
   gls_per90: "Finishing", xg_per90: "Finishing", sh_per90: "Finishing", sot_per90: "Finishing",

@@ -13,7 +13,7 @@ interface Props extends ChartProps {
   sides?: [string, string];
   vline?: { x: number; label: string };
   log?: boolean;
-  /** Names to label, most important first. Default: the five highest. */
+  /** Names to label, most important first; the first is always drawn. Default: the five highest. */
   labels?: string[];
   /** Coloured as series 1 to 4 and always named. */
   picked?: string[];
@@ -39,7 +39,7 @@ export default function LabelledScatter({ points, xLabel, yLabel, xFormat = numT
   const xs = points.map((p) => p.x), ys = points.map((p) => p.y), n = phone ? 4 : 6;
   const both = diagonal !== undefined ? axis([...xs, ...ys], phone ? 4 : 5, { zero: z.x && !log, log }) : null;
   const ax = both ?? axis([...xs, ...(vline ? [vline.x] : []), ...(xMax ? [xMax] : [])], n, { zero: z.x && !log, log }), ay = both ?? axis(ys, 5, { zero: z.y && !log, log });
-  const L = leftMargin(ay, yFormat), box = { l: L, r: W - (both ? 24 : 16), t: top, b: H - B };
+  const L = leftMargin(ay, yFormat), box = { l: L, r: W - 24, t: top, b: H - B };
   const X = ax.scale(L, box.r), Y = ay.scale(box.b, top), rOf = (p: ScatterPoint) => (picked.includes(p.name) ? 8 : p.r ?? (chosen.length || points.length > 60 ? 4 : 6));
   const names = [...chosen.map((p) => p.name), ...(labels ?? (chosen.length ? [] : [...points].sort((a, b) => b.y - a.y).slice(0, 5).map((p) => p.name)))];
   const ranked = [...points].sort((a, b) => (names.indexOf(a.name) + 1 || 999) - (names.indexOf(b.name) + 1 || 999));
@@ -48,7 +48,7 @@ export default function LabelledScatter({ points, xLabel, yLabel, xFormat = numT
   if (sides) avoid.push({ x: L, y: top, w: textWidth(sides[0], 13, 700) + 16, h: 24 }, { x: box.r - textWidth(sides[1], 13, 700) - 16, y: box.b - 26, w: textWidth(sides[1], 13, 700) + 16, h: 24 });
   const dLab = diagonal && fitText(diagonal, 140, 12, 600), ang = both ? Math.atan2(Y(both.hi) - Y(both.lo), X(both.hi) - X(both.lo)) : 0;
   if (dLab) for (let d = 8; d < textWidth(dLab, 12, 600) + 16; d += 12) avoid.push({ x: box.r - d * Math.cos(ang) - 9, y: top - d * Math.sin(ang) - 18, w: 18, h: 18 });      // the line's own label, tilted
-  const placed = placeLabels(ranked.map((p) => ({ x: X(p.x), y: Y(p.y), r: rOf(p), must: picked.includes(p.name), text: names.includes(p.name) ? fitName(p.name, phone ? 110 : 160, 12, picked.includes(p.name) ? 700 : 600) : undefined })),
+  const placed = placeLabels(ranked.map((p) => ({ x: X(p.x), y: Y(p.y), r: rOf(p) + (selected === p.name ? 6 : 0), must: picked.includes(p.name) || p.name === labels?.[0], text: names.includes(p.name) ? fitName(p.name, phone ? 110 : 160, 12, picked.includes(p.name) ? 700 : 600) : undefined })),
     { x: L, y: top - 6, w: W - L, h: box.b - top + 4 }, 12, 700, avoid);
   const order = [...points].sort((a, b) => a.x - b.x || a.y - b.y);
   const marks: Mark[] = order.map((p) => ({ x: X(p.x), y: Y(p.y), pick: p.name, tip: { title: p.name, note: [p.sub, p.note].filter(Boolean).join(" · ") || undefined,
@@ -70,7 +70,7 @@ export default function LabelledScatter({ points, xLabel, yLabel, xFormat = numT
             return (
               <g key={p.name}>
                 {selected === p.name && <circle cx={X(p.x)} cy={Y(p.y)} r={r + 5} fill="none" stroke={t.ink} strokeWidth="2" />}
-                {p.hollow ? <circle cx={X(p.x)} cy={Y(p.y)} r={r - 1} fill={t.surface} stroke={col} strokeWidth="2" />
+                {p.hollow ? <circle cx={X(p.x)} cy={Y(p.y)} r={Math.max(0, r - 1)} fill={t.surface} stroke={col} strokeWidth="2" />
                   : <circle cx={X(p.x)} cy={Y(p.y)} r={r} fill={col} fillOpacity={hi || k >= 0 ? 1 : 0.85} stroke={t.surface} strokeWidth={rOf(p) > 4 ? 2 : 1} />}
               </g>
             );

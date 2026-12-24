@@ -91,7 +91,8 @@ export function placeLabels(items: LabelItem[], bounds: Box, size = 12, weight =
     const w = textWidth(m.text, size, weight), h = size * 1.2, g = m.r + 5;
     const spots: [number, number, PlacedLabel["anchor"]][] = [
       [m.x + g, m.y, "start"], [m.x - g, m.y, "end"], [m.x, m.y - g - h / 2, "middle"], [m.x, m.y + g + h / 2, "middle"],
-      [m.x + g * 0.7, m.y - g - 2, "start"], [m.x + g * 0.7, m.y + g + 2, "start"], [m.x - g * 0.7, m.y - g - 2, "end"], [m.x - g * 0.7, m.y + g + 2, "end"]];
+      [m.x + g * 0.7, m.y - g - 2, "start"], [m.x + g * 0.7, m.y + g + 2, "start"], [m.x - g * 0.7, m.y - g - 2, "end"], [m.x - g * 0.7, m.y + g + 2, "end"],
+      [m.x - m.r, m.y - g - h / 2, "start"], [m.x - m.r, m.y + g + h / 2, "start"]];
     let best: { box: Box; n: number; s: (typeof spots)[number] } | null = null;
     for (const s of spots) {
       const box = { x: s[2] === "start" ? s[0] : s[2] === "end" ? s[0] - w : s[0] - w / 2, y: s[1] - h / 2, w, h };

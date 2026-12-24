@@ -64,7 +64,7 @@ export default function PitchMap(props: Props) {
     );
   }
 
-  const fmt = props.format ?? eurTick, most = land ? 3 : 2, slots = new Map<string, PitchPlayer[]>();
+  const fmt = props.format ?? eurTick, most = land ? 3 : PH < 440 ? 1 : 2, tiny = !land && PH < 360, slots = new Map<string, PitchPlayer[]>();
   for (const p of props.players) {
     const s = SLOT_ALIAS[p.slot] ?? p.slot;
     if (PITCH_SLOTS[s]) slots.set(s, [...(slots.get(s) ?? []), p]);
@@ -73,9 +73,9 @@ export default function PitchMap(props: Props) {
   const maxPill = land ? w / 6 - 10 : w / 3 - 8, marks: Mark[] = [], pills: { x: number; y: number; w: number; text: string; more: boolean }[] = [], heads: { x: number; y: number; s: string }[] = [];
   for (const [s, ps] of slots) {
     ps.sort((a, b) => (b.value ?? -1) - (a.value ?? -1));
-    const at = PITCH_SLOTS[s], [px, py] = P(at.along, at.across), shown = ps.slice(0, ps.length === most + 1 ? most + 1 : most), rest = ps.slice(shown.length), n = shown.length + (rest.length ? 1 : 0);
+    const at = PITCH_SLOTS[s], [px, py] = P(at.along, at.across), shown = ps.slice(0, tiny ? 1 : ps.length === most + 1 ? most + 1 : most), rest = ps.slice(shown.length), n = shown.length + (rest.length && !tiny ? 1 : 0);
     const y0 = Math.min(Math.max(py - (n * 23) / 2 + 7, 18), 1 + h - n * 23 - 4);
-    const texts = [...shown.map((p) => fitText(surname(p.name), maxPill - 16, 12, 600)), ...(rest.length ? [`+${rest.length} more`] : [])];
+    const tail = tiny && rest.length ? ` +${rest.length}` : "", texts = [...shown.map((p) => fitText(surname(p.name), maxPill - 16 - (tail ? 20 : 0), 12, 600) + tail), ...(rest.length && !tiny ? [`+${rest.length} more`] : [])];
     const pw = Math.max(...texts.map((x) => textWidth(x, 12, 600))) + 18, x = Math.min(Math.max(px - pw / 2, ox + 4), ox + w - pw - 4);
     heads.push({ x: x + pw / 2, y: y0 - 8, s: at.short });
     texts.forEach((text, i) => {

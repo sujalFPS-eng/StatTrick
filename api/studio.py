@@ -68,7 +68,7 @@ VALUE_WORDS = re.compile(r"\b(value|price|worth)\b.*\b(over time|history|over th
 VERSUS = ("vs", "against", "versus")          # between two players these mean "compare", not "scatter"
 STOP = {"the", "and", "with", "for", "on", "of", "in", "compare", "vs", "versus", "show", "me", "a", "an", "chart",
         "this", "season", "per", "90", "between", "how", "does", "do", "plot", "players", "where", "rank", "his", "her",
-        "their", "against", "other", "strikers", "wingers", "midfielders", "defenders", "keepers"}
+        "their", "against", "other", "best", "worst", "ever", "most", "top", "who", "better", "strikers", "wingers", "midfielders", "defenders", "keepers"}
 # chart and stat words are never surnames ("pizza" is one letter from "Piazza")
 STOP |= {w for words in (*CHART_WORDS.values(), *STAT_ALIASES.values()) for phrase in words for w in name_key(phrase).split()}
 
@@ -105,7 +105,7 @@ def find_players(text: str, names: list[str]) -> tuple[list[str], list[str]]:
     words = [w for w in key.split() if len(w) > 2 and w not in STOP and w not in covered.split()]
     for w in words:
         cands = by_last.get(w)
-        if cands is None:
+        if cands is None and len(w) > 4:       # "best" is one letter from "Beste"; short words are rarely misspelt names
             close = get_close_matches(w, list(by_last), n=1, cutoff=0.85)
             cands = by_last.get(close[0]) if close else None
         if not cands:
@@ -268,6 +268,9 @@ def data(store: DataStore, players: list[str], stats: list[str], chart: str) -> 
             roll = roll[_num(roll["min"]) > 0] if not roll.empty else roll
             series.append({"player": p, "points": to_records(roll[["season", stat]].rename(columns={stat: "value"}))
                            if not roll.empty else []})
+        known = [p["season"] for s in series for p in s["points"] if p["value"] is not None]
+        if known and store.current_season and max(known) < store.current_season:
+            notes.append(f"This stat is recorded up to {max(known)[:4]}-{max(known)[-2:]}, so the line stops there.")
         return {**out, "series": series}
 
     if chart == "scatter" and len(stats) >= 2:

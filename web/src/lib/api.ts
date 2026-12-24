@@ -162,7 +162,7 @@ export type StoryKind = "underpriced_u23" | "big_price_gap" | "hot" | "cold" | "
 export type StoryChartData =
   | { type: "dumbbell"; rows: { name: string; sub?: string | null; a: number; b: number; low?: Num; high?: Num }[]; a_label: string; b_label: string }
   | { type: "scatter"; points: { name: string; sub?: string | null; x: number; y: number }[]; highlight: string[]; diagonal: boolean; x_label: string; y_label: string }
-  | { type: "butterfly"; left: string; right: string; rows: { stat: string; l: Num; r: Num; lv: Num; rv: Num }[] }
+  | { type: "butterfly"; left: string; right: string; rows: { stat: string; l: Num; r: Num; lv: Num; rv: Num }[]; basis_position?: string }
   | { type: "value"; series: { player: string; points: { date: string; value: number }[]; forecast?: { date: string; value: number; low: Num; high: Num } | null }[] }
   | { type: "bars"; rows: { name: string; value: number }[]; highlight: string[]; value_label: string }
   | { type: "swarm"; points: { player: string; squad?: string | null; x: number; size?: Num }[]; picked: string[]; x_label?: string; stat?: string };

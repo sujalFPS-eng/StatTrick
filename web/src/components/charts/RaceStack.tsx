@@ -1,6 +1,6 @@
 import Frame, { legend, NoChart, T, type Mark } from "./Frame";
 import { fitName, fitText, linear, textWidth } from "./geometry";
-import { useChart, type ChartProps, type ChartTheme } from "./shared";
+import { fitRows, useChart, type ChartProps, type ChartTheme } from "./shared";
 
 /** points: how much of the total this part adds (they sum to `total`). `label` goes in the legend, so put the weight in it. */
 export interface RacePart { key: string; label: string; points: number }
@@ -11,23 +11,24 @@ interface Props extends ChartProps { rows: RaceStackRow[]; max?: number; totalLa
 const partColor = (i: number, t: ChartTheme) => t.series[i] ?? [t.axis, t.context][(i - t.series.length) % 2];
 
 /** What each total is made of: one stacked bar per player. Any number of parts, in the order first seen. */
-export default function RaceStack({ rows, max = 100, totalLabel = "Race Score", onPick, ...size }: Props) {
+export default function RaceStack({ rows: all, max = 100, totalLabel = "Race Score", onPick, ...size }: Props) {
   const c = useChart(size), { W, theme: t } = c;
-  if (!rows.length) return <NoChart>The race table isn't built yet.</NoChart>;
-  const phone = W < 480, keys = [...new Map(rows.flatMap((r) => r.parts).map((p) => [p.key, p.label]))];
+  if (!all.length) return <NoChart>The race table isn't built yet.</NoChart>;
+  const phone = W < 480, keys = [...new Map(all.flatMap((r) => r.parts).map((p) => [p.key, p.label]))];
   const lg = legend(keys.map(([, label], i) => ({ label, color: partColor(i, t) })), W, t.ink2);
-  const L = phone ? 0 : Math.min(220, Math.max(...rows.map((r) => Math.max(textWidth(r.name, 13, 600), textWidth(r.club ?? "", 11)))) + 42), rowH = phone ? 46 : 36, bh = 20;
+  const fit = fitRows(c, all.length, c.fixed && phone ? 40 : phone ? 46 : 36, lg.h + 22, 60), rowH = fit.rowH, bh = Math.max(20, Math.min(30, rowH - 20)), rows = all.slice(0, fit.n);
+  const L = phone ? 0 : Math.min(220, Math.max(...rows.map((r) => Math.max(textWidth(r.name, 13, 600), textWidth(r.club ?? "", 11)))) + 42);
   const X = linear(0, max, L, W - 48), y1 = lg.h + rows.length * rowH;
   const marks: Mark[] = rows.map((r, i) => ({ x: 0, y: lg.h + i * rowH, w: W, h: rowH, pick: r.pick, tip: { title: r.name, note: r.club, lines: [{ label: totalLabel, value: r.total.toFixed(1) },
     ...r.parts.map((p) => ({ label: p.label, value: p.points.toFixed(1), color: partColor(keys.findIndex(([k]) => k === p.key), t) }))] } }));
   return (
-    <Frame c={c} H={y1 + 22} marks={marks} onPick={onPick} label={`${totalLabel}: ${rows.map((r) => `${r.name} ${r.total.toFixed(1)}`).join(", ")}`}>
+    <Frame c={c} H={y1 + (fit.note ? 42 : 22)} marks={marks} onPick={onPick} label={`${totalLabel}: ${rows.map((r) => `${r.name} ${r.total.toFixed(1)}`).join(", ")}`}>
       {(on) => (
         <>
           {lg.node}
           {[0, 25, 50, 75, 100].map((f) => { const v = (f * max) / 100; return <g key={f}><line x1={X(v)} x2={X(v)} y1={lg.h} y2={y1} stroke={t.grid} /><T x={X(v)} y={y1 + 12} anchor={f === 0 && phone ? "start" : "middle"} fill={t.ink2}>{v}</T></g>; })}
           {rows.map((r, i) => {
-            const top = lg.h + i * rowH, y = top + (phone ? 21 : (rowH - bh) / 2);
+            const top = lg.h + i * rowH, y = top + (phone ? 19 : (rowH - bh) / 2);
             let at = 0;
             return (
               <g key={r.name}>
@@ -48,6 +49,7 @@ export default function RaceStack({ rows, max = 100, totalLabel = "Race Score", 
               </g>
             );
           })}
+          {fit.note && <T x={0} y={y1 + 32} fill={t.ink2}>{fit.note}</T>}
         </>
       )}
     </Frame>

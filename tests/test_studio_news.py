@@ -38,6 +38,8 @@ def test_parse_finds_full_names_surnames_and_stats(store):
 def test_parse_accents_typos_and_ambiguity(store):
     assert studio.parse(store, "rodrigo hernandez radar")["players"] == ["Rodrigo Hernández"]
     assert studio.parse(store, "havrtz xg")["players"] == ["Kai Havertz"]           # close spelling
+    beste = DataStore(players_raw=store.players.assign(player=["Jan-Niklas Beste", *NAMES[1:]]))
+    assert studio.parse(beste, "best striker ever")["players"] == []                # a common word isn't a typo of a name
     r = studio.parse(store, "Foden vs Rodrigues scatter xg and carries")
     assert r["chart"] == "scatter" and r["stats"] == ["xg_per90", "prgc_per90"]
 

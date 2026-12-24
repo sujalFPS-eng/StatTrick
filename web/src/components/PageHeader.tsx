@@ -29,7 +29,7 @@ interface Props {
 export default function PageHeader({ title, eyebrow, finding, tone = "white", motif, actions, children }: Props) {
   return (
     <section className={`page-head ${tone}`}>
-      {motif && <svg className="motif" viewBox="0 0 200 200" aria-hidden="true">{MOTIFS[motif]}</svg>}
+      {motif && <div className="motif-box" aria-hidden="true"><svg className="motif" viewBox="0 0 200 200">{MOTIFS[motif]}</svg></div>}
       <div className="page-head-main">
         <div className="page-head-text">
           {eyebrow && <div className="eyebrow">{eyebrow}</div>}

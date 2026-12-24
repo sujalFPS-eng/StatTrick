@@ -1,5 +1,5 @@
 import Frame, { T, type Mark } from "./Frame";
-import { barPath, linear } from "./geometry";
+import { barPath, linear, textWidth } from "./geometry";
 import { useChart, type ChartProps } from "./shared";
 
 /** value and marker are shares, 0 to 1. */
@@ -19,7 +19,7 @@ export default function AccuracyBars({ rows, ...size }: { rows: AccuracyRow[] } 
           <path d={barPath(0, X(r.value * c.grow), at[i] + 22, 18)} fill={t.series[0]} />
           <T x={W} y={at[i] + 31} anchor="end" size={14} weight={700} fill={t.ink}>{pc(r.value)}</T>
           {r.marker && <g><line x1={X(r.marker.value)} x2={X(r.marker.value)} y1={at[i] + 17} y2={at[i] + 47} stroke={t.surface} strokeWidth="4" /><line x1={X(r.marker.value)} x2={X(r.marker.value)} y1={at[i] + 17} y2={at[i] + 47} stroke={t.ink} strokeWidth="1.5" strokeDasharray="4 3" />
-            <T x={Math.min(X(r.marker.value) + 6, W - 200)} y={at[i] + 52} fill={t.ink2}>{`${r.marker.label}: ${pc(r.marker.value)}`}</T></g>}
+            {(() => { const s = `${r.marker.label}: ${pc(r.marker.value)}`, x = X(r.marker.value), left = x + 6 + textWidth(s) > W; return <T x={x + (left ? -6 : 6)} anchor={left ? "end" : "start"} y={at[i] + 52} fill={t.ink2}>{s}</T>; })()}</g>}
         </g>
       ))}
     </Frame>

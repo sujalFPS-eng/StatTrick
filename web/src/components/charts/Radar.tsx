@@ -7,8 +7,9 @@ export default function Radar({ axes, series, ...size }: { axes: string[]; serie
   const c = useChart(size), { W, theme: t } = c, n = axes.length;
   if (n < 3) return <NoChart>Too few shared stats to draw a radar.</NoChart>;
   const ang = (i: number) => -Math.PI / 2 + (2 * Math.PI * i) / n, labels = axes.map((a) => wrapText(a, W < 420 ? 76 : 110));
-  const R = Math.min(150, ...labels.map((l, i) => { const cos = Math.abs(Math.cos(ang(i))); return cos < 0.12 ? 150 : (W / 2 - Math.max(...l.map((x) => textWidth(x))) - 2) / cos - 14; }));
-  const lg = legend(series.length > 1 ? series.map((s, k) => ({ label: s.name, color: t.series[k] })) : [], W, t.ink2), cx = W / 2, cy = lg.h + R + 34, pt = (i: number, v: number) => polar(cx, cy, (R * v) / 100, ang(i));
+  const lg = legend(series.length > 1 ? series.map((s, k) => ({ label: s.name, color: t.series[k] })) : [], W, t.ink2);
+  const R = Math.min(150, c.H ? Math.max(60, (c.H - lg.h - 68) / 2) : 150, ...labels.map((l, i) => { const cos = Math.abs(Math.cos(ang(i))); return cos < 0.12 ? 150 : (W / 2 - Math.max(...l.map((x) => textWidth(x))) - 2) / cos - 14; }));
+  const cx = W / 2, cy = lg.h + R + 34, pt = (i: number, v: number) => polar(cx, cy, (R * v) / 100, ang(i));
   const marks: Mark[] = axes.map((a, i) => { const [x, y] = pt(i, Math.max(...series.map((s) => s.values[i] ?? 0))); return { x, y: y - 5, tip: { title: a, lines: series.map((s, k) => ({ label: series.length > 1 ? s.name : "percentile", value: ordinal(s.values[i] ?? 0), color: series.length > 1 ? t.series[k] : undefined })) } }; });
   return (
     <Frame c={c} H={cy + R + 34} marks={marks} label={`Percentile radar: ${series.map((s) => `${s.name}, ${axes.map((a, i) => `${a} ${s.values[i]}`).join(", ")}`).join("; ")}`}>

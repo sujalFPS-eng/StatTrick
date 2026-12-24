@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import PlayerSearch from "./PlayerSearch";
 import { Freshness } from "./PageHeader";
+import ShareProvider from "./share/ShareProvider";
 import { enc, url, useApi, type Meta } from "../lib/api";
 import { useShortlist } from "../lib/shortlist";
 
@@ -78,7 +79,7 @@ export default function Layout() {
         {menu && <PhoneMenu close={() => { setMenu(false); menuBtn.current?.focus(); }} />}
       </header>
       <main>
-        <Outlet />
+        <ShareProvider><Outlet /></ShareProvider>
       </main>
       <footer>
         <Freshness /> <Link to="/methodology">How it works</Link><br />

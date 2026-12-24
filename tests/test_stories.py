@@ -16,10 +16,11 @@ from tests.test_api import make_players
 
 
 def race():
-    rows = [{"player_name": f"Regular {i}", "team_title": "X", "games": 10, "g_plus_a": 5 + i % 3, "xG": 3.0, "xA": 2.0 + i % 3,
+    rows = [{"player_name": f"Regular {i}", "team_title": "X", "games": 10, "time": 800, "goals": 3, "g_plus_a": 5 + i % 3, "xG": 3.0, "xA": 2.0 + i % 3,
              "season": "2026-2027"} for i in range(25)]
-    rows += [{"player_name": "Club1 ST10", "team_title": "Club1,Club2", "games": 11, "g_plus_a": 14, "xG": 5.0, "xA": 1.5, "season": "2026-2027"},
-             {"player_name": "Unlinked Man", "team_title": "X", "games": 9, "g_plus_a": 1, "xG": 5.0, "xA": 1.0, "season": "2026-2027"}]
+    rows += [{"player_name": "Club1 ST10", "team_title": "Club1,Club2", "games": 11, "time": 900, "goals": 9, "g_plus_a": 14, "xG": 5.0, "xA": 1.5, "season": "2026-2027"},
+             {"player_name": "Unlinked Man", "team_title": "X", "games": 9, "time": 700, "goals": 0, "g_plus_a": 1, "xG": 5.0, "xA": 1.0, "season": "2026-2027"},
+             {"player_name": "Lucky Sub", "team_title": "X", "games": 10, "time": 300, "goals": 14, "g_plus_a": 15, "xG": 1.0, "xA": 0.5, "season": "2026-2027"}]
     return pd.DataFrame(rows)
 
 
@@ -44,9 +45,9 @@ def by_kind(store):
 def test_hooks_carry_the_data(store):
     s = by_kind(store)
     assert s["underpriced_u23"]["hook"] == "The model prices Club4 WINGER8 at €32M. The market says €8.0M."
-    assert s["hot"]["hook"] == "Club1 ST10 has 14 goals and assists from chances worth 6.5."
+    assert s["hot"]["hook"] == "Club1 ST10 has 14 goals and assists this season, from chances worth 6.5."
     assert "Club1 / Club2" in s["hot"]["detail"] and s["hot"]["players"] == ["Club1 ST10"]
-    assert s["cold"]["hook"] == "Unlinked Man has 1 goal or assist from chances worth 6.0."
+    assert s["cold"]["hook"] == "Unlinked Man has 1 assist and no goals this season, from chances worth 6.0."
     assert s["cold"]["players"] == [] and s["cold"]["link"] == "/ballon-dor"      # no page to link to
     names = {p["name"] for p in s["hot"]["chart"]["points"]}
     for k, hero in (("hot", "Club1 ST10"), ("cold", "Unlinked Man")):              # the chart marks the player the hook is about
@@ -54,6 +55,20 @@ def test_hooks_carry_the_data(store):
     assert s["faller"]["hook"] == "Club6 CM6 was valued at €60M in June 2026. Our forecast a year on: €30M."
     assert s["faller"]["chart"]["series"][0]["forecast"]["date"] == "2027-06-01"
     assert "riser" not in s                                                       # no value history to draw it from
+
+
+def test_football_sense(store):
+    s = by_kind(store)
+    assert "Lucky Sub" not in {p["name"] for p in s["hot"]["chart"]["points"]}       # five full games before finishing counts
+    if "clone" in s:
+        assert store.row(s["clone"]["players"][1])["age_clean"] < stories.CLONE_MAX_AGE
+        assert s["clone"]["chart"]["basis_position"] == store.row(s["clone"]["players"][0])["pos_clean"]
+
+
+def test_a_player_who_moved_since_the_valuation_says_so():
+    moved = pd.Series({"squad": "Paris S-G", "tm_club": "Old FC", "tm_club_mismatch": 1})
+    assert stories._priced_elsewhere(moved) == "Priced while at Old FC, now at PSG."
+    assert stories._priced_elsewhere(moved.replace({1: 0})) is None
 
 
 def test_every_story_is_complete(store):

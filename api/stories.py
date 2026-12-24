@@ -28,6 +28,10 @@ BIG_PRICE_M = 50.0
 STARS = 12
 CLONE_MAX_PRICE = 0.4          # a cheap clone costs at most this share of the star's price
 CLONE_MIN_SIMILARITY = 85.0
+CLONE_MAX_AGE = 28             # nobody replaces a star with a 33-year-old
+MIN_RACE_MINUTES = 450         # five full games this season before finishing means anything
+
+CLUB_NAMES = {"Paris S-G": "PSG", "Manchester Utd": "Manchester United", "Gladbach": "Mönchengladbach"}      # as a commentator says them
 
 _lock = threading.Lock()
 
@@ -43,6 +47,17 @@ def eur(v: float) -> str:
 
 def _player_url(p: str) -> str:
     return f"/player/{quote(p)}"
+
+
+def _club(name) -> str:
+    return CLUB_NAMES.get(str(name), str(name))
+
+
+def _priced_elsewhere(r) -> str | None:
+    """Values stop in June: a player who moved since then was priced at the old club."""
+    if r.get("tm_club_mismatch") == 1 and isinstance(r.get("tm_club"), str):
+        return f"Priced while at {r['tm_club']}, now at {_club(r['squad'])}."
+    return None
 
 
 def _story(kind: str, hook: str, detail: str, players: list[str], chart: dict, link: str, as_of: str | None,
@@ -80,9 +95,9 @@ def _underpriced_u23(store, pool, as_of):
         return None
     r = u.iloc[0]
     return _story("underpriced_u23", f"The model prices {r['player']} at {eur(r['predicted_value_m'])}. The market says {eur(r['actual_value_m'])}.",
-                  f"Age {int(r['age_clean'])}, {r['squad']}. The model's fair range starts at {eur(r['pred_value_low_m'])}: "
+                  f"Age {int(r['age_clean'])}, {_club(r['squad'])}. The model's fair range starts at {eur(r['pred_value_low_m'])}: "
                   "no other under-23 with this much data sits further below theirs.",
-                  [r["player"]], _price_rows(u.head(5)), _player_url(r["player"]), as_of)
+                  [r["player"]], _price_rows(u.head(5)), _player_url(r["player"]), as_of, caveat=_priced_elsewhere(r))
 
 
 def _big_price_gap(store, pool, as_of):
@@ -95,7 +110,15 @@ def _big_price_gap(store, pool, as_of):
     return _story("big_price_gap", f"{r['player']} is priced at {eur(r['actual_value_m'])}. On output, the model says {eur(r['predicted_value_m'])}.",
                   f"{eur(abs(r['actual_value_m'] - r['predicted_value_m']))} {side} the model, the widest gap among players priced "
                   f"at {eur(BIG_PRICE_M)} or more.", [r["player"]], _price_rows(b.head(5)), _player_url(r["player"]), as_of,
-                  caveat="The model sees age, minutes, output, league and position. It doesn't see fame, trophies or contracts.")
+                  caveat=" ".join(filter(None, ["The model sees age, minutes, output, league and position. It doesn't see fame, trophies or contracts.",
+                                                 _priced_elsewhere(r)])))
+
+
+def _season_date(store) -> str:
+    """"2026-2027, up to 11 games": how far this season's numbers go."""
+    race, games = store.race, services.stats_rounds(store)
+    season = str(race["season"].iloc[0]) if race is not None and len(race) and "season" in race.columns else store.current_season or "This season"
+    return f"{season}, up to {games} games" if games else season
 
 
 def _finishing(store, pool, as_of):
@@ -104,13 +127,13 @@ def _finishing(store, pool, as_of):
     if race is None or race.empty or not {"xG", "xA", "g_plus_a", "games", "player_name"} <= set(race.columns):
         return []
     r = race.assign(x=_num(race["xG"]) + _num(race["xA"]), y=_num(race["g_plus_a"])).dropna(subset=["x", "y"])
+    if "time" in r.columns:
+        r = r[_num(r["time"]) >= MIN_RACE_MINUTES]
     r = r.assign(d=r["y"] - r["x"]).sort_values("d", ascending=False)
     if len(r) < 20:
         return []
     link = services._name_linker(store.players["player"])
-    games = services.stats_rounds(store)
-    season = str(race["season"].iloc[0]) if "season" in race.columns else "this season"
-    when = f"{season}, up to {games} games"
+    when = _season_date(store)
     chart_pool = pd.concat([r.head(3), r.tail(3), r.sort_values("y", ascending=False).head(40)]).drop_duplicates("player_name")
     chart_pool["player_name"] = [link(n) or n for n in chart_pool["player_name"]]
     points = to_records(chart_pool.rename(columns={"player_name": "name", "team_title": "sub"})[["name", "sub", "x", "y"]])
@@ -118,17 +141,18 @@ def _finishing(store, pool, as_of):
     for kind, row, others in [("hot", r.iloc[0], r.head(3)), ("cold", r.iloc[-1], r.tail(3).iloc[::-1])]:
         name = link(row["player_name"]) or row["player_name"]
         n = int(row["y"])
-        noun = "goal or assist" if n == 1 else "goals and assists"
+        did = f"{n} goals and assists" if n > 1 else "no goals or assists" if n == 0 else "1 goal or assist" if "goals" not in r.columns \
+            else "1 goal and no assists" if int(row["goals"]) == 1 else "1 assist and no goals"
         ahead = f"{abs(row['d']):.1f} {'more' if kind == 'hot' else 'fewer'} than expected"
         out.append(_story(
-            kind, f"{name} has {n} {noun} from chances worth {row['x']:.1f}.",
+            kind, f"{name} has {did} this season, from chances worth {row['x']:.1f}.",
             f"{str(row['team_title']).replace(',', ' / ')}, {int(row['games'])} games. {ahead}, the furthest {'above' if kind == 'hot' else 'below'} "
-            "of any regular in the top five leagues.",
+            f"of anyone with {MIN_RACE_MINUTES}+ minutes in the top five leagues.",
             [name] if link(row["player_name"]) else [],
             {"type": "scatter", "points": points, "highlight": [link(n) or n for n in others["player_name"]], "diagonal": True,
              "x_label": "Expected goals + assists", "y_label": "Goals + assists"},
             _player_url(name) if link(row["player_name"]) else "/ballon-dor", when,
-            caveat="Expected = xG + xA. Early-season gaps this size usually shrink.", key=name))
+            caveat="Chances = xG + xA, the player's own shots and the ones they set up. Early-season gaps this size usually shrink.", key=name))
     return out
 
 
@@ -137,13 +161,14 @@ def _clone(store, pool, as_of):
     if store.sim_engine is None:
         return None
     price = dict(zip(pool["player"], _num(pool["actual_value_m"])))
+    age = dict(zip(pool["player"], _num(pool["age_clean"]))) if "age_clean" in pool.columns else {}
     best = None
     for star in pool.sort_values("actual_value_m", ascending=False)["player"].head(STARS):
         res = store.sim_engine.find_similar_players(star, top_n=40, same_position=True)
         if not isinstance(res, pd.DataFrame) or res.empty:
             continue
         res = res.assign(sim=_pct_str(res["Similarity Score"]))
-        res = res[res["Player"].map(lambda p, s=star: price.get(p, 1e9) <= CLONE_MAX_PRICE * price[s]) & (res["sim"] >= CLONE_MIN_SIMILARITY)]
+        res = res[res["Player"].map(lambda p, s=star: price.get(p, 1e9) <= CLONE_MAX_PRICE * price[s] and age.get(p, 0) < CLONE_MAX_AGE) & (res["sim"] >= CLONE_MIN_SIMILARITY)]
         if len(res) and (best is None or res["sim"].max() > best[2]):
             top = res.sort_values("sim", ascending=False).iloc[0]
             best = (star, top["Player"], float(top["sim"]))
@@ -156,11 +181,11 @@ def _clone(store, pool, as_of):
              "lv": services.to_records(pd.DataFrame([{"v": a.get(s)}]))[0]["v"],
              "rv": services.to_records(pd.DataFrame([{"v": b.get(s)}]))[0]["v"]} for s in default_stats(store, star, "butterfly")]
     return _story("clone", f"{clone} is a {sim:.0f}% style match for {star}. Price: {eur(price[clone])} against {eur(price[star])}.",
-                  f"{b['squad']}, age {int(b['age_clean'])}. The closest style match under {CLONE_MAX_PRICE:.0%} of the price "
+                  f"{_club(b['squad'])}, age {int(b['age_clean'])}. The closest style match under {CLONE_MAX_AGE} and {CLONE_MAX_PRICE:.0%} of the price "
                   f"for any of the {STARS} most valuable players.", [star, clone],
-                  {"type": "butterfly", "left": star, "right": clone, "rows": rows},
+                  {"type": "butterfly", "left": star, "right": clone, "rows": rows, "basis_position": pos},
                   "/compare?" + urlencode([("player", star), ("player", clone)], quote_via=quote), as_of,
-                  caveat="Similarity describes style, not quality.")
+                  caveat=" ".join(filter(None, ["Similarity describes style, not quality.", _priced_elsewhere(b)])))
 
 
 def _squads(store) -> pd.DataFrame:
@@ -172,15 +197,16 @@ def _squads(store) -> pd.DataFrame:
 
 def _club_premium(store, pool, as_of):
     t = _squads(store)
+    n_clubs = len(t)
     t = t[t["mv"] > t["pv"]]
     if t.empty:
         return None
     t = t.reindex((t["mv"] - t["pv"]).sort_values(ascending=False).index)
     club, r = t.index[0], t.iloc[0]
-    rows = [{"name": c, "sub": f"{int(x['n'])} players", "a": float(x["mv"]), "b": float(x["pv"]), "low": None, "high": None}
+    rows = [{"name": _club(c), "sub": f"{int(x['n'])} players", "a": float(x["mv"]), "b": float(x["pv"]), "low": None, "high": None}
             for c, x in t.head(5).iterrows()]
-    return _story("club_premium", f"The market prices {club}'s squad at {eur(r['mv'])}. On output, the model says {eur(r['pv'])}.",
-                  f"{eur(r['mv'] - r['pv'])} above the model across {int(r['n'])} players, the most of any club.", [],
+    return _story("club_premium", f"The market prices {int(r['n'])} {_club(club)} players at {eur(r['mv'])}. On output, the model says {eur(r['pv'])}.",
+                  f"{eur(r['mv'] - r['pv'])} above the model, the widest gap of the {n_clubs} clubs with at least {MIN_SQUAD} players in our data.", [],
                   {"type": "dumbbell", "rows": rows, "a_label": "Market price", "b_label": "Model price"},
                   f"/team/{quote(club)}", as_of, club=club,
                   caveat="Adds up each player's middle estimate, which runs a little low for a whole squad.")
@@ -204,11 +230,12 @@ def _forecasts(store, pool, as_of):
         fc = to_records(pd.DataFrame([{"date": end.replace(year=end.year + 1, day=min(end.day, 28)).isoformat(),
                                        "value": r["forecast_value_m"], "low": r.get("forecast_low_m"), "high": r.get("forecast_high_m")}]))[0]
         out.append(_story(kind, f"{r['player']} was valued at {eur(r['forecast_base_value_m'])} in {end:%B %Y}. Our forecast a year on: {eur(r['forecast_value_m'])}.",
-                          f"{r['squad']}, age {int(r['age_clean'])}. {r['forecast_change_pct']:+.0f}%, the biggest forecast {'rise' if up else 'fall'} "
+                          f"{_club(r['squad'])}, age {int(r['age_clean'])}. {r['forecast_change_pct']:+.0f}%, the biggest forecast {'rise' if up else 'fall'} "
                           f"among players worth {eur(floor)} or more.".replace("-", "−"), [r["player"]],
                           {"type": "value", "series": [{"player": r["player"], "points": pts, "forecast": fc}]},
                           _player_url(r["player"]), as_of,
-                          caveat=f"Likely range {eur(r['forecast_low_m'])} to {eur(r['forecast_high_m'])}." if pd.notna(r.get("forecast_low_m")) else None))
+                          caveat=" ".join(filter(None, [f"Likely range {eur(r['forecast_low_m'])} to {eur(r['forecast_high_m'])}." if pd.notna(r.get("forecast_low_m")) else None,
+                                                        _priced_elsewhere(r)])) or None))
     return out
 
 
@@ -223,25 +250,27 @@ def _young_league(store, pool, as_of):
     return _story("young_league", f"The {lg} has {n.iloc[0]} under-23s priced below the model's fair range, the most of any top-five league."
                   if lg in ("Premier League", "Bundesliga") else
                   f"{lg} has {n.iloc[0]} under-23s priced below the model's fair range, the most of any top-five league.",
-                  "Share of each league's under-23s: " + ", ".join(f"{k} {v} of {total[k]}" for k, v in n.items()) + ".", [],
+                  "Out of all the under-23s we price: " + ", ".join(f"{k} {v} of {total[k]}" for k, v in n.items()) + ".", [],
                   {"type": "bars", "rows": [{"name": k, "value": int(v)} for k, v in n.items()], "highlight": [lg],
                    "value_label": "Under-23s priced below their fair range"}, "/screener", as_of, key=lg)
 
 
 def _squad_ages(store, pool, as_of):
     t = _squads(store).sort_values("age")
+    when = _season_date(store)
     out = []
     for kind, i in [("oldest_squad", -1), ("youngest_squad", 0)]:
         if len(t) < 10 or t["age"].iloc[i] == t["age"].iloc[-2 if i else 1]:
             continue
         club, r = t.index[i], t.iloc[i]
         a = store.players[(store.players["squad"] == club) & store.players["active_now"].astype(bool)]
-        points = to_records(a[["player", "squad", "age_clean", "actual_value_m"]].rename(columns={"age_clean": "x", "actual_value_m": "size"}))
+        points = to_records(a[["player", "squad", "age_clean"]].rename(columns={"age_clean": "x"}))
         old = kind == "oldest_squad"
-        out.append(_story(kind, f"{club} have the {'oldest' if old else 'youngest'} squad in the top five leagues: median age {r['age']:.1f}.",
-                          f"{int(r['n'])} players with minutes this season. The middle club's median is {t['age'].median():.1f}.", [],
-                          {"type": "swarm", "points": points, "picked": [], "x_label": "Age"}, f"/team/{quote(club)}", as_of, club=club,
-                          caveat="Counts players in our database with minutes this season."))
+        named = a.sort_values("age_clean", ascending=not old)["player"].head(3).tolist()
+        out.append(_story(kind, f"Half of the {_club(club)} squad is {int(r['age'])} or {'older' if old else 'younger'}: the {'oldest' if old else 'youngest'} we track in the top five leagues.",
+                          f"Median age {r['age']:.1f}, against {t['age'].median():.1f} at the middle club. {int(r['n'])} players with minutes this season.", [],
+                          {"type": "swarm", "points": points, "picked": named, "x_label": "Age"}, f"/team/{quote(club)}", when, club=club,
+                          caveat=f"Among the {len(t)} clubs with at least {MIN_SQUAD} players in our data."))
     return out
 
 

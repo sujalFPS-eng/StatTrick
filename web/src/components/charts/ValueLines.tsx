@@ -31,7 +31,7 @@ export default function ValueLines({ series, kind = "time", yFormat = eurTick, t
   const Y = ay.scale(H - B, top);
   // name lines at their ends only if the ends sit apart; otherwise the legend does it
   const ys2 = ends0.map((e) => Y(e.y)).sort((a, b) => a - b), named = many && ys2.every((y, i) => !i || y - ys2[i - 1] >= 13);
-  const L = leftMargin(ay, yFormat), R = named ? Math.max(...ends0.map((e) => textWidth(e.text, 12, 600))) + 16 : 16;
+  const L = leftMargin(ay, yFormat), R = named ? Math.max(...ends0.map((e) => textWidth(e.text, 12, 600))) + 16 : kind === "steps" ? 24 : 16;
   const X0 = linear(t0, t1, L + (kind === "steps" ? 12 : 0), W - R), X = (x: string) => X0(time(x));
   const years = kind === "time" ? Array.from({ length: new Date(t1).getUTCFullYear() - new Date(t0).getUTCFullYear() }, (_, i) => new Date(t0).getUTCFullYear() + 1 + i) : [];
   const gap = kind === "time" ? (W - L - R) / (years.length || 1) : (W - L - R) / (steps.length - 1 || 1), every = Math.max(1, Math.ceil((kind === "time" ? 40 : 58) / gap));

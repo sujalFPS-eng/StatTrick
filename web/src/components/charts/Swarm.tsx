@@ -22,13 +22,13 @@ export default function Swarm({ points, picked = [], xLabel, rows, band, xFormat
   const ax = axis(points.length ? [...points.map((p) => p.x), ...(band ? [band.from, band.to] : [])] : [0, 1], W < 480 ? 4 : 6);
   const X = ax.scale(L, W - R);
   const pickedPts = picked.map((n) => points.find((p) => p.player === n)).filter((p): p is SwarmPoint => !!p);
-  const maxH = rows ? 90 : 200;
+  const maxH = rows ? 90 : c.fixed && c.H ? Math.max(120, c.H - 150) : 200;
 
   const laid = useMemo(() => lanes.map((lane) => {
     const pts = points.filter((p) => !rows || p.row === lane);
     // shrink the dots until the pile fits; if it still doesn't, squeeze it
-    for (const r of top > 0 ? [0] : [4, 3, 2.5]) {
-      const rs = pts.map((p) => (picked.includes(p.player) ? 8 : r || 4 + 8 * Math.sqrt((p.size ?? 0) / top)));
+    for (const r of top > 0 ? [0] : points.length < 40 ? (c.fixed ? [10, 7, 4, 2.5] : [8, 6, 4, 2.5]) : [4, 3, 2.5]) {
+      const rs = pts.map((p) => (picked.includes(p.player) ? Math.max(8, r) : r || 4 + 8 * Math.sqrt((p.size ?? 0) / top)));
       const ys = packSwarm(pts.map((p) => X(p.x)), rs), h = pts.length ? Math.max(...ys.map((y, i) => Math.abs(y) + rs[i])) * 2 : 0;
       if (h <= maxH || r === 2.5 || r === 0) return { pts, rs, ys: h > maxH ? ys.map((y) => (y * maxH) / h) : ys, h: Math.min(h, maxH) };
     }

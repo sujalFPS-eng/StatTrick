@@ -19,7 +19,6 @@ export { default as StudioChart } from "./StudioChart";
 export { default as Swarm, type SwarmPoint } from "./Swarm";
 export { default as Treemap, type TreemapItem } from "./Treemap";
 export { default as ValueLines, type LinePoint, type LineSeries } from "./ValueLines";
-export { BandBar, PoolScatter, RaceTrend, SeasonLines, ValueLine, ValueScatter, type Dot } from "./legacy";
 export { eurTick, numTick, signedEur } from "./axes";
 export { median, niceTicks, placeLabels, surname } from "./geometry";
 export { ChartThemeContext, LIGHT, NIGHT, POS_SLOT, SERIES, STAT_GROUP, statGroup, useWidth, type ChartProps, type ChartTheme } from "./shared";

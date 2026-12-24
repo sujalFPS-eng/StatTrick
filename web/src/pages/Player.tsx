@@ -1,11 +1,13 @@
+import { ordinal } from "../components/charts/shared";
 import { PlayerNews } from "./News";
 import { useEffect, useState } from "react";
-import { Link, Navigate, useParams } from "react-router-dom";
-import { enc, getJson, url, useApi, type Clone, type Fit, type Meta, type PlayerDetail, type Row, type SearchHit, type ValueHistory } from "../lib/api";
-import { eur, int, label, pct, POSITIONS, short, years } from "../lib/format";
+import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
+import { enc, getJson, url, useApi, type Clone, type Fit, type Meta, type PlayerDetail, type Row, type SearchHit, type StudioData, type ValueHistory } from "../lib/api";
+import { eur, int, label, monthYear, pct, POS_UNIT, posName, posPlural, season, short, UNITS, years } from "../lib/format";
 import { useShortlist } from "../lib/shortlist";
-import { BandBar, Radar, ValueLine } from "../components/charts";
+import { eurTick, FactorBars, LIGHT, numTick, Pizza, Radar, Sparkline, surname, Swarm, ValueLines, whyFactors } from "../components/charts";
 import DataTable from "../components/DataTable";
+import { nOf, pizzaSlices, PlotCard, STATS, useDates } from "../components/pages/bits";
 import { ErrorBox, Loading } from "../components/Status";
 
 /** /player with no name: open the same default as the Streamlit app. */
@@ -26,7 +28,7 @@ export default function Player() {
   const { name = "" } = useParams();
   const detail = useApi<PlayerDetail>(url(`/players/${enc(name)}`));
   if (detail.loading) return <Loading what={`Loading ${name}`} />;
-  if (detail.error || !detail.data) return <ErrorBox error={detail.error ?? "unknown error"} />;
+  if (detail.error || !detail.data) return <ErrorBox error={detail.error ?? "unknown error"} retry={detail.retry} />;
   return <PlayerView key={name} d={detail.data} />;
 }
 
@@ -35,8 +37,8 @@ function PlayerView({ d }: { d: PlayerDetail }) {
   const sl = useShortlist();
   const [first, ...rest] = p.player.split(" ");
   const surplus = p.surplus_value_m ?? 0;
-  const band = p.outside_band === 1 ? ["Priced below fair band", ""] : p.outside_band === -1 ? ["Priced above fair band", "orange"] : ["Fair price · inside band", ""];
-  const tiles = d.radar.filter((r) => r.percentile != null).slice(0, 6);
+  const band = p.outside_band === 1 ? ["Priced below the fair range", ""] : p.outside_band === -1 ? ["Priced above the fair range", "orange"] : ["Fair price, inside the range", ""];
+  const tiles = (p.pos_clean === "GK" ? pizzaSlices(d).map((s) => ({ stat: s.stat, percentile: s.pct })) : d.radar).filter((r) => r.percentile != null).slice(0, 6);
 
   return (
     <>
@@ -49,7 +51,7 @@ function PlayerView({ d }: { d: PlayerDetail }) {
             <circle cx="100" cy="100" r="90" fill="none" stroke="#fff" strokeWidth="6" /><line x1="100" y1="10" x2="100" y2="190" stroke="#fff" strokeWidth="6" /><circle cx="100" cy="100" r="28" fill="none" stroke="#fff" strokeWidth="6" />
           </svg>
           <div className="chips">
-            <span className="chip">{POSITIONS[p.pos_clean] ?? p.pos_clean}</span>
+            <span className="chip">{posName(p.pos_clean)}</span>
             <Link className="chip" to={`/team/${enc(p.squad)}`}>{p.squad}</Link>
             <span className="chip">{p.league}</span>
           </div>
@@ -69,7 +71,7 @@ function PlayerView({ d }: { d: PlayerDetail }) {
         <section className="card" style={{ flex: "1 1 300px" }}>
           <h2 className="eyebrow">Price check</h2>
           <div className="big-num">{eur(p.predicted_value_m)}</div>
-          <div className="muted">model value vs <strong style={{ color: "var(--ink)" }}>{eur(p.actual_value_m)}</strong> market</div>
+          <div className="muted">model price against <strong style={{ color: "var(--ink)" }}>{eur(p.actual_value_m)}</strong> market</div>
           <span className={`chip ${band[1]}`} style={{ alignSelf: "flex-start", padding: "8px 14px", fontSize: 14 }}>{band[0]}</span>
           <div className="small muted">
             {surplus >= 0 ? "Model sees " : "Market pays "}<strong>{eur(Math.abs(surplus))}</strong>{surplus >= 0 ? " more than the price" : " more than the model"}
@@ -92,15 +94,18 @@ function PlayerView({ d }: { d: PlayerDetail }) {
               </div>
             ))}
           </div>
-          <div className="small muted">Percentile among {(POSITIONS[p.pos_clean] ?? p.pos_clean).toLowerCase()}s, per 90 minutes</div>
+          <div className="small muted">Percentile among {posPlural(p.pos_clean)}, per 90 minutes</div>
         </section>
         <ForecastCard p={p} />
         <FitCard player={p.player} home={p.squad} />
       </div>
 
-      <ValueCard player={p.player} p={p} />
+      <div className={d.why ? "split-7-5" : "stack"} id="why">
+        <ValueCard player={p.player} p={p} />
+        {d.why && <WhyCard d={d} />}
+      </div>
       <Clones player={p.player} />
-      <FormCard player={p.player} />
+      <FormCard player={p.player} unit={POS_UNIT[p.pos_clean]} />
       <StatsCard d={d} />
       <PlayerNews player={p.player} />
     </>
@@ -117,8 +122,8 @@ function ForecastCard({ p }: { p: PlayerDetail["profile"] }) {
       ) : (
         <>
           <div className="big-num" style={{ fontSize: 48 }}>{eur(p.forecast_value_m)}</div>
-          <div className="muted">{pct(chg)} from {eur(p.forecast_base_value_m)}{p.forecast_base_date ? ` (valued ${p.forecast_base_date})` : ""}</div>
-          <div className="small muted">Likely range {eur(p.forecast_low_m)} – {eur(p.forecast_high_m)}. Predicts Transfermarkt's next valuation from its history, age, club and output.</div>
+          <div className="muted">{pct(chg)} from {eur(p.forecast_base_value_m)}{p.forecast_base_date ? ` (${monthYear(p.forecast_base_date)})` : ""}</div>
+          <div className="small muted">Likely range {eur(p.forecast_low_m)} – {eur(p.forecast_high_m)}. Predicts Transfermarkt's next valuation from past prices, age, club and output.</div>
         </>
       )}
     </section>
@@ -135,7 +140,7 @@ function FitCard({ player, home }: { player: string; home: string }) {
       <h2>Club fit</h2>
       <div className="big-num" style={{ fontSize: 72, color: "#FF9A4D" }}>{fit.data ? (fit.data.fit_score == null ? "—" : Math.round(fit.data.fit_score)) : "…"}</div>
       <div className="muted" style={{ lineHeight: 1.5 }}>
-        {fit.data ? (fit.data.fit_score == null ? fit.data.tier : <>{fit.data.target_squad}'s {fit.data.position_group?.toLowerCase()} unit plays <strong style={{ color: "#fff" }}>{fit.data.archetype}</strong>. {fit.data.tier}.</>) : " "}
+        {fit.data ? (fit.data.fit_score == null ? `Not enough players with minutes in this position at ${club} to judge a fit.` : <>{fit.data.target_squad}'s {(UNITS[fit.data.position_group ?? ""] ?? "unit").toLowerCase()} plays <strong style={{ color: "#fff" }}>{fit.data.archetype}</strong>. {fit.data.tier}.</>) : " "}
       </div>
       <label className="field" style={{ color: "#C3CADB", marginTop: "auto" }}>
         Try another club
@@ -148,17 +153,31 @@ function FitCard({ player, home }: { player: string; home: string }) {
 }
 
 function ValueCard({ player, p }: { player: string; p: PlayerDetail["profile"] }) {
-  const vh = useApi<ValueHistory>(url(`/players/${enc(player)}/value-history`));
+  const dates = useDates(), vh = useApi<ValueHistory>(url(`/players/${enc(player)}/value-history`));
   if (!vh.data || vh.data.points.length < 2) return null;
-  const last = vh.data.points[vh.data.points.length - 1].date;
-  const fdate = new Date(Date.parse(last) + 365 * 864e5).toISOString().slice(0, 10);
+  const pts = vh.data.points, last = pts[pts.length - 1].date, fdate = new Date(Date.parse(last) + 365 * 864e5).toISOString().slice(0, 10);
+  const peak = pts.reduce((a, b) => ((b.value_m ?? 0) > (a.value_m ?? 0) ? b : a)), now = pts[pts.length - 1].value_m ?? 0, atPeak = now >= (peak.value_m ?? 0);
   return (
-    <section className="card">
-      <h2>Market value over time</h2>
-      <ValueLine points={vh.data.points}
-                 forecast={p.forecast_value_m != null ? { date: fdate, mid: p.forecast_value_m, low: p.forecast_low_m, high: p.forecast_high_m } : null} />
-      <div className="small muted">Transfermarkt valuations. The orange point is the 12-month forecast, with its likely range.</div>
-    </section>
+    <PlotCard title="Market value over time" question={atPeak ? `At their highest price yet, ${eur(now)}.` : `Peaked at ${eur(peak.value_m)} in ${peak.date.slice(0, 4)}, now ${eur(now)}.`} from="Transfermarkt" asOf={dates.values} path={`/player/${enc(player)}`}
+      hook={atPeak ? `${player} went from ${eur(pts[0].value_m)} to ${eur(now)}` : `${player} was worth ${eur(peak.value_m)} in ${peak.date.slice(0, 4)}. By ${new Date(last).toLocaleDateString("en-GB", { month: "long", year: "numeric" })}: ${eur(now)}`}
+      draw={(q) => <ValueLines series={[{ name: player, points: pts.map((x) => ({ x: x.date, y: x.value_m })), forecast: p.forecast_value_m != null ? { x: fdate, y: p.forecast_value_m, low: p.forecast_low_m, high: p.forecast_high_m } : null }]} yLabel="Market price" yFormat={eurTick} tipFormat={eur} {...q} />} />
+  );
+}
+
+/** The model price taken apart: which facts push it up or down. */
+function WhyCard({ d }: { d: PlayerDetail }) {
+  const dates = useDates(), w = whyFactors(d.why!), top = w.factors.find((f) => f.name !== "coverage"), name = d.profile.player, says = (v: number) => `${v > 0 ? "adds" : "takes off"} ${Math.abs(Math.round(Math.expm1(v) * 100))}%`;
+  return <PlotCard title="Why this price?" question={top && `${top.label} ${says(top.value)}, more than anything else.`} hook={`Why the model prices ${name} at ${eur(d.profile.predicted_value_m)}`} from="StatTrick model" asOf={dates.career} path={`/player/${enc(name)}`} draw={(p) => <FactorBars {...w} {...p} />} />;
+}
+
+/** Fair range: where the market price sits against the model's range. */
+function BandBar({ low, high, market }: { low: number; high: number; market: number }) {
+  const lo = Math.min(low, market) * 0.85, hi = Math.max(high, market) * 1.1, pos = (v: number) => `${((v - lo) / (hi - lo || 1)) * 100}%`;
+  return (
+    <div>
+      <div className="band" role="img" aria-label={`Fair range ${eur(low)} to ${eur(high)}; market price ${eur(market)}`}><div className="fill" style={{ left: pos(low), width: `calc(${pos(high)} - ${pos(low)})` }} /><div className="dot" style={{ left: pos(market) }} /></div>
+      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: LIGHT.ink2, marginTop: 6 }}><span>Fair range {eur(low)} – {eur(high)}</span><span><span style={{ color: "var(--orange)" }}>●</span> Market {eur(market)}</span></div>
+    </div>
   );
 }
 
@@ -169,14 +188,14 @@ function Clones({ player }: { player: string }) {
   return (
     <section style={{ display: "flex", flexDirection: "column", gap: 14 }}>
       <div className="page-title" style={{ alignItems: "center" }}>
-        <h2 style={{ fontSize: 26 }}>Plays like him</h2>
+        <h2 style={{ fontSize: 26 }}>Plays like {surname(player)}</h2>
         <div style={{ display: "flex", gap: 14, flexWrap: "wrap", alignItems: "center" }}>
           <label className="check"><input type="checkbox" checked={samePos} onChange={(e) => setSamePos(e.target.checked)} />Same position only</label>
           <button type="button" className="btn ghost" onClick={() => setK(k === 5 ? 10 : 5)}>{k === 5 ? "Show 10" : "Show 5"}</button>
         </div>
       </div>
-      {c.loading && <Loading what="Finding clones" />}
-      {c.error && <ErrorBox error={c.error} />}
+      {c.loading && !c.data && <Loading what="Finding similar players" />}
+      {c.error && <ErrorBox error={c.error} retry={c.retry} />}
       {c.data && (
         <div className="clones">
           {c.data.map((x) => (
@@ -194,41 +213,59 @@ function Clones({ player }: { player: string }) {
   );
 }
 
-function FormCard({ player }: { player: string }) {
+/** The season stats that say something about the job: a keeper's goals don't. */
+const SEASON_STATS: Record<string, string[]> = { GK: ["saves_per90", "psxg_net_per90", "prgp_per90", "clr_per90"], DEF: ["tkl_per90", "int_per90", "clr_per90", "prgp_per90", "prgc_per90", "gls_per90", "ast_per90"] };
+// two long headers side by side push the table past a phone screen
+const longWord = (c = "") => Math.max(...short(c).split(" ").map((w) => w.length));
+
+function FormCard({ player, unit }: { player: string; unit?: string }) {
   const f = useApi<Row[]>(url(`/players/${enc(player)}/form`));
   if (!f.data || f.data.length === 0) return null;
   const rows = f.data.filter((r) => typeof r.min === "number" && (r.min as number) > 0).slice().reverse();
   if (!rows.length) return null;
-  const cols = ["season", "squad", "min", "gls_per90", "ast_per90", "xg_per90", "xag_per90", "prgc_per90", "prgp_per90", "tkl_per90"];
+  const stats = (SEASON_STATS[unit ?? ""] ?? ["gls_per90", "ast_per90", "xg_per90", "xag_per90", "prgc_per90", "prgp_per90", "tkl_per90"]).filter((c) => rows.some((r) => r[c] != null)), old = [...rows].reverse();
+  const last = (c: string) => old.filter((r) => r[c] != null).pop()?.season, now = rows[0].season, early = stats.filter((c) => last(c) !== now);
   return (
     <section className="card">
       <h2>Season by season</h2>
-      <DataTable rows={rows} cols={cols} headers={{ season: "Season" }} caption="Per-90 output by season" />
-      <div className="small muted">A season with a mid-season move combines both clubs, weighted by minutes. Event stats (xG, progression) may be blank for recent seasons.</div>
+      {rows.length > 2 && <div className="sparks">{stats.filter((c) => old.filter((r) => nOf(r, c) != null).length > 1).map((c) => <div key={c}><span className="small muted">{short(c)}</span><Sparkline values={old.map((r) => nOf(r, c))} label={`${label(c)} by season`} width={110} height={34} /></div>)}</div>}
+      <DataTable rows={rows.map((r) => ({ ...r, season: season(r.season) }))} cols={["season", "squad", "min", ...stats]} headers={{ season: "Season", ...Object.fromEntries(stats.map((c) => [c, short(c)])) }} phoneCols={["season", "min", ...stats.slice(0, longWord(stats[0]) + longWord(stats[1]) < 14 ? 2 : 1)]} caption="Output per 90 by season" />
+      <div className="small muted">Per 90 minutes. A season with a mid-season move combines both clubs, weighted by minutes.{early.length > 0 && ` Not recorded for the latest seasons: ${early.map(short).join(", ")}.`}</div>
     </section>
   );
 }
 
+/** The wheel of percentiles, every stat behind it, and where the picked one ranks. */
 function StatsCard({ d }: { d: PlayerDetail }) {
-  const radar = d.radar.filter((r) => r.percentile != null);
-  const rows = d.stats.filter((s) => s.value != null);
+  const nav = useNavigate(), dates = useDates(), p = d.profile, basis = posPlural(p.pos_clean), slices = pizzaSlices(d), path = `/player/${enc(p.player)}`;
+  const gk = p.pos_clean === "GK", known = slices.filter((s) => s.pct !== null), judged = known.length > 2 ? known.filter((s) => s.stat !== "saves_per90") : known, best = [...judged].sort((a, b) => b.pct! - a.pct!)[0], low = [...judged].sort((a, b) => a.pct! - b.pct!)[0];
+  const [stat, setStat] = useState(gk && known.some((s) => s.stat === "psxg_net_per90") ? "psxg_net_per90" : best?.stat ?? ""), [radar, setRadar] = useState(false);
+  const sw = useApi<StudioData>(stat ? url("/studio/data", { player: p.player, stat: [stat], chart: "swarm" }) : null);
+  const axes = d.radar.filter((r) => r.percentile != null);
+  if (!known.length) return <section className="card"><h2>Every stat</h2><p className="muted">No detailed stats are recorded for {p.player} yet.</p></section>;
+  const picked = slices.find((s) => s.stat === stat), n = sw.data?.points?.length ?? 0, mine = sw.data?.points?.find((x) => x.player === p.player)?.x, ahead = sw.data?.points?.filter((x) => mine !== undefined && x.x > mine).length ?? 0;
   return (
-    <div className="grid">
-      <section className="card">
-        <h2>Profile</h2>
-        <Radar axes={radar.map((r) => short(r.stat))} series={[{ name: d.profile.player, values: radar.map((r) => r.percentile as number) }]} />
-      </section>
-      <section className="card">
-        <h2>Every stat</h2>
-        <div className="table-wrap">
+    <>
+      <div className="grid wide even">
+        <PlotCard title="Strengths" note={gk ? "Saves depend on how many shots a keeper faces, so goals prevented is the fairer measure." : undefined} question={`Best at ${label(best.stat).replace(" / 90", "").replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())}, weakest at ${label(low.stat).replace(" / 90", "").replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())}, against other ${basis}.`} hook={`${p.player} against every other ${posName(p.pos_clean).toLowerCase()}, in one chart`} from={`${STATS}, per 90 minutes`} asOf={dates.career} path={path}
+          actions={<div className="seg small-seg"><button type="button" className={radar ? "" : "on"} aria-pressed={!radar} onClick={() => setRadar(false)}>Pizza</button><button type="button" className={radar ? "on" : ""} aria-pressed={radar} onClick={() => setRadar(true)}>Radar</button></div>}
+          draw={(q) => radar ? <Radar axes={axes.map((r) => short(r.stat))} series={[{ name: p.player, values: axes.map((r) => r.percentile as number) }]} {...q} /> : <Pizza slices={slices} name={p.player} basis={basis} onPick={setStat} {...q} />} />
+        <section className="card">
+          <div className="chart-head"><div><h2>Every stat</h2><p>Pick one to see where {surname(p.player)} ranks.</p></div></div>
           <table>
-            <thead><tr><th scope="col">Stat</th><th className="num" scope="col">Per 90</th><th className="num" scope="col">Percentile</th></tr></thead>
-            <tbody>{rows.map((s) => (
-              <tr key={s.stat}><td>{label(s.stat)}</td><td className="num">{s.value?.toFixed(2)}</td><td className="num">{s.percentile ?? "—"}</td></tr>
+            <thead><tr><th scope="col">Per 90</th><th className="num" scope="col">Value</th><th className="num" scope="col">Percentile</th></tr></thead>
+            <tbody>{slices.map((s) => (
+              <tr key={s.stat} className={`pickable ${stat === s.stat ? "selected" : ""}`} onClick={() => setStat(s.stat)}>
+                <td><button type="button" className="row-btn" aria-pressed={stat === s.stat}>{label(s.stat).replace(" / 90", "")}</button></td><td className="num">{s.value?.toFixed(2) ?? "—"}</td>
+                <td className="num">{s.pct === null ? <span className="muted">not recorded</span> : <span className="stat-pct"><span className="mini-bar" aria-hidden="true"><span style={{ left: 0, width: `${s.pct}%`, background: "var(--s1)" }} /></span>{s.pct}</span>}</td>
+              </tr>
             ))}</tbody>
           </table>
-        </div>
-      </section>
-    </div>
+        </section>
+      </div>
+      {picked && sw.data?.points && <PlotCard title={`Where ${surname(p.player)} ranks: ${label(picked.stat).replace(" / 90", " per 90")}`} busy={sw.loading} from={STATS} asOf={dates.career} path={`/studio?player=${enc(p.player)}&stat=${picked.stat}&chart=swarm`}
+        question={mine === undefined ? undefined : `${ahead === 0 ? "Nobody is" : ahead === 1 ? "One player is" : `${ahead} players are`} ahead of them, out of ${n} active ${basis} with enough minutes.`} hook={mine !== undefined ? `${p.player} ranks ${ordinal(ahead + 1)} of ${n} ${basis} for ${label(picked.stat).replace(" / 90", " per 90")}` : `Where ${p.player} ranks`}
+        draw={(q) => <Swarm points={sw.data!.points!.map((x) => ({ player: x.player, squad: x.squad, x: x.x }))} picked={[p.player]} xLabel={label(sw.data!.stats[0])} xFormat={numTick} onPick={(x) => nav(`/player/${enc(x)}`)} {...q} />} />}
+    </>
   );
 }

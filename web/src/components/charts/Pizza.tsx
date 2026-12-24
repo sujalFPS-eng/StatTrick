@@ -13,18 +13,19 @@ export default function Pizza({ slices, name, basis, onPick, ...size }: { slices
   const groups = [...new Set(s.map((x) => x.group))];
   const lg = legend([...groups.map((g) => ({ label: g, color: groupColor(g, t) })), { label: "Average", color: t.axis, shape: "dash" as const }], W, t.ink2);
   const step = (2 * Math.PI) / n, ang = (i: number) => -Math.PI / 2 + (i + 0.5) * step;
-  const labels = s.map((x) => (W < 420 ? wrapText(PHONE[x.label] ?? x.label, 60, 12, 500) : wrapText(x.label, 110, 12, 500)));
+  const edge = c.H ? 25 : 40;                                             // room for labels above and below
+  const labels = s.map((x, i) => (W < 420 && !(c.H && Math.abs(Math.cos(ang(i))) < 0.3) ? wrapText(PHONE[x.label] ?? x.label, 60, 12, 500) : wrapText(x.label, 110, 12, 500)));
   // the largest radius at which every side label still fits
-  const R = Math.min(170, ...labels.map((l, i) => {
+  const R = Math.min(170, c.H ? Math.max(70, (c.H - lg.h - 2 * edge) / 2) : 170, ...labels.map((l, i) => {
     const w = Math.max(...l.map((x) => textWidth(x, 12, 500))), cos = Math.abs(Math.cos(ang(i)));
     return cos < 0.12 ? 170 : (W / 2 - w - 2) / cos - 12;
   }));
   const r0 = R * 0.14, rv = (p: number) => r0 + (R - r0) * (p / 100) * c.grow;
-  const cx = W / 2, cy = lg.h + R + 40, H = cy + R + 38;
-  const near = Math.max(r0 + 12, (25 * n) / (2 * Math.PI));               // closer in, neighbouring pills would touch
+  const cx = W / 2, cy = lg.h + R + edge, H = cy + R + (c.H ? edge : 38);
+  const pill = c.H ? 23 : 28, near = Math.max(r0 + 12, (25 * n) / (2 * Math.PI));               // closer in, neighbouring pills would touch
   const marks: Mark[] = s.map((x, i) => {
     const [px, py] = polar(cx, cy, Math.max(near, rv(x.pct ?? 40) - 10), ang(i));
-    return { x: px - 14, y: py - 11, w: 28, h: 22, pick: x.stat, tip: { title: x.label, lines: x.pct === null ? undefined : [
+    return { x: px - pill / 2, y: py - 11, w: pill, h: 22, pick: x.stat, tip: { title: x.label, lines: x.pct === null ? undefined : [
       { label: `percentile${basis ? ` among ${basis}` : ""}`, value: ordinal(x.pct) }, ...(x.value != null ? [{ label: "per 90", value: x.value.toFixed(2) }] : [])],
       note: x.pct === null ? "Not recorded" : undefined } };
   });
@@ -50,8 +51,8 @@ export default function Pizza({ slices, name, basis, onPick, ...size }: { slices
               <g key={x.stat}>
                 {x.pct !== null && (
                   <g>
-                    <rect x={m.x} y={m.y} width="28" height="20" rx="10" fill={t.surface} />
-                    <T x={m.x + 14} y={m.y + 10} anchor="middle" weight={700} fill={t.ink}>{Math.round(x.pct * c.grow)}</T>
+                    <rect x={m.x} y={m.y} width={pill} height="20" rx="10" fill={t.surface} />
+                    <T x={m.x + pill / 2} y={m.y + 10} anchor="middle" weight={700} fill={t.ink}>{Math.round(x.pct * c.grow)}</T>
                   </g>
                 )}
                 {l.map((w, k) => <T key={k} x={lx} y={y0 + k * 14} anchor={Math.abs(cos) < 0.12 ? "middle" : cos > 0 ? "start" : "end"} weight={on === i ? 700 : 500} fill={x.pct === null ? t.axis : t.ink}>{w}</T>)}

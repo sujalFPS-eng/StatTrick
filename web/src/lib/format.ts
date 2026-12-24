@@ -72,7 +72,7 @@ export function cell(col: string, v: unknown): string {
   if (col.endsWith("_m")) return eur(v);
   if (col.endsWith("_pct")) return pct(v);
   if (col === "contract_years_left") return years(v);
-  if (col === "age_clean") return isNum(v) ? v.toFixed(0) : "—";
+  if (col === "age_clean") return isNum(v) ? String(Math.floor(v)) : "—";      // 24.6 is still 24
   if (col === "min") return int(v);
   if (col === "similarity") return isNum(v) ? `${v.toFixed(0)}%` : "—";
   if (col === "fit") return isNum(v) ? v.toFixed(0) : "—";
