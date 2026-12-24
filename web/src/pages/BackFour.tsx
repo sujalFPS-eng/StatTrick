@@ -20,7 +20,9 @@ export default function BackFour() {
   const check = () => {
     if (!puzzle || chosen.length !== 4 || over) return;
     if (tries.some((t) => sameFour(t, chosen))) { setSay("You've already tried these four."); return; }
-    const { group, oneAway } = judge(puzzle.groups, chosen), now = marks + (group ? "g" : "x"), end = fourOver(now);
+    const { group, oneAway, real } = judge(puzzle.groups, chosen);
+    if (real) { setSay("True, these four share something. But at least one of them is needed in another group. No mistake counted."); return; }
+    const now = marks + (group ? "g" : "x"), end = fourOver(now);
     d.save({ tries: [...tries, chosen] }, end ? now : null);
     if (group) { setChosen([]); setSay(`Yes: ${group.label}.`); } else { setShake((n) => n + 1); setSay(oneAway ? "So close: three of these belong together." : "These four don't belong together."); }
     if (end) window.setTimeout(() => setCheer(true), 700);
@@ -29,12 +31,13 @@ export default function BackFour() {
   const pts = points("four", marks);
   return (
     <>
-      <GameHead game="four" d={d} tone="orange" how="Find four groups of four players who have something in common. Every player belongs in just one. Four mistakes and it's over." />
+      <GameHead game="four" d={d} tone="orange" how="Find four groups of four players who have something in common. Some players fit two groups, but only one way uses all 16. Four mistakes and it's over." />
       {puzzle && (
         <section className="four" aria-label="The players">
           {found.map((g) => <Found key={g.label} g={g} names={names} tone={puzzle.groups.indexOf(g)} />)}
           {over ? missed.map((g) => <Found key={g.label} g={g} names={names} tone={puzzle.groups.indexOf(g)} missed />)
             : <div className="four-grid" key={shake} data-shake={shake > 0 || undefined}>{left.map((i) => <button key={i} type="button" aria-pressed={chosen.includes(i)} className={`${chosen.includes(i) ? "on" : ""}${long(names.get(i)) ? " long" : ""}`} onClick={() => tap(i)}>{names.get(i)}</button>)}</div>}
+          <div role="status" className="four-say">{!over && say}</div>
           {!over && (
             <div className="four-bar">
               <div className="four-lives"><span aria-hidden="true">{Array.from({ length: MISTAKES }, (_, i) => <i key={i} className={i < MISTAKES - wrong ? "" : "gone"} />)}</span><span>{MISTAKES - wrong} {MISTAKES - wrong === 1 ? "mistake" : "mistakes"} left</span></div>
@@ -45,7 +48,6 @@ export default function BackFour() {
               </div>
             </div>
           )}
-          <div role="status" className="four-say">{!over && say}</div>
         </section>
       )}
       {puzzle && over && <AfterGame head={solved ? (wrong ? "All four groups found" : "All four groups, no mistakes") : `${found.length} of 4 groups found`} points={pts} text={shareText(GAMES.four.name, "four", puzzle.number, marks, d.address)} other={d.other} more={d.more} />}

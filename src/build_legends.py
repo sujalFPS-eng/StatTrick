@@ -77,9 +77,13 @@ BALLON_DOR = ("Stanley Matthews, Alfredo Di Stéfano, Raymond Kopa, Luis Suárez
 # Where the years alone can't say who was there for the final, or Wikidata has no answer
 FINALS = {True: "Didier Drogba, Nicolas Anelka, Peter Schmeichel, Gianluca Vialli, Fabrizio Ravanelli, Paolo Rossi, Marco Tardelli, Zbigniew Boniek, Paul Breitner, Salomon Kalou, "
                 "Ángel Di María, Rivaldo, Henrik Larsson, Ricardo Carvalho, Paulo Futre, Karl-Heinz Riedle, Francesco Toldo, Mario Balotelli, Mario Gómez, Mark van Bommel, "
-                "Robert Prosinečki, Vladimír Šmicer, Raul Meireles, Jean-Pierre Papin, Kevin Keegan, Ricardo Quaresma, Santiago Cañizares, Gary Cahill",
+                "Robert Prosinečki, Vladimír Šmicer, Raul Meireles, Jean-Pierre Papin, Kevin Keegan, Ricardo Quaresma, Santiago Cañizares, Gary Cahill, "
+                "Roberto Carlos, Olivier Giroud, Michael Essien, Philippe Coutinho, Claudio Pizarro, Eiður Guðjohnsen, Abedi Pele, Alberto Moreno, Alexander Hleb, "
+                "Anatoliy Tymoshchuk, Aymeric Laporte, Brian Laudrup, Louis Saha, Milan Baroš",
           False: "Mario Götze, Lilian Thuram, Patrick Vieira, Cesc Fàbregas, Romário, Ronaldo, Gianluca Zambrotta, Nuri Şahin, Peter Crouch, Alexis Sánchez, Dimitar Berbatov, "
-                 "Arda Turan, Pepe Reina, Zé Roberto, Jimmy Greaves, Christian Vieri, Javier Saviola, Alexandre Pato, Diego, Alou Diarra, Pierre-Emerick Aubameyang"}
+                 "Arda Turan, Pepe Reina, Zé Roberto, Jimmy Greaves, Christian Vieri, Javier Saviola, Alexandre Pato, Diego, Alou Diarra, Pierre-Emerick Aubameyang, "
+                 "Davide Zappacosta, Emerson, Hélder Postiga, Javier Hernández, Lassana Diarra, Luís Fabiano, Michy Batshuayi, Niko Kovač, Oscar, Paolo Di Canio, Paolo Montero, "
+                 "Robert Jarni, Roberto Gagliardini, Ross Barkley, Rüştü Reçber"}
 # Wikidata gives no usable birthday
 BORN = {"Ricardo Quaresma": "1983-09-26"}
 COUNTRY = {"Bojan Krkić": "Spain", "Mikel Arteta": "Spain", "Paolo Di Canio": "Italy", "Grant Holt": "England"}
