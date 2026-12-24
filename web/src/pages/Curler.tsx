@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { API_URL, enc, url, useApi } from "../lib/api";
 import {
   closest, isExtra, letter, marks, minute, nextExtra, over, play, POINTS, points as pointsOf, puzzleName, season, SEASON, shareText, stats, streak, titleFor, trophyText, TURNS,
-  type Answer, type Candidate, type Clue, type Game, type Guess, type HonoursClue, type LineClue, type Puzzle, type Result, type Save, type SeasonClue, type TurnResult,
+  type Answer, type Candidate, type Clue, type Early, type Game, type Guess, type HonoursClue, type LineClue, type Puzzle, type Result, type Save, type SeasonClue, type TurnResult,
 } from "../lib/curler";
 import { nextGame } from "../lib/games";
 import type { GameKey } from "../lib/nav";
@@ -30,7 +30,7 @@ const honoursText = (c: HonoursClue) => (!c.trophies ? "" : c.trophies.length ? 
 function Career({ line, name, clubs, ghost, ...size }: ChartProps & { line: LineClue; name: string; clubs?: (string | null)[]; ghost?: Guess | null }) {
   return line.spells ? <CareerSpells name={name} spells={line.spells} clubs={clubs} {...size} /> : <CareerLine name={name} points={line.points} moves={line.moves} clubs={clubs} ghost={ghost} {...size} />;
 }
-const pathText = (c: { clubs: (string | null)[] }) => c.clubs.map((x) => x ?? "?").join(" → ");
+const pathText = (c: { clubs: (string | null)[]; early?: Early }) => [...(c.early ?? []), ...c.clubs].map((x) => x ?? "?").join(" → ");
 
 export default function Curler() {
   const today = useToday(), [sp] = useSearchParams(), asked = sp.get("date");
@@ -109,7 +109,7 @@ function Pitch({ game, save, keep, today, run, sum, other, more, onLogin }: { ga
       {done && answer && <div ref={results} tabIndex={-1} className="curl-end"><FullTime game={game} answer={answer} today={today} save={save} run={run} more={more} /></div>}
       {cheer && answer && <CurlerEnd game={game} answer={answer} run={run} sum={sum} other={other} more={more} onLogin={onLogin && (() => { setCheer(false); onLogin(); })} onClose={() => { setCheer(false); requestAnimationFrame(() => results.current?.focus()); }} />}
       <div className="curl-grid">
-        <ChartCard className="curl-chart" title={answer ? answer.name : "Who is this?"} question={answer ? "The whole career, club by club." : `${line.spells ? "A legend. " : ""}${line.position}. ${count(line.moves.length, "spell")} at ${path ? "the clubs below" : (line.spells ? "clubs, numbered from the first to the last" : "different clubs, numbered below the line")}.`} source={line.spells ? `${LEGEND}. Short loans can be missing.` : `${SOURCE}. Trophies: FotMob. Senior clubs since 2015; short loans can be missing.`}>
+        <ChartCard className="curl-chart" title={answer ? answer.name : "Who is this?"} question={answer ? line.spells ? "The career, club by club." : path?.early?.length ? "The career since 2015. Earlier clubs are in the clues." : "The career, club by club." : `${line.spells ? "A legend. " : ""}${line.position}. ${count(line.moves.length, "spell")} at ${path ? "the clubs below" : (line.spells ? "clubs, numbered from the first to the last" : "different clubs, numbered below the line")}.`} source={line.spells ? `${LEGEND}. Short loans can be missing.` : `${SOURCE}. Trophies: FotMob. The line starts in 2015. Short loans and some first clubs can be missing.`}>
           <Career name={answer?.name ?? "Mystery player"} line={line} clubs={path?.clubs} ghost={done || !latest?.points.length ? null : latest} />
         </ChartCard>
         <section className="card curl-clues" aria-label="Clues">
@@ -150,14 +150,16 @@ function Clock({ turns, done }: { turns: TurnResult[]; done: boolean }) {
 function ClueRow({ clue: c, at, fresh }: { clue: Clue; at: number; fresh: boolean }) {
   const [title, body]: [string, ReactNode] = c.kind === "line" ? ["Position", c.position]
     : c.kind === "honours" ? [c.trophies ? "Country and trophies" : "Country", <>{c.country}{c.trophies && <Trophies won={c.trophies} />}</>]
-    : c.kind === "path" ? ["Clubs, with the longest stay hidden", <Path clubs={c.clubs} />]
+    : c.kind === "path" ? ["Clubs, with one hidden", <><Before clubs={c.early} /><Path clubs={c.clubs} /></>]
     : c.kind === "season" ? [c.season ? "Best league season, national team and height" : "National team and height", <SeasonText c={c} />]
-    : c.kind === "mates" ? [c.teammates.length ? "Famous teammates, and every club" : "Every club", <>{c.teammates.join(", ")}<Path clubs={c.clubs} /></>]
+    : c.kind === "mates" ? [c.teammates.length ? "Famous teammates, and the clubs" : "The clubs", <>{c.teammates.join(", ")}<Before clubs={c.early} /><Path clubs={c.clubs} /></>]
     : [c.shirt ? "Initials and shirt number" : "Initials", <>{c.initials}{c.shirt && <span className="curl-shirt">{c.shirt}</span>}</>];
   return <li className={fresh ? "fresh" : ""}><span className="at">{minute(at)}'</span><div><small>{title}</small><div className="what">{body}</div></div></li>;
 }
 const Trophies = ({ won }: { won: [string, number][] }) => (won.length === 0 ? <div className="muted small">No major trophies yet</div>
   : <ul className="curl-won">{won.slice(0, 8).map(([n, k]) => <li key={n}><span aria-hidden="true">🏆</span> {n}{k > 1 && <b><span aria-hidden="true">×</span><span className="sr-only">won </span>{k}<span className="sr-only"> times</span></b>}</li>)}{won.length > 8 && <li>and {won.length - 8} more</li>}</ul>);
+const Before = ({ clubs }: { clubs?: Early }) => (clubs === null ? <p className="muted small curl-before">Clubs before 2015: not in our data</p> : !clubs?.length ? null
+  : <p className="small curl-before"><span className="muted">Before 2015:</span> {clubs.map((c) => c ?? "?").join(", ")}</p>);
 const Path = ({ clubs }: { clubs: (string | null)[] }) => <ol className="curl-path">{clubs.map((c, i) => <li key={i} className={c ? "" : "hidden"}><i>{i + 1}</i>{c ?? "?"}{!c && <span className="sr-only"> hidden</span>}</li>)}</ol>;
 const SeasonText = ({ c }: { c: SeasonClue }) => (c.season === null ? <>{count(c.caps, "game")} for their country, {count(c.intl_goals, "international goal")}<br /><span className="muted small">{c.height} cm</span></> : <>{seasonName(c.season)}: {count(c.games!, "game")}, {c.goals || c.assists ? `${count(c.goals!, "goal")}, ${count(c.assists!, "assist")}` : `${c.minutes!.toLocaleString("en-GB")} minutes`}<br /><span className="muted small">{c.caps ? `${count(c.caps, "game")} for their country, ${count(c.intl_goals, "international goal")}` : "Has not played for their country"} (June 2026) · {c.height} cm, {footText(c.foot!)}</span></>);
 

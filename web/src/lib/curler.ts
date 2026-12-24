@@ -7,8 +7,10 @@ export type Pt = [date: string, value: number];
 export interface LineClue { kind: "line"; points: Pt[]; moves: string[]; position: string; group: string; /** A legend: years, games and goals at each club, because there are no market prices. */ spells?: Spell[] | null }
 /** trophies: [competition, times won], biggest first; [] = none yet, null = not known. */
 export interface HonoursClue { kind: "honours"; country: string; trophies: [string, number][] | null }
-export interface PathClue { kind: "path"; clubs: (string | null)[] }
-export interface MatesClue { kind: "mates"; teammates: string[]; clubs: string[] }
+/** Senior clubs before 2015, where the line starts. null = not known; a hidden club is null inside the list. */
+export type Early = (string | null)[] | null;
+export interface PathClue { kind: "path"; clubs: (string | null)[]; early?: Early }
+export interface MatesClue { kind: "mates"; teammates: string[]; clubs: string[]; early?: Early }
 export interface SeasonClue { kind: "season"; /** season to foot are null for a legend. */ season: string | null; games: number | null; minutes: number | null; goals: number | null; assists: number | null; caps: number; intl_goals: number; foot: string | null; height: number }
 export interface InitialsClue { kind: "initials"; initials: string; shirt: number | null }
 export type Clue = LineClue | HonoursClue | PathClue | MatesClue | SeasonClue | InitialsClue;
