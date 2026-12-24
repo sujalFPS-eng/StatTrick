@@ -31,7 +31,7 @@ export function useDates() {
     forecast: m?.forecast_for ? monthYear(m.forecast_for) : "next June",
     month: m?.values_as_of ? monthYear(m.values_as_of) : "the last update",
     stats: m?.stats_rounds ? `Stats: up to ${m.stats_rounds} games in ${season(m.current_season)}` : undefined,
-    career: m?.current_season ? `2021-22 to ${season(m.current_season)}, recent seasons count more` : undefined,
+    career: m?.current_season ? "Last six seasons, recent ones count more" : undefined,
   };
 }
 

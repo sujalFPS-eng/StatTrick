@@ -1,0 +1,99 @@
+team,position,played,points,ppg,league,season
+Manchester City,1,38,100,2.6316,Premier League,2017-2018
+Manchester United,2,38,81,2.1316,Premier League,2017-2018
+Tottenham Hotspur,3,38,77,2.0263,Premier League,2017-2018
+Liverpool,4,38,75,1.9737,Premier League,2017-2018
+Chelsea,5,38,70,1.8421,Premier League,2017-2018
+Arsenal,6,38,63,1.6579,Premier League,2017-2018
+Burnley,7,38,54,1.4211,Premier League,2017-2018
+Everton,8,38,49,1.2895,Premier League,2017-2018
+Leicester City,9,38,47,1.2368,Premier League,2017-2018
+Newcastle United,10,38,44,1.1579,Premier League,2017-2018
+Crystal Palace,11,38,44,1.1579,Premier League,2017-2018
+AFC Bournemouth,12,38,44,1.1579,Premier League,2017-2018
+West Ham United,13,38,42,1.1053,Premier League,2017-2018
+Watford,14,38,41,1.0789,Premier League,2017-2018
+Brighton & Hove Albion,15,38,40,1.0526,Premier League,2017-2018
+Huddersfield Town,16,38,37,0.9737,Premier League,2017-2018
+Southampton,17,38,36,0.9474,Premier League,2017-2018
+Swansea City,18,38,33,0.8684,Premier League,2017-2018
+Stoke City,19,38,33,0.8684,Premier League,2017-2018
+West Bromwich Albion,20,38,31,0.8158,Premier League,2017-2018
+Barcelona,1,38,93,2.4474,La Liga,2017-2018
+Atlético Madrid,2,38,79,2.0789,La Liga,2017-2018
+Real Madrid,3,38,76,2.0,La Liga,2017-2018
+Valencia,4,38,73,1.9211,La Liga,2017-2018
+Villarreal,5,38,61,1.6053,La Liga,2017-2018
+Real Betis,6,38,60,1.5789,La Liga,2017-2018
+Sevilla,7,38,58,1.5263,La Liga,2017-2018
+Getafe,8,38,55,1.4474,La Liga,2017-2018
+Eibar,9,38,51,1.3421,La Liga,2017-2018
+Girona,10,38,51,1.3421,La Liga,2017-2018
+Espanyol,11,38,49,1.2895,La Liga,2017-2018
+Real Sociedad,12,38,49,1.2895,La Liga,2017-2018
+Celta Vigo,13,38,49,1.2895,La Liga,2017-2018
+Deportivo Alavés,14,38,47,1.2368,La Liga,2017-2018
+Levante,15,38,46,1.2105,La Liga,2017-2018
+Athletic Club,16,38,43,1.1316,La Liga,2017-2018
+Leganés,17,38,43,1.1316,La Liga,2017-2018
+Deportivo A Coruña,18,38,29,0.7632,La Liga,2017-2018
+Las Palmas,19,38,22,0.5789,La Liga,2017-2018
+Málaga,20,38,20,0.5263,La Liga,2017-2018
+Juventus,1,38,95,2.5,Serie A,2017-2018
+Napoli,2,38,91,2.3947,Serie A,2017-2018
+Roma,3,38,77,2.0263,Serie A,2017-2018
+Inter,4,38,72,1.8947,Serie A,2017-2018
+Lazio,5,38,72,1.8947,Serie A,2017-2018
+Milan,6,38,64,1.6842,Serie A,2017-2018
+Atalanta,7,38,60,1.5789,Serie A,2017-2018
+Fiorentina,8,38,57,1.5,Serie A,2017-2018
+Torino,9,38,54,1.4211,Serie A,2017-2018
+Sampdoria,10,38,54,1.4211,Serie A,2017-2018
+Sassuolo,11,38,43,1.1316,Serie A,2017-2018
+Genoa,12,38,41,1.0789,Serie A,2017-2018
+Chievo Verona,13,38,40,1.0526,Serie A,2017-2018
+Udinese,14,38,40,1.0526,Serie A,2017-2018
+Bologna,15,38,39,1.0263,Serie A,2017-2018
+Cagliari,16,38,39,1.0263,Serie A,2017-2018
+SPAL,17,38,38,1.0,Serie A,2017-2018
+Crotone,18,38,35,0.9211,Serie A,2017-2018
+Hellas Verona,19,38,25,0.6579,Serie A,2017-2018
+Benevento,20,38,21,0.5526,Serie A,2017-2018
+Bayern München,1,34,84,2.4706,Bundesliga,2017-2018
+Schalke 04,2,34,63,1.8529,Bundesliga,2017-2018
+Hoffenheim,3,34,55,1.6176,Bundesliga,2017-2018
+Borussia Dortmund,4,34,55,1.6176,Bundesliga,2017-2018
+Bayer Leverkusen,5,34,55,1.6176,Bundesliga,2017-2018
+RB Leipzig,6,34,53,1.5588,Bundesliga,2017-2018
+VfB Stuttgart,7,34,51,1.5,Bundesliga,2017-2018
+Eintracht Frankfurt,8,34,49,1.4412,Bundesliga,2017-2018
+Borussia Mönchengladbach,9,34,47,1.3824,Bundesliga,2017-2018
+Hertha BSC,10,34,43,1.2647,Bundesliga,2017-2018
+Werder Bremen,11,34,42,1.2353,Bundesliga,2017-2018
+Augsburg,12,34,41,1.2059,Bundesliga,2017-2018
+Hannover 96,13,34,39,1.1471,Bundesliga,2017-2018
+Mainz 05,14,34,36,1.0588,Bundesliga,2017-2018
+Freiburg,15,34,36,1.0588,Bundesliga,2017-2018
+Wolfsburg,16,34,33,0.9706,Bundesliga,2017-2018
+Hamburger SV,17,34,31,0.9118,Bundesliga,2017-2018
+1. FC Köln,18,34,22,0.6471,Bundesliga,2017-2018
+Paris Saint-Germain,1,38,93,2.4474,Ligue 1,2017-2018
+Monaco,2,38,80,2.1053,Ligue 1,2017-2018
+Lyon,3,38,78,2.0526,Ligue 1,2017-2018
+Marseille,4,38,77,2.0263,Ligue 1,2017-2018
+Rennes,5,38,58,1.5263,Ligue 1,2017-2018
+Bordeaux,6,38,55,1.4474,Ligue 1,2017-2018
+Saint-Étienne,7,38,55,1.4474,Ligue 1,2017-2018
+Nice,8,38,54,1.4211,Ligue 1,2017-2018
+Nantes,9,38,52,1.3684,Ligue 1,2017-2018
+Montpellier,10,38,51,1.3421,Ligue 1,2017-2018
+Dijon,11,38,48,1.2632,Ligue 1,2017-2018
+Guingamp,12,38,47,1.2368,Ligue 1,2017-2018
+Amiens,13,38,45,1.1842,Ligue 1,2017-2018
+Angers,14,38,41,1.0789,Ligue 1,2017-2018
+Strasbourg,15,38,38,1.0,Ligue 1,2017-2018
+Caen,16,38,38,1.0,Ligue 1,2017-2018
+Lille,17,38,38,1.0,Ligue 1,2017-2018
+Toulouse,18,38,37,0.9737,Ligue 1,2017-2018
+Troyes,19,38,33,0.8684,Ligue 1,2017-2018
+Metz,20,38,26,0.6842,Ligue 1,2017-2018

@@ -71,7 +71,7 @@ function PlayerView({ d }: { d: PlayerDetail }) {
           <h1 style={{ fontSize: "clamp(44px, 7vw, 72px)", lineHeight: 0.95, letterSpacing: "-0.03em" }}>{first}<br />{rest.join(" ")}</h1>
           <div style={{ marginTop: "auto", display: "flex", flexWrap: "wrap", gap: 28, fontSize: 14, alignItems: "flex-end" }}>
             <div><div style={{ opacity: 0.8 }}>Age</div><div className="stat-num">{p.age_clean != null ? Math.floor(p.age_clean) : "—"}</div></div>
-            <div><div style={{ opacity: 0.8 }}>League minutes since 2021-22</div><div className="stat-num">{int(p.min)}</div></div>
+            <div><div style={{ opacity: 0.8 }}>League minutes, last six seasons</div><div className="stat-num">{int(p.min)}</div></div>
             <div><div style={{ opacity: 0.8 }}>Contract left today</div><div className="stat-num">{years(p.contract_years_left)}{p.contract_years_left != null && <small> recorded {month}</small>}</div></div>
             <div style={{ marginLeft: "auto", display: "flex", gap: 8, flexWrap: "wrap", position: "relative" }}>
               <button type="button" className="btn light" onClick={() => (sl.has(p.player) ? sl.remove([p.player]) : sl.add([p.player]))}>

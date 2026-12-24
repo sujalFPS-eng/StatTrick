@@ -1,0 +1,99 @@
+team,position,played,points,ppg,league,season
+Manchester City,1,38,98,2.5789,Premier League,2018-2019
+Liverpool,2,38,97,2.5526,Premier League,2018-2019
+Chelsea,3,38,72,1.8947,Premier League,2018-2019
+Tottenham Hotspur,4,38,71,1.8684,Premier League,2018-2019
+Arsenal,5,38,70,1.8421,Premier League,2018-2019
+Manchester United,6,38,66,1.7368,Premier League,2018-2019
+Wolverhampton Wanderers,7,38,57,1.5,Premier League,2018-2019
+Everton,8,38,54,1.4211,Premier League,2018-2019
+Leicester City,9,38,52,1.3684,Premier League,2018-2019
+West Ham United,10,38,52,1.3684,Premier League,2018-2019
+Watford,11,38,50,1.3158,Premier League,2018-2019
+Crystal Palace,12,38,49,1.2895,Premier League,2018-2019
+Newcastle United,13,38,45,1.1842,Premier League,2018-2019
+AFC Bournemouth,14,38,45,1.1842,Premier League,2018-2019
+Burnley,15,38,40,1.0526,Premier League,2018-2019
+Southampton,16,38,39,1.0263,Premier League,2018-2019
+Brighton & Hove Albion,17,38,36,0.9474,Premier League,2018-2019
+Cardiff City,18,38,34,0.8947,Premier League,2018-2019
+Fulham,19,38,26,0.6842,Premier League,2018-2019
+Huddersfield Town,20,38,16,0.4211,Premier League,2018-2019
+Barcelona,1,38,87,2.2895,La Liga,2018-2019
+Atlético Madrid,2,38,76,2.0,La Liga,2018-2019
+Real Madrid,3,38,68,1.7895,La Liga,2018-2019
+Valencia,4,38,61,1.6053,La Liga,2018-2019
+Getafe,5,38,59,1.5526,La Liga,2018-2019
+Sevilla,6,38,59,1.5526,La Liga,2018-2019
+Espanyol,7,38,53,1.3947,La Liga,2018-2019
+Athletic Club,8,38,53,1.3947,La Liga,2018-2019
+Real Sociedad,9,38,50,1.3158,La Liga,2018-2019
+Real Betis,10,38,50,1.3158,La Liga,2018-2019
+Deportivo Alavés,11,38,50,1.3158,La Liga,2018-2019
+Eibar,12,38,47,1.2368,La Liga,2018-2019
+Leganés,13,38,45,1.1842,La Liga,2018-2019
+Villarreal,14,38,44,1.1579,La Liga,2018-2019
+Levante,15,38,44,1.1579,La Liga,2018-2019
+Real Valladolid,16,38,41,1.0789,La Liga,2018-2019
+Celta Vigo,17,38,41,1.0789,La Liga,2018-2019
+Girona,18,38,37,0.9737,La Liga,2018-2019
+SD Huesca,19,38,33,0.8684,La Liga,2018-2019
+Rayo Vallecano,20,38,32,0.8421,La Liga,2018-2019
+Juventus,1,38,90,2.3684,Serie A,2018-2019
+Napoli,2,38,79,2.0789,Serie A,2018-2019
+Atalanta,3,38,69,1.8158,Serie A,2018-2019
+Inter,4,38,69,1.8158,Serie A,2018-2019
+Milan,5,38,68,1.7895,Serie A,2018-2019
+Roma,6,38,66,1.7368,Serie A,2018-2019
+Torino,7,38,63,1.6579,Serie A,2018-2019
+Lazio,8,38,59,1.5526,Serie A,2018-2019
+Sampdoria,9,38,53,1.3947,Serie A,2018-2019
+Bologna,10,38,44,1.1579,Serie A,2018-2019
+Sassuolo,11,38,43,1.1316,Serie A,2018-2019
+Udinese,12,38,43,1.1316,Serie A,2018-2019
+SPAL,13,38,42,1.1053,Serie A,2018-2019
+Parma,14,38,41,1.0789,Serie A,2018-2019
+Cagliari,15,38,41,1.0789,Serie A,2018-2019
+Fiorentina,16,38,41,1.0789,Serie A,2018-2019
+Genoa,17,38,38,1.0,Serie A,2018-2019
+Empoli,18,38,38,1.0,Serie A,2018-2019
+Frosinone,19,38,25,0.6579,Serie A,2018-2019
+Chievo Verona,20,38,17,0.4474,Serie A,2018-2019
+Bayern München,1,34,78,2.2941,Bundesliga,2018-2019
+Borussia Dortmund,2,34,76,2.2353,Bundesliga,2018-2019
+RB Leipzig,3,34,66,1.9412,Bundesliga,2018-2019
+Bayer Leverkusen,4,34,58,1.7059,Bundesliga,2018-2019
+Borussia Mönchengladbach,5,34,55,1.6176,Bundesliga,2018-2019
+Wolfsburg,6,34,55,1.6176,Bundesliga,2018-2019
+Eintracht Frankfurt,7,34,54,1.5882,Bundesliga,2018-2019
+Werder Bremen,8,34,53,1.5588,Bundesliga,2018-2019
+Hoffenheim,9,34,51,1.5,Bundesliga,2018-2019
+Fortuna Düsseldorf,10,34,44,1.2941,Bundesliga,2018-2019
+Hertha BSC,11,34,43,1.2647,Bundesliga,2018-2019
+Mainz 05,12,34,43,1.2647,Bundesliga,2018-2019
+Freiburg,13,34,36,1.0588,Bundesliga,2018-2019
+Schalke 04,14,34,33,0.9706,Bundesliga,2018-2019
+Augsburg,15,34,32,0.9412,Bundesliga,2018-2019
+VfB Stuttgart,16,34,28,0.8235,Bundesliga,2018-2019
+Hannover 96,17,34,21,0.6176,Bundesliga,2018-2019
+1. FC Nürnberg,18,34,19,0.5588,Bundesliga,2018-2019
+Paris Saint-Germain,1,38,91,2.3947,Ligue 1,2018-2019
+Lille,2,38,75,1.9737,Ligue 1,2018-2019
+Lyon,3,38,72,1.8947,Ligue 1,2018-2019
+Saint-Étienne,4,38,66,1.7368,Ligue 1,2018-2019
+Marseille,5,38,61,1.6053,Ligue 1,2018-2019
+Montpellier,6,38,59,1.5526,Ligue 1,2018-2019
+Nice,7,38,56,1.4737,Ligue 1,2018-2019
+Reims,8,38,55,1.4474,Ligue 1,2018-2019
+Nîmes,9,38,53,1.3947,Ligue 1,2018-2019
+Rennes,10,38,52,1.3684,Ligue 1,2018-2019
+Strasbourg,11,38,49,1.2895,Ligue 1,2018-2019
+Nantes,12,38,48,1.2632,Ligue 1,2018-2019
+Angers,13,38,46,1.2105,Ligue 1,2018-2019
+Bordeaux,14,38,41,1.0789,Ligue 1,2018-2019
+Amiens,15,38,38,1.0,Ligue 1,2018-2019
+Toulouse,16,38,38,1.0,Ligue 1,2018-2019
+Monaco,17,38,36,0.9474,Ligue 1,2018-2019
+Dijon,18,38,34,0.8947,Ligue 1,2018-2019
+Caen,19,38,33,0.8684,Ligue 1,2018-2019
+Guingamp,20,38,27,0.7105,Ligue 1,2018-2019

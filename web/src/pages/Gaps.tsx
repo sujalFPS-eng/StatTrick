@@ -56,7 +56,7 @@ export default function Gaps() {
       {base.error && <ErrorBox error={base.error} retry={base.retry} />}
       {!b && !base.error && <Skeleton height={420} what={`Analysing ${club}`} />}
       {thin && <EmptyState action={<div className="chips" style={{ justifyContent: "center" }}><Link className="btn" to={`/team/${enc(club)}`}>See the players we have</Link><button type="button" className="btn ghost" onClick={() => go("Arsenal", "")}>See Arsenal instead</button></div>}>We need at least 11 players who have played this season to judge a squad.</EmptyState>}
-      {!thin && b?.status === "no_profile" && <EmptyState action={<button type="button" className="btn" onClick={() => go("Arsenal", "")}>See Arsenal instead</button>}>We need at least two players with 400 minutes since 2021-22 in a part of the team to judge it, and {club} doesn't have that yet.</EmptyState>}
+      {!thin && b?.status === "no_profile" && <EmptyState action={<button type="button" className="btn" onClick={() => go("Arsenal", "")}>See Arsenal instead</button>}>We need at least two players with 400 minutes in the last six seasons in a part of the team to judge it, and {club} doesn't have that yet.</EmptyState>}
 
       {b && b.metrics.length > 0 && <Sections label={`What ${club} need`} of={[
         { key: "where", name: "Where they are short", ids: ["units", "grid"], body: <div className="grid wide even">

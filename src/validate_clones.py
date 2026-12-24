@@ -60,8 +60,8 @@ def default_holdout(ps: pd.DataFrame) -> int:
 def build_pool(ps: pd.DataFrame, holdout: int) -> pd.DataFrame:
     from src.valuation_model import aggregate_players
 
-    past = aggregate_players(ps[ps["season_start"] < holdout])
-    future = aggregate_players(ps[ps["season_start"] == holdout])
+    past = aggregate_players(ps[ps["season_start"] < holdout], holdout - 1)
+    future = aggregate_players(ps[ps["season_start"] == holdout], holdout)
     past = past[past["min"] >= MIN_PAST_MINUTES]
     future = future[future["min"] >= MIN_HOLDOUT_MINUTES]
     both = sorted(set(past["pkey"]) & set(future["pkey"]))

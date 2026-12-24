@@ -17,7 +17,7 @@ import time
 import numpy as np
 import pandas as pd
 
-from src.common import DATA_DIR, FORECASTS_ON, SURE_MATCHES, canon_club, name_key, read_json
+from src.common import DATA_DIR, FORECASTS_ON, PROFILE_SEASONS, SURE_MATCHES, canon_club, name_key, read_json
 
 log = logging.getLogger("stattrick.api")
 
@@ -121,6 +121,14 @@ def merge_twins(df: pd.DataFrame, timeline: pd.DataFrame, values: pd.DataFrame):
     return df.drop(index=drop).reset_index(drop=True), rekey(timeline, ["season", "squad"]), rekey(values, ["date"]), names
 
 
+def profile_seasons(timeline: pd.DataFrame) -> pd.DataFrame:
+    """The seasons a player's overall numbers are built from; the timeline itself goes further back."""
+    if "season" not in timeline.columns or timeline.empty:
+        return timeline
+    start = pd.to_numeric(timeline["season"].astype(str).str[:4], errors="coerce")
+    return timeline[start > start.max() - PROFILE_SEASONS]
+
+
 def blank_thin_stats(df: pd.DataFrame, timeline: pd.DataFrame) -> pd.DataFrame:
     """Detailed stats resting on less than DETAIL_MIN recorded minutes become blank, for everything the API shows
     (the engines keep the raw table and shrink small samples themselves). The seasons say how many minutes are
@@ -204,7 +212,7 @@ class DataStore:
         timeline = timeline if timeline is not None else pd.DataFrame()
         values = value_history if value_history is not None else pd.DataFrame(columns=["pkey", "date", "value_m"])
         merged, self.timeline, self.value_history, self.merged_names = merge_twins(clean_players(players_raw), timeline, values)
-        self.players = date_forecasts(blank_thin_stats(merged, self.timeline))
+        self.players = date_forecasts(blank_thin_stats(merged, profile_seasons(self.timeline)))
         self.current_season = (str(self.players["last_season"].max())
                                if "last_season" in self.players.columns and len(self.players) else None)
         self.sim_engine = sim_engine

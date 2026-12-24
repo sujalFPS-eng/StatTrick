@@ -76,6 +76,7 @@ def season_start(season: str) -> int:
 
 # Recency weights by "seasons ago" (0 = season in progress). Same shape as the
 # original hand-written dict, but derived from the calendar so it never goes stale.
+PROFILE_SEASONS = 6            # a player's numbers cover this many seasons, the one in progress included
 _WEIGHTS = {0: 1.00, 1: 0.85, 2: 0.65, 3: 0.45, 4: 0.25, 5: 0.10}
 
 
@@ -141,6 +142,16 @@ _CLUB_ALIASES = {
     "athletic bilbao": "Athletic Club", "celta de vigo": "Celta Vigo",
     "1 fc koln": "Köln", "fc koln": "Köln", "koln": "Köln",
     "olympique lyonnais": "Lyon", "olympique de marseille": "Marseille", "as monaco": "Monaco",
+    # FotMob's spellings up to 2025-26
+    "fc augsburg": "Augsburg", "bayer 04 leverkusen": "Leverkusen", "1 fc union berlin": "Union Berlin",
+    "1 fsv mainz 05": "Mainz 05", "dsc arminia bielefeld": "Arminia", "arminia bielefeld": "Arminia", "fc schalke 04": "Schalke 04",
+    "sv werder bremen": "Werder Bremen", "sport club freiburg": "Freiburg", "sc freiburg": "Freiburg",
+    "tsg 1899 hoffenheim": "Hoffenheim", "tsg hoffenheim": "Hoffenheim", "vfl wolfsburg": "Wolfsburg", "vfl bochum 1848": "Bochum",
+    "vfl bochum": "Bochum", "1 fc heidenheim 1846": "Heidenheim", "sv darmstadt 98": "Darmstadt 98", "darmstadt": "Darmstadt 98",
+    "spvgg greuther furth": "Greuther Fürth", "1 fc nurnberg": "Nürnberg", "hannover 96": "Hannover 96",
+    "granada cf": "Granada", "real valladolid": "Valladolid", "st etienne": "Saint-Étienne", "deportivo alaves": "Alavés",
+    "deportivo a coruna": "Dep. A Coruña", "racing de santander": "Racing Sant", "valencia cf": "Valencia",
+    "ingolstadt": "FC Ingolstadt 04", "sc paderborn 07": "Paderborn 07",
 }
 _CANON_BY_KEY = {name_key(v): v for v in _CLUB_ALIASES.values()}
 

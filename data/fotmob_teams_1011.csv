@@ -1,0 +1,99 @@
+team,position,played,points,ppg,league,season
+Manchester United,1,38,80,2.1053,Premier League,2010-2011
+Chelsea,2,38,71,1.8684,Premier League,2010-2011
+Manchester City,3,38,71,1.8684,Premier League,2010-2011
+Arsenal,4,38,68,1.7895,Premier League,2010-2011
+Tottenham Hotspur,5,38,62,1.6316,Premier League,2010-2011
+Liverpool,6,38,58,1.5263,Premier League,2010-2011
+Everton,7,38,54,1.4211,Premier League,2010-2011
+Fulham,8,38,49,1.2895,Premier League,2010-2011
+Aston Villa,9,38,48,1.2632,Premier League,2010-2011
+Sunderland,10,38,47,1.2368,Premier League,2010-2011
+West Bromwich Albion,11,38,47,1.2368,Premier League,2010-2011
+Newcastle United,12,38,46,1.2105,Premier League,2010-2011
+Stoke City,13,38,46,1.2105,Premier League,2010-2011
+Bolton Wanderers,14,38,46,1.2105,Premier League,2010-2011
+Blackburn Rovers,15,38,43,1.1316,Premier League,2010-2011
+Wigan Athletic,16,38,42,1.1053,Premier League,2010-2011
+Wolverhampton Wanderers,17,38,40,1.0526,Premier League,2010-2011
+Birmingham City,18,38,39,1.0263,Premier League,2010-2011
+Blackpool,19,38,39,1.0263,Premier League,2010-2011
+West Ham United,20,38,33,0.8684,Premier League,2010-2011
+Barcelona,1,38,96,2.5263,La Liga,2010-2011
+Real Madrid,2,38,92,2.4211,La Liga,2010-2011
+Valencia,3,38,71,1.8684,La Liga,2010-2011
+Villarreal,4,38,62,1.6316,La Liga,2010-2011
+Sevilla,5,38,58,1.5263,La Liga,2010-2011
+Athletic Club,6,38,58,1.5263,La Liga,2010-2011
+Atlético Madrid,7,38,58,1.5263,La Liga,2010-2011
+Espanyol,8,38,49,1.2895,La Liga,2010-2011
+Osasuna,9,38,47,1.2368,La Liga,2010-2011
+Sporting Gijón,10,38,47,1.2368,La Liga,2010-2011
+Málaga,11,38,46,1.2105,La Liga,2010-2011
+Racing Santander,12,38,46,1.2105,La Liga,2010-2011
+Real Zaragoza,13,38,45,1.1842,La Liga,2010-2011
+Real Sociedad,14,38,45,1.1842,La Liga,2010-2011
+Levante,15,38,45,1.1842,La Liga,2010-2011
+Getafe,16,38,44,1.1579,La Liga,2010-2011
+Mallorca,17,38,44,1.1579,La Liga,2010-2011
+Deportivo A Coruña,18,38,43,1.1316,La Liga,2010-2011
+Hércules,19,38,35,0.9211,La Liga,2010-2011
+Almería,20,38,30,0.7895,La Liga,2010-2011
+Milan,1,38,82,2.1579,Serie A,2010-2011
+Inter,2,38,76,2.0,Serie A,2010-2011
+Napoli,3,38,70,1.8421,Serie A,2010-2011
+Udinese,4,38,66,1.7368,Serie A,2010-2011
+Lazio,5,38,66,1.7368,Serie A,2010-2011
+Roma,6,38,63,1.6579,Serie A,2010-2011
+Juventus,7,38,58,1.5263,Serie A,2010-2011
+Palermo,8,38,56,1.4737,Serie A,2010-2011
+Fiorentina,9,38,51,1.3421,Serie A,2010-2011
+Genoa,10,38,51,1.3421,Serie A,2010-2011
+Chievo Verona,11,38,46,1.2105,Serie A,2010-2011
+Parma,12,38,46,1.2105,Serie A,2010-2011
+Catania,13,38,46,1.2105,Serie A,2010-2011
+Cagliari,14,38,45,1.1842,Serie A,2010-2011
+Cesena,15,38,43,1.1316,Serie A,2010-2011
+Bologna,16,38,42,1.1053,Serie A,2010-2011
+Lecce,17,38,41,1.0789,Serie A,2010-2011
+Sampdoria,18,38,36,0.9474,Serie A,2010-2011
+Brescia,19,38,32,0.8421,Serie A,2010-2011
+Bari,20,38,24,0.6316,Serie A,2010-2011
+Borussia Dortmund,1,34,75,2.2059,Bundesliga,2010-2011
+Bayer Leverkusen,2,34,68,2.0,Bundesliga,2010-2011
+Bayern München,3,34,65,1.9118,Bundesliga,2010-2011
+Hannover 96,4,34,60,1.7647,Bundesliga,2010-2011
+Mainz 05,5,34,58,1.7059,Bundesliga,2010-2011
+1. FC Nürnberg,6,34,47,1.3824,Bundesliga,2010-2011
+Kaiserslautern,7,34,46,1.3529,Bundesliga,2010-2011
+Hamburger SV,8,34,45,1.3235,Bundesliga,2010-2011
+Freiburg,9,34,44,1.2941,Bundesliga,2010-2011
+1. FC Köln,10,34,44,1.2941,Bundesliga,2010-2011
+Hoffenheim,11,34,43,1.2647,Bundesliga,2010-2011
+VfB Stuttgart,12,34,42,1.2353,Bundesliga,2010-2011
+Werder Bremen,13,34,41,1.2059,Bundesliga,2010-2011
+Schalke 04,14,34,40,1.1765,Bundesliga,2010-2011
+Wolfsburg,15,34,38,1.1176,Bundesliga,2010-2011
+Borussia Mönchengladbach,16,34,36,1.0588,Bundesliga,2010-2011
+Eintracht Frankfurt,17,34,34,1.0,Bundesliga,2010-2011
+St. Pauli,18,34,29,0.8529,Bundesliga,2010-2011
+Lille,1,38,76,2.0,Ligue 1,2010-2011
+Marseille,2,38,68,1.7895,Ligue 1,2010-2011
+Lyon,3,38,64,1.6842,Ligue 1,2010-2011
+Paris Saint-Germain,4,38,60,1.5789,Ligue 1,2010-2011
+Sochaux,5,38,58,1.5263,Ligue 1,2010-2011
+Rennes,6,38,56,1.4737,Ligue 1,2010-2011
+Bordeaux,7,38,51,1.3421,Ligue 1,2010-2011
+Toulouse,8,38,50,1.3158,Ligue 1,2010-2011
+Auxerre,9,38,49,1.2895,Ligue 1,2010-2011
+Saint-Étienne,10,38,49,1.2895,Ligue 1,2010-2011
+Lorient,11,38,49,1.2895,Ligue 1,2010-2011
+Valenciennes,12,38,48,1.2632,Ligue 1,2010-2011
+Nancy,13,38,48,1.2632,Ligue 1,2010-2011
+Montpellier,14,38,47,1.2368,Ligue 1,2010-2011
+Caen,15,38,46,1.2105,Ligue 1,2010-2011
+Brest,16,38,46,1.2105,Ligue 1,2010-2011
+Nice,17,38,46,1.2105,Ligue 1,2010-2011
+Monaco,18,38,44,1.1579,Ligue 1,2010-2011
+Lens,19,38,35,0.9211,Ligue 1,2010-2011
+AC Arles,20,38,20,0.5263,Ligue 1,2010-2011

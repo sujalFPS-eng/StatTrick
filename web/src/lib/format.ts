@@ -2,7 +2,7 @@ import { statName, TERMS } from "./glossary";
 
 /** Stats read as "Goals per full match"; statName in glossary.ts gives the name alone. */
 export const LABELS: Record<string, string> = {
-  min_per_app: "Minutes per game", min: "Minutes since 2021-22", pred_value_low_m: "Fair range from", status_premium_m: "Extra for club and fame",
+  min_per_app: "Minutes per game", min: "Minutes, last six seasons", pred_value_low_m: "Fair range from", status_premium_m: "Extra for club and fame",
   forecast_value_m: "Forecast", forecast_change_pct: "Forecast change", contract_years_left: "Contract left today", priced_at: "Priced at",
   age_clean: "Age", pos_clean: "Pos", squad: "Club", league: "League", fit: "Club fit", player: "Player",
 };

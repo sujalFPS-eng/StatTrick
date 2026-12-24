@@ -1,0 +1,99 @@
+team,position,played,points,ppg,league,season
+Manchester City,1,38,89,2.3421,Premier League,2022-2023
+Arsenal,2,38,84,2.2105,Premier League,2022-2023
+Manchester United,3,38,75,1.9737,Premier League,2022-2023
+Newcastle United,4,38,71,1.8684,Premier League,2022-2023
+Liverpool,5,38,67,1.7632,Premier League,2022-2023
+Brighton & Hove Albion,6,38,62,1.6316,Premier League,2022-2023
+Aston Villa,7,38,61,1.6053,Premier League,2022-2023
+Tottenham Hotspur,8,38,60,1.5789,Premier League,2022-2023
+Brentford,9,38,59,1.5526,Premier League,2022-2023
+Fulham,10,38,52,1.3684,Premier League,2022-2023
+Crystal Palace,11,38,45,1.1842,Premier League,2022-2023
+Chelsea,12,38,44,1.1579,Premier League,2022-2023
+Wolverhampton Wanderers,13,38,41,1.0789,Premier League,2022-2023
+West Ham United,14,38,40,1.0526,Premier League,2022-2023
+AFC Bournemouth,15,38,39,1.0263,Premier League,2022-2023
+Nottingham Forest,16,38,38,1.0,Premier League,2022-2023
+Everton,17,38,36,0.9474,Premier League,2022-2023
+Leicester City,18,38,34,0.8947,Premier League,2022-2023
+Leeds United,19,38,31,0.8158,Premier League,2022-2023
+Southampton,20,38,25,0.6579,Premier League,2022-2023
+Barcelona,1,38,88,2.3158,La Liga,2022-2023
+Real Madrid,2,38,78,2.0526,La Liga,2022-2023
+Atlético Madrid,3,38,77,2.0263,La Liga,2022-2023
+Real Sociedad,4,38,71,1.8684,La Liga,2022-2023
+Villarreal,5,38,64,1.6842,La Liga,2022-2023
+Real Betis,6,38,60,1.5789,La Liga,2022-2023
+Osasuna,7,38,53,1.3947,La Liga,2022-2023
+Athletic Club,8,38,51,1.3421,La Liga,2022-2023
+Mallorca,9,38,50,1.3158,La Liga,2022-2023
+Girona,10,38,49,1.2895,La Liga,2022-2023
+Rayo Vallecano,11,38,49,1.2895,La Liga,2022-2023
+Sevilla,12,38,49,1.2895,La Liga,2022-2023
+Celta Vigo,13,38,43,1.1316,La Liga,2022-2023
+Cádiz,14,38,42,1.1053,La Liga,2022-2023
+Getafe,15,38,42,1.1053,La Liga,2022-2023
+Valencia,16,38,42,1.1053,La Liga,2022-2023
+Almería,17,38,41,1.0789,La Liga,2022-2023
+Real Valladolid,18,38,40,1.0526,La Liga,2022-2023
+Espanyol,19,38,37,0.9737,La Liga,2022-2023
+Elche,20,38,25,0.6579,La Liga,2022-2023
+Napoli,1,38,90,2.3684,Serie A,2022-2023
+Lazio,2,38,74,1.9474,Serie A,2022-2023
+Inter,3,38,72,1.8947,Serie A,2022-2023
+Milan,4,38,70,1.8421,Serie A,2022-2023
+Atalanta,5,38,64,1.6842,Serie A,2022-2023
+Roma,6,38,63,1.6579,Serie A,2022-2023
+Juventus,7,38,62,1.6316,Serie A,2022-2023
+Fiorentina,8,38,56,1.4737,Serie A,2022-2023
+Bologna,9,38,54,1.4211,Serie A,2022-2023
+Torino,10,38,53,1.3947,Serie A,2022-2023
+Monza,11,38,52,1.3684,Serie A,2022-2023
+Udinese,12,38,46,1.2105,Serie A,2022-2023
+Sassuolo,13,38,45,1.1842,Serie A,2022-2023
+Empoli,14,38,43,1.1316,Serie A,2022-2023
+Salernitana,15,38,42,1.1053,Serie A,2022-2023
+Lecce,16,38,36,0.9474,Serie A,2022-2023
+Hellas Verona,17,38,31,0.8158,Serie A,2022-2023
+Spezia,18,38,31,0.8158,Serie A,2022-2023
+Cremonese,19,38,27,0.7105,Serie A,2022-2023
+Sampdoria,20,38,19,0.5,Serie A,2022-2023
+Bayern München,1,34,71,2.0882,Bundesliga,2022-2023
+Borussia Dortmund,2,34,71,2.0882,Bundesliga,2022-2023
+RB Leipzig,3,34,66,1.9412,Bundesliga,2022-2023
+Union Berlin,4,34,62,1.8235,Bundesliga,2022-2023
+Freiburg,5,34,59,1.7353,Bundesliga,2022-2023
+Bayer Leverkusen,6,34,50,1.4706,Bundesliga,2022-2023
+Eintracht Frankfurt,7,34,50,1.4706,Bundesliga,2022-2023
+Wolfsburg,8,34,49,1.4412,Bundesliga,2022-2023
+Mainz 05,9,34,46,1.3529,Bundesliga,2022-2023
+Borussia Mönchengladbach,10,34,43,1.2647,Bundesliga,2022-2023
+1. FC Köln,11,34,42,1.2353,Bundesliga,2022-2023
+Hoffenheim,12,34,36,1.0588,Bundesliga,2022-2023
+Werder Bremen,13,34,36,1.0588,Bundesliga,2022-2023
+Bochum,14,34,35,1.0294,Bundesliga,2022-2023
+Augsburg,15,34,34,1.0,Bundesliga,2022-2023
+VfB Stuttgart,16,34,33,0.9706,Bundesliga,2022-2023
+Schalke 04,17,34,31,0.9118,Bundesliga,2022-2023
+Hertha BSC,18,34,29,0.8529,Bundesliga,2022-2023
+Paris Saint-Germain,1,38,85,2.2368,Ligue 1,2022-2023
+Lens,2,38,84,2.2105,Ligue 1,2022-2023
+Marseille,3,38,73,1.9211,Ligue 1,2022-2023
+Rennes,4,38,68,1.7895,Ligue 1,2022-2023
+Lille,5,38,67,1.7632,Ligue 1,2022-2023
+Monaco,6,38,65,1.7105,Ligue 1,2022-2023
+Lyon,7,38,62,1.6316,Ligue 1,2022-2023
+Clermont Foot,8,38,59,1.5526,Ligue 1,2022-2023
+Nice,9,38,58,1.5263,Ligue 1,2022-2023
+Lorient,10,38,55,1.4474,Ligue 1,2022-2023
+Reims,11,38,51,1.3421,Ligue 1,2022-2023
+Montpellier,12,38,50,1.3158,Ligue 1,2022-2023
+Toulouse,13,38,48,1.2632,Ligue 1,2022-2023
+Brest,14,38,44,1.1579,Ligue 1,2022-2023
+Strasbourg,15,38,40,1.0526,Ligue 1,2022-2023
+Nantes,16,38,36,0.9474,Ligue 1,2022-2023
+Auxerre,17,38,35,0.9211,Ligue 1,2022-2023
+AC Ajaccio,18,38,26,0.6842,Ligue 1,2022-2023
+Troyes,19,38,24,0.6316,Ligue 1,2022-2023
+Angers,20,38,18,0.4737,Ligue 1,2022-2023

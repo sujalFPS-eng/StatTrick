@@ -50,7 +50,7 @@ function Unknown({ kind, name }: { kind: string; name: string }) {
   return (
     <section className="card" role="alert">
       <h2>We don't have a {kind} called "{name}"</h2>
-      <p className="muted" style={{ margin: 0 }}>{kind === "player" ? "StatTrick covers the top five leagues since 2021-22." : "StatTrick covers clubs from the top five leagues."}{hits.length || near.length ? " Did you mean one of these?" : " Check the spelling, or search."}</p>
+      <p className="muted" style={{ margin: 0 }}>{kind === "player" ? "StatTrick covers players from the top five leagues." : "StatTrick covers clubs from the top five leagues."}{hits.length || near.length ? " Did you mean one of these?" : " Check the spelling, or search."}</p>
       <div className="chips">
         {hits.map((h) => <Link key={h.player} className="chip toggle" to={`/player/${enc(h.player)}`}>{h.player}, {h.squad}</Link>)}
         {near.map((c) => <Link key={c} className="chip toggle" to={at(c)}>{c}</Link>)}

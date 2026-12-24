@@ -1,0 +1,99 @@
+team,position,played,points,ppg,league,season
+Liverpool,1,38,99,2.6053,Premier League,2019-2020
+Manchester City,2,38,81,2.1316,Premier League,2019-2020
+Manchester United,3,38,66,1.7368,Premier League,2019-2020
+Chelsea,4,38,66,1.7368,Premier League,2019-2020
+Leicester City,5,38,62,1.6316,Premier League,2019-2020
+Tottenham Hotspur,6,38,59,1.5526,Premier League,2019-2020
+Wolverhampton Wanderers,7,38,59,1.5526,Premier League,2019-2020
+Arsenal,8,38,56,1.4737,Premier League,2019-2020
+Sheffield United,9,38,54,1.4211,Premier League,2019-2020
+Burnley,10,38,54,1.4211,Premier League,2019-2020
+Southampton,11,38,52,1.3684,Premier League,2019-2020
+Everton,12,38,49,1.2895,Premier League,2019-2020
+Newcastle United,13,38,44,1.1579,Premier League,2019-2020
+Crystal Palace,14,38,43,1.1316,Premier League,2019-2020
+Brighton & Hove Albion,15,38,41,1.0789,Premier League,2019-2020
+West Ham United,16,38,39,1.0263,Premier League,2019-2020
+Aston Villa,17,38,35,0.9211,Premier League,2019-2020
+AFC Bournemouth,18,38,34,0.8947,Premier League,2019-2020
+Watford,19,38,34,0.8947,Premier League,2019-2020
+Norwich City,20,38,21,0.5526,Premier League,2019-2020
+Real Madrid,1,38,87,2.2895,La Liga,2019-2020
+Barcelona,2,38,82,2.1579,La Liga,2019-2020
+Atlético Madrid,3,38,70,1.8421,La Liga,2019-2020
+Sevilla,4,38,70,1.8421,La Liga,2019-2020
+Villarreal,5,38,60,1.5789,La Liga,2019-2020
+Real Sociedad,6,38,56,1.4737,La Liga,2019-2020
+Granada,7,38,56,1.4737,La Liga,2019-2020
+Getafe,8,38,54,1.4211,La Liga,2019-2020
+Valencia,9,38,53,1.3947,La Liga,2019-2020
+Osasuna,10,38,52,1.3684,La Liga,2019-2020
+Athletic Club,11,38,51,1.3421,La Liga,2019-2020
+Levante,12,38,49,1.2895,La Liga,2019-2020
+Real Valladolid,13,38,42,1.1053,La Liga,2019-2020
+Eibar,14,38,42,1.1053,La Liga,2019-2020
+Real Betis,15,38,41,1.0789,La Liga,2019-2020
+Deportivo Alavés,16,38,39,1.0263,La Liga,2019-2020
+Celta Vigo,17,38,37,0.9737,La Liga,2019-2020
+Leganés,18,38,36,0.9474,La Liga,2019-2020
+Mallorca,19,38,33,0.8684,La Liga,2019-2020
+Espanyol,20,38,25,0.6579,La Liga,2019-2020
+Juventus,1,38,83,2.1842,Serie A,2019-2020
+Inter,2,38,82,2.1579,Serie A,2019-2020
+Atalanta,3,38,78,2.0526,Serie A,2019-2020
+Lazio,4,38,78,2.0526,Serie A,2019-2020
+Roma,5,38,70,1.8421,Serie A,2019-2020
+Milan,6,38,66,1.7368,Serie A,2019-2020
+Napoli,7,38,62,1.6316,Serie A,2019-2020
+Sassuolo,8,38,51,1.3421,Serie A,2019-2020
+Hellas Verona,9,38,49,1.2895,Serie A,2019-2020
+Fiorentina,10,38,49,1.2895,Serie A,2019-2020
+Parma,11,38,49,1.2895,Serie A,2019-2020
+Bologna,12,38,47,1.2368,Serie A,2019-2020
+Udinese,13,38,45,1.1842,Serie A,2019-2020
+Cagliari,14,38,45,1.1842,Serie A,2019-2020
+Sampdoria,15,38,42,1.1053,Serie A,2019-2020
+Torino,16,38,40,1.0526,Serie A,2019-2020
+Genoa,17,38,39,1.0263,Serie A,2019-2020
+Lecce,18,38,35,0.9211,Serie A,2019-2020
+Brescia,19,38,25,0.6579,Serie A,2019-2020
+SPAL,20,38,20,0.5263,Serie A,2019-2020
+Bayern München,1,34,82,2.4118,Bundesliga,2019-2020
+Borussia Dortmund,2,34,69,2.0294,Bundesliga,2019-2020
+RB Leipzig,3,34,66,1.9412,Bundesliga,2019-2020
+Borussia Mönchengladbach,4,34,65,1.9118,Bundesliga,2019-2020
+Bayer Leverkusen,5,34,63,1.8529,Bundesliga,2019-2020
+Hoffenheim,6,34,52,1.5294,Bundesliga,2019-2020
+Wolfsburg,7,34,49,1.4412,Bundesliga,2019-2020
+Freiburg,8,34,48,1.4118,Bundesliga,2019-2020
+Eintracht Frankfurt,9,34,45,1.3235,Bundesliga,2019-2020
+Hertha BSC,10,34,41,1.2059,Bundesliga,2019-2020
+Union Berlin,11,34,41,1.2059,Bundesliga,2019-2020
+Schalke 04,12,34,39,1.1471,Bundesliga,2019-2020
+Mainz 05,13,34,37,1.0882,Bundesliga,2019-2020
+1. FC Köln,14,34,36,1.0588,Bundesliga,2019-2020
+Augsburg,15,34,36,1.0588,Bundesliga,2019-2020
+Werder Bremen,16,34,31,0.9118,Bundesliga,2019-2020
+Fortuna Düsseldorf,17,34,30,0.8824,Bundesliga,2019-2020
+Paderborn,18,34,20,0.5882,Bundesliga,2019-2020
+Paris Saint-Germain,1,27,68,2.5185,Ligue 1,2019-2020
+Marseille,2,28,56,2.0,Ligue 1,2019-2020
+Rennes,3,28,50,1.7857,Ligue 1,2019-2020
+Lille,4,28,49,1.75,Ligue 1,2019-2020
+Reims,5,28,41,1.4643,Ligue 1,2019-2020
+Nice,6,28,41,1.4643,Ligue 1,2019-2020
+Lyon,7,28,40,1.4286,Ligue 1,2019-2020
+Montpellier,8,28,40,1.4286,Ligue 1,2019-2020
+Monaco,9,28,40,1.4286,Ligue 1,2019-2020
+Angers,10,28,39,1.3929,Ligue 1,2019-2020
+Strasbourg,11,27,38,1.4074,Ligue 1,2019-2020
+Bordeaux,12,28,37,1.3214,Ligue 1,2019-2020
+Nantes,13,28,37,1.3214,Ligue 1,2019-2020
+Brest,14,28,34,1.2143,Ligue 1,2019-2020
+Metz,15,28,34,1.2143,Ligue 1,2019-2020
+Dijon,16,28,30,1.0714,Ligue 1,2019-2020
+Saint-Étienne,17,28,30,1.0714,Ligue 1,2019-2020
+Nîmes,18,28,27,0.9643,Ligue 1,2019-2020
+Amiens,19,28,23,0.8214,Ligue 1,2019-2020
+Toulouse,20,28,13,0.4643,Ligue 1,2019-2020

@@ -20,7 +20,7 @@ import pandas as pd
 from api import llm
 from api.news import OTHER_SPORT, SOCCER
 from api.services import GK_RANKED, KEEPER_STATS, _name_linker, _num, clubs_now, comparable, radar_metrics, season_rollup, stat_percentile
-from api.store import DETAIL_MIN, DETAILED_STATS, DataStore, search_key, to_records
+from api.store import DETAIL_MIN, DETAILED_STATS, DataStore, profile_seasons, search_key, to_records
 
 CHART_TYPES = ["radar", "bar", "scatter", "percentile", "line", "pizza", "swarm", "butterfly", "value"]      # plus "top", which has no players
 MAX_PLAYERS = 4
@@ -481,7 +481,7 @@ def top(store: DataStore, stat: str, basis: str = "per90", limit: int = 10, posi
         tail = "by market value" if money else f"for {label} per full match"
         source = "FotMob" if money else "Recent seasons count more"
         if not money and stat in store.timeline.columns and len(rows) and "minutes" in rows.columns:
-            on = store.timeline.loc[store.timeline[stat].notna(), "season"].astype(str)
+            on = profile_seasons(store.timeline).loc[lambda t: t[stat].notna(), "season"].astype(str)
             if len(on):
                 span = " to ".join(dict.fromkeys(f"{x[:4]}-{x[-2:]}" for x in (on.min(), on.max())))
                 source = f"League games {span}, recent seasons count more. Players with {rows['minutes'].min() // 100 * 100:,.0f}+ minutes" \

@@ -1,6 +1,6 @@
 """Club fit: which clubs suit a player, learned from real transfers.
 
-The old score compared a player's style with a club's average style. On 984 real moves between Big 5 clubs (summers
+The old score compared a player's style with a club's average style. On 1,000 real moves between Big 5 clubs (summers
 of 2024 to 2026) it put the club that signed the player ahead of 56% of the others; guessing gives 50%. Three things
 together do far better (81%, see src/validate_fit.py and data/fit_validation.json):
 
@@ -24,8 +24,8 @@ STYLE_STATS = ["xg_per90", "xag_per90", "sh_per90", "tkl_per90", "int_per90", "c
 FEATURES = ["style", "near", "dist", "price_gap", "price_gap2", "club_gap", "club_gap2", "league", "been_there", "compatriots"]
 PARTS = {"style": FEATURES[:3], "level": FEATURES[3:7], "ties": FEATURES[7:]}
 # Written by hand from the last run of src/validate_fit.py, which prints them
-WEIGHTS = {"style": 0.1501, "near": 0.5692, "dist": 0.0487, "price_gap": -0.1, "price_gap2": -0.5472, "club_gap": 0.4038,
-           "club_gap2": -0.3141, "league": 1.0752, "been_there": 2.8385, "compatriots": 2.5633}
+WEIGHTS = {"style": 0.1704, "near": 0.7174, "dist": 0.0456, "price_gap": -0.1429, "price_gap2": -0.5645, "club_gap": 0.2966,
+           "club_gap2": -0.2848, "league": 1.0656, "been_there": 2.3725, "compatriots": 2.4928}
 MIN_UNIT_PLAYERS = 3                # a club's unit needs this many players to be judged
 UNIT_PLAYERS = {"DEF": "defenders", "MID": "midfielders", "ATT": "attackers"}
 

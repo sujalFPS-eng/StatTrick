@@ -180,3 +180,98 @@ def test_one_failed_tournament_keeps_the_others(tmp_path, monkeypatch):
     fm.ingest_national(None, 2026, report, "now")
     out = pd.read_csv(tmp_path / "fotmob_national_2627.csv").set_index("player_name")
     assert set(out.index) == {"A", "Old", "B"} and pd.isna(out.loc["B", "goals"]) and "down" in report["Gold Cup"]["2026"]["error"]
+
+
+# ---------------------------------------------------------------------------- past seasons
+def past_file(tmp_path, *rows, season="2018-2019"):
+    label = season[2:4] + season[-2:]
+    pd.DataFrame(rows, columns=["fotmob_id", "player_name", "team_title", "time", "goals"]).assign(
+        assists=1, shots=9, games=20, rating=7.0, league="Bundesliga", season=season).to_csv(tmp_path / f"fotmob_{label}.csv", index=False)
+
+
+def later_season(*rows):
+    df = pd.DataFrame([{**fbref_row(name, born, "2021-2022", 2000.0), "fotmob_id": pid} for pid, name, born in rows])
+    df["pkey"], df["min_src"], df["xg_src"] = make_pkey(df["player"], df["born"]), "fbref", None
+    df[vm.EXTRA_COLS] = np.nan
+    return df
+
+
+@pytest.fixture
+def transfermarkt_list(tmp_path, monkeypatch):
+    monkeypatch.setattr(vm, "DATA_DIR", tmp_path)
+
+    def write(*rows):
+        pd.DataFrame(rows, columns=["name", "date_of_birth", "sub_position", "last_season"]).to_csv(
+            tmp_path / "transfermarkt_players.csv", index=False)
+    write()
+    return write
+
+
+NO_BIOS = pd.DataFrame(columns=["fotmob_id", "name", "born", "pos", "pkey"])
+
+
+def test_past_seasons_join_the_player_they_belong_to(tmp_path, transfermarkt_list):
+    past_file(tmp_path, [5, "Joshua W. Kimmich", "FC Bayern München", 1800, 2])
+    out = vm.add_past_seasons(later_season((5.0, "Joshua Kimmich", 1995.0)), NO_BIOS)
+    old = out[out["season"] == "2018-2019"].iloc[0]
+    assert old["pkey"] == "joshua kimmich|1995" and old["squad"] == "Bayern Munich" and old["age"] == 23
+    assert old["min"] == 1800 and old["gls"] == 2 and np.isnan(old["xg"]) and old["fm_rating"] == 7.0
+
+
+def test_a_past_player_with_a_doubtful_identity_is_left_out(tmp_path, transfermarkt_list):
+    transfermarkt_list(["Danilo", "1991-07-15", "Right-Back", 2025], ["Danilo", "1984-05-10", "Centre-Back", 2024],
+                       ["Hilton", "1977-09-13", "Centre-Back", 2020], ["Marlon", "1995-09-07", "Centre-Back", 2024],
+                       ["Marlon", "2005-01-01", "Centre-Back", 2024], ["Naldo", "1982-09-10", "Centre-Back", 2012])
+    past_file(tmp_path, [1, "Danilo", "Juventus", 900, 0], [2, "Hilton", "Montpellier", 900, 0], [3, "Marlon", "Sassuolo", 900, 0],
+              [4, "Naldo", "FC Schalke 04", 900, 0], [6, "Nobody Knows", "Lazio", 900, 0])
+    old = vm.add_past_seasons(later_season((5.0, "Joshua Kimmich", 1995.0)), NO_BIOS).query("season == '2018-2019'")
+    assert dict(zip(old["player"], old["born"])) == {"Hilton": 1977, "Marlon": 1995}      # two Danilos; Naldo had retired
+
+
+def test_a_namesake_with_another_id_keeps_his_own_seasons(tmp_path, transfermarkt_list):
+    transfermarkt_list(["Vitinha", "2000-03-15", "Centre-Forward", 2026])
+    past_file(tmp_path, [8, "Vitinha", "Marseille", 900, 0])
+    out = vm.add_past_seasons(later_season((5.0, "Vitinha", 2000.0)), NO_BIOS)
+    assert len(out) == 1
+
+
+def test_files_with_goals_only_stay_out_of_the_models(tmp_path, transfermarkt_list):
+    past_file(tmp_path, [5, "Joshua Kimmich", "Stuttgart", 900, 0], season="2014-2015")
+    assert len(vm.add_past_seasons(later_season((5.0, "Joshua Kimmich", 1995.0)), NO_BIOS)) == 1
+
+
+def test_profiles_cover_the_last_seasons_but_remember_every_club():
+    old, new = (fbref_row("A", 1995.0, s, 900.0, gls=g) for s, g in (("2016-2017", 9.0), ("2025-2026", 1.0)))
+    ps = pd.DataFrame([{**old, "squad": "Lyon"}, new])
+    ps["pkey"], ps["season_start"] = "a|1995", [2016, 2025]
+    for s in vm.RAW_STATS:
+        ps[f"{s}_per90"] = ps[s] / (ps["min"] / 90)
+    a = vm.aggregate_players(ps, 2026).iloc[0]
+    assert a["min"] == 900 and a["n_seasons"] == 1 and a["gls_per90"] == pytest.approx(0.1) and a["career_squads"] == ["Arsenal", "Lyon"]
+
+
+def _competition(monkeypatch, start, *available):
+    monkeypatch.setattr(fm, "find_season_path", lambda *a: "1")
+    monkeypatch.setattr(fm, "_fill_renamed", lambda s, c, st, p, missing, *a: missing)
+
+    class Answer:
+        def __init__(self, stat):
+            self.status_code = 200 if stat in available else 403
+
+        def json(self):
+            return {"TopLists": [{"Title": "x", "StatList": [row(i, f"P{i}", "X", 900, 10, 1) for i in range(1, 161)]}]}
+    monkeypatch.setattr(fm, "_get", lambda s, url: Answer(url.rsplit("/", 1)[-1].removesuffix(".json")))
+    return fm.fetch_competition(None, 47, "Premier League", start)
+
+
+def test_only_old_seasons_may_come_without_xg(monkeypatch):
+    df, health = _competition(monkeypatch, 2017, "goals", "total_scoring_att")
+    assert len(df) == 160 and health["detailed"] and "xG" not in df.columns
+    assert _competition(monkeypatch, 2023, "goals", "total_scoring_att")[0] is None
+    assert not _competition(monkeypatch, 2012, "goals")[1]["detailed"]
+
+
+def test_an_xg_file_with_hardly_anyone_in_it_is_not_xg():
+    df = pd.DataFrame({"goals": [60, 50], "xG": [0.0, 4.0], "xA": [0.0, 1.0], "goals_prevented": [0, 0], "shots": [90, 80]})
+    assert list(fm.without_hollow_xg(df).columns) == ["goals", "shots"]
+    assert list(fm.without_hollow_xg(df.assign(xG=[55.0, 48.0])).columns) == list(df.columns)
