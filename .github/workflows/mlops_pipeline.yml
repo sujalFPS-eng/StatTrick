@@ -2,7 +2,8 @@ name: StatTrick MLOps Engine
 
 on:
   schedule:
-    - cron: '0 4 * * 1'
+    - cron: '0 4 * * 1'      # Monday: everything, including the market-value refresh (~35 min)
+    - cron: '0 5 * * 0,2-6'  # other days: stats, models and the race (market values skipped)
   workflow_dispatch:
 
 jobs:
@@ -51,6 +52,7 @@ jobs:
     # dataset paused in Jul 2026). Rewrites players.csv / player_valuations.csv.gz in the
     # Transfermarkt layout; the first run fetches ~2,500 pages (about an hour), later runs a quarter.
     - name: Stage 0D2 - Ingest market values (FotMob)
+      if: github.event_name != 'schedule' || github.event.schedule == '0 4 * * 1'
       run: python src/ingest_fotmob_values.py
       continue-on-error: true
 
@@ -72,6 +74,13 @@ jobs:
     - name: Stage 3 - Ballon d'Or race (score + weekly history)
       run: python src/ballon_dor.py
       continue-on-error: true
+
+    # Copies the data files the app reads (race, stories, methodology, FotMob files) to Neon; a
+    # running API checks for this every 5 minutes and reloads, so no git pull or restart is needed.
+    - name: Stage 4 - Publish app data files to Neon
+      run: python src/publish_app_files.py
+      env:
+        DATABASE_URL: ${{ secrets.DATABASE_URL }}
 
     # always: the scraped files (FotMob stats, the value cache) are kept even when a model stage
     # fails, so the next run doesn't refetch everything

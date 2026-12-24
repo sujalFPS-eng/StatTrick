@@ -1,7 +1,9 @@
 """In-memory copy of the tables the API serves, plus the two engines built on them.
 
-The pipeline rewrites the tables once a week, so the API loads them once and reloads them
-after CACHE_TTL seconds, the same 6 hours the Streamlit app caches for. Everything here is
+The pipeline rewrites the tables (daily stats, weekly values). Every STAMP_CHECK seconds the API
+asks Neon when the pipeline last published; after a new run it pulls the newer data files
+(api/live_data.py) and reloads everything, so every tab moves to the new stats without a restart.
+It also reloads after CACHE_TTL seconds regardless. Everything here is
 plain pandas with no Streamlit, so tests can build a store from synthetic frames
 (DataStore(players_raw=...)) without a database.
 """
@@ -20,6 +22,7 @@ from src.common import DATA_DIR, SURE_MATCHES, canon_club, name_key, read_json
 log = logging.getLogger("stattrick.api")
 
 CACHE_TTL = 6 * 3600
+STAMP_CHECK = 5 * 60            # how often to ask Neon whether a pipeline run has published
 
 # Stats from the event feed, which covers only some seasons (aerials and goals prevented: 2024-25 alone).
 DETAILED_STATS = [f"{s}_per90" for s in ("prgc", "prgp", "tkl", "int", "clr", "blk", "aer_won", "psxg_net")]
@@ -207,7 +210,8 @@ class DataStore:
         self.race = race if race is not None else pd.DataFrame()
         self.race_history = race_history if race_history is not None else pd.DataFrame()
         self.race_backtest = read_json(DATA_DIR / "ballon_dor_backtest.json")
-        self.loaded_at = time.time()
+        self.loaded_at = self.checked_at = time.time()
+        self.published_at = None          # the pipeline run this store reflects (api/live_data.py)
         self._by_name = {p: i for i, p in enumerate(self.players["player"])}
         self.names = self._known_names()
         self._by_key: dict[str, list[str]] = {}
@@ -314,12 +318,29 @@ _lock = threading.Lock()
 _store: DataStore | None = None
 
 
+def _reload() -> DataStore:
+    from api import live_data
+    stamp = live_data.refresh()                  # newer data files from Neon, when serving
+    store = DataStore.from_database()
+    store.published_at, store.checked_at = stamp, time.time()
+    return store
+
+
 def get_store() -> DataStore:
-    """The shared store, (re)loaded from Neon when missing or older than CACHE_TTL."""
+    """The shared store: (re)loaded when missing, older than CACHE_TTL, or when the pipeline has
+    published a run since it was loaded (checked every STAMP_CHECK seconds)."""
     global _store
     with _lock:
-        if _store is None or time.time() - _store.loaded_at > CACHE_TTL:
-            _store = DataStore.from_database()
+        now = time.time()
+        if _store is None or now - _store.loaded_at > CACHE_TTL:
+            _store = _reload()
+        elif now - getattr(_store, "checked_at", 0) > STAMP_CHECK:
+            from api import live_data
+            _store.checked_at = now
+            stamp = live_data.published_stamp()
+            if stamp is not None and stamp != getattr(_store, "published_at", None):
+                log.info("Pipeline published new data; reloading")
+                _store = _reload()
         return _store
 
 

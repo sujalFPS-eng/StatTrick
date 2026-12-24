@@ -13,13 +13,17 @@ import threading
 from contextlib import asynccontextmanager
 from typing import Annotated
 
-from fastapi import Depends, FastAPI, HTTPException, Query, Request
-from pydantic import BaseModel, Field
-from fastapi.middleware.cors import CORSMiddleware
-from fastapi.middleware.gzip import GZipMiddleware
+from api import live_data
 
-from api import news, services, stories, studio
-from api.store import DataStore, get_store
+live_data.activate()       # before src.common is imported: data files come from data/.live
+
+from fastapi import Depends, FastAPI, HTTPException, Query, Request  # noqa: E402
+from pydantic import BaseModel, Field  # noqa: E402
+from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
+from fastapi.middleware.gzip import GZipMiddleware  # noqa: E402
+
+from api import news, services, stories, studio  # noqa: E402
+from api.store import DataStore, get_store  # noqa: E402
 
 log = logging.getLogger("stattrick.api")
 
