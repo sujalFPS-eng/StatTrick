@@ -12,6 +12,8 @@ export interface Meta {
   leagues: string[];
   positions: string[];
   clubs: string[];
+  /** Other ways to write each club's name, for searches. */
+  club_aliases?: Record<string, string[]>;
   profiled_clubs: string[];
   stat_columns: string[];
   llm?: boolean;

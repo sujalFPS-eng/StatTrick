@@ -39,5 +39,6 @@ export function pageTitle(pathname: string) {
   const own = /^\/(?:player|team)\/([^/]+)/.exec(pathname)?.[1];
   let name = [...Object.values(GAMES), ...Object.values(PLACES)].find((p) => isAt(pathname, p.to))?.name;
   try { if (own) name = decodeURIComponent(own); } catch { /* a broken address keeps the page's name */ }
+  if (!name && pathname !== "/") name = "Page not found";
   return name ? `${name} | StatTrick` : "StatTrick | Football, explained by numbers";
 }

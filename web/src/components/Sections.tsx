@@ -30,7 +30,9 @@ export default function Sections({ of, label }: { of: (Section | false | null | 
   useEffect(() => {
     if (last.current === now?.key) return;
     last.current = now?.key;
-    if (!window.location.hash && (root.current?.getBoundingClientRect().top ?? 0) < 0) root.current?.scrollIntoView({ block: "start" });
+    const top = root.current?.getBoundingClientRect().top ?? 0;
+    // the same when the tabs sit so low on a phone that the new part would open below the screen
+    if (!window.location.hash && (top < 0 || top > window.innerHeight * 0.45)) root.current?.scrollIntoView({ block: "start" });
   }, [now?.key]);
   if (!now) return null;
   if (tabs.length === 1) return <div className="stack">{now.body}</div>;

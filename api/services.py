@@ -12,7 +12,7 @@ from html import unescape
 import numpy as np
 import pandas as pd
 
-from src.common import DATA_DIR, FORECASTS_ON, SURE_MATCHES, read_json
+from src.common import DATA_DIR, FORECASTS_ON, SURE_MATCHES, club_aliases, read_json
 from api.llm import available as llm_available
 from api.store import DETAIL_MIN, DataStore, search_key, to_records
 
@@ -80,6 +80,7 @@ def meta(store: DataStore) -> dict:
         "leagues": sorted(df["league"].dropna().unique().tolist()),
         "positions": sorted(df["pos_clean"].dropna().unique().tolist()),
         "clubs": sorted(df["squad"].dropna().unique().tolist()),
+        "club_aliases": club_aliases(),                    # how else people write them, for the search
         "profiled_clubs": store.profiled_clubs(),
         "stat_columns": sorted(c for c in df.columns if c.endswith("_per90")),
         "llm": llm_available(),
@@ -116,6 +117,8 @@ def search_players(store: DataStore, q: str = "", limit: int = 20, active_only: 
         hit = df["player"].map(lambda p: any(key in k for k in store.names[p]))
         if not hit.any():                      # "o reilly" for O'Reilly, "ndicka" for N'Dicka
             hit = df["player"].map(lambda p: any(key.replace(" ", "") in k.replace(" ", "") for k in store.names[p]))
+        if not hit.any() and " " in key:       # "Kang In Lee" for Lee Kang-in: each typed word starts one of the name's, in any order
+            hit = df["player"].map(lambda p: any(all(any(w.startswith(t) for w in k.split()) for t in key.split()) for k in store.names[p]))
         if not hit.any() and len(key) > 3:
             words = {w for p in df["player"] for k in store.names[p] for w in (k, *k.split())}
             close = set(get_close_matches(key, words, n=5, cutoff=0.8))

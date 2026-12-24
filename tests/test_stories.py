@@ -90,9 +90,9 @@ def test_no_story_claims_a_contract(store):
 
 
 def test_a_player_who_moved_since_the_valuation_says_so():
-    moved = pd.Series({"squad": "Paris S-G", "priced_at": "Göztepe"})
+    moved = pd.Series({"squad": "Paris Saint-Germain", "priced_at": "Göztepe"})
     assert stories._priced_elsewhere(moved) == "Priced while at Göztepe, now at PSG."
-    assert stories._priced_elsewhere(pd.Series({"squad": "Paris S-G", "priced_at": None})) is None
+    assert stories._priced_elsewhere(pd.Series({"squad": "Paris Saint-Germain", "priced_at": None})) is None
 
 
 def test_every_story_is_complete(store):
