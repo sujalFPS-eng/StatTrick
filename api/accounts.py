@@ -1,0 +1,243 @@
+"""Accounts, saved results and friends for Curler. Playing as a guest never touches this module.
+
+An account is a name and a password: no email, so there is nothing personal to keep and no way to reset a
+password. The browser holds a random token and the database only its hash, like the password. Friends are made
+with a code: whoever is given yours can add you, and either side can undo it.
+
+Results are taken as the browser reports them. The answers are in a public repository, so a server-side check
+would stop nobody: this is a game between friends.
+"""
+from __future__ import annotations
+
+import hashlib
+import hmac
+import re
+import secrets
+import threading
+import time
+from datetime import date, datetime, timedelta, timezone
+
+from sqlalchemy import (BigInteger, Boolean, Column, DateTime, ForeignKey, Integer, MetaData, String, Table, and_, delete, func,
+                        insert, or_, select, update)
+from sqlalchemy.exc import IntegrityError
+
+from api import game
+
+NAME = re.compile(r"^[A-Za-z0-9_]{3,20}$")
+MARKS = re.compile(r"^([xs]{0,5}g|[xs]{6})$")
+MIN_PASSWORD, SESSION_DAYS, MAX_FRIENDS = 8, 180, 100
+CODE_LETTERS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"          # nothing that reads as something else
+
+meta = MetaData()
+_id = BigInteger().with_variant(Integer, "sqlite")
+users = Table("game_users", meta,
+              Column("id", _id, primary_key=True, autoincrement=True), Column("name", String(20), nullable=False),
+              Column("name_key", String(20), nullable=False, unique=True), Column("password", String(200), nullable=False),
+              Column("code", String(8), nullable=False, unique=True), Column("created_at", DateTime(timezone=True), nullable=False))
+_owner = lambda name: Column(name, _id, ForeignKey("game_users.id", ondelete="CASCADE"), primary_key=True)      # noqa: E731
+sessions = Table("game_sessions", meta,
+                 Column("token", String(64), primary_key=True), Column("user_id", _id, ForeignKey("game_users.id", ondelete="CASCADE"), nullable=False, index=True),
+                 Column("expires_at", DateTime(timezone=True), nullable=False))
+scores = Table("game_scores", meta, _owner("user_id"), Column("puzzle", String(10), primary_key=True),
+               Column("marks", String(6), nullable=False), Column("daily", Boolean, nullable=False), Column("points", Integer, nullable=False))
+# one row per friendship, the lower id first
+friends = Table("game_friends", meta, _owner("a"), _owner("b"))
+
+
+class Refused(Exception):
+    """Something the person can put right. status: the HTTP code to answer with."""
+    def __init__(self, text: str, status: int = 400):
+        super().__init__(text)
+        self.status = status
+
+
+_ready: set = set()
+_lock = threading.Lock()
+
+
+def _begin():
+    """A transaction on the app's database; the tables are made on first use."""
+    from src.database import engine
+    with _lock:
+        if id(engine) not in _ready:
+            meta.create_all(engine)
+            _ready.add(id(engine))
+    return engine.begin()
+
+
+def _now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+# ---------------------------------------------------------------------------- passwords and sessions
+def _scrypt(password: str, salt: bytes) -> str:
+    return hashlib.scrypt(password.encode(), salt=salt, n=2**14, r=8, p=1).hex()
+
+
+def _hash(password: str) -> str:
+    salt = secrets.token_bytes(16)
+    return f"{salt.hex()}${_scrypt(password, salt)}"
+
+
+def _matches(password: str, stored: str) -> bool:
+    salt, want = stored.split("$")
+    return hmac.compare_digest(_scrypt(password, bytes.fromhex(salt)), want)
+
+
+_NOBODY = _hash(secrets.token_hex(8))
+_tries: dict[str, list[float]] = {}
+
+
+def _slow_down(key: str, most: int, seconds: int = 300) -> None:
+    now = time.time()
+    with _lock:
+        if len(_tries) > 5000:
+            for k in [k for k, v in _tries.items() if now - v[-1] > seconds]:
+                del _tries[k]
+        recent = [t for t in _tries.get(key, []) if now - t < seconds]
+        _tries[key] = [*recent, now][-most - 1:]
+    if len(recent) >= most:
+        raise Refused("Too many tries. Wait five minutes and try again.", 429)
+
+
+def _token(raw: str) -> str:
+    return hashlib.sha256(raw.encode()).hexdigest()
+
+
+def _open_session(c, user_id: int) -> str:
+    raw = secrets.token_urlsafe(32)
+    c.execute(delete(sessions).where(sessions.c.expires_at < _now()))
+    c.execute(insert(sessions).values(token=_token(raw), user_id=user_id, expires_at=_now() + timedelta(days=SESSION_DAYS)))
+    return raw
+
+
+def sign_up(name: str, password: str, visitor: str) -> dict:
+    if not NAME.match(name):
+        raise Refused("A name is 3 to 20 letters, numbers or underscores.")
+    if len(password) < MIN_PASSWORD:
+        raise Refused(f"A password needs at least {MIN_PASSWORD} characters.")
+    if password.lower() == name.lower():
+        raise Refused("Your password can't be your name.")
+    _slow_down(f"new {visitor}", 10)
+    row = {"name": name, "name_key": name.lower(), "password": _hash(password), "created_at": _now()}
+    try:
+        with _begin() as c:
+            if c.execute(select(users.c.id).where(users.c.name_key == name.lower())).first():
+                raise Refused("That name is taken.", 409)
+            code = "".join(secrets.choice(CODE_LETTERS) for _ in range(8))
+            uid = c.execute(insert(users).values(**row, code=code)).inserted_primary_key[0]
+            return {"token": _open_session(c, uid), "name": name, "code": code}
+    except IntegrityError:                                     # the same name, asked for at the same moment
+        raise Refused("That name is taken.", 409) from None
+
+
+def log_in(name: str, password: str, visitor: str) -> dict:
+    _slow_down(f"in {visitor} {name.lower()}", 10)
+    with _begin() as c:
+        u = c.execute(select(users).where(users.c.name_key == name.lower())).first()
+        if not _matches(password, u.password if u else _NOBODY) or u is None:          # as slow for a name that doesn't exist
+            raise Refused("That name and password don't match.", 401)
+        return {"token": _open_session(c, u.id), "name": u.name, "code": u.code}
+
+
+def _me(c, token: str | None):
+    u = c.execute(select(users).join(sessions, sessions.c.user_id == users.c.id)
+                  .where(sessions.c.token == _token(token or ""), sessions.c.expires_at > _now())).first()
+    if u is None:
+        raise Refused("You're logged out. Log in again.", 401)
+    return u
+
+
+def log_out(token: str | None) -> None:
+    with _begin() as c:
+        c.execute(delete(sessions).where(sessions.c.token == _token(token or "")))
+
+
+def close_account(token: str | None, password: str) -> None:
+    with _begin() as c:
+        me = _me(c, token)
+        _slow_down(f"close {me.id}", 10)
+        if not _matches(password, me.password):
+            raise Refused("That isn't your password.", 403)
+        c.execute(delete(friends).where(or_(friends.c.a == me.id, friends.c.b == me.id)))        # by hand too: SQLite ignores ON DELETE
+        for t in (scores, sessions):
+            c.execute(delete(t).where(t.c.user_id == me.id))
+        c.execute(delete(users).where(users.c.id == me.id))
+
+
+# ---------------------------------------------------------------------------- results
+def sync(token: str | None, results: dict[str, dict]) -> dict:
+    """Adds the results the account doesn't have yet and returns all of them. The first result of a puzzle stays."""
+    last, first = game.last_day(), game.LAUNCH.isoformat()
+    with _begin() as c:
+        me = _me(c, token)
+        c.execute(select(users.c.id).where(users.c.id == me.id).with_for_update())            # two tabs at once: one after the other
+        have = {r.puzzle: {"marks": r.marks, "daily": r.daily} for r in c.execute(select(scores).where(scores.c.user_id == me.id))}
+        new = {k: {"marks": r["marks"], "daily": bool(r["daily"]) and first <= k <= last} for k, r in results.items()
+               if k not in have and MARKS.match(r["marks"]) and game.exists(k)}
+        if new:
+            c.execute(insert(scores), [{"user_id": me.id, "puzzle": k, **r, "points": game.points(r["marks"])} for k, r in new.items()])
+    return {"name": me.name, "code": me.code, "results": have | new}
+
+
+# ---------------------------------------------------------------------------- friends
+def add_friend(token: str | None, code: str) -> dict:
+    code = re.sub(r"[^A-Z0-9]", "", code.upper())
+    with _begin() as c:
+        me = _me(c, token)
+        _slow_down(f"friend {me.id}", 20)
+        other = c.execute(select(users).where(users.c.code == code)).first()
+        if other is None:
+            raise Refused("No one has that code. Check it with your friend.", 404)
+        if other.id == me.id:
+            raise Refused("That's your own code. Send it to a friend.")
+        a, b = sorted((me.id, other.id))
+        if not c.execute(select(friends).where(friends.c.a == a, friends.c.b == b)).first():
+            for uid, text in ((me.id, "Your friends list is full."), (other.id, "Their friends list is full.")):
+                if c.execute(select(func.count()).select_from(friends).where(or_(friends.c.a == uid, friends.c.b == uid))).scalar() >= MAX_FRIENDS:
+                    raise Refused(text)
+            try:
+                with c.begin_nested():
+                    c.execute(insert(friends).values(a=a, b=b))
+            except IntegrityError:                                         # they added me at the same moment
+                pass
+        return {"name": other.name}
+
+
+def remove_friend(token: str | None, name: str) -> None:
+    with _begin() as c:
+        me = _me(c, token)
+        other = c.execute(select(users.c.id).where(users.c.name_key == name.lower())).scalar()
+        if other is not None:
+            a, b = sorted((me.id, other))
+            c.execute(delete(friends).where(friends.c.a == a, friends.c.b == b))
+
+
+def new_code(token: str | None) -> dict:
+    """A fresh code: the old one stops working, friends stay."""
+    with _begin() as c:
+        me = _me(c, token)
+        code = "".join(secrets.choice(CODE_LETTERS) for _ in range(8))
+        c.execute(update(users).where(users.c.id == me.id).values(code=code))
+        return {"code": code}
+
+
+def table(token: str | None, today: str) -> dict:
+    """Me and my friends: today's game, this week (Monday to Sunday, daily puzzles) and all points. Most this week first."""
+    d = date.fromisoformat(today)
+    monday, sunday = (d - timedelta(days=d.weekday())).isoformat(), (d + timedelta(days=6 - d.weekday())).isoformat()
+    with _begin() as c:
+        me = _me(c, token)
+        mine = or_(and_(friends.c.a == me.id, friends.c.b == users.c.id), and_(friends.c.b == me.id, friends.c.a == users.c.id))
+        people = {me.id: me.name} | {r.id: r.name for r in c.execute(select(users.c.id, users.c.name).join(friends, mine))}
+        rows = {i: {"name": n, "me": i == me.id, "today": None, "week": 0, "total": 0, "found": 0, "played": 0} for i, n in people.items()}
+        for s in c.execute(select(scores).where(scores.c.user_id.in_(people))):
+            r = rows[s.user_id]
+            r["total"] += s.points
+            r["played"] += 1
+            r["found"] += s.marks.endswith("g")
+            if s.daily and monday <= s.puzzle <= sunday:
+                r["week"] += s.points
+            if s.daily and s.puzzle == today:
+                r["today"] = s.marks
+    return {"code": me.code, "rows": sorted(rows.values(), key=lambda r: (-r["week"], -r["total"], r["name"].lower()))}

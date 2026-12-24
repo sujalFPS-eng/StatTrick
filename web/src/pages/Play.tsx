@@ -1,13 +1,17 @@
 import { useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { call, CallError, loadAccount, merged, storeAccount, type Account } from "../lib/account";
 import { API_URL, enc, url, useApi } from "../lib/api";
 import {
-  closest, isoDay, load, marks, minute, over, play, points as pointsOf, puzzleName, season, SEASON, shareText, stats, store, streak, titleFor, trophyText, TURNS,
+  closest, EMPTY, isExtra, isoDay, letter, load, marks, minute, nextExtra, over, play, POINTS, points as pointsOf, puzzleName, season, SEASON, shareText, stats, store, streak, titleFor, total, trophyText, TURNS,
   type Answer, type Candidate, type Clue, type Game, type Guess, type HonoursClue, type LineClue, type Puzzle, type Result, type Save, type SeasonClue, type TurnResult,
 } from "../lib/curler";
 import { eur, season as seasonName } from "../lib/format";
 import { CareerLine, ClueLines, type ChartProps } from "../components/charts";
+import AccountDialog from "../components/AccountDialog";
 import ChartCard from "../components/ChartCard";
+import Friends from "../components/Friends";
+import GoalDialog from "../components/GoalDialog";
 import GuessBox from "../components/GuessBox";
 import PageHeader from "../components/PageHeader";
 import { ErrorBox, Skeleton } from "../components/Status";
@@ -32,35 +36,92 @@ function useToday(): string {
 export default function Play() {
   const today = useToday(), [sp] = useSearchParams(), asked = sp.get("date");
   // once opened, today's puzzle stays on screen through midnight
-  const [opened, setOpened] = useState(today), date = asked && /^\d{4}-\d{2}-\d{2}$/.test(asked) ? asked : opened;
+  const [opened, setOpened] = useState(today), date = asked && /^(\d{4}-\d{2}-\d{2}|x-[0-9a-f]{8})$/.test(asked) ? asked : opened;
   const [save, setSave] = useState<Save>(load), [kept, setKept] = useState(true);
   const keep = useCallback((f: (s: Save) => Save) => setSave((s) => { const n = f(s); setKept(store(n)); return n; }), []);
+  const { account, setAccount, synced, trouble, leave, notice, setNotice } = useAccount(save, keep), [login, setLogin] = useState(false);
+  const [invite, setInvite] = useState(() => sp.get("friend"));
   const game = save.games[date], fetched = useApi<Puzzle>(game ? null : url("/game/puzzle", { date })), puzzle = game?.puzzle ?? (fetched.data?.date === date ? fetched.data : null);
-  const run = streak(save.results, today), form = season(save.results);
+  const run = streak(save.results, today), form = season(save.results), sum = total(save.results);
+  const cal = useApi<Calendar>(url("/game/calendar")), go = useNavigate(), next = nextKey(cal.data, save);
+  const more = next ? () => { go(`/play?date=${next}`); window.scrollTo(0, 0); } : null;
   const now = game ?? (puzzle ? { puzzle, turns: [], daily: date === today } : null);
   return (
     <>
-      <PageHeader title="Curler" eyebrow={puzzle ? `${puzzleName(puzzle.number)}, ${day(date)}${date === today ? "" : " · Training"}` : "The daily player puzzle"} tone="pitch" motif="corner"
+      <PageHeader title="Curler" eyebrow={puzzle ? (isExtra(date) ? "Extra time · Earns points" : `${puzzleName(puzzle.number)}, ${day(date)}${date === today ? "" : " · Training"}`) : "The daily player puzzle"} tone="pitch" motif="corner"
                   finding={save.seen ? undefined : "One career, drawn as a line. Name the player."}
                   actions={<div className="curl-run">
                     <div><b>{run.now}</b><span>day streak</span></div>
                     {run.subs > 0 && <div title="A substitute covers one missed day by itself"><b>{run.subs}</b><span>{run.subs === 1 ? "substitute" : "substitutes"}</span></div>}
-                    <div><b>{form.points}</b><span>{form.points === 1 ? "point" : "points"}, {form.played} of {SEASON} played</span></div>
+                    <div><b>{sum.toLocaleString("en-GB")}</b><span>points</span></div>
+                    <div><b>{form.played}<small>/{SEASON}</small></b><span>season games</span></div>
                   </div>} />
+      <div className="curl-who">{account ? <>Playing as <b>{account.name}</b><button type="button" className="link-btn" onClick={leave}>Log out</button></> : <>Playing as a guest<button type="button" className="link-btn" onClick={() => setLogin(true)}>Log in or sign up</button></>}</div>
+      {notice && <div className="notice" role="alert">{notice}</div>}
+      {trouble && <div className="notice" role="status">Your last results are on this device but not in your account yet. We'll keep trying.</div>}
+      {!game && date === today && save.results[date] && <div className="notice good" role="status">You've already finished today's puzzle. You can play it again, but your first result counts.</div>}
       {run.covered && <div className="notice good" role="status">You missed a day, so your substitute came on. Your {run.now}-day streak is safe.</div>}
       {!kept && <div className="notice" role="alert">Your browser isn't saving progress, so your streak won't be kept.</div>}
       {date !== today && !asked && <div className="notice good" role="status">A new day, a new player. <button type="button" className="link-btn" onClick={() => setOpened(today)}>Play today's puzzle</button></div>}
-      {fetched.error && !puzzle && (/No puzzle/.test(fetched.error) ? <div className="notice">There's no puzzle for that day. <Link to="/play">Play today's</Link></div> : <ErrorBox error={fetched.error} retry={fetched.retry} />)}
+      {fetched.error && !puzzle && (/No puzzle|extra puzzle/.test(fetched.error) ? <div className="notice">There's no such puzzle. <Link to="/play">Play today's</Link></div> : <ErrorBox error={fetched.error} retry={fetched.retry} />)}
       {!now && !fetched.error && <Skeleton shape="chart" height={360} what="Loading the puzzle" />}
-      {now && <Pitch key={date} game={now} save={save} keep={keep} today={today} run={run.now} />}
-      <Archive today={today} date={date} results={save.results} open={save.games} />
+      {now && <Pitch key={date} game={now} save={save} keep={keep} today={today} run={run.now} more={more} onLogin={account ? null : () => setLogin(true)} />}
+      <Friends key={account?.name ?? ""} account={account} today={today} synced={synced} invite={invite} onInviteDone={() => setInvite(null)} onLogin={() => setLogin(true)} onAccount={setAccount}
+               onExpired={() => { setAccount(null); setNotice("You've been logged out. Log in again to see your friends. Your points are safe."); }} onDeleted={() => { setAccount(null); keep(() => EMPTY); setNotice("Your account is deleted."); }} />
+      {login && <AccountDialog invited={!!invite} onClose={() => setLogin(false)} onDone={(a) => { setNotice(""); setAccount(a); setLogin(false); }} />}
+      <Archive cal={cal.data} today={today} date={date} results={save.results} open={save.games} />
     </>
   );
 }
 
-function Pitch({ game, save, keep, today, run }: { game: Game; save: Save; keep: (f: (s: Save) => Save) => void; today: string; run: number }) {
+/** Who is logged in, and their results kept the same here and in the account. */
+function useAccount(save: Save, keep: (f: (s: Save) => Save) => void) {
+  const [account, set] = useState<Account | null>(loadAccount), [synced, setSynced] = useState(0), [trouble, setTrouble] = useState(false), [notice, setNotice] = useState(""), [again, setAgain] = useState(0);
+  const setAccount = useCallback((a: Account | null) => { storeAccount(a); set(a); if (!a) setTrouble(false); }, []);
+  const token = account?.token, held = useRef(token), known = useRef(new Set<string>()), latest = useRef(save), finished = Object.keys(save.results).length;
+  latest.current = save; held.current = token;
+  const send = useCallback(async (t: string) => {
+    const results = Object.fromEntries(Object.entries(latest.current.results).filter(([k]) => !known.current.has(k)));
+    const r = await call<{ results: Record<string, Result> }>("/game/results", t, { results });
+    if (held.current !== t) return;                               // logged out meanwhile
+    known.current = new Set([...known.current, ...Object.keys(results), ...Object.keys(r.results)]);
+    keep((s) => merged(s, r.results));
+  }, [keep]);
+  useEffect(() => { known.current = new Set(); }, [token]);
+  useEffect(() => {
+    if (!token) return;
+    let live = true, id = 0;
+    send(token).then(() => { if (live) { setTrouble(false); setSynced((n) => n + 1); } })
+      .catch((e) => {
+        if (!live) return;
+        if (e instanceof CallError && e.status === 401) { setAccount(null); setNotice("You've been logged out. Log in again to save your points to your account."); return; }
+        setTrouble(true);
+        id = window.setTimeout(() => setAgain((n) => n + 1), 30_000);
+      });
+    return () => { live = false; clearTimeout(id); };
+  }, [token, finished, again, send, setAccount]);
+  /** Leaves nothing of this person behind for whoever plays here next. */
+  const leave = async () => {
+    if (!token) return;
+    try { await send(token); } catch (e) {
+      if (!(e instanceof CallError && e.status === 401)) { setNotice("We can't reach your account, and logging out now could lose your last results. Try again in a few seconds."); return; }
+    }
+    call("/game/logout", token, {}).catch(() => undefined);
+    setAccount(null); keep(() => ({ ...EMPTY, seen: true })); setNotice("");
+  };
+  return { account, setAccount, synced, trouble, leave, notice, setNotice };
+}
+
+interface Calendar { launch: string; days: string[]; extra: string[] }
+/** Changes only when a puzzle is opened or finished, so the button always leads to the same place. */
+function nextKey(cal: Calendar | null, save: Save): string | null {
+  const opened = Object.keys(save.games).filter(isExtra).length + Object.keys(save.results).filter(isExtra).length;
+  return useMemo(() => (cal ? nextExtra(cal.extra ?? [], save) : null), [cal, opened]);      // eslint-disable-line react-hooks/exhaustive-deps
+}
+
+function Pitch({ game, save, keep, today, run, more, onLogin }: { game: Game; save: Save; keep: (f: (s: Save) => Save) => void; today: string; run: number; more: (() => void) | null; onLogin: (() => void) | null }) {
   const { puzzle, turns } = game, date = puzzle.date, players = useApi<Candidate[]>(url("/game/players"));
-  const [busy, setBusy] = useState(false), [err, setErr] = useState(""), [justWon, setJustWon] = useState(false), lock = useRef(false), results = useRef<HTMLDivElement>(null);
+  const [busy, setBusy] = useState(false), [err, setErr] = useState(""), [cheer, setCheer] = useState(false), lock = useRef(false), results = useRef<HTMLDivElement>(null);
   const done = over(game), answer = turns[turns.length - 1]?.answer ?? null, turnNo = turns.length + 1;
   const clues: Clue[] = [puzzle.clue, ...turns.flatMap((t) => (t.clue ? [t.clue] : []))], line = puzzle.clue;
   const guesses = turns.flatMap((t) => (t.guess ? [t.guess] : [])), latest = turns[turns.length - 1]?.guess ?? null;
@@ -74,7 +135,7 @@ function Pitch({ game, save, keep, today, run }: { game: Game; save: Save; keep:
       if (!r.ok) throw new Error(String(r.status));
       const t = (await r.json()) as TurnResult;
       keep((s) => play({ ...s, games: { ...s.games, [date]: s.games[date] ?? game }, seen: true }, date, t));
-      if (t.answer) { setJustWon(t.correct); requestAnimationFrame(() => results.current?.focus()); }
+      if (t.answer) setCheer(true);
     } catch { setErr("We can't reach the game. Your progress is saved and no turn was used. Try again in a few seconds."); }
     finally { lock.current = false; setBusy(false); }
   };
@@ -82,7 +143,7 @@ function Pitch({ game, save, keep, today, run }: { game: Game; save: Save; keep:
   return (
     <>
       <Clock turns={turns} done={done} />
-      {!save.seen && !turns.length && <p className="curl-how">The line shows one player's market price through their career. You have six guesses, and each wrong guess or skip shows a new clue. Get it in the first three (by 45') for a win worth 3 points, or later for a draw worth 1 point.</p>}
+      {!save.seen && !turns.length && <p className="curl-how">The line shows one player's market price through their career. You have six guesses, and each wrong guess or skip shows a new clue. The earlier you get it, the more points: 100 at 15', 10 at 90'.</p>}
       {!done && (
         <div className="curl-bar">
           {err && <div className="notice" role="alert">{err}</div>}
@@ -93,7 +154,8 @@ function Pitch({ game, save, keep, today, run }: { game: Game; save: Save; keep:
           </div>
         </div>
       )}
-      {done && answer && <div ref={results} tabIndex={-1} className="curl-end"><FullTime game={game} answer={answer} today={today} save={save} run={run} party={justWon} /></div>}
+      {done && answer && <div ref={results} tabIndex={-1} className="curl-end"><FullTime game={game} answer={answer} today={today} save={save} run={run} more={more} /></div>}
+      {cheer && answer && <GoalDialog marks={marks(game)} points={pointsOf(marks(game))} name={answer.name} daily={game.daily} run={run} sum={total(save.results)} more={more} onLogin={onLogin && (() => { setCheer(false); onLogin(); })} onClose={() => { setCheer(false); requestAnimationFrame(() => results.current?.focus()); }} />}
       <div className="curl-grid">
         <ChartCard className="curl-chart" title={answer ? answer.name : "Who is this?"} question={answer ? "The whole career, club by club." : `${line.position}. ${count(line.moves.length, "spell")} at ${path ? "the clubs below" : "different clubs, numbered below the line"}.`} source={`${SOURCE}. Trophies: FotMob. Senior clubs since 2015; short loans can be missing.`}>
           <CareerLine name={answer?.name ?? "Mystery player"} points={line.points} moves={line.moves} clubs={path?.clubs} ghost={done ? null : latest} />
@@ -117,7 +179,7 @@ function Clock({ turns, done }: { turns: TurnResult[]; done: boolean }) {
     <ol className="curl-clock" aria-label="Match clock">
       {Array.from({ length: TURNS }, (_, i) => {
         const now = !done && i === turns.length;
-        return <li key={i} className={`${m[i] ? `is-${m[i]}` : now ? "is-now" : ""}${i === 3 ? " half" : ""}`} aria-current={now ? "step" : undefined}><b>{minute(i + 1)}'</b><span aria-hidden="true">{m[i] ? { x: "✖", s: "⏭", g: "⚽" }[m[i]] : i < 3 ? "3 pts" : "1 pt"}</span><span className="sr-only">{WORD[m[i]] ?? (now ? "now" : "")}</span></li>;
+        return <li key={i} className={`${m[i] ? `is-${m[i]}` : now ? "is-now" : ""}${i === 3 ? " half" : ""}`} aria-current={now ? "step" : undefined}><b>{minute(i + 1)}'</b><span aria-hidden="true">{m[i] ? { x: "✖", s: "⏭", g: "⚽" }[m[i]] : <>{POINTS[i]}<span className="wide"> pts</span></>}</span><span className="sr-only">{WORD[m[i]] ?? (now ? "now" : "")}</span></li>;
       })}
     </ol>
   );
@@ -153,7 +215,7 @@ function GuessRow({ g }: { g: Guess }) {
 }
 
 /** The result, what to do with it, and when the next one starts. */
-function FullTime({ game, answer, today, save, run, party }: { game: Game; answer: Answer; today: string; save: Save; run: number; party: boolean }) {
+function FullTime({ game, answer, today, save, run, more }: { game: Game; answer: Answer; today: string; save: Save; run: number; more: (() => void) | null }) {
   const { puzzle } = game, m = marks(game), pts = pointsOf(m), won = m.endsWith("g"), line = answer.clues[0] as LineClue, share = useContext(ShareContext);
   const [copied, setCopied] = useState(""), st = stats(save.results), se = season(save.results), near = closest(game.turns);
   const peak = line.points.reduce((a, b) => (b[1] > a[1] ? b : a)), now = line.points[line.points.length - 1];
@@ -162,17 +224,17 @@ function FullTime({ game, answer, today, save, run, party }: { game: Game; answe
     if (matchMedia("(pointer: coarse)").matches && navigator.share) { try { await navigator.share({ text }); return; } catch (e) { if ((e as Error).name === "AbortError") return; } }
     try { await navigator.clipboard.writeText(text); setCopied("yes"); } catch { setCopied("no"); }
   };
-  const head = won ? (pts === 3 ? `Top corner! ${answer.name} in the ${minute(m.length)}th minute.` : `Late equaliser. ${answer.name} in the ${minute(m.length)}th minute.`) : `Full time. It was ${answer.name}.`;
+  const head = won ? (letter(m) === "W" ? `Top corner! ${answer.name} in the ${minute(m.length)}th minute.` : `Late equaliser. ${answer.name} in the ${minute(m.length)}th minute.`) : `Full time. It was ${answer.name}.`;
   const max = Math.max(1, ...st.byTurn);
   return (
-    <section className={`card night curl-result${party ? " party" : ""}`}>
-      {party && <Curl />}
+    <section className="card night curl-result">
       <div className="curl-said">
         <h2>{head}</h2>
-        <p>{game.daily ? `${pts === 3 ? "A win, 3 points." : pts === 1 ? "A draw, 1 point." : "No points today, but your streak is safe."} ` : "Training doesn't count for your streak or season. "}
+        <p>{won ? `${pts} points. ` : game.daily ? "No points today, but your streak is safe. " : "No points this time. "}
           Worth {eur(now[1])} now{peak[1] > now[1] * 1.05 ? `, down from a peak of ${eur(peak[1])} in ${new Date(peak[0]).getUTCFullYear()}` : ", close to the highest value so far"}.</p>
         <div className="curl-acts">
           <button type="button" className="btn orange" onClick={send}>{copied === "yes" ? "Copied" : "Share your result"}</button>
+          {more && <button type="button" className="btn light" onClick={more}>Play another player</button>}
           {answer.page && <Link className="btn light" to={`/player/${enc(answer.page)}`}>See the player page</Link>}
           {answer.page && <Link className="btn light" to={near?.page ? `/studio?player=${enc(answer.page)}&player=${enc(near.page)}&chart=butterfly&shared=1` : `/studio?player=${enc(answer.page)}&chart=pizza&shared=1`}>{near?.page ? `Compare with ${last(near.name)}` : "Chart their strengths"}</Link>}
         </div>
@@ -197,9 +259,6 @@ function FullTime({ game, answer, today, save, run, party }: { game: Game; answe
   );
 }
 
-/** The ball bends into the far corner, once. */
-const Curl = () => <svg className="curl-ball" viewBox="0 0 600 200" preserveAspectRatio="none" aria-hidden="true"><path d="M10 190C180 180 470 170 585 15" pathLength="1" /></svg>;
-
 function Countdown({ today }: { today: string }) {
   const [left, setLeft] = useState("");
   useEffect(() => {
@@ -208,7 +267,7 @@ function Countdown({ today }: { today: string }) {
     const id = setInterval(tick, 1000);
     return () => clearInterval(id);
   }, [today]);
-  return <div className="curl-next"><span>Next player in</span><b role="timer">{left}</b></div>;
+  return <div className="curl-next"><span>Next daily player in</span><b role="timer">{left}</b></div>;
 }
 
 /* ---------- videos ---------- */
@@ -229,16 +288,16 @@ function reveal(p: Puzzle, a: Answer): ShareSpec {
     render: (r) => <><CareerLine name={a.name} points={line.points} moves={line.moves} clubs={path.clubs} {...slim(r, 0.66)} progress={Math.min(1, r.progress / 0.7)} /><ClueLines from={0.7} {...r} height={undefined} lines={[{ label: "The clubs", text: pathText(path) }]} /></> };
 }
 
-/** Every puzzle so far. Old ones are for practice and never touch the streak. */
-function Archive({ today, date, results, open }: { today: string; date: string; results: Record<string, Result>; open: Record<string, Game> }) {
-  const cal = useApi<{ launch: string; days: string[] }>(url("/game/calendar")), [all, setAll] = useState(false);
-  const days = useMemo(() => [...(cal.data?.days ?? [])].filter((d) => d < today).reverse(), [cal.data, today]);
-  if (!cal.data || !days.length) return null;
-  const n = (d: string) => Math.round((Date.parse(d) - Date.parse(cal.data!.launch)) / 86_400_000) + 1;
+/** Every puzzle so far. Old ones never touch the streak. */
+function Archive({ cal, today, date, results, open }: { cal: Calendar | null; today: string; date: string; results: Record<string, Result>; open: Record<string, Game> }) {
+  const [all, setAll] = useState(false);
+  const days = useMemo(() => [...(cal?.days ?? [])].filter((d) => d < today).reverse(), [cal, today]);
+  if (!cal || !days.length) return null;
+  const n = (d: string) => Math.round((Date.parse(d) - Date.parse(cal.launch)) / 86_400_000) + 1;
   return (
     <section className="card">
       <h2>Training ground</h2>
-      <p className="muted" style={{ margin: 0 }}>Earlier puzzles, for practice. They don't count for your streak or season.</p>
+      <p className="muted" style={{ margin: 0 }}>Earlier puzzles, for practice. They earn points, but don't count for your streak or season.</p>
       <div className="curl-days">
         {date !== today && <Link className="curl-day now" to="/play"><b>Today</b><span>Play today's puzzle</span></Link>}
         {(all ? days : days.slice(0, 14)).map((d) => {

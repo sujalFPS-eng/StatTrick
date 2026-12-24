@@ -125,7 +125,9 @@ def client(tmp_path, monkeypatch):
                     "clubs": ["Old1"] if i == 5 else []} for i in (1, 2, 5, 14)}
     monkeypatch.setattr(game, "PUZZLES", tmp_path / "p.json.gz")
     monkeypatch.setattr(game, "PLAYERS", tmp_path / "g.json.gz")
+    monkeypatch.setattr(game, "EXTRA", tmp_path / "x.json.gz")
     bg.write_gz(game.PUZZLES, cal)
+    bg.write_gz(game.EXTRA, {"x-0000000a": player(5)})
     bg.write_gz(game.PLAYERS, everyone)
     return TestClient(app), day
 
@@ -160,11 +162,24 @@ def test_tomorrows_puzzle_stays_shut(client):
     assert c.post("/game/turn", json={"date": day, "turn": 7, "guess": None}).status_code == 422
 
 
+def test_extra_puzzles(client, pool):
+    c, day = client
+    assert c.get("/game/calendar").json()["extra"] == ["x-0000000a"]
+    p = c.get("/game/puzzle", params={"date": "x-0000000a"}).json()
+    assert p["number"] is None and p["clue"]["kind"] == "line"
+    assert c.post("/game/turn", json={"date": "x-0000000a", "turn": 1, "guess": 5}).json()["correct"]
+    assert c.get("/game/puzzle", params={"date": "x-0000000b"}).status_code == 404
+    days = bg.schedule(pool, {}, bg.LAUNCH)
+    more = bg.extras(pool, days)
+    assert not {p["id"] for p in more.values()} & {p["id"] for p in days.values()} and [p["tier"] for p in more.values()] == sorted(p["tier"] for p in more.values())
+
+
 def test_the_published_calendar_is_playable():
     """The real file: every day has six complete clues and its player can be found in the guess list."""
     cal, everyone = bg.read_gz(bg.PUZZLES, {}), bg.read_gz(bg.PLAYERS, {})
-    assert len(cal) > 300
-    for day, p in cal.items():
+    more = bg.read_gz(bg.EXTRA, {})
+    assert len(cal) > 300 and len(more) > 50
+    for day, p in [*cal.items(), *more.items()]:
         assert str(p["id"]) in everyone, day
         assert len(p["stints"]) >= 2 and p["hidden"] in {s["club"] for s in p["stints"]} and all(s["club"] for s in p["stints"]), day
         assert p["country"] and p["foot"] and p["height"] > 150 and p["season"]["games"] > 0 and len(p["points"]) >= 15, day

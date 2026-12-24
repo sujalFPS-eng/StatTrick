@@ -11,7 +11,8 @@ export interface MatesClue { kind: "mates"; teammates: string[]; clubs: string[]
 export interface SeasonClue { kind: "season"; season: string; games: number; minutes: number; goals: number; assists: number; caps: number; intl_goals: number; foot: string; height: number }
 export interface InitialsClue { kind: "initials"; initials: string; shirt: number | null }
 export type Clue = LineClue | HonoursClue | PathClue | MatesClue | SeasonClue | InitialsClue;
-export interface Puzzle { date: string; number: number; turns: number; clue: LineClue }
+/** date: the day, or the key of an extra puzzle ("x-…", which has no number). */
+export interface Puzzle { date: string; number: number | null; turns: number; clue: LineClue }
 export interface Chips { age: "older" | "younger" | "same"; position: boolean | null; group: string | null; country: boolean | null; country_name: string | null; club: boolean }
 export interface Guess { id: number; name: string; page: string | null; points: Pt[]; chips: Chips }
 export interface Answer { id: number; name: string; page: string | null; clues: Clue[] }
@@ -25,8 +26,19 @@ export interface Save { v: 1; games: Record<string, Game>; results: Record<strin
 
 export const over = (g: Game) => !!g.turns.length && !!g.turns[g.turns.length - 1].answer;
 export const marks = (g: Game) => g.turns.map((t) => (t.correct ? "g" : t.guess ? "x" : "s")).join("");
-export const points = (m: string) => (!m.endsWith("g") ? 0 : m.length <= 3 ? 3 : 1);
-export const letter = (m: string) => (["L", "D", "", "W"] as const)[points(m)] as "W" | "D" | "L";
+/** Points for finding the player on turn 1, 2… 6: the earlier, the more. api/game.py has the same list. */
+export const POINTS = [100, 80, 60, 40, 20, 10];
+export const points = (m: string) => (m.endsWith("g") ? POINTS[m.length - 1] : 0);
+/** Found by half-time is a win, later a draw. */
+export const letter = (m: string): "W" | "D" | "L" => (!m.endsWith("g") ? "L" : m.length <= 3 ? "W" : "D");
+/** Every point ever, extra and training puzzles too. */
+export const total = (results: Record<string, Result>) => Object.values(results).reduce((a, r) => a + points(r.marks), 0);
+export const isExtra = (key: string) => key.startsWith("x-");
+/** The next extra puzzle: the one left half-played, or one of the easiest ten not opened yet. null when all are played. */
+export function nextExtra(keys: string[], s: Save, random = Math.random): string | null {
+  const begun = keys.find((k) => s.games[k] && !s.results[k]), left = begun ? [begun] : keys.filter((k) => !s.results[k]).slice(0, 10);
+  return left.length ? left[Math.floor(random() * left.length)] : null;
+}
 
 const DAY = 86_400_000;
 export const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -54,7 +66,7 @@ export function streak(results: Record<string, Result>, today: string): Streak {
 
 export const SEASON = 38;
 export interface Season { number: number; played: number; points: number; form: string[]; title: string | null }
-export const titleFor = (pts: number) => (pts >= 90 ? "Champions" : pts >= 70 ? "Champions League places" : pts >= 50 ? "Europa League places" : pts >= 35 ? "Mid-table" : "Relegation battle");
+export const titleFor = (pts: number) => (pts >= 2600 ? "Champions" : pts >= 2000 ? "Champions League places" : pts >= 1400 ? "Europa League places" : pts >= 900 ? "Mid-table" : "Relegation battle");
 /** A season is 38 games played, so a missed day costs nothing. */
 export function season(results: Record<string, Result>): Season {
   const all = Object.keys(results).filter((d) => results[d].daily).sort().map((d) => results[d].marks);
@@ -67,12 +79,12 @@ export interface Stats { played: number; solved: number; wins: number; /** Solve
 export function stats(results: Record<string, Result>): Stats {
   const all = Object.values(results).filter((r) => r.daily).map((r) => r.marks), byTurn = Array<number>(TURNS).fill(0);
   all.forEach((m) => { if (m.endsWith("g")) byTurn[m.length - 1]++; });
-  return { played: all.length, solved: byTurn.reduce((a, b) => a + b, 0), wins: all.filter((m) => points(m) === 3).length, byTurn };
+  return { played: all.length, solved: byTurn.reduce((a, b) => a + b, 0), wins: all.filter((m) => letter(m) === "W").length, byTurn };
 }
 
-export const puzzleName = (n: number, preseason = 14) => (n > 0 ? `#${n}` : `Pre-season ${n + preseason}`);
+export const puzzleName = (n: number | null, preseason = 14) => (n === null ? "Extra time" : n > 0 ? `#${n}` : `Pre-season ${n + preseason}`);
 /** Spoiler-free result to paste in a chat. */
-export function shareText(n: number, m: string, run: number, address: string): string {
+export function shareText(n: number | null, m: string, run: number, address: string): string {
   const icons = { x: "✖", s: "⏭", g: "⚽" } as Record<string, string>;
   const row = [...m].map((c) => icons[c]).join(" ") + " ▫".repeat(TURNS - m.length);
   return [`Curler ${puzzleName(n)} ${m.endsWith("g") ? `⚽ ${minute(m.length)}'` : "full time, no goal"}`, row, `${run > 1 ? `Streak ${run} · ` : ""}${address}`].join("\n");
@@ -113,9 +125,9 @@ export function load(): Save {
 }
 /** False when the browser refuses to store (private mode, full). */
 export function store(s: Save): boolean {
-  const days = Object.keys(s.games).sort(), open = days.filter((d) => !over(s.games[d]));
-  const keep = new Set([...open.slice(-KEEP), ...days.slice(-KEEP)]);            // lines are big; a result is a few letters and stays for good
-  try { localStorage.setItem(KEY, JSON.stringify({ ...s, games: Object.fromEntries(days.filter((d) => keep.has(d)).map((d) => [d, s.games[d]])) })); return true; } catch { return false; }
+  const all = Object.keys(s.games), days = all.filter((d) => !isExtra(d)).sort(), open = days.filter((d) => !over(s.games[d]));
+  const keep = new Set([...open.slice(-KEEP), ...days.slice(-KEEP), ...all.filter(isExtra).slice(-3)]);            // lines are big; a result is a few letters and stays for good
+  try { localStorage.setItem(KEY, JSON.stringify({ ...s, games: Object.fromEntries(all.filter((d) => keep.has(d)).map((d) => [d, s.games[d]])) })); return true; } catch { return false; }
 }
 /** Adds a turn, and the result when it ends the game. A replayed puzzle keeps its first result. */
 export function play(s: Save, date: string, t: TurnResult): Save {
