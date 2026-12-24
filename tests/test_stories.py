@@ -45,7 +45,7 @@ def by_kind(store):
 
 def test_hooks_carry_the_data(store):
     s = by_kind(store)
-    assert s["underpriced_u23"]["hook"] == "The model prices Club4 WINGER8 at €32M. The market says €8.0M."
+    assert s["underpriced_u23"]["hook"] == "Club4 WINGER8 costs €8.0M. Our estimate: €32M."
     assert s["hot"]["hook"] == "Club1 ST10 has 14 goals and assists this season, from chances worth 6.5."
     assert s["hot"]["detail"].startswith("Club1, 11 games")        # listed as "Club1,Club2": our own record says where they play now
     assert s["hot"]["players"] == ["Club1 ST10"]

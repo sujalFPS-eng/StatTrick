@@ -1,6 +1,6 @@
 import Frame, { NoChart, T, type Mark } from "./Frame";
 import { barPath, fitName, fitText } from "./geometry";
-import { fitRows, GROUP_ORDER, ordinal, useChart, type ChartProps } from "./shared";
+import { fitRows, GROUP_ORDER, useChart, type ChartProps } from "./shared";
 
 /** l and r are percentiles (null = not recorded); lv and rv the raw per-90 values. */
 export interface ButterflyRow { label: string; group?: string; l: number | null; r: number | null; lv?: number | null; rv?: number | null; key?: string }
@@ -26,13 +26,13 @@ export default function Butterfly({ left, right, rows: all, basis, onPick, ...si
   }
   const note = !whole && rows.length < all.length ? `The ${rows.length} biggest differences of ${all.length} stats` : "";
   const H = y + foot + (note ? 20 : 0), bars = items.filter((i) => "row" in i);
-  const val = (p: number | null, v?: number | null) => (p === null ? "not recorded" : `${ordinal(p)}${v != null ? ` (${v.toFixed(2)} per 90)` : ""}`);
+  const val = (p: number | null, v?: number | null) => (p === null ? "not recorded" : `${Math.round(p)} of 100${v != null ? ` (${v.toFixed(2)} per full match)` : ""}`);
   const marks: Mark[] = bars.map(({ row, y: ry }) => ({ x: tip, y: ry, w: W - 2 * tip, h: rowH, pick: row.key,
     tip: { title: row.label, lines: [{ label: left, value: val(row.l, row.lv), color: t.series[0] }, { label: right, value: val(row.r, row.rv), color: t.series[1] }] } }));
   const lead = (a: number | null, b: number | null) => bars.filter(({ row }) => (a === 1 ? row.l !== null && row.r !== null && row.l > row.r : b === 1 && row.l !== null && row.r !== null && row.r > row.l)).length;
   const xl = W / 2 - mid / 2, xr = W / 2 + mid / 2;
   return (
-    <Frame c={c} H={H} marks={marks} onPick={onPick} label={`${left} against ${right}, percentiles${basis ? ` among ${basis}` : ""}. ${left} leads on ${lead(1, null)}, ${right} on ${lead(null, 1)} of ${bars.length}.`}>
+    <Frame c={c} H={H} marks={marks} onPick={onPick} label={`${left} against ${right}, scores out of 100${basis ? ` against ${basis}` : ""}. ${left} leads on ${lead(1, null)}, ${right} on ${lead(null, 1)} of ${bars.length}.`}>
       {(on) => (
         <>
           <rect x={0} y={5} width="12" height="12" rx="3" fill={t.series[0]} /><T x={18} y={11} size={15} weight={700} fill={t.ink}>{fitName(left, W / 2 - 34, 15, 700)}</T>
@@ -59,7 +59,7 @@ export default function Butterfly({ left, right, rows: all, basis, onPick, ...si
             );
           })}
           {note && <T x={W / 2} y={H - 9} anchor="middle" fill={t.ink2}>{note}</T>}
-          {basis && <T x={W / 2} y={y + 11} anchor="middle" fill={t.ink2}>{`Percentile among ${basis}`}</T>}
+          {basis && <T x={W / 2} y={y + 11} anchor="middle" fill={t.ink2}>{`How many of 100 ${basis} each player beats`}</T>}
         </>
       )}
     </Frame>

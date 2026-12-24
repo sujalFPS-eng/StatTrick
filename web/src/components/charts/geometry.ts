@@ -177,5 +177,5 @@ export function segments<T>(pts: T[], ok: (p: T) => boolean): T[][] {
   return out.filter((s) => s.length);
 }
 
-/** For the middle of a sentence: "Market price" to "market price", but "xG / 90" stays. */
+/** For the middle of a sentence: "Market price" to "market price", but "UEFA" stays. */
 export const lower = (s: string) => (/^[A-Z][a-z]/.test(s) ? s[0].toLowerCase() + s.slice(1) : s);

@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { enc, type Row } from "../lib/api";
+import Words from "./Words";
 import { cell, eurSigned, HINTS, isNumericCol, label, POS_SHORT, posName } from "../lib/format";
 
 type Sort = { col: string; dir: "asc" | "desc" };
@@ -31,6 +32,8 @@ interface Props {
   /** Own markup for a cell; return undefined for the default. */
   render?: Record<string, (r: Row) => ReactNode | undefined>;
   foldSquad?: boolean;
+  /** Glossary terms behind this table's own columns; standard columns explain themselves. */
+  words?: string[];
 }
 
 /** Whether a scrolling box is cut off on either side. */
@@ -70,7 +73,7 @@ function useDrop(wrap: React.RefObject<HTMLDivElement | null>, most: number, key
   return drop;
 }
 
-export default function DataTable({ rows, cols, headers = {}, caption, signed = [], sort = true, initialSort, bars = {}, sticky = true, hidden = [], phoneCols, rank, onRemove, selected, onSelect, render = {}, foldSquad = true }: Props) {
+export default function DataTable({ rows, cols, headers = {}, caption, signed = [], sort = true, initialSort, bars = {}, sticky = true, hidden = [], phoneCols, rank, onRemove, selected, onSelect, render = {}, foldSquad = true, words = [] }: Props) {
   const [by, setBy] = useState<Sort | null>(initialSort ?? null);
   const [more, setMore] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
@@ -157,6 +160,7 @@ export default function DataTable({ rows, cols, headers = {}, caption, signed = 
         </table>
       </div>
       {!phone && !drop && hidden.some((c) => every.includes(c)) && <button type="button" className="btn-sm" aria-expanded={more} onClick={() => setMore(!more)}>{more ? "Fewer columns" : "More columns"}</button>}
+      <Words title="What the columns mean" of={[...every.filter((c) => c !== "min" || !headers.min), ...(every.some((c) => c.endsWith("_per90")) ? ["per90"] : []), ...words]} />
     </div>
   );
 }

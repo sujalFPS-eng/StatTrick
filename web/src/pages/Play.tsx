@@ -82,7 +82,7 @@ function Pitch({ game, save, keep, today, run }: { game: Game; save: Save; keep:
   return (
     <>
       <Clock turns={turns} done={done} />
-      {!save.seen && !turns.length && <p className="curl-how">Six chances, six clues. A wrong guess or a skip opens the next one. Find the player by 45' for a win (3 points), later for a draw (1 point).</p>}
+      {!save.seen && !turns.length && <p className="curl-how">The line shows one player's market price through their career. You have six guesses, and each wrong guess or skip shows a new clue. Get it in the first three (by 45') for a win worth 3 points, or later for a draw worth 1 point.</p>}
       {!done && (
         <div className="curl-bar">
           {err && <div className="notice" role="alert">{err}</div>}
@@ -127,15 +127,15 @@ function ClueRow({ clue: c, at, fresh }: { clue: Clue; at: number; fresh: boolea
   const [title, body]: [string, ReactNode] = c.kind === "line" ? ["Position", c.position]
     : c.kind === "honours" ? [c.trophies ? "Country and trophies" : "Country", <>{c.country}{c.trophies && <Trophies won={c.trophies} />}</>]
     : c.kind === "path" ? ["Clubs, with the longest stay hidden", <Path clubs={c.clubs} />]
-    : c.kind === "season" ? ["Best league season, caps and build", <SeasonText c={c} />]
-    : c.kind === "mates" ? [c.teammates.length ? "Shared a club with, and every club" : "Every club", <>{c.teammates.join(", ")}<Path clubs={c.clubs} /></>]
+    : c.kind === "season" ? ["Best league season, national team and height", <SeasonText c={c} />]
+    : c.kind === "mates" ? [c.teammates.length ? "Famous teammates, and every club" : "Every club", <>{c.teammates.join(", ")}<Path clubs={c.clubs} /></>]
     : [c.shirt ? "Initials and shirt number" : "Initials", <>{c.initials}{c.shirt && <span className="curl-shirt">{c.shirt}</span>}</>];
   return <li className={fresh ? "fresh" : ""}><span className="at">{minute(at)}'</span><div><small>{title}</small><div className="what">{body}</div></div></li>;
 }
 const Trophies = ({ won }: { won: [string, number][] }) => (won.length === 0 ? <div className="muted small">No major trophies yet</div>
   : <ul className="curl-won">{won.slice(0, 8).map(([n, k]) => <li key={n}><span aria-hidden="true">🏆</span> {n}{k > 1 && <b><span aria-hidden="true">×</span><span className="sr-only">won </span>{k}<span className="sr-only"> times</span></b>}</li>)}{won.length > 8 && <li>and {won.length - 8} more</li>}</ul>);
 const Path = ({ clubs }: { clubs: (string | null)[] }) => <ol className="curl-path">{clubs.map((c, i) => <li key={i} className={c ? "" : "hidden"}><i>{i + 1}</i>{c ?? "?"}{!c && <span className="sr-only"> hidden</span>}</li>)}</ol>;
-const SeasonText = ({ c }: { c: SeasonClue }) => <>{seasonName(c.season)}: {count(c.games, "game")}, {c.goals || c.assists ? `${count(c.goals, "goal")}, ${count(c.assists, "assist")}` : `${c.minutes.toLocaleString("en-GB")} minutes`}<br /><span className="muted small">{c.caps ? `${count(c.caps, "cap")}, ${count(c.intl_goals, "international goal")}` : "No caps"} (June 2026) · {c.height} cm, {footText(c.foot)}</span></>;
+const SeasonText = ({ c }: { c: SeasonClue }) => <>{seasonName(c.season)}: {count(c.games, "game")}, {c.goals || c.assists ? `${count(c.goals, "goal")}, ${count(c.assists, "assist")}` : `${c.minutes.toLocaleString("en-GB")} minutes`}<br /><span className="muted small">{c.caps ? `${count(c.caps, "game")} for their country, ${count(c.intl_goals, "international goal")}` : "Has not played for their country"} (June 2026) · {c.height} cm, {footText(c.foot)}</span></>;
 
 function GuessRow({ g }: { g: Guess }) {
   const c = g.chips, chip = (ok: boolean | null, text: string) => <span className={`curl-chip ${ok === null ? "" : ok ? "yes" : "no"}`}><span aria-hidden="true">{ok === null ? "–" : ok ? "✓" : "✖"}</span> {text}</span>;

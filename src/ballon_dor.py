@@ -70,7 +70,7 @@ UNKNOWN_LEAGUE_WEIGHT = min(LEAGUE_WEIGHTS.values())
 # key, aspect, points out of 100, label, what it measures
 PARTS = [
     ("output", "individual", 22, "League goals + assists", "Adjusted for league strength"),
-    ("underlying", "individual", 8, "League chances (xG + xA)", "Adjusted for league strength"),
+    ("underlying", "individual", 8, "League chances", "How good their chances were, taken and set up, adjusted for league strength"),
     ("allround", "individual", 10, "All-round play", "Average match rating, adjusted for league strength"),
     ("availability", "individual", 5, "Minutes", "Adjusted for league strength"),
     ("ucl_output", "individual", 17, "Champions League goals + assists", "The biggest club stage"),

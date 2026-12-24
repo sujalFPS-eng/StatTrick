@@ -657,3 +657,11 @@ tr.pickable { cursor: pointer; }
   .guess-box .search ul { top: auto; bottom: 60px; box-shadow: 0 -8px 32px rgba(14, 20, 36, .18); max-height: min(360px, 38dvh); }
 }
 @media (prefers-reduced-motion: reduce) { .curl-clues .fresh { animation: none; } .curl-ball { display: none; } }
+
+/* plain-language help under charts and tables */
+.words { font-size: 14px; color: var(--ink-2); }
+.card .words summary, .words summary { font: 600 14px/1.4 Inter, sans-serif; width: fit-content; min-height: 32px; padding: 6px 0; font-weight: 600; color: var(--ink); cursor: pointer; }
+.words p { margin: 4px 0 10px; max-width: 760px; line-height: 1.5; }
+.words dl, .word-list dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 12px 24px; margin: 4px 0 6px; }
+.words dt, .word-list dt { font-weight: 600; color: var(--ink); }
+.words dd, .word-list dd { margin: 2px 0 0; line-height: 1.5; color: var(--ink-2); }
