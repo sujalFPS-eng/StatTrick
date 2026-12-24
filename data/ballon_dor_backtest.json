@@ -1,0 +1,81 @@
+{
+  "seasons": [
+    {
+      "season": "2021-2022",
+      "award": 2022,
+      "winner": "Karim Benzema",
+      "score_top3": [
+        "Karim Benzema",
+        "Mohamed Salah",
+        "Robert Lewandowski"
+      ],
+      "winner_rank": 1,
+      "top10_hits": 7,
+      "top10_in_data": 10,
+      "order_quality": 0.858,
+      "summer_tournament": null
+    },
+    {
+      "season": "2022-2023",
+      "award": 2023,
+      "winner": "Lionel Messi",
+      "score_top3": [
+        "Erling Haaland",
+        "Kevin De Bruyne",
+        "Kylian Mbappe-Lottin"
+      ],
+      "winner_rank": 5,
+      "top10_hits": 6,
+      "top10_in_data": 10,
+      "order_quality": 0.753,
+      "summer_tournament": "World Cup"
+    },
+    {
+      "season": "2023-2024",
+      "award": 2024,
+      "winner": "Rodri",
+      "score_top3": [
+        "Harry Kane",
+        "Jude Bellingham",
+        "Vin\u00edcius J\u00fanior"
+      ],
+      "winner_rank": 28,
+      "top10_hits": 5,
+      "top10_in_data": 10,
+      "order_quality": 0.525,
+      "summer_tournament": "Euro and Copa Am\u00e9rica"
+    },
+    {
+      "season": "2024-2025",
+      "award": 2025,
+      "winner": "Ousmane Demb\u00e9l\u00e9",
+      "score_top3": [
+        "Ousmane Demb\u00e9l\u00e9",
+        "Raphinha",
+        "Mohamed Salah"
+      ],
+      "winner_rank": 1,
+      "top10_hits": 6,
+      "top10_in_data": 10,
+      "order_quality": 0.858,
+      "summer_tournament": null
+    },
+    {
+      "season": "2025-2026",
+      "award": 2026,
+      "winner": "Harry Kane",
+      "score_top3": [
+        "Harry Kane",
+        "Michael Olise",
+        "Luis D\u00edaz"
+      ],
+      "winner_rank": 1,
+      "top10_hits": 6,
+      "top10_in_data": 7,
+      "order_quality": 0.828,
+      "summer_tournament": "World Cup"
+    }
+  ],
+  "winners_first": 3,
+  "mean_order_quality": 0.764
+}

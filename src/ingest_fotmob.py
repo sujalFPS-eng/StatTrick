@@ -17,6 +17,8 @@ Outputs (one row per player and club):
                              league, season) plus the defensive / keeper columns, so
                              valuation_model.py can use either file for a season.
   data/fotmob_ucl_YYZZ.csv   Champions League, same columns, for the Ballon d'Or race.
+  data/fotmob_teams_YYZZ.csv One row per club and competition (league, or "Champions League"): position,
+                             played, points, ppg. For the club part of the Ballon d'Or race.
   data/fotmob_health.json    per competition and season: players, newest matchday, stats found.
 
 A competition that fails or looks incomplete keeps its rows from the previous file, so one bad
@@ -66,7 +68,7 @@ STATS = {
     "effective_clearance": "clearances", "outfielder_block": "blocks",
     "poss_won_att_3rd": "poss_won_final_third",
     "saves": "saves", "_goals_prevented": "goals_prevented", "clean_sheet": "clean_sheets",
-    "rating": "rating",
+    "rating": "rating", "yellow_card": "yellow_cards", "red_card": "red_cards",
 }
 # When a file above is missing, look for a file linked from the league's stats page whose name
 # contains this word instead (2025-26 has won_tackle, 2026-27 total_tackle; FBref's Tkl counts all).
@@ -105,13 +107,44 @@ def stat_season_path(props: dict, start: int) -> str | None:
     return None
 
 
-def find_season_path(session: requests.Session, comp_id: int, start: int) -> str | None:
+def table_rows(props) -> list[dict]:
+    """The competition's overall standings from a league page: the first list of rows that carry a
+    club name, matches played and points, wherever FotMob nests it. Home / away tables are skipped."""
+    if isinstance(props, dict):
+        rows = props.get("all")
+        if isinstance(rows, list) and rows and all(
+                isinstance(r, dict) and r.get("name") and "played" in r and "pts" in r for r in rows):
+            return rows
+        children = [v for k, v in props.items() if k not in ("home", "away", "form", "xg")]
+    elif isinstance(props, list):
+        children = props
+    else:
+        return []
+    return next((found for found in map(table_rows, children) if found), [])
+
+
+def teams_frame(rows: list[dict], label: str, start: int) -> pd.DataFrame | None:
+    df = pd.DataFrame([{"team": r["name"], "played": r["played"], "points": r["pts"]} for r in rows])
+    if df.empty:
+        return None
+    df[["played", "points"]] = df[["played", "points"]].apply(pd.to_numeric, errors="coerce")
+    df["ppg"] = (df["points"] / df["played"].where(df["played"] > 0)).round(4)
+    df.insert(1, "position", range(1, len(df) + 1))       # FotMob lists the table in order
+    df["league"], df["season"] = label, f"{start}-{start + 1}"
+    return df
+
+
+def find_season_path(session: requests.Session, comp_id: int, start: int, tables: dict | None = None) -> str | None:
+    """`tables`, when given, collects the standings shown on the same page: {comp_id: rows}."""
     url = f"{SITE}/leagues/{comp_id}/table/x?season={quote(season_name(start), safe='')}"
     r = _get(session, url)
     if r.status_code != 200:
         print(f"    league page: HTTP {r.status_code}")
         return None
-    path = stat_season_path(page_props(r.text), start)
+    props = page_props(r.text)
+    path = stat_season_path(props, start)
+    if tables is not None:
+        tables[comp_id] = table_rows(props)
     if path is None:
         # fall back to any stats file linked from the page for that season
         m = re.search(rf"{re.escape(DATA)}/{comp_id}/season/(\d+(?:/\w+)?)/", r.text)
@@ -199,10 +232,10 @@ def _fill_renamed(session, comp_id: int, start: int, path: str, missing: list, p
     return still
 
 
-def fetch_competition(session: requests.Session, comp_id: int, label: str, start: int):
+def fetch_competition(session: requests.Session, comp_id: int, label: str, start: int, tables: dict | None = None):
     """(frame or None, health dict) for one competition-season."""
     health = {"saved": False}
-    path = find_season_path(session, comp_id, start)
+    path = find_season_path(session, comp_id, start, tables)
     if path is None:
         health["error"] = "season id not found on the league page"
         return None, health
@@ -261,11 +294,15 @@ def ingest(seasons: list[int]) -> dict:
     now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ")
     with requests.Session() as session:
         for start in seasons:
+            team_frames = {}
             for comps, prefix in ((LEAGUES, "fotmob"), (UCL, "fotmob_ucl")):
                 frames = {}
                 for comp_id, label in comps.items():
                     print(f"  {label} {season_name(start)} ...")
-                    df, health = fetch_competition(session, comp_id, label, start)
+                    tables: dict = {}
+                    df, health = fetch_competition(session, comp_id, label, start, tables)
+                    team_frames[label] = teams_frame(tables.get(comp_id) or [], label, start)
+                    health["table_clubs"] = 0 if team_frames[label] is None else int(len(team_frames[label]))
                     frames[label] = df
                     print(f"    {'OK' if df is not None else 'FAILED'}: {health}")
                     entry = report.setdefault(label, {}).setdefault(str(start), {})
@@ -276,6 +313,11 @@ def ingest(seasons: list[int]) -> dict:
                 if out is not None:
                     out.to_csv(DATA_DIR / f"{prefix}_{_label(start)}.csv", index=False)
                     print(f"  saved {len(out):,} rows -> {prefix}_{_label(start)}.csv")
+            teams_path = DATA_DIR / f"fotmob_teams_{_label(start)}.csv"
+            teams = merge_with_previous(team_frames, teams_path)
+            if teams is not None:
+                teams.to_csv(teams_path, index=False)
+                print(f"  saved {len(teams):,} clubs -> {teams_path.name}")
     write_json(DATA_DIR / "fotmob_health.json", report)
     return report
 

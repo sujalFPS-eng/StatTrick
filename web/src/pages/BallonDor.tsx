@@ -7,18 +7,21 @@ import { ErrorBox, Loading } from "../components/Status";
 interface RaceRow {
   rank: number; player_name: string; team_title: string; league: string; position: string; games: number; time: number;
   goals: number; assists: number; npxG: number; xA: number; g_plus_a: number; g_plus_a_per90: number;
-  part_output: number; part_underlying: number; part_per90: number; part_availability: number;
-  individual: number; team: number | null; race_score: number; stattrick_player: string | null; previous_rank: number | null;
+  league_weight: number; rating: number | null; ucl_goals: number | null; ucl_assists: number | null; ucl_g_plus_a: number | null; ucl_stage: string | null;
+  individual: number; team: number | null; fair_play: number | null; race_score: number; why: string | null; held_back: string | null;
+  stattrick_player: string | null; previous_rank: number | null;
 }
+interface Part { key: string; aspect: "individual" | "team" | "fair_play"; label: string; note: string; points: number; has_data: boolean }
+interface TrackSeason { award: number; winner: string; winner_rank: number | null; top10_hits: number; top10_in_data: number }
 interface Race {
-  season: string | null; team_data: boolean; contenders: number;
-  weights: { individual: number; team: number }; individual_parts: Record<string, number>;
+  season: string | null; team_data: boolean; ucl_data: boolean; contenders: number;
+  weights: { individual: number; team: number; fair_play: number }; parts: Part[]; league_weights: Record<string, number>;
+  track_record: { seasons: TrackSeason[]; winners_first: number } | null;
   rows: RaceRow[]; history: { player: string; points: { date: string; rank: number; race_score: number }[] }[];
 }
 
-const PART_NAMES: Record<string, string> = {
-  output: "Goals + assists", underlying: "npxG + xA", per90: "G+A per 90", availability: "Minutes",
-};
+const partValue = (r: RaceRow, key: string) => (r as unknown as Record<string, number | null>)[`part_${key}`];
+const partPoints = (r: RaceRow, key: string) => (r as unknown as Record<string, number | null>)[`points_${key}`];
 
 function Move({ r, tracked }: { r: RaceRow; tracked: boolean }) {
   if (!tracked) return <span className="small muted">–</span>;
@@ -39,9 +42,15 @@ export default function BallonDor() {
 
   const rows = useMemo(() => {
     if (!res.data) return [];
-    const wt = (teamShare ?? res.data.weights.team * 100) / 100;
+    // the slider splits what is left after fair play; without it, show the published score
+    const fair = res.data.parts.find((p) => p.key === "fair_play")?.points ?? 0;
     return res.data.rows
-      .map((r) => ({ ...r, score: r.team == null ? r.individual : (1 - wt) * r.individual + wt * r.team }))
+      .map((r) => {
+        if (teamShare === null || r.team == null) return { ...r, score: r.race_score };
+        const wt = teamShare / 100;
+        const f = r.fair_play == null ? 0 : fair / 100;
+        return { ...r, score: (1 - f) * ((1 - wt) * r.individual + wt * r.team) + f * (r.fair_play ?? 0) };
+      })
       .sort((a, b) => b.score - a.score)
       .map((r, i) => ({ ...r, whatIfRank: i + 1 }));
   }, [res.data, teamShare]);
@@ -51,7 +60,11 @@ export default function BallonDor() {
   const d = res.data;
   if (!d.rows.length) return <div className="state">The race table isn't built yet. It appears after the next weekly data run.</div>;
   const tracked = d.rows.some((r) => r.previous_rank != null);
-  const custom = teamShare !== null && teamShare !== d.weights.team * 100;
+  const sum = (aspect: Part["aspect"]) => d.parts.filter((p) => p.aspect === aspect).reduce((t, p) => t + p.points, 0);
+  const defaultShare = Math.round((100 * sum("team")) / (sum("team") + sum("individual")));
+  const share = teamShare ?? defaultShare;
+  const custom = teamShare !== null && teamShare !== defaultShare;
+  const leagues = Object.entries(d.league_weights).sort((a, b) => b[1] - a[1]);
   const [first, second, third] = rows;
 
   return (
@@ -59,10 +72,11 @@ export default function BallonDor() {
       <div className="page-title">
         <div>
           <h1>Ballon d'Or race</h1>
-          <p>Who would win if voting closed today, {d.season}. Voters judge one season on individual performance and team success, so the Race Score blends both. {d.contenders.toLocaleString("en-GB")} regular starters are ranked.</p>
+          <p>Who would win if voting closed today, {d.season}. The Race Score follows the award's own criteria: individual performance first, then team success, then fair play. Goals in stronger leagues count for more. {d.contenders.toLocaleString("en-GB")} regular starters are ranked.</p>
         </div>
       </div>
-      {!d.team_data && <div className="notice">Club results aren't in the score yet, so this ranks individual output only. They're added after the next weekly data run.</div>}
+      {!d.team_data && <div className="notice">Club results aren't in the score yet. They're added after the next weekly data run.</div>}
+      {!d.ucl_data && <div className="notice">Champions League goals and assists aren't in the score yet. They're added after the next weekly data run.</div>}
 
       <div className="row">
         {[first, second, third].filter(Boolean).map((r, i) => (
@@ -74,6 +88,7 @@ export default function BallonDor() {
               <div><div style={{ opacity: 0.8, fontSize: 13 }}>Goals + assists</div><div className="stat-num">{r.g_plus_a}</div></div>
               <div><div style={{ opacity: 0.8, fontSize: 13 }}>Minutes</div><div className="stat-num">{r.time.toLocaleString("en-GB")}</div></div>
             </div>
+            {r.why && <p style={{ margin: 0, fontSize: 14, opacity: 0.9 }}>{r.why}.</p>}
           </section>
         ))}
       </div>
@@ -81,8 +96,8 @@ export default function BallonDor() {
       <section className="card">
         <h2>What if voters weighed it differently?</h2>
         <div className="filters">
-          <label className="field">Club success: {Math.round(teamShare ?? d.weights.team * 100)}% · individual {100 - Math.round(teamShare ?? d.weights.team * 100)}%
-            <input type="range" min={0} max={100} step={5} value={teamShare ?? d.weights.team * 100} disabled={!d.team_data} onChange={(e) => setTeamShare(+e.target.value)} />
+          <label className="field">Club success: {share}% · individual {100 - share}%
+            <input type="range" min={0} max={100} step={1} value={share} disabled={!d.team_data} onChange={(e) => setTeamShare(+e.target.value)} />
           </label>
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
             <button type="button" className="btn ghost" disabled={!d.team_data} onClick={() => setTeamShare(0)}>Individual stats only</button>
@@ -98,7 +113,7 @@ export default function BallonDor() {
             <caption className="sr-only">Ballon d'Or race leaderboard</caption>
             <thead><tr>
               <th className="num" scope="col">#</th><th scope="col">Move</th><th scope="col">Player</th><th scope="col">Club</th>
-              <th className="num" scope="col">G+A</th><th className="num" scope="col">npxG+xA</th><th className="num" scope="col">Minutes</th>
+              <th className="num" scope="col">League G+A</th><th className="num" scope="col">UCL G+A</th><th className="num" scope="col">Minutes</th>
               <th className="num" scope="col">Individual</th><th className="num" scope="col">Club</th><th scope="col">Race Score</th>
             </tr></thead>
             <tbody>
@@ -110,7 +125,7 @@ export default function BallonDor() {
                     <td><Name r={r} /></td>
                     <td>{r.team_title}</td>
                     <td className="num">{r.g_plus_a}</td>
-                    <td className="num">{(r.npxG + r.xA).toFixed(1)}</td>
+                    <td className="num">{r.ucl_g_plus_a ?? "—"}</td>
                     <td className="num">{r.time.toLocaleString("en-GB")}</td>
                     <td className="num">{r.individual.toFixed(0)}</td>
                     <td className="num">{r.team == null ? "—" : r.team.toFixed(0)}</td>
@@ -126,7 +141,7 @@ export default function BallonDor() {
                   </tr>
                   {open === r.player_name && (
                     <tr><td colSpan={10} style={{ whiteSpace: "normal", background: "var(--bg)" }}>
-                      <Breakdown r={r} parts={d.individual_parts} />
+                      <Breakdown r={r} parts={d.parts} />
                     </td></tr>
                   )}
                 </Fragment>
@@ -145,31 +160,44 @@ export default function BallonDor() {
       <section className="card">
         <h2>How the Race Score works</h2>
         <p className="muted" style={{ lineHeight: 1.6, margin: 0 }}>
-          Individual ({Math.round(d.weights.individual * 100)}%): goals + assists ({Math.round(d.individual_parts.output * 100)}%), npxG + xA ({Math.round(d.individual_parts.underlying * 100)}%),
-          goals + assists per 90 ({Math.round(d.individual_parts.per90 * 100)}%) and minutes ({Math.round(d.individual_parts.availability * 100)}%), each as a share of the season's best.
-          Club ({Math.round(d.weights.team * 100)}%): the club's league points per game, from the worst Big-5 club (0) to the best (100).
-          Only players with at least 35% of the busiest player's minutes are ranked. Champions League runs and big-match output aren't in the data yet, so they aren't counted.
-          Data: Understat, top five leagues, updated weekly.
+          Each part is a share of the season's best and is worth this many points out of 100: {d.parts.filter((p) => p.has_data).map((p) => `${p.label} (${Math.round(p.points)})`).join(", ")}.
+          A part with no data yet is left out and the rest are scaled up.
+        </p>
+        <p className="muted" style={{ lineHeight: 1.6, margin: 0 }}>
+          League weights: {leagues.map(([name, w]) => `${name} ${w.toFixed(2)}`).join(", ")}. They come from UEFA's five-year coefficients and Opta's club ratings.
+          Champions League goals aren't adjusted, because everyone there faces the same field.
+        </p>
+        {d.track_record && (
+          <p className="muted" style={{ lineHeight: 1.6, margin: 0 }}>
+            Checked on the last {d.track_record.seasons.length} awards, it puts the real winner first in {d.track_record.winners_first}: {d.track_record.seasons.map((x) => `${x.award} ${x.winner} (#${x.winner_rank ?? "–"})`).join(", ")}.
+            It can't see World Cups or Euros, which swing the vote in the years they're played.
+          </p>
+        )}
+        <p className="muted" style={{ lineHeight: 1.6, margin: 0 }}>
+          Only players in the top five leagues with at least 35% of the busiest player's minutes are ranked. Updated weekly.
         </p>
       </section>
     </>
   );
 }
 
-function Breakdown({ r, parts }: { r: RaceRow; parts: Record<string, number> }) {
-  const bars: [string, number | null, string][] = [
-    ...Object.keys(PART_NAMES).map((k) => [PART_NAMES[k], (r as unknown as Record<string, number>)[`part_${k}`], `${Math.round((parts[k] ?? 0) * 100)}% of individual`] as [string, number, string]),
-    ["Club points per game", r.team, "club part"],
-  ];
+function Breakdown({ r, parts }: { r: RaceRow; parts: Part[] }) {
   return (
-    <div style={{ display: "grid", gap: 8, gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", padding: "6px 0" }}>
-      {bars.map(([name, v, note]) => (
-        <div key={name}>
-          <div className="small" style={{ display: "flex", justifyContent: "space-between" }}><strong>{name}</strong><span>{v == null ? "—" : v.toFixed(0)}</span></div>
-          <div style={{ height: 8, borderRadius: 4, background: "#fff", marginTop: 4 }}><div style={{ height: 8, borderRadius: 4, width: `${v ?? 0}%`, background: "var(--blue)" }} /></div>
-          <div className="small muted">{note}</div>
-        </div>
-      ))}
-    </div>
+    <>
+      {r.why && <p style={{ margin: "4px 0" }}><strong>Why:</strong> {r.why}.{r.held_back && <> <strong>Held back by:</strong> {r.held_back}.</>}</p>}
+      <div style={{ display: "grid", gap: 8, gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", padding: "6px 0" }}>
+        {parts.map((p) => {
+          const v = partValue(r, p.key);
+          const pts = partPoints(r, p.key);
+          return (
+            <div key={p.key}>
+              <div className="small" style={{ display: "flex", justifyContent: "space-between" }}><strong>{p.label}</strong><span>{v == null ? "—" : `${(pts ?? 0).toFixed(1)} of ${p.points.toFixed(0)}`}</span></div>
+              <div style={{ height: 8, borderRadius: 4, background: "#fff", marginTop: 4 }}><div style={{ height: 8, borderRadius: 4, width: `${v ?? 0}%`, background: "var(--blue)" }} /></div>
+              <div className="small muted">{p.note}</div>
+            </div>
+          );
+        })}
+      </div>
+    </>
   );
 }

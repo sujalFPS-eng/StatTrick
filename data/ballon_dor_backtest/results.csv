@@ -1,0 +1,151 @@
+season,rank,player_name,points
+2021-2022,1,Karim Benzema,549
+2021-2022,2,Sadio Mané,193
+2021-2022,3,Kevin De Bruyne,175
+2021-2022,4,Robert Lewandowski,170
+2021-2022,5,Mohamed Salah,116
+2021-2022,6,Kylian Mbappe-Lottin,85
+2021-2022,7,Thibaut Courtois,82
+2021-2022,8,Vinícius Júnior,61
+2021-2022,9,Luka Modrić,20
+2021-2022,10,Erling Haaland,18
+2021-2022,11,Son Heung-min,5
+2021-2022,12,Riyad Mahrez,4
+2021-2022,13,Sébastien Haller,2
+2021-2022,14,Fabinho,2
+2021-2022,15,Rafael Leão,2
+2021-2022,16,Virgil van Dijk,1
+2021-2022,17,Casemiro,1
+2021-2022,18,Luis Díaz,1
+2021-2022,19,Dušan Vlahović,1
+2021-2022,20,Cristiano Ronaldo,0
+2021-2022,21,Harry Kane,0
+2021-2022,22,Trent Alexander-Arnold,0
+2021-2022,23,Phil Foden,0
+2021-2022,24,Bernardo Silva,0
+2021-2022,25,João Cancelo,0
+2021-2022,26,Joshua Kimmich,0
+2021-2022,27,Mike Maignan,0
+2021-2022,28,Christopher Nkunku,0
+2021-2022,29,Darwin Núñez,0
+2021-2022,30,Antonio Rüdiger,0
+2022-2023,1,Lionel Messi,
+2022-2023,2,Erling Haaland,
+2022-2023,3,Kylian Mbappe-Lottin,
+2022-2023,4,Kevin De Bruyne,
+2022-2023,5,Rodri,
+2022-2023,6,Vinícius Júnior,
+2022-2023,7,Julián Álvarez,
+2022-2023,8,Victor Osimhen,
+2022-2023,9,Bernardo Silva,
+2022-2023,10,Luka Modrić,
+2022-2023,11,Mohamed Salah,
+2022-2023,12,Robert Lewandowski,
+2022-2023,13,Yassine Bounou,
+2022-2023,14,Ilkay Gündogan,
+2022-2023,15,Emiliano Martínez,
+2022-2023,16,Karim Benzema,
+2022-2023,17,Khvicha Kvaratskhelia,
+2022-2023,18,Jude Bellingham,
+2022-2023,19,Harry Kane,
+2022-2023,20,Lautaro Martínez,
+2022-2023,21,Antoine Griezmann,
+2022-2023,22,Kim Min-Jae,
+2022-2023,23,André Onana,
+2022-2023,24,Bukayo Saka,
+2022-2023,25,Josko Gvardiol,
+2022-2023,26,Jamal Musiala,
+2022-2023,27,Nicolò Barella,
+2022-2023,28,Randal Kolo Muani,
+2022-2023,29,Martin Odegaard,
+2022-2023,30,Rúben Dias,
+2023-2024,1,Rodri,1170
+2023-2024,2,Vinícius Júnior,1129
+2023-2024,3,Jude Bellingham,917
+2023-2024,4,Daniel Carvajal,550
+2023-2024,5,Erling Haaland,432
+2023-2024,6,Kylian Mbappe-Lottin,420
+2023-2024,7,Lautaro Martínez,402
+2023-2024,8,Lamine Yamal,383
+2023-2024,9,Toni Kroos,291
+2023-2024,10,Harry Kane,201
+2023-2024,11,Phil Foden,157
+2023-2024,12,Florian Wirtz,101
+2023-2024,13,Dani Olmo,86
+2023-2024,14,Ademola Lookman,82
+2023-2024,15,Nico Williams,73
+2023-2024,16,Granit Xhaka,60
+2023-2024,17,Federico Valverde,58
+2023-2024,18,Emiliano Martínez,28
+2023-2024,19,Martin Odegaard,16
+2023-2024,20,Hakan Çalhanoğlu,15
+2023-2024,21,Bukayo Saka,14
+2023-2024,22,Antonio Rüdiger,13
+2023-2024,23,Rúben Dias,8
+2023-2024,24,William Saliba,8
+2023-2024,25,Cole Palmer,7
+2023-2024,26,Declan Rice,5
+2023-2024,27,Vitinha,5
+2023-2024,28,Álex Grimaldo,2
+2023-2024,29,Artem Dovbyk,0
+2023-2024,30,Mats Hummels,0
+2024-2025,1,Ousmane Dembélé,1380
+2024-2025,2,Lamine Yamal,1059
+2024-2025,3,Vitinha,703
+2024-2025,4,Mohamed Salah,657
+2024-2025,5,Raphinha,620
+2024-2025,6,Achraf Hakimi,484
+2024-2025,7,Kylian Mbappe-Lottin,378
+2024-2025,8,Cole Palmer,211
+2024-2025,9,Gianluigi Donnarumma,172
+2024-2025,10,Nuno Mendes,171
+2024-2025,11,Pedri,124
+2024-2025,12,Khvicha Kvaratskhelia,123
+2024-2025,13,Harry Kane,112
+2024-2025,14,Désiré Doué,74
+2024-2025,15,Viktor Gyökeres,56
+2024-2025,16,Vinícius Júnior,51
+2024-2025,17,Robert Lewandowski,49
+2024-2025,18,Scott McTominay,45
+2024-2025,19,João Neves,40
+2024-2025,20,Lautaro Martínez,37
+2024-2025,21,Serhou Guirassy,25
+2024-2025,22,Alexis Mac Allister,21
+2024-2025,23,Jude Bellingham,21
+2024-2025,24,Fabián,20
+2024-2025,25,Denzel Dumfries,20
+2024-2025,26,Erling Haaland,18
+2024-2025,27,Declan Rice,13
+2024-2025,28,Virgil van Dijk,7
+2024-2025,29,Florian Wirtz,5
+2024-2025,30,Michael Olise,4
+2025-2026,1,Harry Kane,1055
+2025-2026,2,Kylian Mbappe-Lottin,1027
+2025-2026,3,Lamine Yamal,881
+2025-2026,4,Rodri,726
+2025-2026,5,Lionel Messi,612
+2025-2026,6,Khvicha Kvaratskhelia,541
+2025-2026,7,Ousmane Dembélé,418
+2025-2026,8,Erling Haaland,378
+2025-2026,9,Michael Olise,296
+2025-2026,10,Fabián,201
+2025-2026,11,Jude Bellingham,
+2025-2026,12,Pau Cubarsí,
+2025-2026,13,Achraf Hakimi,
+2025-2026,14,Vitinha,
+2025-2026,15,Declan Rice,
+2025-2026,16,Ferran Torres,
+2025-2026,17,Vinícius Júnior,
+2025-2026,18,Marc Cucurella,
+2025-2026,19,João Neves,
+2025-2026,20,William Pacho,
+2025-2026,21,Gabriel,
+2025-2026,22,Lautaro Martínez,
+2025-2026,23,Nuno Mendes,
+2025-2026,24,Luis Díaz,
+2025-2026,25,Marquinhos,
+2025-2026,26,Dayotchanculle Upamecano,
+2025-2026,27,Bruno Fernandes,
+2025-2026,28,Julián Quiñones,
+2025-2026,29,Sadio Mané,
+2025-2026,30,William Saliba,

@@ -366,18 +366,28 @@ def methodology() -> dict:
 
 
 # -- Ballon d'Or race --------------------------------------------------------------------------------
-RACE_FIELDS = ["rank", "player_name", "team_title", "league", "position", "games", "time", "goals", "assists",
-               "xG", "npxG", "xA", "g_plus_a", "g_plus_a_per90", "part_output", "part_underlying", "part_per90",
-               "part_availability", "individual", "team", "race_score"]
+def _race_fields() -> list[str]:
+    from src.ballon_dor import ASPECTS, PART_WEIGHTS
+
+    return ["rank", "player_name", "team_title", "league", "league_weight", "position", "games", "time", "goals",
+            "assists", "xG", "npxG", "xA", "rating", "yellow_cards", "red_cards", "g_plus_a", "g_plus_a_per90",
+            "ucl_goals", "ucl_assists", "ucl_g_plus_a", "ucl_stage",
+            *[f"part_{k}" for k in PART_WEIGHTS], *[f"points_{k}" for k in PART_WEIGHTS],
+            *ASPECTS, "race_score", "why", "held_back", "stattrick_player", "previous_rank"]
+
+
+def _race_model(race) -> dict:
+    """What the page needs to explain the score: parts with their points, aspect weights, league weights."""
+    from src.ballon_dor import LEAGUE_WEIGHTS, WEIGHTS, available_parts
+
+    return {"weights": WEIGHTS, "parts": available_parts(race), "league_weights": LEAGUE_WEIGHTS}
 
 
 def ballon_dor(store: DataStore, limit: int = 30, trend_top: int = 10) -> dict:
-    from src.ballon_dor import INDIVIDUAL_PARTS, WEIGHTS
-
     race = store.race
     if race is None or race.empty:
-        return {"season": None, "team_data": False, "rows": [], "history": [],
-                "weights": WEIGHTS, "individual_parts": INDIVIDUAL_PARTS}
+        return {"season": None, "team_data": False, "ucl_data": False, "rows": [], "history": [],
+                "track_record": store.race_backtest, **_race_model(pd.DataFrame())}
     top = race.head(limit).copy()
 
     # link to StatTrick player pages where the names match (Understat and FBref spell some differently)
@@ -406,7 +416,8 @@ def ballon_dor(store: DataStore, limit: int = 30, trend_top: int = 10) -> dict:
         "season": str(race["season"].iloc[0]) if "season" in race.columns else None,
         "team_data": bool(race["team"].notna().any()),
         "contenders": int(len(race)),
-        "weights": WEIGHTS, "individual_parts": INDIVIDUAL_PARTS,
-        "rows": to_records(top[[c for c in RACE_FIELDS + ["stattrick_player", "previous_rank"] if c in top.columns]]),
+        "ucl_data": bool("part_ucl_output" in race.columns and race["part_ucl_output"].notna().any()),
+        "track_record": store.race_backtest, **_race_model(race),
+        "rows": to_records(top[[c for c in _race_fields() if c in top.columns]]),
         "history": history,
     }
