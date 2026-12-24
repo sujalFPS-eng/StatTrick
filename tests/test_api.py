@@ -321,6 +321,9 @@ def test_names_in_either_order_and_clubs_by_any_name():
     assert store.find("Vitinha (Paris S-G)") == "Vitinha (Paris Saint-Germain)"       # links and saved lists from before
     for typed, club in [("psg", "Paris Saint-Germain"), ("Paris S-G", "Paris Saint-Germain"), ("nottm forest", "Nottingham Forest"), ("Racing Sant", "Racing Santander"), ("Deportivo La Coruña", "Deportivo A Coruña")]:
         assert store.club(typed) == club
+    raw.loc[4, "squad"] = "Paris FC"
+    both = DataStore(players_raw=raw)
+    assert both.club("Paris FC") == "Paris FC" and both.club("Paris Saint-Germain FC") == both.club("paris") == "Paris Saint-Germain" and both.club("fc") is None
     assert "man utd" in services.meta(store)["club_aliases"]["Manchester United"]
 
 
