@@ -73,7 +73,7 @@ export default function Replace() {
           <section className="card">
             <div className="chart-head"><h2>All {rows.length} options</h2><div className="chart-actions"><button type="button" className="btn-sm" onClick={() => downloadCsv(rows, COLS, "stattrick_replace.csv")}>Download CSV</button><button type="button" className="btn-sm primary" onClick={() => sl.add(rows.slice(0, 5).map((r) => sOf(r, "player")))}>☆ Shortlist the top {Math.min(5, rows.length)}</button></div></div>
             <DataTable rows={rows} cols={COLS} hidden={["contract_years_left"]} phoneCols={["player", "similarity", "actual_value_m", "predicted_value_m"]} signed={["edge_z", "forecast_change_pct"]} bars={{ similarity: 100, fit: 100, edge_z: 4 }} caption="Replacement candidates" />
-            <div className="small muted">Only players who have played this season, within the budget and age, and not already at {d.club}. A style match doesn't say who is better. "Best overall" is half style, a quarter price, a quarter club fit, so a cheap player with the right style can lead it without being as good. A blank fit means too few players at the club to judge.</div>
+            <div className="small muted">Only players who have played this season, within the budget and age, and not already at {d.club}. A style match doesn't say who is better. "Best overall" is half style, a quarter price, a quarter club fit, so a cheap player with the right style can lead it without being as good. A blank club fit means a goalkeeper, or too few players at the club to judge.</div>
           </section>
         </Busy>
       )}
