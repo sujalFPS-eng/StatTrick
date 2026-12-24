@@ -724,7 +724,7 @@ def _surname_match(nk: str, born, squad: str, by_year: dict) -> pd.DataFrame:
 NAME_ALIASES = {
     "savio|2004": "savinho",
 }
-CLUB_CORROBORATION = 85
+CLUB_CORROBORATION = 86         # one shared word scores 85.5: Paris FC and Paris Saint-Germain, Hull City and Manchester City
 
 
 def _club_ok(squads, tm_club) -> bool:

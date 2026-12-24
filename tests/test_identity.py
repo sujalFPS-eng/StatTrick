@@ -38,10 +38,10 @@ def season_file(tmp_path, *rows):
 
 
 def test_two_people_with_one_name_and_birth_year_are_split():
-    df = seasons(("Vitinha", 2000, "Paris S-G", PREV, 2100), ("Vitinha", 2000, "Genoa", PREV, 1900))
+    df = seasons(("Vitinha", 2000, "Paris Saint-Germain", PREV, 2100), ("Vitinha", 2000, "Genoa", PREV, 1900))
     out = identity.link_fotmob_ids(df, bios((1, "Vitinha", "2000-02-13", "Paris Saint-Germain"), (2, "Vitinha", "2000-03-15", "Genoa")))
-    assert dict(zip(out["squad"], out["pkey"])) == {"Paris S-G": "vitinha|2000", "Genoa": "vitinha|2000|2"}
-    assert dict(zip(out["squad"], out["fotmob_id"])) == {"Paris S-G": 1, "Genoa": 2}
+    assert dict(zip(out["squad"], out["pkey"])) == {"Paris Saint-Germain": "vitinha|2000", "Genoa": "vitinha|2000|2"}
+    assert dict(zip(out["squad"], out["fotmob_id"])) == {"Paris Saint-Germain": 1, "Genoa": 2}
 
 
 def test_one_person_under_two_spellings_becomes_one():
@@ -59,7 +59,7 @@ def test_a_player_who_just_moved_is_found_by_an_earlier_club(tmp_path):
 
 def test_a_name_inside_another_is_not_a_match():
     """Betis have both Rodri and Rodrigo Riquelme, born the same year."""
-    df = seasons(("Rodri", 2000, "Betis", OLD, 900), ("Rodrigo Riquelme", 2000, "Betis", PREV, 1500))
+    df = seasons(("Rodri", 2000, "Real Betis", OLD, 900), ("Rodrigo Riquelme", 2000, "Real Betis", PREV, 1500))
     out = identity.link_fotmob_ids(df, bios((5, "Rodrigo Riquelme", "2000-04-02", "Real Betis"))).set_index("player")
     assert np.isnan(out.at["Rodri", "fotmob_id"]) and out.at["Rodrigo Riquelme", "fotmob_id"] == 5
     assert out["pkey"].nunique() == 2
@@ -72,7 +72,7 @@ def test_contradicting_seasons_stay_apart():
 
 
 def test_without_the_bios_file_nothing_changes():
-    df = seasons(("Vitinha", 2000, "Paris S-G", PREV, 2100))
+    df = seasons(("Vitinha", 2000, "Paris Saint-Germain", PREV, 2100))
     out = identity.link_fotmob_ids(df)
     assert out["pkey"].tolist() == ["vitinha|2000"] and out["fotmob_id"].isna().all()
 

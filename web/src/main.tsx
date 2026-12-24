@@ -5,6 +5,7 @@ import "./styles.css";
 import Layout from "./components/Layout";
 import { Skeleton } from "./components/Status";
 import Home from "./pages/Home";
+import NotFound from "./pages/NotFound";
 import Player, { FindPlayer } from "./pages/Player";
 import Replace from "./pages/Replace";
 import Screener from "./pages/Screener";
@@ -49,7 +50,7 @@ createRoot(document.getElementById("root")!).render(
           <Route path="stories" element={<Stories />} />
           {Gallery && <Route path="__charts" element={<Suspense><Gallery /></Suspense>} />}
           <Route path="news" element={<News />} />
-          <Route path="*" element={<div className="state">Page not found.</div>} />
+          <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>
     </BrowserRouter>

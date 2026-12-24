@@ -17,7 +17,7 @@ import time
 import numpy as np
 import pandas as pd
 
-from src.common import DATA_DIR, FORECASTS_ON, PROFILE_SEASONS, SURE_MATCHES, canon_club, name_key, read_json
+from src.common import DATA_DIR, FORECASTS_ON, PROFILE_SEASONS, SURE_MATCHES, canon_club, canon_label, name_key, read_json
 
 log = logging.getLogger("stattrick.api")
 
@@ -258,7 +258,7 @@ class DataStore:
         """A full Transfermarkt club name as a fan says it, spelled like ours when we have the club."""
         bare = _CLUB_FORMS.sub("", name)
         bare = _CLUB_SHORT.get(bare, bare)
-        return self.club(name) or self.club(bare) or bare
+        return self.club(name) or self.club(bare) or canon_club(bare)
 
     # -- construction ----------------------------------------------------------------
     @classmethod
@@ -268,12 +268,16 @@ class DataStore:
         from src.similarity_engine import PlayerSimilarityEngine
         from src.system_fit import SystemFitEngine
 
-        raw = read_table("players_master")
+        def named(df):                         # tables written before a club was renamed
+            df.columns = [c.lower() for c in df.columns]
+            return df.assign(player=df["player"].map(canon_label, na_action="ignore")) if "player" in df.columns else df
+
+        raw = named(read_table("players_master"))
 
         try:
             tl = read_table("player_timeline",
                             columns=lambda c: c.lower() in TIMELINE_COLS or c.lower().endswith("_per90"))
-            tl.columns = [c.lower() for c in tl.columns]
+            tl = named(tl)
             if "squad" in tl.columns:
                 tl["squad"] = tl["squad"].astype(str).map(canon_club)
         except ValueError:
@@ -299,13 +303,21 @@ class DataStore:
     # -- lookups -----------------------------------------------------------------------
     def find(self, player: str) -> str | None:
         """The player's name as we show it: exact, a merged duplicate's, or any spelling only one player has."""
+        player = canon_label(player)
         if player in self._by_name:
             return player
         if player in self.merged_names:
             return self.merged_names[player]
         hits = self._by_key.get(search_key(player), [])
         own = [p for p in hits if self.names[p][0] == search_key(player)]
+        if not hits:                           # "Kang In Lee" for Lee Kang-in
+            hits = self.any_order(player)
         return hits[0] if len(hits) == 1 else own[0] if len(own) == 1 else None
+
+    def any_order(self, text: str) -> list[str]:
+        """Players with exactly these words in their name, in any order."""
+        words = sorted(search_key(text).split())
+        return [p for p, keys in self.names.items() if any(sorted(k.split()) == words for k in keys)] if len(words) > 1 else []
 
     def row(self, player: str) -> pd.Series | None:
         i = self._by_name.get(self.find(player))
