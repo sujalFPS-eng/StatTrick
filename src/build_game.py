@@ -8,6 +8,8 @@ shirt numbers, and the same value history again for famous teammates (two career
 Outputs
   data/game_puzzles.json.gz   {date: puzzle}, a year ahead. A puzzle is frozen from FREEZE_DAYS before its
                               day, so a data refresh never changes one that people are playing.
+  data/game_extra.json.gz     {key: puzzle}, players with no day in the calendar, for people who want to play on.
+                              Easiest first. The key doesn't say who it is.
   data/game_players.json.gz   everyone who can be guessed: name, club, age, position, country, value line
 
 Hand-kept inputs
@@ -22,6 +24,7 @@ Usage:  python src/build_game.py        # weekly, after src/ingest_fotmob_values
 from __future__ import annotations
 
 import gzip
+import hashlib
 import json
 import random
 import re
@@ -37,6 +40,7 @@ import pandas as pd
 from src.common import DATA_DIR, current_season_start, name_key, read_json, today as pipeline_today
 
 PUZZLES = DATA_DIR / "game_puzzles.json.gz"
+EXTRA = DATA_DIR / "game_extra.json.gz"
 PLAYERS = DATA_DIR / "game_players.json.gz"
 
 LAUNCH = date(2026, 12, 23)        # puzzle 1
@@ -361,6 +365,13 @@ def schedule(pool: dict[int, dict], old: dict[str, dict], today: date, blocked: 
     return dict(sorted(out.items()))
 
 
+def extras(pool: dict[int, dict], days: dict[str, dict]) -> dict[str, dict]:
+    """Puzzles to play after today's: every possible answer who has no day in the calendar."""
+    taken = {p["id"] for p in days.values()}
+    key = lambda i: "x-" + hashlib.sha1(f"curler extra {i}".encode()).hexdigest()[:8]                           # noqa: E731
+    return {k: p for _, k, p in sorted((p["tier"], key(i), p) for i, p in pool.items() if i not in taken)}
+
+
 def main() -> int:
     values = pd.read_csv(DATA_DIR / "fotmob_values.csv").drop_duplicates("fotmob_id")
     history = pd.read_csv(DATA_DIR / "fotmob_value_history.csv.gz")
@@ -379,10 +390,12 @@ def main() -> int:
     old = read_gz(PUZZLES, {})
     puzzles = schedule(pool, old, pipeline_today(), blocked)
     write_gz(PUZZLES, puzzles)
+    more = extras(pool, puzzles)
+    write_gz(EXTRA, more)
     guess = {i: {k: p[k] for k in ("name", "club", "dob", "group", "country")} | {"points": thin(p["points"]), "clubs": sorted({s["club"] for s in p["stints"]})}
              for i, p in sorted(players.items(), key=lambda x: -max(v for _, v in x[1]["points"]))}      # best known first: search keeps this order
     write_gz(PLAYERS, guess)
-    print(f"{len(puzzles)} days, {min(puzzles)} to {max(puzzles)}")
+    print(f"{len(puzzles)} days, {min(puzzles)} to {max(puzzles)}, and {len(more)} extra puzzles")
     return 0
 
 

@@ -10,9 +10,11 @@ from datetime import datetime, timedelta, timezone
 
 from api import store as store_mod
 from api.services import NotFound
-from src.build_game import LAUNCH, PLAYERS, PUZZLES, read_gz
+from src.build_game import EXTRA, LAUNCH, PLAYERS, PUZZLES, read_gz
 
 TURNS = 6
+POINTS = (100, 80, 60, 40, 20, 10)          # found at 15', 30'… 90'. web/src/lib/curler.ts has the same list
+KEY = r"^(\d{4}-\d{2}-\d{2}|x-[0-9a-f]{8})$"     # a day, or an extra puzzle
 _lock = threading.Lock()
 _cache: dict = {}
 
@@ -35,14 +37,20 @@ def _last_day() -> str:
 
 
 def _get(day: str) -> dict:
+    if day.startswith("x-"):
+        if (extra := _load(EXTRA).get(day)) is None:
+            raise NotFound("That extra puzzle is gone")
+        return extra
     p = _load(PUZZLES).get(day)
     if p is None or day > _last_day():
         raise NotFound(f"No puzzle for {day}")
     return p
 
 
-def number(day: str) -> int:
-    """1 on launch day; 0, -1, -2… before it (pre-season)."""
+def number(day: str) -> int | None:
+    """None for an extra puzzle. 1 on launch day; 0, -1, -2… before it (pre-season)."""
+    if day.startswith("x-"):
+        return None
     return (datetime.strptime(day, "%Y-%m-%d").date() - LAUNCH).days + 1
 
 
@@ -65,9 +73,9 @@ def guessable() -> list[list]:
 
 
 def calendar() -> dict:
-    """The days that can be played. No names and no difficulty."""
+    """The days that can be played. No names. extra: puzzles to play after today's, easiest first."""
     last = _last_day()
-    return {"launch": LAUNCH.isoformat(), "days": [d for d in _load(PUZZLES) if d <= last]}
+    return {"launch": LAUNCH.isoformat(), "days": [d for d in _load(PUZZLES) if d <= last], "extra": list(_load(EXTRA))}
 
 
 def puzzle(day: str) -> dict:

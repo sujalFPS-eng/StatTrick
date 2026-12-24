@@ -1,14 +1,14 @@
 // The rules of the daily game. Run with: npm test
 import assert from "node:assert/strict";
 import test from "node:test";
-import { closest, fold, letter, points, search, season, shareText, stats, streak, titleFor, trophyText } from "../src/lib/curler.ts";
+import { closest, fold, letter, nextExtra, points, puzzleName, search, season, shareText, stats, streak, titleFor, total, trophyText } from "../src/lib/curler.ts";
 
 const day = (i) => new Date(Date.UTC(2027, 0, 1 + i)).toISOString().slice(0, 10);
 const played = (idx, marks = "g", daily = true) => Object.fromEntries(idx.map((i) => [day(i), { marks, daily }]));
 const run = (n, from = 0) => Array.from({ length: n }, (_, i) => i + from);
 
-test("points: a win by half-time, a draw after it, a loss without a goal", () => {
-  assert.deepEqual(["g", "xxg", "xxsg", "xxxxxg", "xxxxxx", "ssssss"].map(points), [3, 3, 1, 1, 0, 0]);
+test("points: more the earlier, none without a goal; a win by half-time, a draw after it", () => {
+  assert.deepEqual(["g", "xxg", "xxsg", "xxxxxg", "xxxxxx", "ssssss"].map(points), [100, 60, 40, 10, 0, 0]);
   assert.deepEqual(["g", "xxxg", "xxxxxs"].map(letter), ["W", "D", "L"]);
 });
 test("streak: losing keeps it, today isn't missed yet, a gap ends it", () => {
@@ -27,10 +27,10 @@ test("substitutes: one per seven days, at most two, used by themselves", () => {
 });
 test("season: 38 games played, missed days cost nothing, then a new one", () => {
   const s = season(played(run(38).map((i) => i * 3)));
-  assert.deepEqual([s.number, s.played, s.points, s.title], [1, 38, 114, "Champions"]);
+  assert.deepEqual([s.number, s.played, s.points, s.title], [1, 38, 3800, "Champions"]);
   assert.deepEqual([season(played(run(39))).number, season(played(run(39))).played], [2, 1]);
   assert.equal(season({}).played, 0);
-  assert.equal(titleFor(34), "Relegation battle");
+  assert.equal(titleFor(899), "Relegation battle");
 });
 test("stats count the turn a player was found in", () => {
   assert.deepEqual(stats({ ...played([0], "g"), ...played([1], "xsg"), ...played([2], "xxxxxx"), ...played([3], "g", false) }), { played: 3, solved: 2, wins: 2, byTurn: [1, 0, 1, 0, 0, 0] });
@@ -52,4 +52,13 @@ test("closest guess: most in common, latest on a tie", () => {
 test("trophies read as a fan would say them", () => {
   assert.equal(trophyText([["Champions League", 2], ["La Liga", 1]], 4), "2 × Champions League, La Liga");
   assert.equal(trophyText([["A", 1], ["B", 1], ["C", 1]], 2), "A, B and 1 more");
+});
+test("extra puzzles: points count in the total, never in streak or season", () => {
+  const results = { ...played([0], "g"), "x-00000001": { marks: "xg", daily: false } };
+  assert.deepEqual([total(results), season(results).points, streak(results, day(0)).now], [180, 100, 1]);
+  const keys = ["x-00000001", "x-00000002", "x-00000003"], s = { v: 1, results, games: { "x-00000002": {} } };
+  assert.equal(nextExtra(keys, s), "x-00000002");                              // the one already begun
+  assert.equal(nextExtra(keys, { ...s, games: {} }, () => 0.99), "x-00000003");
+  assert.equal(nextExtra(keys.slice(0, 1), s), null);
+  assert.equal(puzzleName(null), "Extra time");
 });
