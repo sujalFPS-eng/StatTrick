@@ -37,9 +37,11 @@ def test_parse_finds_full_names_surnames_and_stats(store):
 
 def test_parse_accents_typos_and_ambiguity(store):
     assert studio.parse(store, "rodrigo hernandez radar")["players"] == ["Rodrigo Hernández"]
-    assert studio.parse(store, "havrtz xg")["players"] == ["Kai Havertz"]           # close spelling
+    r = studio.parse(store, "havrtz xg")                                            # close spelling: ask, don't guess
+    assert r["players"] == [] and r["suggestions"] == [{"typed": "havrtz", "options": ["Kai Havertz"], "picked": None}]
     beste = DataStore(players_raw=store.players.assign(player=["Jan-Niklas Beste", *NAMES[1:]]))
-    assert studio.parse(beste, "best striker ever")["players"] == []                # a common word isn't a typo of a name
+    r = studio.parse(beste, "best striker ever")                                    # a common word isn't a typo of a name
+    assert r["players"] == [] and r["suggestions"] == []
     r = studio.parse(store, "Foden vs Rodrigues scatter xg and carries")
     assert r["chart"] == "scatter" and r["stats"] == ["xg_per90", "prgc_per90"]
 
@@ -62,7 +64,7 @@ def test_data_bar_radar_scatter_line(store):
     raw = store.players.assign(min=[3000.0, 3000.0, 30.0] + [3000.0] * 4)          # half an hour of football isn't a rate
     few = DataStore(players_raw=raw)
     names = lambda who: {p["player"] for p in studio.data(few, [who], ["xg_per90", "prgc_per90"], "scatter")["points"]}      # noqa: E731
-    assert "Phil Foden" not in names("Bukayo Saka") and "Phil Foden" in names("Phil Foden")
+    assert "Phil Foden" not in names("Bukayo Saka") and "Phil Foden" not in names("Phil Foden")
     # a full career, but almost none of it with progressive carries recorded
     few = DataStore(players_raw=store.players.assign(min=3000.0, adv_minutes_share=[1.0, 1.0, 0.01] + [1.0] * 4))
     assert "Phil Foden" not in names("Bukayo Saka")
@@ -115,6 +117,100 @@ def test_data_pizza_swarm_butterfly_value(store):
     value = studio.data(store, ["Bukayo Saka", "Rodri"], [], "value")
     assert value["series"][0]["points"] == [{"date": "2025-01-01", "value": 40.0}, {"date": "2026-01-01", "value": 50.0}]
     assert value["series"][1]["points"] == []
+
+
+def _famous():
+    """name, club, position, value; plus what Transfermarkt calls them."""
+    who = [("Martin Ødegaard", "Arsenal", "CAM", 65, "Martin Ødegaard"), ("Jens Odgaard", "Bologna", "ST", 8, "Jens Odgaard"),
+           ("Gabriel Magalhães", "Arsenal", "CB", 75, "Gabriel"), ("Tiago Gabriel", "Lecce", "CB", 15, "Tiago Gabriel"), ("Gabriel Jesus", "Barcelona", "ST", 17, "Gabriel Jesus"),
+           ("Jude Bellingham", "Real Madrid", "CAM", 140, "Jude Bellingham"), ("Jobe Bellingham", "Dortmund", "CM", 30, "Jobe Bellingham"),
+           ("Bruno Fernandes", "Manchester Utd", "CAM", 40, "Bruno Fernandes"), ("Bruno Guimarães", "Newcastle Utd", "CM", 80, "Bruno Guimarães"), ("Enzo Fernández", "Chelsea", "CM", 80, "Enzo Fernández"),
+           ("Ben White", "Arsenal", "FULLBACK", 30, "Ben White"), ("Morgan Gibbs-White", "Nott'ham Forest", "CAM", 60, "Morgan Gibbs-White"),
+           ("Vinicius Júnior", "Real Madrid", "WINGER", 140, "Vinicius Junior"), ("Kevin De Bruyne", "Napoli", "CM", 8, "Kevin De Bruyne"),
+           ("Alexander Isak", "Liverpool", "ST", 100, "Alexander Isak"), ("Florian Wirtz", "Liverpool", "CAM", 120, "Florian Wirtz"),
+           ("Bukayo Saka", "Arsenal", "WINGER", 110, "Bukayo Saka"), ("Cole Palmer", "Chelsea", "CAM", 100, "Cole Palmer"), ("David Raya", "Arsenal", "GK", 40, "David Raya")]
+    rows = [{"player": n, "squad": c, "league": "La Liga" if c in ("Barcelona", "Real Madrid") else "Premier League", "pos_clean": pos, "age_clean": 20.0 + i, "min": 3000.0,
+             "actual_value_m": float(v), "pkey": f"p{i}", "tm_match_name": tm, "dob": f"2000-01-{i + 1:02d}", **{f"{s}_per90": 0.1 * (i + 1) for s in
+             ("gls", "ast", "xg", "xag", "sh", "sot", "prgp", "prgc", "tkl", "int", "clr", "blk", "aer_won", "saves", "psxg_net")}} for i, (n, c, pos, v, tm) in enumerate(who)]
+    race = pd.DataFrame([{"player_name": n, "team_title": c, "league": lg, "season": "2026-2027", "games": 9, "time": 800, "goals": g, "assists": a, "g_plus_a": g + a, "xG": 4.0, "xA": 2.0}
+                         for n, c, lg, g, a in [("Alexander Isak", "Liverpool", "Premier League", 7, 1), ("Vinicius Junior", "Real Madrid", "La Liga", 9, 5),
+                                                ("Unknown Kid", "Chelsea", "Premier League", 8, 0), ("Gabriel", "Arsenal", "Premier League", 2, 0)]])
+    return DataStore(players_raw=pd.DataFrame(rows), race=race)
+
+
+@pytest.fixture(scope="module")
+def famous():
+    return _famous()
+
+
+@pytest.mark.parametrize("text,players", [
+    ("Odegaard passes", ["Martin Ødegaard"]), ("Gabriel tackles", ["Gabriel Magalhães"]), ("Vini Jr goals", ["Vinicius Júnior"]), ("KDB", ["Kevin De Bruyne"]),
+    ("pizza for de bruyne", ["Kevin De Bruyne"]), ("White tackles", ["Ben White"]), ("Bruno Fernandes xG", ["Bruno Fernandes"]), ("Arsenal Saka goals", ["Bukayo Saka"]),
+])
+def test_the_player_people_mean(famous, text, players):
+    assert studio.parse(famous, text)["players"] == players
+
+
+def test_a_famous_surname_is_taken_and_said(famous):
+    r = studio.parse(famous, "Bellingham radar")
+    assert r["players"] == ["Jude Bellingham"] and r["notes"] == ["Took 'Bellingham' to mean Jude Bellingham."]
+    assert r["suggestions"] == [{"typed": "bellingham", "options": ["Jude Bellingham", "Jobe Bellingham"], "picked": "Jude Bellingham"}]
+
+
+@pytest.mark.parametrize("text,options", [
+    ("Bruno goals", ["Bruno Guimarães", "Bruno Fernandes"]),                       # a first name two stars share
+    ("Bruno Fernandez goals", ["Bruno Fernandes"]),                                # not Enzo Fernández
+    ("Kevin de bruyn", ["Kevin De Bruyne"]), ("Ruben Palmer goals", ["Cole Palmer"]),
+])
+def test_unsure_names_are_offered_not_drawn(famous, text, options):
+    r = studio.parse(famous, text)
+    assert r["players"] == [] and [s["options"] for s in r["suggestions"]] == [options] and r["suggestions"][0]["picked"] is None
+
+
+def test_what_was_dropped_is_said(famous):
+    said = lambda t: " ".join(studio.parse(famous, t)["notes"])      # noqa: E731
+    assert "Messi isn't in our data" in said("Messi vs Ronaldo") and "Ronaldo isn't" in said("Messi vs Ronaldo")
+    assert "yellow cards" in said("Saka yellow cards")
+    assert "Alexander Isak was left out" in said("Saka, Palmer, Wirtz, KDB and Isak goals")
+    assert "'wibble'" in said("wibble") and "expected goals was left out" in said("Isak goals and xG per season")
+    assert "not clubs" in said("compare Arsenal and Chelsea")
+
+
+@pytest.mark.parametrize("text,chart", [("how much is Wirtz worth", "value"), ("Palmer's price over the last 3 years", "value"), ("Saka vs Palmer price", "value"),
+                                        ("Isak goals and xG per season", "line"), ("scatter age against market value for Saka", "scatter")])
+def test_price_and_season_words(famous, text, chart):
+    assert studio.parse(famous, text)["chart"] == chart
+
+
+@pytest.mark.parametrize("text,want", [
+    ("top 10 scorers this season", {"stat": "goals", "basis": "season", "limit": 10}), ("top 5 assists in Serie A", {"stat": "assists", "basis": "season", "limit": 5, "league": "Serie A"}),
+    ("Who has the best xG in La Liga", {"stat": "xg_per90", "basis": "per90", "league": "La Liga"}), ("best strikers by xG under 23", {"stat": "xg_per90", "position": ["ST"], "under_age": 23.0}),
+    ("best striker in the premier league", {"stat": "gls_per90", "basis": "per90", "position": ["ST"], "league": "Premier League"}), ("top scorers at Arsenal", {"stat": "goals", "club": "Arsenal"}),
+    ("best goalkeepers", {"stat": "psxg_net_per90", "position": ["GK"]}), ("most valuable players under 20", {"stat": "actual_value_m", "under_age": 20.0}),
+])
+def test_parse_leaderboards(famous, text, want):
+    r = studio.parse(famous, text)
+    assert r["chart"] == "top" and r["players"] == [] and r["stats"] == [r["top"]["stat"]]
+    assert {k: r["top"][k] for k in want} == want
+
+
+def test_leaderboard_data(famous):
+    r = studio.top(famous, "goals", "season")
+    assert r["title"] == "Vinicius Júnior leads the top five leagues for goals this season: 9" and "up to 9 played" in r["source"]
+    assert [(x["player"], x["value"], x["linked"]) for x in r["rows"]] == [("Vinicius Júnior", 9, True), ("Unknown Kid", 8, False), ("Alexander Isak", 7, True), ("Gabriel Magalhães", 2, True)]
+    assert [x["player"] for x in studio.top(famous, "goals", "season", league="Premier League")["rows"]][0] == "Unknown Kid"
+    assert [x["player"] for x in studio.top(famous, "goals", "season", position=["ST"])["rows"]] == ["Alexander Isak"]
+    xg = studio.top(famous, "xg_per90", club="arsenal")
+    assert {x["squad"] for x in xg["rows"]} == {"Arsenal"} and "David Raya" not in {x["player"] for x in xg["rows"]}
+    assert [x["player"] for x in studio.top(famous, "psxg_net_per90")["rows"]] == []      # 1.9 a game is a data error
+    assert studio.top(famous, "nonsense")["stats"] == ["gls_per90"] and studio.top(famous, "xg_per90", league="Ligue 1")["rows"] == []
+
+
+def test_keepers_get_keeper_stats(famous):
+    r = studio.data(famous, ["David Raya"], ["gls_per90"], "percentile")
+    assert "gls_per90" not in r["stats"] and "saves_per90" in r["stats"] and r["notes"]
+    r = studio.data(famous, ["Bukayo Saka", "David Raya"], ["xg_per90"], "butterfly")
+    assert r["comparable"] is False and r["chart"] == "bar" and r["rows"][1]["percentiles"] == {"xg_per90": None}
 
 
 FEED = """<?xml version="1.0"?><rss><channel>

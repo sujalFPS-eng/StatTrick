@@ -4,10 +4,10 @@ export const LABELS: Record<string, string> = {
   prgp_per90: "Prog. passes / 90", tkl_per90: "Tackles / 90", int_per90: "Interceptions / 90",
   clr_per90: "Clearances / 90", blk_per90: "Blocks / 90", aer_won_per90: "Aerials won / 90",
   saves_per90: "Saves / 90", psxg_net_per90: "Goals prevented / 90", min_per_app: "Minutes per app",
-  min: "Minutes", actual_value_m: "Market price", predicted_value_m: "Model price",
+  min: "Minutes since 2021-22", actual_value_m: "Market price", predicted_value_m: "Model price",
   pred_value_low_m: "Fair range from", status_premium_m: "Status premium", forecast_value_m: "In 12 months",
   forecast_change_pct: "12-month change", surplus_value_m: "Surplus", surplus_pct: "Surplus %",
-  contract_years_left: "Contract", age_clean: "Age", pos_clean: "Pos", squad: "Club", league: "League",
+  contract_years_left: "Contract left", age_clean: "Age", pos_clean: "Pos", squad: "Club", league: "League",
   edge_z: "Gap score", similarity: "Similarity", fit: "Club fit", player: "Player",
 };
 
@@ -16,7 +16,7 @@ export const SHORT: Record<string, string> = {
   gls_per90: "Goals", ast_per90: "Assists", xg_per90: "xG", xag_per90: "xA", sh_per90: "Shots",
   sot_per90: "On target", prgc_per90: "Carries", prgp_per90: "Prog. passes", tkl_per90: "Tackles",
   int_per90: "Interceptions", clr_per90: "Clearances", blk_per90: "Blocks", aer_won_per90: "Aerials",
-  saves_per90: "Saves", psxg_net_per90: "Goals prevented",
+  saves_per90: "Saves", psxg_net_per90: "Goals prevented", min: "Minutes",
 };
 
 export const POSITIONS: Record<string, string> = {
@@ -33,12 +33,13 @@ export const POS_UNIT: Record<string, string> = { GK: "GK", CB: "DEF", FULLBACK:
 
 /** What a column means, shown on hover in table headers. */
 export const HINTS: Record<string, string> = {
-  edge_z: "How far the price sits outside the fair range. Above 1 = clearly underpriced.",
+  edge_z: "The gap between model price and market price, measured in half-widths of that player's fair range. Plus = the model says more than the market. Around 1 either way is the edge of the range, a little less or more when the range is lopsided.",
   surplus_value_m: "Model price minus market price.", surplus_pct: "Model price minus market price, as a share of the market price.",
   predicted_value_m: "What the model thinks the player's age, minutes, output and league are worth.",
   pred_value_low_m: "The bottom of the range the model calls fair.", status_premium_m: "What club, caps and contract add to the price on top of output.",
   similarity: "How alike the playing style is. Not a measure of quality.", fit: "How well the player's style suits the club's unit, 1 to 99.",
-  min: "Career minutes in our data, not this season's.",
+  min: "League minutes since 2021-22, where our data starts.",
+  contract_years_left: "As recorded on Transfermarkt at the last price update. Newer deals aren't in it.",
 };
 
 export const label = (c: string) => LABELS[c] ?? c.replace(/_/g, " ");

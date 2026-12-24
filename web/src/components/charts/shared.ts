@@ -64,15 +64,15 @@ function useGrow(given: number | undefined): number {
   return given ?? g;
 }
 
-export interface Chart { ref: React.RefObject<HTMLDivElement | null>; W: number; H?: number; scale: number; fixed: boolean; theme: ChartTheme; grow: number }
+export interface Chart { ref: React.RefObject<HTMLDivElement | null>; W: number; H?: number; scale: number; fixed: boolean; theme: ChartTheme; grow: number; /** Opacity of the printed numbers: they appear as the bars arrive, so a clip keeps its answer for a second. */ reveal: number }
 /** Size, theme and animation for one chart. W and H are in chart units: already divided by fontScale, so draw text at its normal size. */
 export function useChart({ width, height, fontScale = 1, progress }: ChartProps): Chart {
   const [ref, auto] = useWidth<HTMLDivElement>();
   const [, redraw] = useState(0);
   useEffect(() => { let on = true; document.fonts?.ready.then(() => on && redraw(1)); return () => { on = false; }; }, []);   // labels were measured in the fallback font
-  const fixed = width !== undefined;
+  const fixed = width !== undefined, grow = useGrow(progress ?? (fixed ? 1 : undefined));
   return { ref, W: Math.max(220, (width ?? auto) / fontScale), H: height && height / fontScale, scale: fontScale, fixed,
-    theme: useContext(ChartThemeContext), grow: useGrow(progress ?? (fixed ? 1 : undefined)) };
+    theme: useContext(ChartThemeContext), grow, reveal: Math.min(1, Math.max(0, (grow - 0.7) / 0.3)) };
 }
 
 /** For row charts in an export of fixed height: how many of `n` rows fit in what `other` leaves, and how tall each may grow. On a page: all rows, as designed. */

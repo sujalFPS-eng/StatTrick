@@ -1,10 +1,12 @@
-import { useContext, useState, type ReactNode } from "react";
+import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Row } from "../lib/api";
 import DataTable from "./DataTable";
 import { ShareContext, type ShareSpec } from "./share/types";
 
 interface Props {
   title: string;
+  /** Anchor for shared links: /team/Arsenal#money opens at this card. */
+  id?: string;
   /** What the chart answers, or its finding in one sentence. */
   question?: ReactNode;
   /** Small print under the chart: where the numbers come from and how recent they are. */
@@ -20,17 +22,33 @@ interface Props {
 }
 const isRows = (t: Props["table"]): t is { rows: Row[]; cols: string[]; headers?: Record<string, string> } => !!t && typeof t === "object" && "rows" in t && "cols" in t;
 
-export default function ChartCard({ title, question, source, table, share, actions, busy = false, className = "", style, children }: Props) {
+/** Scrolls to the card a shared link points at, and holds it there while the cards above it load, until the reader moves. */
+function useArrive(id?: string) {
+  const ref = useRef<HTMLElement>(null), [here, setHere] = useState(false);
+  useEffect(() => {
+    if (!id || window.location.hash !== `#${id}`) return;
+    const go = () => ref.current?.scrollIntoView({ block: "start" }), ro = new ResizeObserver(go), moves = ["wheel", "touchstart", "pointerdown", "keydown"];
+    const stop = () => { ro.disconnect(); clearTimeout(id2); moves.forEach((m) => window.removeEventListener(m, stop)); };
+    const id2 = setTimeout(stop, 4000);
+    ro.observe(document.body);
+    moves.forEach((m) => window.addEventListener(m, stop, { passive: true }));
+    setHere(true); go();
+    return stop;
+  }, [id]);
+  return [ref, here] as const;
+}
+
+export default function ChartCard({ title, id, question, source, table, share, actions, busy = false, className = "", style, children }: Props) {
   const [asTable, setAsTable] = useState(false);
-  const open = useContext(ShareContext);
+  const open = useContext(ShareContext), [ref, here] = useArrive(id);
   return (
-    <section className={`card chart-card ${className}`} style={style} aria-busy={busy}>
+    <section ref={ref} id={id} className={`card chart-card${here ? " arrived" : ""} ${className}`} style={style} aria-busy={busy}>
       <div className="chart-head">
         <div><h2>{title}</h2>{question && <p>{question}</p>}</div>
         <div className="chart-actions">
           {actions}
           {table && <button type="button" className="btn-sm" aria-pressed={asTable} onClick={() => setAsTable(!asTable)}>{asTable ? "Chart" : "Table"}</button>}
-          {share && open && <button type="button" className="btn-sm primary" onClick={() => open(share)}>Share / video</button>}
+          {share && open && <button type="button" className="btn-sm share-btn" onClick={() => open(share)}>Share / video</button>}
         </div>
       </div>
       <div className={busy ? "busy" : undefined}>{asTable && table ? (isRows(table) ? <DataTable {...table} caption={title} /> : table) : children}</div>

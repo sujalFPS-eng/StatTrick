@@ -17,7 +17,7 @@ interface Props extends ChartProps {
 export default function Dumbbell({ rows: given, aLabel, bLabel, rangeLabel = "Fair range", arrow, log, format = eurTick, delta = (r) => signedEur(r.b - r.a), onPick, ...size }: Props) {
   const c = useChart(size), { W, theme: t } = c;
   if (!given.length) return <NoChart>Nothing to compare yet.</NoChart>;
-  const phone = W < 480, keep = fitRows(c, given.length, phone ? 40 : 34, 90, 0).n, rows = given.slice(0, keep);         // first which rows, then the axis for them
+  const phone = W < 480, keep = fitRows(c, given.length, c.fixed && phone ? 36 : phone ? 40 : 34, 78, 0).n, rows = given.slice(0, keep);         // first which rows, then the axis for them
   const hasRange = rows.some((r) => r.low != null && r.high != null);
   const all = rows.flatMap((r) => [r.a, r.b, ...(r.low != null && r.high != null ? [r.low, r.high] : [])]);
   const lo = Math.min(...all), hi = Math.max(...all);
@@ -27,7 +27,7 @@ export default function Dumbbell({ rows: given, aLabel, bLabel, rangeLabel = "Fa
   const X = ax.scale(L, W - R);
   const lg = legend([{ label: aLabel, color: t.ink, shape: "ring" }, { label: `${bLabel}, higher`, color: t.under, shape: "dot" }, { label: `${bLabel}, lower`, color: t.over, shape: "dot" },
     ...(hasRange ? [{ label: rangeLabel, color: t.soft, shape: "bar" as const }] : [])].filter((l) => !(l.label.endsWith(", higher") && !rows.some((r) => r.b >= r.a)) && !(l.label.endsWith(", lower") && !rows.some((r) => r.b < r.a))) as Parameters<typeof legend>[0], W, t.ink2);
-  const below = ax.log ? 42 : 24, note = keep < given.length ? 20 : 0, rowH = Math.max(c.fixed && phone ? 40 : phone ? 50 : 34, c.fixed && c.H ? Math.min(74, (c.H - lg.h - 4 - below - note) / keep) : 0);
+  const below = ax.log ? 42 : 24, note = keep < given.length ? 20 : 0, rowH = Math.max(c.fixed && phone ? 36 : phone ? 50 : 34, c.fixed && c.H ? Math.min(74, (c.H - lg.h - 4 - below - note) / keep) : 0);
   const y0 = lg.h, y1 = y0 + rows.length * rowH + 4;
   const cy = (i: number) => y0 + i * rowH + (phone ? rowH / 2 + 9 : rowH / 2);
   const exact = (v: number) => (format === eurTick ? eur(v) : format(v)), both = (r: DumbbellRow) => `${exact(r.a)} → ${exact(r.b)}`;           // a video has no tooltip to look the values up in
@@ -45,7 +45,7 @@ export default function Dumbbell({ rows: given, aLabel, bLabel, rangeLabel = "Fa
             return (
               <g key={r.name}>
                 {on === i && <rect x={0} y={y0 + i * rowH} width={W} height={rowH} rx="6" fill={t.soft} fillOpacity="0.4" />}
-                {phone && c.fixed && <T x={W} y={y - 21} anchor="end" fill={t.ink2} halo={t.surface}>{both(r)}</T>}
+                {phone && c.fixed && <T x={W} y={y - 21} anchor="end" fill={t.ink2} halo={t.surface} o={c.reveal}>{both(r)}</T>}
                 {phone
                   ? <T x={L} y={y - 21} size={13} weight={600} fill={t.ink} halo={t.surface}>{phoneName(r)}</T>
                   : <g><T x={0} y={y - (r.sub ? 7 : 0)} size={13} weight={600} fill={t.ink}>{fitName(r.name, L - 14, 13, 600)}</T>{r.sub && <T x={0} y={y + 8} size={11} fill={t.ink2}>{fitText(r.sub, L - 14, 11)}</T>}</g>}
@@ -55,7 +55,7 @@ export default function Dumbbell({ rows: given, aLabel, bLabel, rangeLabel = "Fa
                   ? <path d={`M${b + dir * 5},${y}l${-dir * 11},-6.5v13z`} fill={col} stroke={t.surface} strokeWidth="1.5" strokeLinejoin="round" />
                   : <circle cx={b} cy={y} r={on === i ? 8 : 6} fill={col} stroke={t.surface} strokeWidth="2" />}
                 <circle cx={a} cy={y} r="5" fill={t.surface} stroke={t.ink} strokeWidth="2" />
-                <T x={W} y={y} anchor="end" size={13} weight={700} fill={t.ink}>{delta(r)}</T>
+                <T x={W} y={y} anchor="end" size={13} weight={700} fill={t.ink} o={c.reveal}>{delta(r)}</T>
               </g>
             );
           })}

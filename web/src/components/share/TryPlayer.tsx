@@ -8,7 +8,7 @@ export default function TryPlayer({ title = "Try it with your player", children 
   return (
     <section className="try-player">
       <div><h2>{title}</h2><p>{children}</p></div>
-      <PlayerSearch placeholder="Type a player's name" label={title} onPick={(p) => nav(`/studio?player=${enc(p)}&chart=pizza`)} />
+      <PlayerSearch placeholder="Type a player's name" label={title} onPick={(p) => nav(`/studio?player=${enc(p)}&chart=pizza&shared=1`)} />
     </section>
   );
 }

@@ -74,8 +74,8 @@ export default function ValueLines({ series, kind = "time", yFormat = eurTick, t
             })}
           </g>
           {on !== null && on < xs.length && s.map((x) => { const p = at(x, xs[on]); return p && <circle key={x.name} cx={X(p.x)} cy={Y(p.y!)} r="6" fill={t.series[x.k]} stroke={t.surface} strokeWidth="2" />; })}
-          {c.grow > 0.9 && (many ? named && ends0.map((e) => <T key={e.x.name} x={(e.x.forecast ? X(e.x.forecast.x) : X(e.x.pts[e.x.pts.length - 1].x)) + 9} y={Y(e.y)} weight={600} fill={t.ink} halo={t.surface}>{e.text}</T>)
-            : f0 && <T x={X(f0.x) + 4} y={fy} anchor="end" weight={600} fill={t.ink} halo={t.surface}>{fText}</T>)}
+          {c.reveal > 0 && (many ? named && ends0.map((e) => <T key={e.x.name} x={(e.x.forecast ? X(e.x.forecast.x) : X(e.x.pts[e.x.pts.length - 1].x)) + 9} y={Y(e.y)} weight={600} fill={t.ink} halo={t.surface} o={c.reveal}>{e.text}</T>)
+            : f0 && <T x={X(f0.x) + 4} y={fy} anchor="end" weight={600} fill={t.ink} halo={t.surface} o={c.reveal}>{fText}</T>)}
         </>
       )}
     </Frame>

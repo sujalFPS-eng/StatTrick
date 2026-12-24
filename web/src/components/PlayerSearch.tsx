@@ -15,17 +15,21 @@ export default function PlayerSearch({ onPick, placeholder = "Search players", l
   const [hits, setHits] = useState<SearchHit[]>([]);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
+  const [none, setNone] = useState("");                      // why the list is empty; a silent box looks broken
   const listId = useId();
   const timer = useRef<number | undefined>(undefined);
 
   useEffect(() => {
     window.clearTimeout(timer.current);
+    setNone("");
     if (q.trim().length < 2) { setHits([]); return; }
+    let live = true;
     timer.current = window.setTimeout(() => {
       getJson<SearchHit[]>(url("/players", { q: q.trim(), limit: 8 }))
-        .then((h) => { setHits(h); setActive(0); setOpen(true); })
-        .catch(() => setHits([]));
+        .then((h) => { if (live) { setHits(h); setActive(0); setOpen(true); if (!h.length) setNone(`No player called "${q.trim()}" in the top five leagues.`); } })
+        .catch(() => { if (live) { setHits([]); setOpen(true); setNone("Search isn't answering. Try again in a few seconds."); } });
     }, 180);
+    return () => { live = false; };
   }, [q]);
 
   const pick = (p: string) => { onPick(p); setQ(""); setHits([]); setOpen(false); };
@@ -44,7 +48,7 @@ export default function PlayerSearch({ onPick, placeholder = "Search players", l
         placeholder={placeholder}
         value={q}
         onChange={(e) => setQ(e.target.value)}
-        onFocus={() => hits.length && setOpen(true)}
+        onFocus={() => setOpen(true)}
         onBlur={() => window.setTimeout(() => setOpen(false), 150)}
         onKeyDown={(e) => {
           if (e.key === "ArrowDown") { e.preventDefault(); setActive((a) => Math.min(a + 1, hits.length - 1)); }
@@ -53,6 +57,7 @@ export default function PlayerSearch({ onPick, placeholder = "Search players", l
           else if (e.key === "Escape") setOpen(false);
         }}
       />
+      <div role="status" className={open && none ? "search-none" : "sr-only"}>{open ? none : ""}</div>
       {open && hits.length > 0 && (
         <ul id={listId} role="listbox">
           {hits.map((h, i) => (

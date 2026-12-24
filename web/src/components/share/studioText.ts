@@ -2,7 +2,7 @@ import type { StudioData } from "../../lib/api";
 import { eur, label, monthYear, posPlural, season } from "../../lib/format";
 import { lower } from "../charts/geometry";
 import { ordinal } from "../charts/shared";
-import { NOUN } from "../pages/bits";
+import { ENOUGH, NOUN } from "../pages/bits";
 
 const noun = (s: string) => NOUN[s] ?? lower(label(s));
 const list = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
@@ -38,10 +38,12 @@ export function headline(d: StudioData): string {
     }
   }
   if (rows.length === 1 && d.stats.length === 1 && rows[0].values[s] != null) return `${a}: ${rate(s, rows[0].values[s]!)} ${noun(s)}${s.endsWith("_per90") ? " per 90" : ""}.`;
+  if (rows.length > 1 && d.comparable === false) return `${list(d.players)}: different jobs, so no overall winner.`;
   if (rows.length > 1) {
     const raw = d.chart === "bar", val = (r: (typeof rows)[number], x: string) => (raw ? r.values : r.percentiles)[x];
     const both = d.stats.filter((x) => rows.every((r) => val(r, x) != null)), lead = rows.map((r) => both.filter((x) => rows.every((q) => q === r || val(r, x)! > val(q, x)!)).length);
     if (both.length === 1 && raw) return `${list([...rows].sort((x, y) => val(y, s)! - val(x, s)!).map((r) => `${r.player} ${rate(both[0], val(r, both[0])!)}`))}: ${noun(both[0])}${both[0].endsWith("_per90") ? " per 90" : ""}.`;
+    if (both.length < ENOUGH && d.stats.length >= ENOUGH) return `${list(d.players)}: too little is recorded for both to say who is better.`;
     const top = Math.max(...lead), i = lead.indexOf(top);
     if (both.length && lead.filter((n) => n === top).length === 1) return `${rows[i].player} is ahead of ${list(rows.filter((_, k) => k !== i).map((r) => r.player))} on ${top} of ${both.length} stats.`;
     if (both.length && rows.length === 2) return `${a} and ${b} are level: ${top} of ${both.length} stats each.`;
@@ -52,12 +54,12 @@ export function headline(d: StudioData): string {
 /** What the marks mean, in one line under the headline. */
 export function explain(d: StudioData): string {
   switch (d.chart) {
-    case "pizza": case "butterfly": case "radar": return `Career stats per 90 as a percentile among ${posPlural(d.basis_position)}: 90 means better than nine in ten.`;
-    case "percentile": return "Career stats per 90, each player ranked within their own position: 90 means better than nine in ten.";
-    case "swarm": return `Every dot is one of the ${poolOf(d)} active this season, with at least 450 minutes recorded. Career averages.`;
-    case "scatter": return `Every dot is one of the ${poolOf(d)} active this season, with at least 450 minutes recorded. Career averages.`;
+    case "pizza": case "butterfly": case "radar": return `Stats per 90 as a percentile among ${posPlural(d.basis_position)}: 90 means better than nine in ten. Recent seasons count more.`;
+    case "percentile": return "Stats per 90, each player ranked within their own position: 90 means better than nine in ten. Recent seasons count more.";
+    case "swarm": return `Every dot is one of the ${poolOf(d)} active this season, with at least 450 minutes recorded. Recent seasons count more.`;
+    case "scatter": return `Every dot is one of the ${poolOf(d)} active this season, with at least 450 minutes recorded. Recent seasons count more.`;
     case "line": return "One point per season. A gap means the stat wasn't recorded.";
     case "value": return "Transfermarkt's market price at each update.";
-    default: return "Each stat has its own scale. Per-90 numbers cover the player's career in our data.";
+    default: return "Each stat has its own scale. Per-90 numbers start in 2021-22 and count recent seasons more.";
   }
 }

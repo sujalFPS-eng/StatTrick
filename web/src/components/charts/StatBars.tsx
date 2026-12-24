@@ -25,7 +25,7 @@ export default function StatBars({ stats: all, rows, mode, format, ...size }: Pr
                 <T x={L - 10} y={b.y + rowH / 2} size={13} weight={on !== null && bars[on] === b ? 700 : 400} anchor="end" fill={t.ink2}>{narrow ? surname(b.r.player) : b.r.player}</T>
                 <rect x={L} y={b.y} width={W - L - R} height={rowH} rx="4" fill={t.track} />
                 {b.v !== null && <path d={barPath(L, Math.max(L + 3, X(b.v * c.grow)), b.y, rowH)} fill={t.series[b.k]} />}
-                <T x={b.v !== null ? X(b.v * c.grow) + 8 : L + 8} y={b.y + rowH / 2} size={13} weight={600} fill={t.ink} halo={b.v !== null && X(b.v) < W - R - 40 ? t.track : undefined}>{b.v !== null ? fmt(s.key, b.v) : "not recorded"}</T>
+                <T x={b.v !== null ? X(b.v * c.grow) + 8 : L + 8} y={b.y + rowH / 2} size={13} weight={600} fill={t.ink} halo={b.v !== null && X(b.v) < W - R - 40 ? t.track : undefined} o={b.v === null ? 1 : c.reveal}>{b.v !== null ? fmt(s.key, b.v) : "not recorded"}</T>
               </g>
             ))}
             {pct && <g><line x1={X(50)} x2={X(50)} y1={y0 + head - 4} y2={y0 + panel - tail} stroke={t.ink2} strokeWidth="1.5" strokeDasharray="6 4" /><T x={X(50)} y={y0 + 13} anchor="middle" fill={t.ink2}>{si === 0 || !narrow ? "Middle" : ""}</T></g>}

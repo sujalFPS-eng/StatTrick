@@ -9,7 +9,7 @@ import PageHeader, { Freshness, SiblingTabs } from "../components/PageHeader";
 import { EmptyState, ErrorBox, Skeleton } from "../components/Status";
 
 /* Dev only (/__charts): every chart with real API data. ?w=1080 draws them at export size; ?night=1 uses the night theme. */
-interface Race { individual_parts: Record<string, number>; rows: Record<string, number | string>[] }
+interface Race { parts: { key: string; label: string; has_data: boolean }[]; rows: Record<string, number | string>[] }
 interface Method { model_metrics: { forecast: Record<string, number> }; feature_importance: { models: Record<string, { factors: { name: string; perm_r2_drop: number }[] }> } }
 const n = (r: Row, k: string) => r[k] as number, SAKA = "Bukayo Saka", YAMAL = "Lamine Yamal", PALMER = "Cole Palmer";
 
@@ -52,7 +52,7 @@ export default function Gallery() {
     ["PitchMap, missing units", hull && <C.PitchMap mode="units" zones={zones(hull)} {...big} />],
     ["HeatGrid, gaps", gaps && <C.HeatGrid scale="diverging" rows={["GK", "DEF", "MID", "ATT"].map((k) => ({ key: k, label: UNITS[k], short: k }))} cols={metrics.map((m) => ({ key: m, label: short(m) }))} value={(r, c) => { const m = gaps.metrics.find((x) => x.pos_group === r && x.metric === c); return m ? -m.gap : null; }} {...big} />],
     ["HeatGrid, percentiles", cmp3 && <C.HeatGrid scale="sequential" missing="Not recorded" rows={cmp3.players.map((p) => ({ key: String(p.player), label: String(p.player) }))} cols={Object.keys(C.STAT_GROUP).filter((s) => C.STAT_GROUP[s] !== "Shot-stopping").map((s) => ({ key: s, label: short(s) }))} value={(r, c) => cmp3.percentiles_all[r][c]} {...big} />],
-    ["RaceStack", race && <C.RaceStack rows={race.rows.slice(0, 10).map((r) => ({ name: String(r.player_name), club: String(r.team_title), total: +r.individual, parts: Object.entries(race.individual_parts).map(([k, w]) => ({ key: k, label: `${k} ${Math.round(w * 100)}%`, points: w * +r[`part_${k}`] })) }))} {...big} />],
+    ["RaceStack", race && <C.RaceStack rows={race.rows.slice(0, 10).map((r) => ({ name: String(r.player_name), club: String(r.team_title), total: +r.race_score, parts: race.parts.filter((p) => p.has_data).map((p) => ({ key: p.key, label: p.label, points: +r[`points_${p.key}`] })) }))} {...big} />],
     ["ContractRunway", team && <C.ContractRunway rows={team.rows.filter((r) => r.contract_years_left != null).map((r, i) => ({ name: String(r.player), years: i === 0 ? 0.6 : n(r, "contract_years_left"), age: n(r, "age_clean") }))} onPick={open} {...big} />],
     ["FactorBars, why this price", saka?.why && <C.FactorBars {...C.whyFactors(saka.why)} {...big} />],
     ["FactorBars, share", meth && <C.FactorBars factors={meth.feature_importance.models.A.factors.map((f) => ({ name: f.name, label: C.FACTOR_LABELS[f.name] ?? f.name, value: f.perm_r2_drop }))} {...big} />],

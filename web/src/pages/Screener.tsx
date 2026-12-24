@@ -3,7 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { enc, url, useApi, useDebounced, type Meta, type Screener as S } from "../lib/api";
 import { eur, num, pct, posName, posPlural } from "../lib/format";
 import { useShortlist } from "../lib/shortlist";
-import { BubbleMap, Dumbbell, eurTick, numTick } from "../components/charts";
+import { useUrlState } from "../lib/urlState";
+import { BubbleMap, Dumbbell, eurTick, numTick, surname } from "../components/charts";
 import DataTable, { downloadCsv } from "../components/DataTable";
 import PageHeader, { SiblingTabs } from "../components/PageHeader";
 import { ageOf, HeadStats, nOf, PlotCard, plural, PRICES, sOf, useDates } from "../components/pages/bits";
@@ -16,16 +17,16 @@ const MODES = [
   { key: "surplus_value_m", name: "Gap in €", ask: "Smallest gap", lo: 0, hi: 30, step: 1, start: 5, axis: "Model price minus market price", tick: eurTick, show: (v: number) => eur(v), why: "model price minus market price" },
 ];
 const COLS = ["player", "squad", "pos_clean", "age_clean", "contract_years_left", "actual_value_m", "predicted_value_m", "edge_z", "surplus_value_m", "forecast_change_pct", "league", "pred_value_low_m", "surplus_pct"];
-const START = { max_age: 24, min_score: 1, min_minutes: 1500, max_value: 150, min_contract: 0, only_outside_band: true, only_exact: true, only_rising: false, position: "", league: "" };
+const START = { rank: "edge_z", max_age: 24, min_score: 1, min_minutes: 1500, max_value: 150, min_contract: 0, only_outside_band: true, only_exact: true, only_rising: false, position: "", league: "" };
 type Filters = typeof START;
 
 export default function Screener() {
   const nav = useNavigate(), dates = useDates(), sl = useShortlist();
   const meta = useApi<Meta>(url("/meta"));
-  const [mode, setMode] = useState(0), [f, setF] = useState<Filters>(START), [more, setMore] = useState(false), [panel, setPanel] = useState(false);
-  const set = <K extends keyof Filters>(k: K, v: Filters[K]) => setF((x) => ({ ...x, [k]: v }));
-  const m = MODES[mode];
-  const q = useDebounced(url("/screener", { ...f, rank_by: m.key, max_value: f.max_value < 150 ? f.max_value : null, position: f.position ? [f.position] : null, league: f.league ? [f.league] : null, limit: 200 }));
+  const { v: f, set: patch, reset, path } = useUrlState<Filters>(START), [more, setMore] = useState(false), [panel, setPanel] = useState(false);
+  const set = <K extends keyof Filters>(k: K, v: Filters[K]) => patch({ [k]: v } as Partial<Filters>);
+  const m = MODES.find((x) => x.key === f.rank) ?? MODES[0], { rank: _, ...limits } = f;
+  const q = useDebounced(url("/screener", { ...limits, rank_by: m.key, max_value: f.max_value < 150 ? f.max_value : null, position: f.position ? [f.position] : null, league: f.league ? [f.league] : null, limit: 200 }));
   const res = useApi<S>(q), d = res.data;
   // the axis follows the answer on screen, not the button, while the new one loads
   const shown = MODES.find((x) => x.key === d?.rank_by) ?? m;
@@ -34,25 +35,26 @@ export default function Screener() {
   const chips: [string, () => void][] = [
     ...(f.position ? [[posPlural(f.position).replace(/^./, (c) => c.toUpperCase()), () => set("position", "")] as [string, () => void]] : []), ...(f.league ? [[f.league, () => set("league", "")] as [string, () => void]] : []),
     ...(f.max_age < 36 ? [[`${f.max_age} or younger`, () => set("max_age", 36)] as [string, () => void]] : []), ...(f.max_value < 150 ? [[`Up to €${f.max_value}M`, () => set("max_value", 150)] as [string, () => void]] : []),
-    ...(f.min_score > m.lo ? [[`${m.name} ${m.show(f.min_score)} or more`, () => set("min_score", m.lo)] as [string, () => void]] : []), ...(f.min_minutes > 1500 ? [[`${f.min_minutes.toLocaleString("en-GB")}+ career minutes`, () => set("min_minutes", 1500)] as [string, () => void]] : []),
+    ...(f.min_score > m.lo ? [[`${m.name} ${m.show(f.min_score)} or more`, () => set("min_score", m.lo)] as [string, () => void]] : []), ...(f.min_minutes > 1500 ? [[`${f.min_minutes.toLocaleString("en-GB")}+ minutes since 2021-22`, () => set("min_minutes", 1500)] as [string, () => void]] : []),
     ...(f.min_contract > 0 ? [[`${f.min_contract}+ years on contract`, () => set("min_contract", 0)] as [string, () => void]] : []), ...(f.only_outside_band ? [["Below fair range", () => set("only_outside_band", false)] as [string, () => void]] : []),
     ...(f.only_exact ? [["Sure price match", () => set("only_exact", false)] as [string, () => void]] : []), ...(f.only_rising ? [["Forecast to rise", () => set("only_rising", false)] as [string, () => void]] : []),
   ];
   const hidden = [f.min_score > m.lo, f.min_minutes > 1500, f.min_contract > 0, f.only_outside_band, f.only_exact, f.only_rising].filter(Boolean).length;
   const open = (p: string) => nav(`/player/${enc(p)}`);
-  const young = f.max_age <= 24 ? `aged ${f.max_age} or younger` : "";
+  const age = f.max_age < 36 ? `, ${f.max_age} or younger` : "", who = `${f.position ? posPlural(f.position) : "players"}${f.league ? ` in ${f.league === "Premier League" || f.league === "Bundesliga" ? "the " : ""}${f.league}` : ""}${age}`;
+  const title = f.max_age <= 24 && !f.position && !f.league ? "Young and underpriced" : `${f.only_outside_band ? "Underpriced" : "Price gaps:"} ${who}`;
 
   return (
     <>
       <PageHeader title="Screener" eyebrow="Priced below their output" tone="blue" motif="goal"
         finding={res.error ? undefined : !d ? null : !best ? "Nobody matches these filters." : `${plural(d.matched, "player")} ${d.matched === 1 ? "matches" : "match"}. ${sOf(best, "player")} has the biggest gap: ${eur(best.actual_value_m)} price, ${eur(best.predicted_value_m)} on output.`}>
-        {d && best && <HeadStats items={[{ label: "Players", value: d.matched, note: d.matched > rows.length ? `the best ${rows.length} are drawn` : "all drawn below" }, { label: "Gap added up", value: eur(d.combined_edge_m), note: "model price over market price" }, { label: "Middle age", value: ageOf(d.median_age), note: `${rows.filter((r) => (nOf(r, "forecast_change_pct") ?? 0) > 0).length} forecast to rise` }]} />}
+        {d && best && <HeadStats items={[{ label: "Players", value: d.matched, note: d.matched > rows.length ? `the best ${rows.length} are drawn` : "all drawn below" }, { label: "Gap added up", value: eur(d.combined_edge_m), note: "model price over market price" }, { label: "Median age", value: ageOf(d.median_age), note: `${rows.filter((r) => (nOf(r, "forecast_change_pct") ?? 0) > 0).length} forecast to rise` }]} />}
       </PageHeader>
       <SiblingTabs group="scouting" />
 
       <section className={`card filter-card ${panel ? "open" : ""}`}>
         <button type="button" className="btn ghost filter-toggle" aria-expanded={panel} onClick={() => setPanel(!panel)}>{panel ? "Hide filters" : "Change filters"}</button>
-        <div className="rank-by"><span className="small muted" id="rank-by">Rank by</span><div className="seg small-seg" role="group" aria-labelledby="rank-by">{MODES.map((x, i) => <button key={x.key} type="button" className={i === mode ? "on" : ""} aria-pressed={i === mode} onClick={() => { setMode(i); set("min_score", x.start); }}>{x.name}</button>)}</div></div>
+        <div className="rank-by"><span className="small muted" id="rank-by">Rank by</span><div className="seg small-seg" role="group" aria-labelledby="rank-by">{MODES.map((x) => <button key={x.key} type="button" className={x === m ? "on" : ""} aria-pressed={x === m} onClick={() => patch({ rank: x.key, min_score: x.start })}>{x.name}</button>)}</div></div>
         <div className="filters">
           <label className="field">Position<select value={f.position} onChange={(e) => set("position", e.target.value)}><option value="">Any position</option>{meta.data?.positions.map((p) => <option key={p} value={p}>{posName(p)}</option>)}</select></label>
           <label className="field">League<select value={f.league} onChange={(e) => set("league", e.target.value)}><option value="">Any league</option>{meta.data?.leagues.map((p) => <option key={p}>{p}</option>)}</select></label>
@@ -62,8 +64,8 @@ export default function Screener() {
         </div>
         {more && <div className="filters">
           <label className="field">{m.ask}: {m.show(f.min_score)}<input type="range" min={m.lo} max={m.hi} step={m.step} value={f.min_score} onChange={(e) => set("min_score", +e.target.value)} /></label>
-          <label className="field">Career minutes: {f.min_minutes.toLocaleString("en-GB")} or more<input type="range" min={1500} max={6000} step={100} value={f.min_minutes} onChange={(e) => set("min_minutes", +e.target.value)} /></label>
-          <label className="field">Contract left: {f.min_contract ? `${f.min_contract}+ years` : "any"}<input type="range" min={0} max={5} step={0.5} value={f.min_contract} onChange={(e) => set("min_contract", +e.target.value)} /></label>
+          <label className="field">Minutes since 2021-22: {f.min_minutes.toLocaleString("en-GB")} or more<input type="range" min={1500} max={6000} step={100} value={f.min_minutes} onChange={(e) => set("min_minutes", +e.target.value)} /></label>
+          <label className="field">Contract left, {dates.month}: {f.min_contract ? `${f.min_contract}+ years` : "any"}<input type="range" min={0} max={5} step={0.5} value={f.min_contract} onChange={(e) => set("min_contract", +e.target.value)} /></label>
           <label className="check"><input type="checkbox" checked={f.only_outside_band} onChange={(e) => set("only_outside_band", e.target.checked)} />Only below their fair range</label>
           <label className="check"><input type="checkbox" checked={f.only_rising} onChange={(e) => set("only_rising", e.target.checked)} />Only forecast to rise</label>
           <label className="check"><input type="checkbox" checked={f.only_exact} onChange={(e) => set("only_exact", e.target.checked)} />Only sure price matches</label>
@@ -73,15 +75,15 @@ export default function Screener() {
 
       {res.error && <ErrorBox error={res.error} retry={res.retry} />}
       {!d && res.loading && <Skeleton height={460} what="Screening" />}
-      {d && !best && <EmptyState action={<button type="button" className="btn" onClick={() => { setMode(0); setF(START); }}>Reset the filters</button>}>No players match. Raise the age or price, or lower the smallest gap.</EmptyState>}
+      {d && !best && <EmptyState action={<button type="button" className="btn" onClick={reset}>Reset the filters</button>}>No players match. Raise the age or price, or lower the smallest gap.</EmptyState>}
       {best && (
         <Busy on={res.loading}>
           <div className="split-7-5 screen">
-            <PlotCard title="Young and underpriced" question={`Higher means a bigger gap: ${shown.why}.`} hook={`${sOf(best, "player")} costs ${eur(best.actual_value_m)}. The model says ${eur(best.predicted_value_m)}`} from={PRICES} asOf={dates.values} path="/screener"
+            <PlotCard id="map" title={title} question={`Higher means a bigger gap: ${shown.why}.`} hook={`${sOf(best, "player")} costs ${eur(best.actual_value_m)}. The model says ${eur(best.predicted_value_m)}`} from={PRICES} asOf={dates.values} path={path}
               draw={(p) => <BubbleMap points={rows.filter((r) => nOf(r, "age_clean") !== null && nOf(r, shown.key) !== null).map((r) => ({ name: sOf(r, "player"), sub: `${sOf(r, "squad")} · ${posName(r.pos_clean)}`, x: nOf(r, "age_clean")!, y: nOf(r, shown.key)!, size: nOf(r, "actual_value_m") ?? 0, flag: (nOf(r, "forecast_change_pct") ?? 0) > 0 }))}
                 xLabel="Age" yLabel={shown.axis} yFormat={shown.tick} flagLabel="Forecast to rise" corner="Younger, bigger gap" onPick={open} {...p} />} />
-            <PlotCard className="ten" title={`The ${ten.length > 1 ? `${ten.length} widest` : "widest"} price ${ten.length > 1 ? "gaps" : "gap"}`} question="From what the market asks to what the output is worth." hook={`${ten.length} players ${young} the market may be missing`.replace("  ", " ")} from={PRICES} asOf={dates.values} path="/screener"
-              draw={(p) => <Dumbbell rows={ten.map((r) => ({ name: sOf(r, "player"), sub: sOf(r, "squad"), a: nOf(r, "actual_value_m")!, b: nOf(r, "predicted_value_m")! }))} aLabel="Market price" bLabel="Model price" onPick={open} {...p} />} />
+            <PlotCard id="gaps" className="ten" title={`The ${ten.length > 1 ? `${ten.length} widest` : "widest"} price ${ten.length > 1 ? "gaps" : "gap"}`} question="From what the market asks to what the output is worth." hook={ten.length > 2 ? `Is the market missing ${ten.slice(0, 2).map((r) => surname(sOf(r, "player"))).join(" and ")}? The widest price gaps${f.position ? ` among ${posPlural(f.position)}` : ""}${age}` : `Is the market missing ${sOf(best, "player")}?`} from={PRICES} asOf={dates.values} path={path}
+              draw={(p) => <Dumbbell rows={ten.slice(0, p.width ? 5 : 10).map((r) => ({ name: sOf(r, "player"), sub: sOf(r, "squad"), a: nOf(r, "actual_value_m")!, b: nOf(r, "predicted_value_m")! }))} aLabel="Market price" bLabel="Model price" onPick={open} {...p} />} />
           </div>
           <section className="card">
             <div className="chart-head"><h2>{d!.matched > rows.length ? `Best ${rows.length} of ${d!.matched}` : `All ${rows.length}`}</h2>

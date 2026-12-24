@@ -8,7 +8,7 @@ import pandas as pd
 import pytest
 from fastapi.testclient import TestClient
 
-from api import stories
+from api import services, stories
 from api.main import app
 from api.store import DataStore, set_store
 from src.similarity_engine import PlayerSimilarityEngine
@@ -30,8 +30,8 @@ def store():
     raw["last_season"] = "2026-27"
     i = raw.index[raw["player"] == "Club4 WINGER8"][0]
     raw.loc[i, ["age_clean", "actual_value_m", "predicted_value_m", "pred_value_low_m", "edge_z", "outside_band"]] = [20.0, 8.0, 32.0, 19.0, 9.0, 1]
-    j = raw.index[raw["player"] == "Club5 WINGER8"][0]           # bigger gap, but no detailed stats behind it
-    raw.loc[j, ["age_clean", "edge_z", "outside_band", "adv_minutes_share"]] = [19.0, 12.0, 1, 0.0]
+    j = raw.index[raw["player"] == "Club5 WINGER8"][0]           # bigger gap, but on fewer minutes than the Screener asks for
+    raw.loc[j, ["age_clean", "edge_z", "outside_band", "min"]] = [19.0, 12.0, 1, 1400.0]
     k = raw.index[raw["player"] == "Club6 CM6"][0]
     raw.loc[k, ["actual_value_m", "forecast_base_value_m", "forecast_value_m", "forecast_change_pct"]] = [60.0, 60.0, 30.0, -50.0]
     vh = pd.DataFrame({"pkey": raw.at[k, "pkey"], "date": pd.to_datetime(["2025-06-01", "2026-06-01"]), "value_m": [40.0, 60.0]})
@@ -63,6 +63,16 @@ def test_football_sense(store):
     if "clone" in s:
         assert store.row(s["clone"]["players"][1])["age_clean"] < stories.CLONE_MAX_AGE
         assert s["clone"]["chart"]["basis_position"] == store.row(s["clone"]["players"][0])["pos_clean"]
+
+
+def test_underpriced_story_names_the_screeners_first(store):
+    top = services.screener(store, max_age=22.99)["rows"][0]["player"]
+    s = by_kind(store)["underpriced_u23"]
+    assert s["players"] == [top] and s["chart"]["rows"][0]["name"] == top and "1,500+ league minutes" in s["detail"]
+
+
+def test_no_story_claims_a_contract(store):
+    assert not any("contract" in (s["hook"] + s["detail"]).lower() for s in stories.build(store))      # recorded in June, renewed since
 
 
 def test_a_player_who_moved_since_the_valuation_says_so():

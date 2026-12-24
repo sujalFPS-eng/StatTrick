@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { enc, type Row } from "../lib/api";
-import { cell, eurSigned, HINTS, isNumericCol, label, POS_SHORT, posName } from "../lib/format";
+import { enc, url, useApi, type Meta, type Row } from "../lib/api";
+import { cell, eurSigned, HINTS, isNumericCol, label, monthYear, POS_SHORT, posName } from "../lib/format";
 
 type Sort = { col: string; dir: "asc" | "desc" };
 interface Props {
@@ -33,6 +33,17 @@ interface Props {
   foldSquad?: boolean;
 }
 
+/** Whether a scrolling box is cut off on either side. */
+export function useCut(dep: unknown) {
+  const wrap = useRef<HTMLDivElement>(null), [cut, setCut] = useState({ l: false, r: false });
+  const measure = () => {
+    const e = wrap.current;
+    if (e) { const l = e.scrollLeft > 2, r = e.scrollLeft + e.clientWidth < e.scrollWidth - 2; setCut((c) => (c.l === l && c.r === r ? c : { l, r })); }
+  };
+  useEffect(() => { measure(); const ro = new ResizeObserver(measure); if (wrap.current) ro.observe(wrap.current); return () => ro.disconnect(); }, [dep]);
+  return { wrap, cut, measure, className: `table-box${cut.l ? " cut-l" : ""}${cut.r ? " cut-r" : ""}` };
+}
+
 /** true below 640px, where tables show at most 4 columns. */
 function usePhone() {
   const q = "(max-width: 640px)", [on, set] = useState(() => matchMedia(q).matches);
@@ -52,7 +63,9 @@ export default function DataTable({ rows, cols, headers = {}, caption, signed = 
   const every = cols.filter((c) => has(c) && !(fold && c === "squad"));
   const wide = every.filter((c) => more || !hidden.includes(c));
   const shown = phone ? (phoneCols ?? every.slice(0, 4)).filter((c) => every.includes(c)) : wide, rest = phone ? every.filter((c) => !shown.includes(c)) : [];
-  const text = (c: string) => headers[c] ?? label(c);
+  const priced = useApi<Meta>(url("/meta")).data?.values_as_of;
+  // contracts go out of date faster than anything else here, so their column says when
+  const text = (c: string) => headers[c] ?? (c === "contract_years_left" && priced ? `Contract, ${monthYear(priced).replace(/^(\w{3})\w* /, "$1 ")}` : label(c));
 
   const sorted = useMemo(() => {
     if (!by) return rows;
@@ -66,13 +79,7 @@ export default function DataTable({ rows, cols, headers = {}, caption, signed = 
   const click = (c: string) => setBy((s) => (s?.col === c ? { col: c, dir: s.dir === "desc" ? "asc" : "desc" } : { col: c, dir: isNumericCol(c) || typeof rows.find((r) => r[c] != null)?.[c] === "number" ? "desc" : "asc" }));
 
   // fade the side that is cut off, and let the keyboard scroll it
-  const wrap = useRef<HTMLDivElement>(null);
-  const [cut, setCut] = useState({ l: false, r: false });
-  const measure = () => {
-    const e = wrap.current;
-    if (e) { const l = e.scrollLeft > 2, r = e.scrollLeft + e.clientWidth < e.scrollWidth - 2; setCut((c) => (c.l === l && c.r === r ? c : { l, r })); }
-  };
-  useEffect(() => { measure(); const ro = new ResizeObserver(measure); if (wrap.current) ro.observe(wrap.current); return () => ro.disconnect(); }, [shown.length, rows]);
+  const { wrap, cut, measure, className: boxClass } = useCut(`${shown.length} ${rows.length}`);
 
   const num = (c: string) => isNumericCol(c) || (rows.some((r) => typeof r[c] === "number") && !(c in render));
   const show = (c: string, r: Row): ReactNode => {
@@ -87,7 +94,7 @@ export default function DataTable({ rows, cols, headers = {}, caption, signed = 
   const extra = (rank ? 1 : 0) + (onSelect ? 1 : 0) + (onRemove ? 1 : 0) + (rest.length ? 1 : 0);
 
   return (
-    <div className={`table-box${cut.l ? " cut-l" : ""}${cut.r ? " cut-r" : ""}`}>
+    <div className={boxClass}>
       <div className="table-wrap" ref={wrap} onScroll={measure} {...((cut.l || cut.r) && { tabIndex: 0, role: "region", "aria-label": caption ?? "Table" })}>
         <table className={sticky ? "sticky" : ""}>
           {caption && <caption className="sr-only">{caption}</caption>}

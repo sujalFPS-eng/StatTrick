@@ -62,12 +62,12 @@ export default function Swarm({ points, picked = [], xLabel, rows, band, xFormat
           <Grid t={t} x={ax} X={X} Y={() => 0} fx={xFormat} box={{ l: L, r: W - R, t: y0, b: y1 }} xLabel={xLabel} />
           {rows?.map((r, i) => <g key={r}><T x={0} y={mid[i]} size={13} weight={600} fill={t.ink}>{fitText(r, L - 8, 13, 600)}</T>{i > 0 && <line x1={0} x2={W - R} y1={mid[i] - laneH[i] / 2} y2={mid[i] - laneH[i] / 2} stroke={t.grid} />}</g>)}
           {!rows && <line x1={X(med)} x2={X(med)} y1={y0} y2={y1} stroke={t.axis} strokeWidth="1.5" strokeDasharray="6 4" />}
-          {tags.map((g) => { const d = dots.find((q) => q.p === g.p)!; const y = lg.h + g.row * 20 + 9; return <line key={g.p.player} x1={d.x} x2={d.x} y1={g.side ? y - 7 : y + 9} y2={d.y} stroke={t.series[g.k]} strokeWidth="1.5" />; })}
+          {tags.map((g) => { const d = dots.find((q) => q.p === g.p)!; const y = lg.h + g.row * 20 + 9; return <line key={g.p.player} x1={d.x} x2={d.x} y1={g.side ? y - 7 : y + 9} y2={d.y} stroke={t.series[g.k]} strokeWidth="1.5" opacity={c.reveal < 1 ? c.reveal : undefined} />; })}
           {dots.map((d, i) => (
             <circle key={d.p.player} cx={d.x} cy={d.y} r={(d.r + (on === i ? 2 : 0)) * (d.k >= 0 ? 1 : Math.max(0.01, c.grow))} fill={d.k >= 0 ? t.series[d.k] : on === i ? t.ink2 : rows ? t.series[0] : t.context}
                     fillOpacity={rows && d.k < 0 ? 0.75 : 1} stroke={t.surface} strokeWidth={d.k >= 0 || rows ? 2 : 0.5} />
           ))}
-          {tags.map((g) => <T key={g.p.player} x={g.x} y={lg.h + g.row * 20 + 9} size={13} weight={700} fill={t.ink} halo={t.surface}>{g.text}</T>)}
+          {tags.map((g) => <T key={g.p.player} x={g.x} y={lg.h + g.row * 20 + 9} size={13} weight={700} fill={t.ink} halo={t.surface} o={c.reveal}>{g.text}</T>)}
         </>
       )}
     </Frame>

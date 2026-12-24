@@ -7,15 +7,39 @@ plain pandas with no Streamlit, so tests can build a store from synthetic frames
 """
 from __future__ import annotations
 
+import logging
+import re
 import threading
 import time
 
 import numpy as np
 import pandas as pd
 
-from src.common import DATA_DIR, canon_club, read_json
+from src.common import DATA_DIR, canon_club, name_key, read_json
+
+log = logging.getLogger("stattrick.api")
 
 CACHE_TTL = 6 * 3600
+
+# Stats from the event feed, which covers only some seasons (aerials and goals prevented: 2024-25 alone).
+DETAILED_STATS = [f"{s}_per90" for s in ("prgc", "prgp", "tkl", "int", "clr", "blk", "aer_won", "psxg_net")]
+DETAIL_MIN = 450               # five full games: one clearance in a minute on the pitch is 90 per 90
+MAX_GOALS_PREVENTED = 0.6      # per 90; a real season rarely passes 0.4, so anything beyond is a data error
+
+# Letters that don't decompose into a base letter plus an accent, so name_key() would turn them into spaces.
+_LETTERS = str.maketrans({"ø": "o", "Ø": "o", "ı": "i", "đ": "d", "Đ": "d", "ð": "d", "Ð": "d", "ł": "l", "Ł": "l", "ß": "ss",
+                          "æ": "ae", "Æ": "ae", "œ": "oe", "Œ": "oe", "þ": "th", "Þ": "th", "’": "", "‘": "", "ʼ": "", "`": "", "´": ""})
+
+# What fans type -> the player's name; used only when that player is in the data.
+NICKNAMES = {"vini jr": "Vinicius Júnior", "vini": "Vinicius Júnior", "vinicius jr": "Vinicius Júnior", "kdb": "Kevin De Bruyne",
+             "trent": "Trent Alexander-Arnold", "taa": "Trent Alexander-Arnold", "lewy": "Robert Lewandowski", "lewa": "Robert Lewandowski",
+             "kvara": "Khvicha Kvaratskhelia", "vvd": "Virgil van Dijk", "auba": "Pierre-Emerick Aubameyang", "szobo": "Dominik Szoboszlai",
+             "big gabi": "Gabriel Magalhães", "jude": "Jude Bellingham"}
+
+
+def search_key(text) -> str:
+    """name_key() for typed names: "Ødegaard" -> "odegaard". pkeys keep name_key(), so stored keys don't change."""
+    return name_key(str(text).translate(_LETTERS)) if text is not None else ""
 
 # Columns the Fit & form view needs from the (very wide) player_timeline table.
 TIMELINE_COLS = {"pkey", "player", "season", "squad", "min"}
@@ -46,6 +70,66 @@ def clean_players(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
+def merge_twins(df: pd.DataFrame, timeline: pd.DataFrame, values: pd.DataFrame):
+    """One row per person. The pipeline keys people on their spelling, so a player whose name changed between
+    sources ("Andrew" / "Andy Robertson") arrives twice, with the detailed stats on one row and this season on
+    the other. Same Transfermarkt name and birth date = same person: the active row with most minutes stays and
+    takes over what only the other one recorded. Returns (players, timeline, values, {dropped name: kept name})."""
+    if not {"tm_match_name", "dob", "pkey"} <= set(df.columns):
+        return df, timeline, values, {}
+    known = df["tm_match_name"].notna() & df["dob"].notna()
+    dup = df[known & df[known].duplicated(["tm_match_name", "dob"], keep=False).reindex(df.index, fill_value=False)]
+    names, pkeys, drop = {}, {}, []
+    per90 = [c for c in df.columns if c.endswith("_per90")]
+    for _, g in dup.groupby(["tm_match_name", "dob"]):
+        order = g.assign(_exact=g.get("match_method") == "exact").sort_values(["active_now", "min", "_exact"], ascending=False).index
+        i, rest = order[0], list(order[1:])
+        for j in rest:
+            fill = [c for c in per90 if pd.isna(df.at[i, c]) and pd.notna(df.at[j, c])]
+            for c in fill:
+                df.at[i, c] = df.at[j, c]
+            if "adv_minutes_share" in df.columns and any(c in DETAILED_STATS for c in fill):
+                df.at[i, "adv_minutes_share"] = min(1.0, df.at[j, "adv_minutes_share"] * df.at[j, "min"] / max(df.at[i, "min"], 1))
+                if "has_advanced" in df.columns:
+                    df.at[i, "has_advanced"] = df.at[j, "has_advanced"]
+            names[df.at[j, "player"]], pkeys[df.at[j, "pkey"]] = df.at[i, "player"], df.at[i, "pkey"]
+        drop += rest
+    if not drop:
+        return df, timeline, values, {}
+    log.info("Merged %d duplicate players: %s", len(drop), ", ".join(f"{a} -> {b}" for a, b in names.items()))
+
+    def rekey(t, by):
+        """The kept player's rows first, their blanks filled from the duplicate's."""
+        if t.empty or not {"pkey", *by} <= set(t.columns):
+            return t
+        t = t.assign(_dup=t["pkey"].isin(pkeys), pkey=t["pkey"].replace(pkeys)).sort_values("_dup", kind="stable")
+        mine = t["pkey"].isin(set(pkeys.values()))
+        return pd.concat([t[~mine], t[mine].groupby(["pkey", *by], as_index=False, sort=False).first()]).drop(columns="_dup")
+
+    return df.drop(index=drop).reset_index(drop=True), rekey(timeline, ["season", "squad"]), rekey(values, ["date"]), names
+
+
+def blank_thin_stats(df: pd.DataFrame, timeline: pd.DataFrame) -> pd.DataFrame:
+    """Detailed stats resting on less than DETAIL_MIN recorded minutes become blank, for everything the API shows
+    (the engines keep the raw table and shrink small samples themselves). The seasons say how many minutes are
+    behind each stat; without them, adv_minutes_share does."""
+    if "min" not in df.columns:
+        return df
+    minutes = pd.to_numeric(df["min"], errors="coerce")
+    share = pd.to_numeric(df["adv_minutes_share"], errors="coerce").fillna(0.0) if "adv_minutes_share" in df.columns else 1.0
+    df["detail_minutes"] = (minutes * share).round()
+    seasons = {"pkey", "min"} <= set(timeline.columns) and "pkey" in df.columns
+    for c in (c for c in DETAILED_STATS if c in df.columns):
+        behind = df["detail_minutes"]
+        if seasons and c in timeline.columns:
+            recorded = timeline[timeline[c].notna()].groupby("pkey")["min"].sum()
+            behind = df["pkey"].map(recorded).fillna(0.0).where(df["pkey"].isin(timeline["pkey"]), behind)
+        df[c] = pd.to_numeric(df[c], errors="coerce").where(behind >= DETAIL_MIN)
+    if "psxg_net_per90" in df.columns:
+        df["psxg_net_per90"] = df["psxg_net_per90"].where(df["psxg_net_per90"].abs() <= MAX_GOALS_PREVENTED)
+    return df
+
+
 def load_race() -> tuple[pd.DataFrame | None, pd.DataFrame | None]:
     """The Ballon d'Or race, computed from the FotMob or Understat files in data/ (cheap: a few ms), plus
     the weekly history the pipeline appends to. Missing files leave the race empty."""
@@ -65,12 +149,12 @@ class DataStore:
                  value_history: pd.DataFrame | None = None, sim_engine=None, fit_engine=None,
                  metrics: dict | None = None, race: pd.DataFrame | None = None,
                  race_history: pd.DataFrame | None = None):
-        self.players = clean_players(players_raw)
+        timeline = timeline if timeline is not None else pd.DataFrame()
+        values = value_history if value_history is not None else pd.DataFrame(columns=["pkey", "date", "value_m"])
+        merged, self.timeline, self.value_history, self.merged_names = merge_twins(clean_players(players_raw), timeline, values)
+        self.players = blank_thin_stats(merged, self.timeline)
         self.current_season = (str(self.players["last_season"].max())
                                if "last_season" in self.players.columns and len(self.players) else None)
-        self.timeline = timeline if timeline is not None else pd.DataFrame()
-        self.value_history = (value_history if value_history is not None
-                              else pd.DataFrame(columns=["pkey", "date", "value_m"]))
         self.sim_engine = sim_engine
         self.fit_engine = fit_engine
         self.metrics = metrics or {}
@@ -79,6 +163,24 @@ class DataStore:
         self.race_backtest = read_json(DATA_DIR / "ballon_dor_backtest.json")
         self.loaded_at = time.time()
         self._by_name = {p: i for i, p in enumerate(self.players["player"])}
+        self.names = self._known_names()
+        self._by_key: dict[str, list[str]] = {}
+        for p, keys in self.names.items():
+            for k in keys:
+                self._by_key.setdefault(k, []).append(p)
+        self._clubs = {search_key(c): c for c in self.players.get("squad", pd.Series(dtype=str)).dropna().unique()}
+
+    def _known_names(self) -> dict[str, list[str]]:
+        """Every spelling a player answers to, as search keys: own name first, then known-as, duplicates, nicknames."""
+        df = self.players
+        known_as = df["tm_match_name"] if "tm_match_name" in df.columns else [None] * len(df)
+        out = {p: [re.sub(r" \(.*", "", p), p, a] for p, a in zip(df["player"], known_as)}
+        for dropped, kept in self.merged_names.items():
+            out[kept].append(dropped)
+        for nick, p in NICKNAMES.items():
+            if p in out:
+                out[p].append(nick)
+        return {p: list(dict.fromkeys(filter(None, (search_key(n) for n in names if isinstance(n, str))))) for p, names in out.items()}
 
     # -- construction ----------------------------------------------------------------
     @classmethod
@@ -117,9 +219,23 @@ class DataStore:
                    race=race, race_history=race_history)
 
     # -- lookups -----------------------------------------------------------------------
+    def find(self, player: str) -> str | None:
+        """The player's name as we show it: exact, a merged duplicate's, or any spelling only one player has."""
+        if player in self._by_name:
+            return player
+        if player in self.merged_names:
+            return self.merged_names[player]
+        hits = self._by_key.get(search_key(player), [])
+        own = [p for p in hits if self.names[p][0] == search_key(player)]
+        return hits[0] if len(hits) == 1 else own[0] if len(own) == 1 else None
+
     def row(self, player: str) -> pd.Series | None:
-        i = self._by_name.get(player)
+        i = self._by_name.get(self.find(player))
         return None if i is None else self.players.iloc[i]
+
+    def club(self, name: str) -> str | None:
+        """The club's label in the data for any casing or common spelling, None if we have nobody there."""
+        return self._clubs.get(search_key(name)) or self._clubs.get(search_key(canon_club(name)))
 
     def recruitable(self, active_only: bool = True) -> set:
         df = self.players

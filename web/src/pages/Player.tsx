@@ -5,6 +5,7 @@ import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { enc, getJson, url, useApi, type Clone, type Fit, type Meta, type PlayerDetail, type Row, type SearchHit, type StudioData, type ValueHistory } from "../lib/api";
 import { eur, int, label, monthYear, pct, POS_UNIT, posName, posPlural, season, short, UNITS, years } from "../lib/format";
 import { useShortlist } from "../lib/shortlist";
+import { useUrlState } from "../lib/urlState";
 import { eurTick, FactorBars, LIGHT, numTick, Pizza, Radar, Sparkline, surname, Swarm, ValueLines, whyFactors } from "../components/charts";
 import DataTable from "../components/DataTable";
 import { nOf, pizzaSlices, PlotCard, STATS, useDates } from "../components/pages/bits";
@@ -12,13 +13,15 @@ import { ErrorBox, Loading } from "../components/Status";
 
 /** /player with no name: open the same default as the Streamlit app. */
 export function DefaultPlayer() {
-  const [to, setTo] = useState<string | null>(null);
+  const [to, setTo] = useState<string | null>(null), [down, setDown] = useState<string | null>(null), [tries, setTries] = useState(0);
   useEffect(() => {
+    setDown(null);
     getJson<SearchHit[]>(url("/players", { q: "Fermin Lopez", limit: 1 }))
       .then((h) => h[0] ?? getJson<SearchHit[]>(url("/players", { limit: 1 })).then((x) => x[0]))
       .then((h) => setTo(h ? h.player : ""))
-      .catch(() => setTo(""));
-  }, []);
+      .catch((e: Error) => setDown(e.message));
+  }, [tries]);
+  if (down) return <ErrorBox error={down} retry={() => setTries((n) => n + 1)} />;
   if (to == null) return <Loading what="Loading players" />;
   if (!to) return <ErrorBox error="no players found" />;
   return <Navigate to={`/player/${enc(to)}`} replace />;
@@ -29,12 +32,14 @@ export default function Player() {
   const detail = useApi<PlayerDetail>(url(`/players/${enc(name)}`));
   if (detail.loading) return <Loading what={`Loading ${name}`} />;
   if (detail.error || !detail.data) return <ErrorBox error={detail.error ?? "unknown error"} retry={detail.retry} />;
+  // an old spelling in the address opens the same player under the right one
+  if (detail.data.profile.player !== name) return <Navigate to={{ pathname: `/player/${enc(detail.data.profile.player)}`, search: window.location.search, hash: window.location.hash }} replace />;
   return <PlayerView key={name} d={detail.data} />;
 }
 
 function PlayerView({ d }: { d: PlayerDetail }) {
-  const p = d.profile;
-  const sl = useShortlist();
+  const p = d.profile, unproven = thin(d);
+  const sl = useShortlist(), month = useDates().month;
   const [first, ...rest] = p.player.split(" ");
   const surplus = p.surplus_value_m ?? 0;
   const band = p.outside_band === 1 ? ["Priced below the fair range", ""] : p.outside_band === -1 ? ["Priced above the fair range", "orange"] : ["Fair price, inside the range", ""];
@@ -58,8 +63,8 @@ function PlayerView({ d }: { d: PlayerDetail }) {
           <h1 style={{ fontSize: "clamp(44px, 7vw, 72px)", lineHeight: 0.95, letterSpacing: "-0.03em" }}>{first}<br />{rest.join(" ")}</h1>
           <div style={{ marginTop: "auto", display: "flex", flexWrap: "wrap", gap: 28, fontSize: 14, alignItems: "flex-end" }}>
             <div><div style={{ opacity: 0.8 }}>Age</div><div className="stat-num">{p.age_clean != null ? Math.floor(p.age_clean) : "—"}</div></div>
-            <div><div style={{ opacity: 0.8 }}>Career minutes</div><div className="stat-num">{int(p.min)}</div></div>
-            <div><div style={{ opacity: 0.8 }}>Contract</div><div className="stat-num">{years(p.contract_years_left)}</div></div>
+            <div><div style={{ opacity: 0.8 }}>Minutes since 2021-22</div><div className="stat-num">{int(p.min)}</div></div>
+            <div><div style={{ opacity: 0.8 }}>Contract, as of {month}</div><div className="stat-num">{years(p.contract_years_left)}</div></div>
             <div style={{ marginLeft: "auto", display: "flex", gap: 8, flexWrap: "wrap", position: "relative" }}>
               <button type="button" className="btn light" onClick={() => (sl.has(p.player) ? sl.remove([p.player]) : sl.add([p.player]))}>
                 {sl.has(p.player) ? "✓ On shortlist" : "+ Shortlist"}
@@ -83,9 +88,16 @@ function PlayerView({ d }: { d: PlayerDetail }) {
         </section>
       </div>
 
+      <section className="make-strip">
+        <strong>Make your own chart</strong><span>Start with {surname(p.player)}, swap in anyone, save it as a picture or a clip.</span>
+        <Link className="btn orange" to={`/studio?player=${enc(p.player)}&chart=${tiles.length > 2 ? "pizza" : "value"}`}>Open Chart Studio</Link>
+        <Link className="btn ghost" to="/stories">See stories</Link>
+      </section>
+
       <div className="grid">
         <section className="card">
           <h2>Style</h2>
+          {!tiles.length && <p className="muted" style={{ margin: 0 }}>{tooFew(d)}</p>}
           <div className="tiles">
             {tiles.map((t) => (
               <div key={t.stat} className="tile">
@@ -94,13 +106,13 @@ function PlayerView({ d }: { d: PlayerDetail }) {
               </div>
             ))}
           </div>
-          <div className="small muted">Percentile among {posPlural(p.pos_clean)}, per 90 minutes</div>
+          {tiles.length > 0 && <div className="small muted">Percentile among {posPlural(p.pos_clean)}, per 90 minutes.{unproven && ` ${tooFew(d)}`}</div>}
         </section>
         <ForecastCard p={p} />
         <FitCard player={p.player} home={p.squad} />
       </div>
 
-      <div className={d.why ? "split-7-5" : "stack"} id="why">
+      <div className={d.why ? "split-7-5" : "stack"} >
         <ValueCard player={p.player} p={p} />
         {d.why && <WhyCard d={d} />}
       </div>
@@ -111,6 +123,10 @@ function PlayerView({ d }: { d: PlayerDetail }) {
     </>
   );
 }
+
+const thin = (d: PlayerDetail) => d.detail_minutes !== undefined && (d.detail_minutes ?? 0) < (d.detail_min_required ?? 450);
+/** Why there is nothing to rank. */
+const tooFew = (d: PlayerDetail) => `${d.detail_minutes ? `Only ${int(d.detail_minutes)} minutes` : "No minutes"} with detailed stats so far. ${surname(d.profile.player)} is ranked on the rest once there are ${d.detail_min_required ?? 450}.`;
 
 function ForecastCard({ p }: { p: PlayerDetail["profile"] }) {
   const chg = p.forecast_change_pct;
@@ -158,7 +174,7 @@ function ValueCard({ player, p }: { player: string; p: PlayerDetail["profile"] }
   const pts = vh.data.points, last = pts[pts.length - 1].date, fdate = new Date(Date.parse(last) + 365 * 864e5).toISOString().slice(0, 10);
   const peak = pts.reduce((a, b) => ((b.value_m ?? 0) > (a.value_m ?? 0) ? b : a)), now = pts[pts.length - 1].value_m ?? 0, atPeak = now >= (peak.value_m ?? 0);
   return (
-    <PlotCard title="Market value over time" question={atPeak ? `At their highest price yet, ${eur(now)}.` : `Peaked at ${eur(peak.value_m)} in ${peak.date.slice(0, 4)}, now ${eur(now)}.`} from="Transfermarkt" asOf={dates.values} path={`/player/${enc(player)}`}
+    <PlotCard id="value" title="Market value over time" question={atPeak ? `At their highest price yet, ${eur(now)}.` : `Peaked at ${eur(peak.value_m)} in ${peak.date.slice(0, 4)}, now ${eur(now)}.`} from="Transfermarkt" asOf={dates.values} path={`/player/${enc(player)}`}
       hook={atPeak ? `${player} went from ${eur(pts[0].value_m)} to ${eur(now)}` : `${player} was worth ${eur(peak.value_m)} in ${peak.date.slice(0, 4)}. By ${new Date(last).toLocaleDateString("en-GB", { month: "long", year: "numeric" })}: ${eur(now)}`}
       draw={(q) => <ValueLines series={[{ name: player, points: pts.map((x) => ({ x: x.date, y: x.value_m })), forecast: p.forecast_value_m != null ? { x: fdate, y: p.forecast_value_m, low: p.forecast_low_m, high: p.forecast_high_m } : null }]} yLabel="Market price" yFormat={eurTick} tipFormat={eur} {...q} />} />
   );
@@ -167,7 +183,7 @@ function ValueCard({ player, p }: { player: string; p: PlayerDetail["profile"] }
 /** The model price taken apart: which facts push it up or down. */
 function WhyCard({ d }: { d: PlayerDetail }) {
   const dates = useDates(), w = whyFactors(d.why!), top = w.factors.find((f) => f.name !== "coverage"), name = d.profile.player, says = (v: number) => `${v > 0 ? "adds" : "takes off"} ${Math.abs(Math.round(Math.expm1(v) * 100))}%`;
-  return <PlotCard title="Why this price?" question={top && `${top.label} ${says(top.value)}, more than anything else.`} hook={`Why the model prices ${name} at ${eur(d.profile.predicted_value_m)}`} from="StatTrick model" asOf={dates.career} path={`/player/${enc(name)}`} draw={(p) => <FactorBars {...w} {...p} />} />;
+  return <PlotCard id="price" title="Why this price?" question={top && `${top.label} ${says(top.value)}, more than anything else.`} hook={`Why the model prices ${name} at ${eur(d.profile.predicted_value_m)}`} from="StatTrick model" asOf={dates.career} path={`/player/${enc(name)}`} draw={(p) => <FactorBars {...w} {...p} />} />;
 }
 
 /** Fair range: where the market price sits against the model's range. */
@@ -185,6 +201,7 @@ function Clones({ player }: { player: string }) {
   const [k, setK] = useState(5);
   const [samePos, setSamePos] = useState(false);
   const c = useApi<Clone[]>(url(`/players/${enc(player)}/clones`, { top_k: k, same_position: samePos }));
+  const strong = (c.data ?? []).filter((x) => (x.confidence ?? 0) >= 30), weak = (c.data?.length ?? 0) - strong.length;
   return (
     <section style={{ display: "flex", flexDirection: "column", gap: 14 }}>
       <div className="page-title" style={{ alignItems: "center" }}>
@@ -196,9 +213,11 @@ function Clones({ player }: { player: string }) {
       </div>
       {c.loading && !c.data && <Loading what="Finding similar players" />}
       {c.error && <ErrorBox error={c.error} retry={c.retry} />}
-      {c.data && (
+      {c.data && !strong.length && <section className="card muted">There isn't enough detailed data to find reliable lookalikes for {surname(player)}.</section>}
+      {weak > 0 && strong.length > 0 && <div className="small muted">{weak} weaker {weak === 1 ? "match is" : "matches are"} left out: under 30% confidence, because too little is recorded.</div>}
+      {strong.length > 0 && (
         <div className="clones">
-          {c.data.map((x) => (
+          {strong.map((x) => (
             <Link key={x.player} to={`/player/${enc(x.player)}`} className="clone"
                   title={x.alike.length ? `Alike in ${x.alike.map((a) => short(a.stat)).join(", ")}` : undefined}>
               <div className="top"><span>{x.squad} · {x.age_clean != null ? Math.floor(x.age_clean) : "—"}</span><span className="sim">{x.similarity?.toFixed(0)}%</span></div>
@@ -229,7 +248,7 @@ function FormCard({ player, unit }: { player: string; unit?: string }) {
     <section className="card">
       <h2>Season by season</h2>
       {rows.length > 2 && <div className="sparks">{stats.filter((c) => old.filter((r) => nOf(r, c) != null).length > 1).map((c) => <div key={c}><span className="small muted">{short(c)}</span><Sparkline values={old.map((r) => nOf(r, c))} label={`${label(c)} by season`} width={110} height={34} /></div>)}</div>}
-      <DataTable rows={rows.map((r) => ({ ...r, season: season(r.season) }))} cols={["season", "squad", "min", ...stats]} headers={{ season: "Season", ...Object.fromEntries(stats.map((c) => [c, short(c)])) }} phoneCols={["season", "min", ...stats.slice(0, longWord(stats[0]) + longWord(stats[1]) < 14 ? 2 : 1)]} caption="Output per 90 by season" />
+      <DataTable rows={rows.map((r) => ({ ...r, season: season(r.season) }))} cols={["season", "squad", "min", ...stats]} headers={{ season: "Season", min: "Minutes", ...Object.fromEntries(stats.map((c) => [c, short(c)])) }} phoneCols={["season", "min", ...stats.slice(0, longWord(stats[0]) + longWord(stats[1]) < 14 ? 2 : 1)]} caption="Output per 90 by season" />
       <div className="small muted">Per 90 minutes. A season with a mid-season move combines both clubs, weighted by minutes.{early.length > 0 && ` Not recorded for the latest seasons: ${early.map(short).join(", ")}.`}</div>
     </section>
   );
@@ -237,17 +256,18 @@ function FormCard({ player, unit }: { player: string; unit?: string }) {
 
 /** The wheel of percentiles, every stat behind it, and where the picked one ranks. */
 function StatsCard({ d }: { d: PlayerDetail }) {
-  const nav = useNavigate(), dates = useDates(), p = d.profile, basis = posPlural(p.pos_clean), slices = pizzaSlices(d), path = `/player/${enc(p.player)}`;
+  const nav = useNavigate(), dates = useDates(), few = thin(d), p = d.profile, basis = posPlural(p.pos_clean), slices = pizzaSlices(d), path = `/player/${enc(p.player)}`;
   const gk = p.pos_clean === "GK", known = slices.filter((s) => s.pct !== null), judged = known.length > 2 ? known.filter((s) => s.stat !== "saves_per90") : known, best = [...judged].sort((a, b) => b.pct! - a.pct!)[0], low = [...judged].sort((a, b) => a.pct! - b.pct!)[0];
-  const [stat, setStat] = useState(gk && known.some((s) => s.stat === "psxg_net_per90") ? "psxg_net_per90" : best?.stat ?? ""), [radar, setRadar] = useState(false);
+  const { v, set } = useUrlState({ stat: "", view: "" }), radar = v.view === "radar", setRadar = (on: boolean) => set({ view: on ? "radar" : "" }), setStat = (s: string) => set({ stat: s });
+  const stat = known.some((s) => s.stat === v.stat) ? v.stat : gk && known.some((s) => s.stat === "psxg_net_per90") ? "psxg_net_per90" : best?.stat ?? "";
   const sw = useApi<StudioData>(stat ? url("/studio/data", { player: p.player, stat: [stat], chart: "swarm" }) : null);
   const axes = d.radar.filter((r) => r.percentile != null);
-  if (!known.length) return <section className="card"><h2>Every stat</h2><p className="muted">No detailed stats are recorded for {p.player} yet.</p></section>;
+  if (!known.length) return <section className="card"><h2>Every stat</h2><p className="muted" style={{ margin: 0 }}>{tooFew(d)}</p></section>;
   const picked = slices.find((s) => s.stat === stat), n = sw.data?.points?.length ?? 0, mine = sw.data?.points?.find((x) => x.player === p.player)?.x, ahead = sw.data?.points?.filter((x) => mine !== undefined && x.x > mine).length ?? 0;
   return (
     <>
       <div className="grid wide even">
-        <PlotCard title="Strengths" note={gk ? "Saves depend on how many shots a keeper faces, so goals prevented is the fairer measure." : undefined} question={`Best at ${label(best.stat).replace(" / 90", "").replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())}, weakest at ${label(low.stat).replace(" / 90", "").replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())}, against other ${basis}.`} hook={`${p.player} against every other ${posName(p.pos_clean).toLowerCase()}, in one chart`} from={`${STATS}, per 90 minutes`} asOf={dates.career} path={path}
+        <PlotCard id="strengths" title="Strengths" note={gk ? "Saves depend on how many shots a keeper faces, so goals prevented is the fairer measure." : undefined} noShare={few} question={few ? tooFew(d) : `Best at ${label(best.stat).replace(" / 90", "").replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())}, weakest at ${label(low.stat).replace(" / 90", "").replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())}, against other ${basis}.`} hook={`${p.player} against every other ${posName(p.pos_clean).toLowerCase()}, in one chart`} from={`${STATS}, per 90 minutes`} asOf={dates.career} path={`${path}${radar ? "?view=radar" : ""}`}
           actions={<div className="seg small-seg"><button type="button" className={radar ? "" : "on"} aria-pressed={!radar} onClick={() => setRadar(false)}>Pizza</button><button type="button" className={radar ? "on" : ""} aria-pressed={radar} onClick={() => setRadar(true)}>Radar</button></div>}
           draw={(q) => radar ? <Radar axes={axes.map((r) => short(r.stat))} series={[{ name: p.player, values: axes.map((r) => r.percentile as number) }]} {...q} /> : <Pizza slices={slices} name={p.player} basis={basis} onPick={setStat} {...q} />} />
         <section className="card">
@@ -257,13 +277,13 @@ function StatsCard({ d }: { d: PlayerDetail }) {
             <tbody>{slices.map((s) => (
               <tr key={s.stat} className={`pickable ${stat === s.stat ? "selected" : ""}`} onClick={() => setStat(s.stat)}>
                 <td><button type="button" className="row-btn" aria-pressed={stat === s.stat}>{label(s.stat).replace(" / 90", "")}</button></td><td className="num">{s.value?.toFixed(2) ?? "—"}</td>
-                <td className="num">{s.pct === null ? <span className="muted">not recorded</span> : <span className="stat-pct"><span className="mini-bar" aria-hidden="true"><span style={{ left: 0, width: `${s.pct}%`, background: "var(--s1)" }} /></span>{s.pct}</span>}</td>
+                <td className="num">{s.pct === null ? <span className="muted">{s.value != null ? "not ranked" : few ? "too few minutes" : "not recorded"}</span> : <span className="stat-pct"><span className="mini-bar" aria-hidden="true"><span style={{ left: 0, width: `${s.pct}%`, background: "var(--s1)" }} /></span>{s.pct}</span>}</td>
               </tr>
             ))}</tbody>
           </table>
         </section>
       </div>
-      {picked && sw.data?.points && <PlotCard title={`Where ${surname(p.player)} ranks: ${label(picked.stat).replace(" / 90", " per 90")}`} busy={sw.loading} from={STATS} asOf={dates.career} path={`/studio?player=${enc(p.player)}&stat=${picked.stat}&chart=swarm`}
+      {picked && sw.data?.points && <PlotCard id="rank" title={`Where ${surname(p.player)} ranks: ${label(picked.stat).replace(" / 90", " per 90")}`} busy={sw.loading} from={STATS} asOf={dates.career} path={`${path}?stat=${picked.stat}`}
         question={mine === undefined ? undefined : `${ahead === 0 ? "Nobody is" : ahead === 1 ? "One player is" : `${ahead} players are`} ahead of them, out of ${n} active ${basis} with enough minutes.`} hook={mine !== undefined ? `${p.player} ranks ${ordinal(ahead + 1)} of ${n} ${basis} for ${label(picked.stat).replace(" / 90", " per 90")}` : `Where ${p.player} ranks`}
         draw={(q) => <Swarm points={sw.data!.points!.map((x) => ({ player: x.player, squad: x.squad, x: x.x }))} picked={[p.player]} xLabel={label(sw.data!.stats[0])} xFormat={numTick} onPick={(x) => nav(`/player/${enc(x)}`)} {...q} />} />}
     </>

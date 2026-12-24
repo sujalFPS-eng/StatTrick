@@ -43,13 +43,13 @@ export default function RaceStack({ rows: all, max = 100, totalLabel = "Race Sco
                   const w = x1 - x0 - 2;                                           // 2px gap between segments
                   if (w <= 0) return null;
                   const lab = v.toFixed(v >= 10 ? 0 : 1);
-                  return <g key={k}><rect x={x0} y={y} width={w} height={bh} rx="3" fill={partColor(j, t)} />{w >= 32 && <T x={x0 + w / 2} y={y + bh / 2} anchor="middle" weight={600} fill="#FFFFFF">{lab}</T>}</g>;
+                  return <g key={k}><rect x={x0} y={y} width={w} height={bh} rx="3" fill={partColor(j, t)} />{w >= 32 && <T x={x0 + w / 2} y={y + bh / 2} anchor="middle" weight={600} fill="#FFFFFF" o={c.reveal}>{lab}</T>}</g>;
                 })}
-                <T x={X(r.total * c.grow) + 6} y={y + bh / 2} size={14} weight={700} fill={t.ink} halo={t.surface}>{r.total.toFixed(1)}</T>
+                <T x={X(r.total * c.grow) + 6} y={y + bh / 2} size={14} weight={700} fill={t.ink} halo={t.surface} o={c.reveal}>{r.total.toFixed(1)}</T>
               </g>
             );
           })}
-          {fit.note && <T x={0} y={y1 + 32} fill={t.ink2}>{fit.note}</T>}
+          {fit.note && <T x={0} y={y1 + 32} fill={t.ink2}>{`The top ${rows.length}`}</T>}
         </>
       )}
     </Frame>

@@ -43,10 +43,10 @@ export default function PageHeader({ title, eyebrow, finding, tone = "white", mo
   );
 }
 
-/** "Stats: up to 11 games played in 2026-27 · Values: June 2026" */
+/** "Stats: up to 11 games in 2026-27 · Prices and contracts: June 2026" */
 export function Freshness({ className = "chip fresh" }: { className?: string }) {
   const { data: m } = useApi<Meta>(url("/meta"));
-  const bits = m ? [m.stats_rounds ? `Stats: up to ${m.stats_rounds} games played in ${season(m.current_season)}` : `Stats: ${season(m.current_season)}`, m.values_as_of && `Values: ${monthYear(m.values_as_of)}`].filter(Boolean) : [];
+  const bits = m ? [m.stats_rounds ? `Stats: up to ${m.stats_rounds} games in ${season(m.current_season)}` : `Stats: ${season(m.current_season)}`, m.values_as_of && `Prices and contracts: ${monthYear(m.values_as_of)}`].filter(Boolean) : [];
   return bits.length ? <span className={className}>{bits.join(" · ")}</span> : null;
 }
 

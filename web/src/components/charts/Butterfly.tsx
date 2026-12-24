@@ -46,7 +46,7 @@ export default function Butterfly({ left, right, rows: all, basis, onPick, ...si
                 <g>
                   <path d={barPath(x0, x0 + dir * half, by, bh)} fill={t.track} />
                   {p !== null && <path d={barPath(x0, x1 + dir * 2, by, bh)} fill={t.series[k]} fillOpacity={other !== null && p < other ? 0.45 : 1} />}
-                  <T x={(p === null ? x0 : x1 + dir * 2) + dir * 7} y={cy} anchor={dir < 0 ? "end" : "start"} size={12} weight={other === null || (p ?? -1) >= other ? 700 : 500} fill={t.ink}>{p === null ? "–" : Math.round(p)}</T>
+                  <T x={(p === null ? x0 : x1 + dir * 2) + dir * 7} y={cy} anchor={dir < 0 ? "end" : "start"} size={12} weight={other === null || (p ?? -1) >= other ? 700 : 500} fill={t.ink} o={p === null ? 1 : c.reveal}>{p === null ? "–" : Math.round(p)}</T>
                 </g>
               );
             };

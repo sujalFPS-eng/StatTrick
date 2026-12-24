@@ -23,8 +23,9 @@ export function useDates() {
   const m = useApi<Meta>(url("/meta")).data;
   return {
     values: m?.values_as_of ? `Values: ${monthYear(m.values_as_of)}` : undefined,
+    month: m?.values_as_of ? monthYear(m.values_as_of) : "the last update",
     stats: m?.stats_rounds ? `Stats: up to ${m.stats_rounds} games in ${season(m.current_season)}` : undefined,
-    career: m?.current_season ? `Career stats to ${season(m.current_season)}` : undefined,
+    career: m?.current_season ? `2021-22 to ${season(m.current_season)}, recent seasons count more` : undefined,
   };
 }
 
@@ -33,12 +34,14 @@ interface PlotProps extends Card {
   /** Draws the chart; the export calls it again with a size. */
   draw: (p: ChartProps) => ReactNode;
   hook: string; from: string; asOf?: string; path?: string;
+  /** Nothing here should end up in a video: thin or undated data. */
+  noShare?: boolean;
   /** Extra small print after the source and date. */
   note?: ReactNode;
 }
 /** A chart card whose video version is the same drawing. */
-export function PlotCard({ draw, hook, from, asOf, path, note, ...card }: PlotProps) {
-  const share: ShareSpec = { hook, source: from, asOf, path, render: draw };
+export function PlotCard({ draw, hook, from, asOf, path, note, noShare, ...card }: PlotProps) {
+  const share: ShareSpec | undefined = noShare ? undefined : { hook, source: from, asOf, path: path && `${path}${card.id && !path.includes("#") ? `#${card.id}` : ""}`, render: draw };
   return <ChartCard {...card} share={share} source={<>{note && <>{note}<br /></>}{[from, asOf].filter(Boolean).join(" · ")}</>}>{draw({})}</ChartCard>;
 }
 
@@ -48,13 +51,15 @@ export function flyRows(d: Compare, a: string, b: string): ButterflyRow[] {
   return Object.keys(STAT_GROUP).filter((s) => pa[s] != null || pb[s] != null)
     .map((s) => ({ key: s, label: short(s), group: statGroup(s, d.basis_position), l: pa[s] ?? null, r: pb[s] ?? null, lv: nOf(row(a), s), rv: nOf(row(b), s) }));
 }
+/** Fewer shared stats than this say nothing about who is better. */
+export const ENOUGH = 4;
 /** How many stats each side leads, out of those recorded for both. */
 export function score(rows: ButterflyRow[]) {
   const both = rows.filter((r) => r.l !== null && r.r !== null);
   return { left: both.filter((r) => r.l! > r.r!).length, right: both.filter((r) => r.r! > r.l!).length, of: both.length };
 }
 
-const GK_STATS = ["saves_per90", "psxg_net_per90", "prgp_per90", "clr_per90", "aer_won_per90"];
+export const GK_STATS = ["saves_per90", "psxg_net_per90", "prgp_per90", "clr_per90", "aer_won_per90"];
 export const pizzaSlices = (d: PlayerDetail): PizzaSlice[] => {
   const pos = d.profile.pos_clean, gk = pos === "GK";
   return d.stats.filter((s) => (gk ? GK_STATS.includes(s.stat) : STAT_GROUP[s.stat] && STAT_GROUP[s.stat] !== "Shot-stopping"))

@@ -123,7 +123,7 @@ def compare(store: Store, player: Annotated[list[str], Query(min_length=1, max_l
 @app.get("/clubs/{club}/gaps")
 def club_gaps(store: Store, club: str, unit: str | None = None, max_age: float = 28,
               only_below_band: bool = False, active_only: bool = True):
-    return services.gaps(store, club, unit, max_age, only_below_band, active_only)
+    return _guard(services.gaps, store, club, unit, max_age, only_below_band, active_only)
 
 
 @app.get("/clubs/{club}")
@@ -162,9 +162,13 @@ def studio_parse(store: Store, body: StudioRequest, request: Request):
 
 
 @app.get("/studio/data")
-def studio_data(store: Store, player: Annotated[list[str], Query(max_length=4)],
-                stat: Annotated[list[str] | None, Query(max_length=studio.MAX_STATS)] = None, chart: str = "bar"):
-    return studio.data(store, player, stat or [], chart)
+def studio_data(store: Store, player: Annotated[list[str] | None, Query(max_length=4)] = None,
+                stat: Annotated[list[str] | None, Query(max_length=studio.MAX_STATS)] = None, chart: str = "bar",
+                basis: str = "per90", limit: Annotated[int, Query(ge=3, le=25)] = 10, position: Annotated[list[str] | None, Query()] = None,
+                league: str | None = None, club: str | None = None, under_age: float | None = None):
+    if chart == "top":
+        return studio.top(store, (stat or [""])[0], basis, limit, position or [], league, club, under_age)
+    return studio.data(store, player or [], stat or [], chart)
 
 
 @app.get("/stories")
@@ -192,8 +196,9 @@ def news_roundup(store: Store):
 
 @app.get("/players/{player}/news")
 def player_news(store: Store, player: str, limit: Annotated[int, Query(ge=1, le=50)] = 15):
-    club = _guard(services._require, store, player).get("squad")
-    return {"items": news_cache.player(player, club if isinstance(club, str) else None)[:limit]}
+    row = _guard(services._require, store, player)
+    club = row.get("squad")
+    return {"items": news_cache.player(row["player"], club if isinstance(club, str) else None)[:limit]}
 
 
 @app.get("/methodology")

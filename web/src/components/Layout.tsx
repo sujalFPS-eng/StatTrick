@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Link, NavLink, Outlet, useLocation, useNavigate, useNavigationType } from "react-router-dom";
 import PlayerSearch from "./PlayerSearch";
 import { Freshness } from "./PageHeader";
 import ShareProvider from "./share/ShareProvider";
 import { enc, url, useApi, type Meta } from "../lib/api";
+import { monthYear } from "../lib/format";
 import { useShortlist } from "../lib/shortlist";
 
 type Item = readonly [to: string, name: string];
@@ -63,8 +64,8 @@ export default function Layout() {
   const saved = useShortlist().list.length;
   const [menu, setMenu] = useState(false);
   const menuBtn = useRef<HTMLButtonElement>(null);
-  const { pathname } = useLocation();
-  useEffect(() => setMenu(false), [pathname]);
+  const { pathname, hash } = useLocation(), how = useNavigationType();
+  useEffect(() => { setMenu(false); if (how !== "POP" && !hash) window.scrollTo(0, 0); }, [pathname]);     // eslint-disable-line react-hooks/exhaustive-deps -- a new page starts at its top; Back keeps its place
   return (
     <div className="shell">
       <header className="topbar">
@@ -85,7 +86,7 @@ export default function Layout() {
         <Freshness /> <Link to="/methodology">How it works</Link><br />
         Tactical data from <a href="https://fbref.com/">FBref</a>, xG and xA from <a href="https://understat.com/">Understat</a>,
         values from <a href="https://www.transfermarkt.com/">Transfermarkt</a>.
-        {meta.data && <> {meta.data.players.toLocaleString("en-GB")} players. Model built {meta.data.built_on ?? "weekly"}.</>}
+        {meta.data && <> {meta.data.players.toLocaleString("en-GB")} players{meta.data.built_on && <>, price model last run in {monthYear(meta.data.built_on)}</>}.</>}
       </footer>
     </div>
   );

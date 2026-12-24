@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { enc, url, useApi, type Row } from "../lib/api";
 import { season } from "../lib/format";
+import { useUrlState } from "../lib/urlState";
 import { HeadlineBars, LabelledScatter, numTick, RaceStack, surname, ValueLines, type ChartProps } from "../components/charts";
 import ChartCard from "../components/ChartCard";
 import DataTable from "../components/DataTable";
@@ -19,7 +20,7 @@ type Aspect = "individual" | "team" | "fair_play";
 interface Part { key: string; aspect: Aspect; label: string; note: string; points: number; has_data: boolean }
 interface TrackSeason { award: number; winner: string; winner_rank: number | null }
 interface Race {
-  season: string | null; team_data: boolean; ucl_data: boolean; contenders: number;
+  points_known?: number; season: string | null; team_data: boolean; ucl_data: boolean; contenders: number;
   parts: Part[]; league_weights: Record<string, number>;
   track_record: { seasons: TrackSeason[]; winners_first: number } | null;
   rows: RaceRow[]; history: { player: string; points: { date: string; rank: number; race_score: number }[] }[];
@@ -33,8 +34,7 @@ export default function BallonDor() {
   const nav = useNavigate(), dates = useDates();
   const res = useApi<Race>(url("/ballon-dor", { limit: 30 })), d = res.data;
   const [share, setShare] = useState<number | null>(null);
-  const [all, setAll] = useState(false);
-  const [league, setLeague] = useState("");
+  const { v: { all, league }, set } = useUrlState({ all: false, league: "" });
 
   const parts = useMemo(() => d?.parts.filter((p) => p.has_data) ?? [], [d]);
   const rows = useMemo(() => (d?.rows ?? []).map((r) => {
@@ -53,11 +53,15 @@ export default function BallonDor() {
   const [first, second] = rows, lead = first.score - second.score, yr = season(d.season);
   const open = (name: string) => { const r = rows.find((x) => nameOf(x) === name); if (r?.stattrick_player) nav(`/player/${enc(r.stattrick_player)}`); };
   const missing = d.parts.filter((p) => !p.has_data).map((p) => p.label.replace(/^(Club|League|All)/, (m) => m.toLowerCase()));
+  const known = d.points_known != null && d.points_known < 99.5 ? Math.round(d.points_known) : 0;
   const tracked = rows.some((r) => r.previous_rank != null), dates2 = new Set(d.history.flatMap((h) => h.points.map((p) => p.date))).size > 1;
   const sumOf = (a: Aspect) => d.parts.filter((p) => p.aspect === a).reduce((t, p) => t + p.points, 0), usual = Math.round((100 * sumOf("team")) / ((sumOf("team") + sumOf("individual")) || 1));
 
+  // a score without team results or the Champions League must not pass for a prediction
+  const only = !d.team_data && !d.ucl_data ? "league games only" : !d.ucl_data ? "without the Champions League" : "", asOf = [only.replace(/^./, (c) => c.toUpperCase()), dates.stats?.replace("Stats: ", "")].filter(Boolean).join(", ");
+  const by = share === null ? `${surname(nameOf(first))} ahead of ${surname(nameOf(second))} by ${lead < 0.05 ? "a hair" : lead.toFixed(1)}` : "";
   const shown = rows.slice(0, all ? 30 : 10);
-  const stack = (p: ChartProps) => <RaceStack rows={(p.width ? rows.slice(0, 8) : shown).map((r) => ({ name: nameOf(r), club: r.team_title, total: r.score, pick: r.stattrick_player ? nameOf(r) : undefined, parts: r.made }))} onPick={open} {...p} />;
+  const stack = (p: ChartProps) => <RaceStack rows={(p.width ? rows.slice(0, 10) : shown).map((r) => ({ name: nameOf(r), club: r.team_title, total: r.score, pick: r.stattrick_player ? nameOf(r) : undefined, parts: r.made }))} onPick={open} {...p} />;
   const xgi = (r: RaceRow) => r.xG + r.xA, byDiff = [...rows].sort((a, b) => (b.g_plus_a - xgi(b)) - (a.g_plus_a - xgi(a))), hot = byDiff[0], cold = byDiff[byDiff.length - 1];
   const named = [...new Set([hot, byDiff[1], cold, byDiff[byDiff.length - 2], ...rows.slice(0, 6)].map(nameOf))];
   const luck = (p: ChartProps) => <LabelledScatter points={rows.map((r) => ({ name: nameOf(r), sub: r.team_title, x: +xgi(r).toFixed(1), y: r.g_plus_a, tone: Math.abs(r.g_plus_a - xgi(r)) < 1 ? "fair" as const : r.g_plus_a > xgi(r) ? "under" as const : "over" as const }))}
@@ -69,7 +73,7 @@ export default function BallonDor() {
 
   return (
     <>
-      <PageHeader title="Ballon d'Or race" tone="night" motif="circle" eyebrow={`${yr}, if voting closed today`} actions={<Freshness />}
+      <PageHeader title="Ballon d'Or race" tone="night" motif="circle" eyebrow={`${yr}, our score so far${only ? `, ${only}` : ""}`} actions={<Freshness />}
         finding={`${nameOf(first)} leads ${surname(nameOf(second))} by ${lead < 0.05 ? "a hair" : `${lead.toFixed(1)} points`}, with ${first.g_plus_a} goals and assists in ${first.games} games.`}>
         <ol className="podium">
           {rows.slice(0, 3).map((r) => (
@@ -81,12 +85,12 @@ export default function BallonDor() {
             </li>
           ))}
         </ol>
-        {missing.length > 0 && <div className="small muted">Not counted yet: {missing.join("; ")}. {missing.length > 1 ? "They join" : "It joins"} the score once the weekly data run has them.</div>}
+        {missing.length > 0 && <div className="small muted">Not counted yet: {missing.join("; ")}. {missing.length > 1 ? "They join" : "It joins"} the score once the weekly data run has them.{known ? ` Until then the score rests on ${known} of its 100 points.` : ""}</div>}
       </PageHeader>
 
-      <PlotCard title="What each score is made of" question={`${surname(nameOf(first))} ${advantage(first, second, parts)}`}
-        hook={`If the Ballon d'Or were decided today, ${nameOf(first)} would win it`} from={STATS} asOf={dates.stats} path="/ballon-dor" draw={stack}
-        actions={<button type="button" className="btn-sm" aria-pressed={all} onClick={() => setAll(!all)}>{all ? "Top 10" : "All 30"}</button>}
+      <PlotCard id="race" title="What each score is made of" question={`${surname(nameOf(first))} ${advantage(first, second, parts)}`}
+        hook={by ? `Ballon d'Or race: our score has ${by}` : `Ballon d'Or race: ${nameOf(first)} leads with these weights`} from={STATS} asOf={asOf} path="/ballon-dor" draw={stack}
+        actions={<button type="button" className="btn-sm" aria-pressed={all} onClick={() => set({ all: !all })}>{all ? "Top 10" : "All 30"}</button>}
         table={<DataTable rows={shown.map((r) => ({ player: nameOf(r), squad: r.team_title, ...Object.fromEntries(r.made.map((p) => [p.key, +p.points.toFixed(1)])), score: +r.score.toFixed(1) }))} cols={["player", "squad", ...parts.map((p) => p.key), "score"]} headers={{ ...Object.fromEntries(parts.map((p) => [p.key, p.label])), score: "Race Score" }} phoneCols={["player", parts[0]?.key, "score"]} rank />} />
 
       {d.team_data && (
@@ -98,15 +102,15 @@ export default function BallonDor() {
       )}
 
       <div className="split-7-5">
-        <PlotCard title="Running hot or cold?" question={`${nameOf(hot)} has ${hot.g_plus_a} goals and assists from chances worth ${xgi(hot).toFixed(1)}. ${nameOf(cold)} has ${cold.g_plus_a} from ${xgi(cold).toFixed(1)}.`}
+        <PlotCard id="luck" title="Running hot or cold?" question={`${nameOf(hot)} has ${hot.g_plus_a} goals and assists from chances worth ${xgi(hot).toFixed(1)}. ${nameOf(cold)} has ${cold.g_plus_a} from ${xgi(cold).toFixed(1)}.`}
           hook={`${nameOf(hot)} has ${hot.g_plus_a} goals and assists from chances worth ${xgi(hot).toFixed(1)}`} from={STATS} asOf={dates.stats} path="/ballon-dor" draw={luck}
           table={{ rows: table, cols: ["player", "squad", "ga", "exp"], headers: { ga: "Goals + assists", exp: "Expected (xG + xA)" } }} />
-        <PlotCard title="Best rate per 90 minutes" question="Goals and assists per 90, among the top 30 in the race." hook={`${nameOf(rate[0])} has a goal or assist every ${Math.round(90 / rate[0].g_plus_a_per90)} minutes in the league`} from={STATS} asOf={dates.stats} path="/ballon-dor" draw={perGame} />
+        <PlotCard id="rate" title="Best rate per 90 minutes" question="Goals and assists per 90, among the top 30 in the race." hook={`${nameOf(rate[0])} has a goal or assist every ${Math.round(90 / rate[0].g_plus_a_per90)} minutes in the league`} from={STATS} asOf={dates.stats} path="/ballon-dor" draw={perGame} />
       </div>
 
       <section className="card">
         <div className="chart-head"><h2>The top 30</h2>
-          <div className="chips" role="group" aria-label="League">{["", ...leagues].map((l) => <button key={l} type="button" className={`chip toggle ${league === l ? "on" : ""}`} aria-pressed={league === l} onClick={() => setLeague(l)}>{l || "All leagues"}</button>)}</div></div>
+          <div className="chips" role="group" aria-label="League">{["", ...leagues].map((l) => <button key={l} type="button" className={`chip toggle ${league === l ? "on" : ""}`} aria-pressed={league === l} onClick={() => set({ league: l })}>{l || "All leagues"}</button>)}</div></div>
         <DataTable rows={table} caption="Ballon d'Or race" initialSort={{ col: "score", dir: "desc" }}
           cols={["player", "squad", "score", ...(tracked && share === null ? ["move"] : []), "ga", "exp", ...(d.ucl_data ? ["ucl"] : []), "time", ...(d.team_data ? ["club"] : []), "why"]} phoneCols={["player", "ga", "score"]}
           headers={{ score: "Race Score", move: "Move", ga: "G+A", exp: "Expected", ucl: "UCL G+A", time: "Minutes", club: "Club", why: "The case for and against" }}
@@ -117,7 +121,7 @@ export default function BallonDor() {
       </section>
 
       {dates2 ? (
-        <PlotCard title="Week by week" question="The Race Score of the four leaders after each weekly update." hook={`How ${nameOf(first)} took the lead in the Ballon d'Or race`} from={STATS} asOf={dates.stats} path="/ballon-dor"
+        <PlotCard id="weeks" title="Week by week" question="The Race Score of the four leaders after each weekly update." hook={`How ${nameOf(first)} took the lead in our Ballon d'Or score`} from={STATS} asOf={dates.stats} path="/ballon-dor"
           draw={(p) => <ValueLines series={d.history.slice(0, 4).map((h) => ({ name: h.player, points: h.points.map((x) => ({ x: x.date, y: x.race_score })) }))} yLabel="Race Score" yFormat={numTick} tipFormat={(v) => v.toFixed(1)} zero={false} {...p} />} />
       ) : null}
 

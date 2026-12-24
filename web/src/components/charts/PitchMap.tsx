@@ -2,7 +2,7 @@ import { useId } from "react";
 import Frame, { T, type Mark } from "./Frame";
 import { eurTick, numTick, type Format } from "./axes";
 import { fitText, surname, textWidth } from "./geometry";
-import { DARK_TEXT, divergingFill, PITCH_SLOTS, SLOT_ALIAS, useChart, type ChartProps, type ChartTheme } from "./shared";
+import { DARK_TEXT, divergingFill, PITCH_SLOTS, SLOT_ALIAS, useChart, type Chart, type ChartProps, type ChartTheme } from "./shared";
 
 export interface PitchPlayer { name: string; value: number | null; slot: string; sub?: string }
 /** score: mean SDs above target (negative = short); null = not enough minutes. */
@@ -85,6 +85,7 @@ export default function PitchMap(props: Props) {
         : { title: `${at.short}, ${rest.length} more`, lines: rest.map((q) => ({ label: q.name, value: q.value === null ? "–" : fmt(q.value) })) } });
     });
   }
+  if (tiny && c.fixed) return <PitchNames c={c} slots={slots} H={PH} />;
   return (
     <Frame c={c} H={PH + (lost.length ? 22 : 0)} marks={marks} onPick={props.onPick} label={`Squad by position: ${[...slots].map(([s, ps]) => `${s} ${ps.length}`).join(", ")}`}>
       {(on) => (
@@ -95,6 +96,39 @@ export default function PitchMap(props: Props) {
             <g key={i}><rect x={p.x} y={p.y} width={p.w} height="20" rx="10" fill={on === i ? t.under : p.more ? t.pitchLine : "#FFFFFF"} /><T x={p.x + p.w / 2} y={p.y + 10} anchor="middle" weight={600} fill={on === i ? "#FFFFFF" : p.more ? t.ink : DARK_TEXT}>{p.text}</T></g>
           ))}
           {lost.length > 0 && <T x={ox} y={PH + 12} fill={t.ink2}>{`Position not recorded: ${lost.map((p) => surname(p.name)).join(", ")}`}</T>}
+        </>
+      )}
+    </Frame>
+  );
+}
+
+const BANDS = [["Centre-Forward"], ["Left Winger", "Attacking Midfield", "Right Winger"], ["Central Midfield"], ["Defensive Midfield"], ["Left-Back", "Centre-Back", "Right-Back"], ["Goalkeeper"]];
+/** The squad in a video, where a "+3" would hide who they are: every surname, wrapped under its position. */
+function PitchNames({ c, slots, H }: { c: Chart; slots: Map<string, PitchPlayer[]>; H: number }) {
+  const { W, theme: t } = c, side = W * 0.28, pad = 5;
+  const bands = BANDS.map((b) => b.filter((s) => slots.has(s))).filter((b) => b.length).map((b) => b.map((s) => {
+    const wing = /^(Left|Right)/.test(s), w = (b.some((x) => /^(Left|Right)/.test(x)) ? (wing ? side : W - 2 * side) : W) - 14, lines: string[] = [];
+    for (const p of slots.get(s)!) { const l = lines[lines.length - 1], n = surname(p.name); if (l !== undefined && textWidth(`${l}, ${n}`, 12, 600) <= w) lines[lines.length - 1] = `${l}, ${n}`; else lines.push(n); }
+    return { s, x: s.startsWith("Left") ? side / 2 : s.startsWith("Right") ? W - side / 2 : W / 2, w, lines };
+  }));
+  const need = bands.map((b) => 16 + 15 * Math.max(...b.map((x) => x.lines.length))), gap = (H - 2 * pad - need.reduce((a, b) => a + b, 0)) / bands.length;
+  let y = pad;
+  return (
+    <Frame c={c} H={H} label={`Squad by position: ${[...slots].map(([s, ps]) => `${s} ${ps.map((p) => p.name).join(", ")}`).join("; ")}`}>
+      {() => (
+        <>
+          <rect x={1} y={1} width={W - 2} height={H - 2} rx="3" fill={t.pitch} />
+          <Lines P={(along, across) => [1 + (across / 68) * (W - 2), 1 + (1 - along / 105) * (H - 2)]} land={false} t={t} />
+          {bands.map((b, i) => {
+            const top = y + Math.max(0, gap) / 2;
+            y += need[i] + gap;
+            return b.map((x) => (
+              <g key={x.s}>
+                <T x={x.x} y={top + 7} anchor="middle" weight={700} fill={t.series[0]} halo={t.pitch}>{PITCH_SLOTS[x.s].short}</T>
+                {x.lines.map((l, k) => <T key={l} x={x.x} y={top + 22 + k * 15} anchor="middle" size={12} weight={600} fill={t.ink} halo={t.pitch}>{fitText(l, x.w + 8, 12, 600)}</T>)}
+              </g>
+            ));
+          })}
         </>
       )}
     </Frame>

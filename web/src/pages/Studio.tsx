@@ -1,15 +1,15 @@
-import { useState, type FormEvent, type ReactNode } from "react";
+import { Fragment, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { enc, postJson, url, useApi, type ChartType, type Meta, type Row, type StudioData, type StudioSpec } from "../lib/api";
-import { eur, label, season, short } from "../lib/format";
+import { enc, postJson, url, useApi, type ChartType, type Meta, type Row, type StudioData, type StudioSpec, type TopData, type TopSpec } from "../lib/api";
+import { eur, label, posName, season, short } from "../lib/format";
 import PlayerSearch from "../components/PlayerSearch";
-import { SERIES, STAT_GROUP, StudioChart } from "../components/charts";
+import { HeadlineBars, SERIES, STAT_GROUP, StudioChart, type ChartProps } from "../components/charts";
 import ChartCard from "../components/ChartCard";
 import DataTable, { downloadCsv } from "../components/DataTable";
-import { STATS as FROM, useDates } from "../components/pages/bits";
+import { GK_STATS, plural, STATS as FROM, useDates } from "../components/pages/bits";
 import { explain, headline } from "../components/share/studioText";
 import TryPlayer from "../components/share/TryPlayer";
-import { Busy, ErrorBox, Skeleton } from "../components/Status";
+import { Busy, EmptyState, ErrorBox, Skeleton } from "../components/Status";
 
 const bar = (d: string) => <path d={d} stroke="currentColor" strokeWidth="4" strokeLinecap="round" fill="none" />, thin = (d: string) => <path d={d} stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />;
 const dots = (ps: number[][]) => <>{ps.map(([x, y, r = 2.5]) => <circle key={`${x},${y}`} cx={x} cy={y} r={r} fill="currentColor" />)}</>;
@@ -17,6 +17,7 @@ const CHARTS: { id: ChartType; name: string; ask: string; icon: ReactNode }[] = 
   { id: "pizza", name: "Pizza", ask: "What are they good at?", icon: <>{thin("M16 16V4A12 12 0 0 1 26.4 22ZM16 16L22 26.4A12 12 0 0 1 9 25ZM16 16L8 16A8 8 0 0 1 12 9.1Z")}</> },
   { id: "butterfly", name: "Head-to-head", ask: "Who is better at what?", icon: <>{bar("M13 7H5M13 16H8M13 25H3")}{bar("M19 7H24M19 16H29M19 25H26")}</> },
   { id: "swarm", name: "Where they rank", ask: "How do they compare with everyone?", icon: dots([[4, 16], [9, 12], [9, 20], [14, 8], [14, 16], [14, 24], [19, 12], [19, 20], [27, 16, 4]]) },
+  { id: "top", name: "Top list", ask: "Who leads the league?", icon: bar("M4 6H28M4 13H22M4 20H17M4 27H11") },
   { id: "scatter", name: "Scatter", ask: "Who does both?", icon: <>{thin("M4 4V28H28")}{dots([[10, 22], [14, 16], [19, 19], [25, 8, 4]])}</> },
   { id: "bar", name: "Bars", ask: "What are the raw numbers?", icon: bar("M4 7H26M4 16H18M4 25H12") },
   { id: "percentile", name: "Percentile bars", ask: "How good is that for the position?", icon: <>{bar("M4 9H24M4 23H16")}{thin("M20 3V29")}</> },
@@ -26,7 +27,7 @@ const CHARTS: { id: ChartType; name: string; ask: string; icon: ReactNode }[] = 
 ];
 const EXTRA = ["min", "age_clean", "actual_value_m", "predicted_value_m"];
 const GROUPS: [string, string[]][] = [...["Finishing", "Creating", "Defending", "Shot-stopping"].map((g): [string, string[]] => [g, Object.keys(STAT_GROUP).filter((s) => STAT_GROUP[s] === g)]), ["Other", EXTRA]];
-const EXAMPLES = ["Head to head Bukayo Saka and Lamine Yamal", "Where does Erling Haaland rank for xG", "Pizza for Pedri", "Cole Palmer goals over the seasons"];
+const EXAMPLES = ["Head to head Bukayo Saka and Lamine Yamal", "Where does Erling Haaland rank for xG", "Top 10 scorers in La Liga", "Pizza for Pedri", "Cole Palmer goals over the seasons"];
 const MAX: Partial<Record<ChartType, number>> = { scatter: 2, line: 1, swarm: 1 };
 const READY: { p: string[]; s?: string[]; c: ChartType; title: string }[] = [
   { p: ["Bukayo Saka", "Lamine Yamal"], c: "butterfly", title: "Saka or Yamal: who does what better?" },
@@ -38,57 +39,78 @@ const READY: { p: string[]; s?: string[]; c: ChartType; title: string }[] = [
 ];
 const query = (p: string[], s: string[], c: ChartType) => `${[...p.map((x) => `player=${enc(x)}`), ...s.map((x) => `stat=${x}`)].join("&")}&chart=${c}`;
 
+/** The address of a top list, as /studio/data reads it. */
+const topQuery = (t: TopSpec) => { const q = new URLSearchParams({ chart: "top", stat: t.stat, basis: t.basis, limit: String(t.limit) }); t.position.forEach((p) => q.append("position", p)); if (t.league) q.set("league", t.league); if (t.club) q.set("club", t.club); if (t.under_age) q.set("under_age", String(t.under_age)); return q; };
+const readTop = (sp: URLSearchParams): TopSpec => ({ stat: sp.get("stat") ?? "goals", basis: sp.get("basis") === "per90" ? "per90" : "season", limit: Number(sp.get("limit")) || 10, position: sp.getAll("position"), league: sp.get("league"), club: sp.get("club"), under_age: Number(sp.get("under_age")) || null });
+type Suggestion = NonNullable<StudioSpec["suggestions"]>[number];
+
 export default function Studio() {
   const [sp, setSp] = useSearchParams(), nav = useNavigate(), dates = useDates();
-  const players = sp.getAll("player"), picked = sp.getAll("stat"), chart = (CHARTS.find((c) => c.id === sp.get("chart"))?.id ?? "bar") as ChartType, max = MAX[chart] ?? 15;
-  const [text, setText] = useState(""), [busy, setBusy] = useState(false), [notes, setNotes] = useState<string[]>([]), [err, setErr] = useState<string | null>(null);
+  const asked = CHARTS.find((c) => c.id === sp.get("chart"))?.id ?? "bar", isTop = asked === "top", players = isTop ? [] : sp.getAll("player"), picked = sp.getAll("stat"), chart = asked as ChartType, max = MAX[chart] ?? 15;
+  const [text, setText] = useState(""), [busy, setBusy] = useState(false), [notes, setNotes] = useState<string[]>([]), [err, setErr] = useState<string | null>(null), [unsure, setUnsure] = useState<Suggestion[]>([]);
   const [edit, setEdit] = useState(false);
-  const meta = useApi<Meta>(url("/meta")).data;
+  const meta = useApi<Meta>(url("/meta")).data, shared = sp.has("shared") && (players.length > 0 || isTop);
   const res = useApi<StudioData>(players.length ? url("/studio/data", { player: players, stat: chart === "scatter" && picked.length < 2 ? [] : picked, chart }) : null);
   const d = players.length ? res.data : null, stats = picked.length ? picked : res.loading ? [] : d?.stats ?? [];
 
-  const setSpec = (p: string[], s: string[], c: ChartType, said: string[] = []) => { setNotes(said); setErr(null); setSp(p.length ? query(p, s.slice(0, MAX[c] ?? 15), c) : ""); };
+  // a visitor from a video keeps the chart first and the swap bar, however often they swap
+  const open = (q: string, said: string[] = []) => { setNotes(said); setErr(null); setUnsure([]); setSp(q && sp.has("shared") ? `${q}&shared=1` : q); };
+  const setSpec = (p: string[], s: string[], c: ChartType, said: string[] = []) => open(p.length ? query(p, s.slice(0, MAX[c] ?? 15), c) : "", said);
   const ask = async (e?: FormEvent, q = text) => {
     e?.preventDefault();
     if (!q.trim()) return;
-    setBusy(true); setErr(null);
+    setBusy(true); setErr(null); setUnsure([]);
     try {
       const spec = await postJson<StudioSpec>("/studio/parse", { text: q });
-      if (spec.players.length) setSpec(spec.players, spec.stats, spec.chart, spec.notes); else setNotes(spec.notes);
+      if (spec.chart === "top" && spec.top) open(topQuery(spec.top).toString(), spec.notes);
+      else if (spec.players.length) setSpec(spec.players, spec.stats, spec.chart, spec.notes);
+      else setNotes(spec.notes);
+      setUnsure((spec.suggestions ?? []).filter((x) => x.options.some((o) => o !== x.picked)));
     } catch (x) { setErr((x as Error).message); } finally { setBusy(false); }
+  };
+  const settle = (s: Suggestion, name: string) => {
+    if (s.picked) { setSpec(players.map((p) => (p === s.picked ? name : p)), picked, chart); return; }
+    const at = text.toLowerCase().indexOf(s.typed.toLowerCase());
+    if (at < 0) { setSpec([...players, name], picked, chart); return; }
+    const full = text.slice(0, at) + name + text.slice(at + s.typed.length);          // the same request with the full name in it
+    setText(full); ask(undefined, full);
   };
   const add = (p: string) => !players.includes(p) && setSpec([...players, p], picked, chart === "pizza" && players.length === 1 ? "butterfly" : chart);
   const toggle = (s: string) => setSpec(players, stats.includes(s) ? stats.filter((x) => x !== s) : max === 1 ? [s] : [...stats, s].slice(-max), chart);
-  const setType = (c: ChartType) => setSpec(players, c === "line" ? picked.filter((s) => s.endsWith("_per90")) : ["pizza", "butterfly", "radar", "percentile"].includes(c) ? picked.filter((s) => s.endsWith("_per90")).filter((_, __, l) => l.length > 2) : picked, c);
-  const said = [...new Set([...notes, ...(d?.notes ?? [])])];
+  const setType = (c: ChartType) => (c === "top" ? open(topQuery({ ...readTop(new URLSearchParams()), ...(stats[0]?.endsWith("_per90") && { stat: stats[0], basis: "per90" }) }).toString())
+    : setSpec(players, c === "line" ? picked.filter((s) => s.endsWith("_per90")) : ["pizza", "butterfly", "radar", "percentile"].includes(c) ? picked.filter((s) => s.endsWith("_per90")).filter((_, __, l) => l.length > 2) : picked, c));
+  const said = [...new Set([...notes, ...(d?.notes ?? [])])].filter((n) => !unsure.some((s) => s.picked && n.includes(`to mean ${s.picked}`))), keepers = d?.basis_position === "GK" && !!d.rows?.every((r) => r.pos_clean === "GK");
 
-  return (
-    <>
-      <section className="page-head night studio-head">
-        <h1>Chart Studio</h1>
-        <p className="finding">Type what you want to see. Every number comes from the StatTrick database.</p>
-        <form onSubmit={ask}>
-          <label htmlFor="studio-q" className="sr-only">Describe a chart</label>
-          <input id="studio-q" className="input studio-input" value={text} onChange={(e) => setText(e.target.value)} maxLength={500} placeholder="Compare Saka and Yamal on xA and carries" />
-          <button className="btn orange" disabled={busy || !text.trim()}>{busy ? "Reading…" : "Draw it"}</button>
-        </form>
-        <div className="chips">{EXAMPLES.map((x) => <button key={x} type="button" className="chip ghost" disabled={busy} onClick={() => { setText(x); ask(undefined, x); }}>{x}</button>)}</div>
-      </section>
-
-      {sp.has("shared") && players.length > 0 && <Swap players={players} onSwap={(ps) => setSpec(ps, picked, chart)} />}
+  const prompt = (
+    <section className="page-head night studio-head" key="prompt">
+      {shared ? <h2>Or ask for something else</h2> : <h1>Chart Studio</h1>}
+      <p className="finding">Type what you want to see. Every number comes from the StatTrick database.</p>
+      <form onSubmit={ask}>
+        <label htmlFor="studio-q" className="sr-only">Describe a chart</label>
+        <input id="studio-q" className="input studio-input" value={text} onChange={(e) => setText(e.target.value)} maxLength={500} placeholder="Compare Saka and Yamal on xA and carries" />
+        <button className="btn orange" disabled={busy || !text.trim()}>{busy ? "Reading…" : "Draw it"}</button>
+      </form>
+      <div className="chips">{EXAMPLES.map((x) => <button key={x} type="button" className="chip ghost" disabled={busy} onClick={() => { setText(x); ask(undefined, x); }}>{x}</button>)}</div>
+    </section>
+  );
+  const answers = (
+    <Fragment key="answers">
       {err && <ErrorBox error={err} retry={() => ask()} />}
+      {unsure.map((s) => (
+        <section key={s.typed} className="card mean" role="status">
+          <p>{s.picked ? <>We read "{s.typed}" as <b>{s.picked}</b>. Meant someone else?</> : <><b>Did you mean</b> one of these by "{s.typed}"?</>}</p>
+          <div className="chips">{s.options.filter((o) => o !== s.picked).map((o) => <button key={o} type="button" className="chip toggle" disabled={busy} onClick={() => settle(s, o)}>{o}</button>)}</div>
+        </section>
+      ))}
       {said.length > 0 && <div className="notice" role="status">{said.map((n) => <div key={n}>{n}</div>)}</div>}
-
-      {!players.length && (
-        <>
-          <TryPlayer />
-          <h2 className="gallery-title">Or start from one of these</h2>
-          <div className="story-grid">{READY.map((r) => <Ready key={r.title} {...r} />)}</div>
-        </>
-      )}
+    </Fragment>
+  );
+  const drawing = (
+    <Fragment key="drawing">
+      {isTop && <Top spec={readTop(sp)} meta={meta} onChange={(t) => open(topQuery(t).toString())} onPlayer={(p) => setSpec([p], [], "pizza")} />}
       {res.error && <ErrorBox error={res.error} retry={res.retry} />}
       {players.length > 0 && !d && res.loading && <section className="card"><Skeleton height={420} what="Drawing" /></section>}
-      {d && !d.players.length && <div className="notice">We don't have {players.join(" or ")} in the database. Search for another player below.</div>}
+      {d && !d.players.length && !res.loading && <div className="notice">We don't have {players.join(" or ")} in the database. Search for another player below.</div>}
       {d && d.players.length > 0 && (() => {
         const t = tableOf(d), price = d.chart === "value" || d.stats.some((s) => s.endsWith("_m")), asOf = price ? dates.values : d.chart === "line" ? dates.stats : dates.career, from = d.chart === "value" ? "Transfermarkt prices" : price ? "Transfermarkt prices, FBref and Understat stats" : FROM;
         return (
@@ -101,6 +123,20 @@ export default function Studio() {
           </Busy>
         );
       })()}
+      {shared && players.length > 0 && <Swap players={d?.players.length === players.length ? d.players : players} onSwap={(ps) => setSpec(ps, picked, chart)} />}
+    </Fragment>
+  );
+
+  return (
+    <>
+      {shared ? [drawing, answers, prompt] : [prompt, answers, drawing]}
+      {!players.length && !isTop && (
+        <>
+          <TryPlayer />
+          <h2 className="gallery-title">Or start from one of these</h2>
+          <div className="story-grid"><ReadyTop />{READY.map((r) => <Ready key={r.title} {...r} />)}</div>
+        </>
+      )}
 
       {players.length > 0 && <><button type="button" className="btn ghost edit-chart" aria-expanded={edit} aria-controls="builder" onClick={() => setEdit(!edit)}>{edit ? "Hide the builder" : "Edit chart"}</button>
       <section className={`card builder${edit ? " open" : ""}`} id="builder">
@@ -121,10 +157,10 @@ export default function Studio() {
         </div>
         {chart === "value" ? <p className="muted">This chart shows the market price, so there is no stat to pick.</p> : (
           <div className="stat-groups">
-            {GROUPS.filter(([g]) => g !== "Other" || ["bar", "scatter", "swarm"].includes(chart)).map(([g, ss]) => (
+            {GROUPS.filter(([, ss]) => !keepers || ss.some((s) => GK_STATS.includes(s) || EXTRA.includes(s))).filter(([g]) => g !== "Other" || ["bar", "scatter", "swarm"].includes(chart)).map(([g, ss]) => (
               <div key={g} role="group" aria-label={g}>
                 <div className="field">{g}</div>
-                <div className="chips">{ss.filter((s) => !meta || EXTRA.includes(s) || meta.stat_columns.includes(s)).map((s) => <button key={s} type="button" aria-pressed={stats.includes(s)} className={`chip toggle${stats.includes(s) ? " on" : ""}`} onClick={() => toggle(s)}>{EXTRA.includes(s) ? label(s) : short(s)}</button>)}</div>
+                <div className="chips">{ss.filter((s) => !keepers || GK_STATS.includes(s) || EXTRA.includes(s)).filter((s) => !meta || EXTRA.includes(s) || meta.stat_columns.includes(s)).map((s) => <button key={s} type="button" aria-pressed={stats.includes(s)} className={`chip toggle${stats.includes(s) ? " on" : ""}`} onClick={() => toggle(s)}>{EXTRA.includes(s) ? label(s) : short(s)}</button>)}</div>
               </div>
             ))}
             <p className="small muted">{max === 1 ? "This chart shows one stat." : max === 2 ? "This chart shows two stats: the first across, the second up." : "Pick as many as you like, up to 15. Per 90 minutes."}</p>
@@ -132,6 +168,63 @@ export default function Studio() {
         )}
       </section></>}
     </>
+  );
+}
+
+/** One ranked list with its own controls: who leads for what, where and among whom. */
+const SEASON: [string, string][] = [["goals", "Goals"], ["assists", "Assists"], ["g_plus_a", "Goals + assists"], ["xg", "xG"], ["xa", "xA"]];
+const showTop = (stat: string, v: number) => (stat.endsWith("_m") ? eur(v) : stat.endsWith("_per90") ? v.toFixed(2) : Number.isInteger(v) ? String(v) : v.toFixed(1));
+const topUrl = (t: TopSpec) => `${url("/studio/data")}?${topQuery(t)}`;
+const topBars = (d: TopData, p: ChartProps, onPick?: (n: string) => void) => <HeadlineBars rows={d.rows.map((r) => ({ name: r.player, sub: r.squad, value: r.value, pick: r.linked ? r.player : undefined }))} valueLabel={d.stat_label} format={(v) => showTop(d.stats[0], v)} highlight={d.rows.slice(0, 1).map((r) => r.player)} onPick={onPick} {...p} />;
+
+function Top({ spec, meta, onChange, onPlayer }: { spec: TopSpec; meta: Meta | null; onChange: (t: TopSpec) => void; onPlayer: (p: string) => void }) {
+  const nav = useNavigate(), dates = useDates(), res = useApi<TopData>(topUrl(spec)), d = res.data?.chart === "top" ? res.data : null, set = (x: Partial<TopSpec>) => onChange({ ...spec, ...x });
+  const price = spec.stat.endsWith("_m"), asOf = !d ? undefined : price ? dates.values : d.basis === "season" ? dates.stats : dates.career, from = price ? "Transfermarkt" : d?.basis === "season" ? "League games only, Understat stats" : FROM;
+  const table = d ? { rows: d.rows.map((r) => ({ player: r.player, squad: r.squad, value: r.value, minutes: r.minutes ?? null })), cols: ["player", "squad", "value", "minutes"], headers: { value: d.stat_label, minutes: "Minutes" } } : null;
+  const per90 = Object.keys(STAT_GROUP).filter((s) => !meta || meta.stat_columns.includes(s));
+  return (
+    <>
+      {res.error && <ErrorBox error={res.error} retry={res.retry} />}
+      {!d && !res.error && <section className="card"><Skeleton height={420} what="Drawing" /></section>}
+      {d && (
+        <Busy on={res.loading}>
+          {d.notes.length > 0 && <div className="notice" role="status">{d.notes.map((n) => <div key={n}>{n}</div>)}</div>}
+          {!d.rows.length ? <EmptyState>Nobody matches. Try another league, position or age.</EmptyState> : (
+            <ChartCard title={d.title} question={`${d.stat_label}${d.basis === "per90" && !price ? ", among players with enough minutes" : ""}. ${plural(d.rows.length, "player")} shown.`} source={[from, asOf].filter(Boolean).join(" · ")} table={<DataTable {...table!} rank caption={d.title} render={{ value: (r) => showTop(spec.stat, r.value as number), player: (r) => (d.rows.find((x) => x.player === r.player)?.linked ? undefined : r.player) }} />}
+                       actions={<button type="button" className="btn-sm" onClick={() => downloadCsv(table!.rows, table!.cols, "stattrick-top.csv")}>CSV</button>}
+                       share={{ hook: d.title, source: from, asOf, path: `/studio?${topQuery(spec)}&shared=1`, render: (p) => topBars(d, p) }}>
+              {topBars(d, {}, (n) => d.rows.find((r) => r.player === n)?.linked && nav(`/player/${enc(n)}`))}
+            </ChartCard>
+          )}
+        </Busy>
+      )}
+      <section className="card">
+        <h2>Change the list</h2>
+        <div className="filters">
+          <label className="field">Stat<select value={spec.stat} onChange={(e) => set({ stat: e.target.value, basis: SEASON.some(([k]) => k === e.target.value) ? "season" : "per90" })}>
+            <optgroup label="This season, totals">{SEASON.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</optgroup>
+            <optgroup label="Per 90, recent seasons count more">{per90.map((k) => <option key={k} value={k}>{label(k).replace(" / 90", " per 90")}</option>)}</optgroup>
+            <optgroup label="Price"><option value="actual_value_m">Market price</option></optgroup>
+          </select></label>
+          <label className="field">League<select value={spec.league ?? ""} onChange={(e) => set({ league: e.target.value || null, club: null })}><option value="">All five leagues</option>{meta?.leagues.map((l) => <option key={l}>{l}</option>)}</select></label>
+          <label className="field">Position<select value={spec.position.length === 1 ? spec.position[0] : spec.position.length ? "several" : ""} onChange={(e) => set({ position: e.target.value ? [e.target.value] : [] })}><option value="">Any position</option>{spec.position.length > 1 && <option value="several" disabled>{spec.position.map(posName).join(", ")}</option>}{meta?.positions.map((p) => <option key={p} value={p}>{posName(p)}</option>)}</select></label>
+          <label className="field">Age<select value={spec.under_age ?? ""} onChange={(e) => set({ under_age: +e.target.value || null })}><option value="">Any age</option>{[...new Set([...(spec.under_age ? [spec.under_age] : []), 19, 21, 23, 25])].sort().map((a) => <option key={a} value={a}>Under {a}</option>)}</select></label>
+          <label className="field">How many<select value={spec.limit} onChange={(e) => set({ limit: +e.target.value })}>{[...new Set([spec.limit, 5, 10, 15, 20])].sort((a, b) => a - b).map((n) => <option key={n} value={n}>Top {n}</option>)}</select></label>
+        </div>
+        {spec.club && <div className="chips"><button type="button" className="chip removable slim" onClick={() => set({ club: null })}>{spec.club} only <span aria-hidden="true">✕</span></button></div>}
+        <div className="field find">Or chart one player<PlayerSearch placeholder="Type a player's name" label="Chart one player" onPick={onPlayer} /></div>
+      </section>
+    </>
+  );
+}
+
+function ReadyTop() {
+  const spec: TopSpec = { stat: "goals", basis: "season", limit: 7, position: [], league: null, club: null, under_age: null }, res = useApi<TopData>(topUrl(spec));
+  if (res.error || (res.data && !res.data.rows?.length)) return null;
+  return (
+    <ChartCard className="story" title="Who has scored the most this season?" question={res.data ? `${res.data.title}.` : "Drawing…"} actions={<Link className="btn-sm primary" to={`/studio?${topQuery(spec)}`} aria-label="Open: Who has scored the most this season?">Open and change it</Link>}>
+      {res.data ? topBars(res.data, {}) : <Skeleton height={300} />}
+    </ChartCard>
   );
 }
 

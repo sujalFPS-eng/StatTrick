@@ -2,9 +2,11 @@ import type { StudioData } from "../../lib/api";
 import { cell, eur, label, posPlural, short } from "../../lib/format";
 import { eurTick, numTick, type Format } from "./axes";
 import Butterfly from "./Butterfly";
+import HeatGrid from "./HeatGrid";
 import LabelledScatter from "./LabelledScatter";
 import Pizza from "./Pizza";
 import Radar from "./Radar";
+import { surname } from "./geometry";
 import { statGroup, type ChartProps } from "./shared";
 import StatBars from "./StatBars";
 import Swarm from "./Swarm";
@@ -22,6 +24,10 @@ export default function StudioChart({ data: d, onPick, ...size }: { data: Studio
     case "line": return <ValueLines kind="steps" series={(d.series ?? []).map((s) => ({ name: s.player, points: s.points.map((p) => ({ x: p.season!, y: p.value })) }))} yLabel={label(s0)} yFormat={numTick} tipFormat={(v) => v.toFixed(2)} {...size} />;
     case "scatter": return <LabelledScatter points={(d.points ?? []).filter((p) => p.y !== undefined).map((p) => ({ name: p.player, sub: p.squad, x: p.x, y: p.y! }))} picked={d.players} xLabel={label(s0)} yLabel={label(s1)} xFormat={ticks(s0)} yFormat={ticks(s1)} onPick={onPick} {...size} />;
     case "radar": return <Radar axes={d.stats.map(short)} series={rows.map((r) => ({ name: r.player, values: d.stats.map((s) => r.percentiles[s] ?? 0) }))} {...size} />;
-    default: return <StatBars mode={pct ? "percentile" : "value"} stats={d.stats.map((s) => ({ key: s, label: label(s) }))} rows={rows.map((r) => ({ player: r.player, values: pct ? r.percentiles : r.values }))} format={(s, v) => cell(s, v)} {...size} />;
+    // bars for every player and stat don't fit a video, and dropping some would leave the headline unproven: a coloured grid holds them all
+    default: if (size.width && size.height && rows.length > 1 && d.stats.length * (30 + rows.length * 22) > size.height / (size.fontScale ?? 1))
+      return <HeatGrid scale="sequential" missing="Not recorded" rows={rows.map((r) => ({ key: r.player, label: r.player, short: surname(r.player) }))} cols={d.stats.map((s) => ({ key: s, label: short(s) }))} value={(r, s) => rows.find((x) => x.player === r)?.percentiles[s] ?? null}
+        text={pct ? undefined : (r, s) => { const v = rows.find((x) => x.player === r)?.values[s]; return v == null ? "–" : cell(s, v); }} basis={d.basis_position ? basis : "players in their own position"} {...size} />;
+      return <StatBars mode={pct ? "percentile" : "value"} stats={d.stats.map((s) => ({ key: s, label: label(s) }))} rows={rows.map((r) => ({ player: r.player, values: pct ? r.percentiles : r.values }))} format={(s, v) => cell(s, v)} {...size} />;
   }
 }

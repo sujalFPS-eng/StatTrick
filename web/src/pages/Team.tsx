@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { enc, url, useApi, type Meta, type Row, type Team as T } from "../lib/api";
 import { eur, eurSigned, pct, POS_UNIT, posName, UNITS } from "../lib/format";
+import { useUrlState } from "../lib/urlState";
 import { ContractRunway, Dumbbell, eurTick, LabelledScatter, PitchMap, POS_SLOT, surname, Swarm, Treemap } from "../components/charts";
 import ChartCard from "../components/ChartCard";
 import DataTable, { downloadCsv } from "../components/DataTable";
@@ -15,15 +16,19 @@ const ORDER = ["GK", "DEF", "MID", "ATT"], unitOf = (r: Row) => POS_UNIT[sOf(r, 
 export default function Team() {
   const { club } = useParams(), nav = useNavigate(), dates = useDates();
   const meta = useApi<Meta>(url("/meta"));
-  const [active, setActive] = useState(true);
+  const { v: { active }, set } = useUrlState({ active: true });
   const res = useApi<T>(club ? url(`/clubs/${enc(club)}`, { active_only: active }) : null);
   useEffect(() => { if (club && res.data?.club === club) rememberClub(club); }, [club, res.data]);
+  // the API knows "arsenal" and "Hull city" too: carry on under the right name
+  const real = res.data && !res.loading && res.data.club !== club ? res.data.club : null;
+  if (real) return <Navigate to={{ pathname: `/team/${enc(real)}`, search: window.location.search, hash: window.location.hash }} replace />;
   if (!club) return <Navigate to={`/team/${enc(lastClub())}`} replace />;
 
   const d = res.data?.club === club ? res.data : null, s = d?.summary, rows = d?.rows ?? [];
-  const open = (p: string) => nav(`/player/${enc(p)}`), path = `/team/${enc(club)}`;
+  const open = (p: string) => nav(`/player/${enc(p)}`), path = `/team/${enc(club)}${active ? "" : "?active=0"}`;
+  const thin = d ? d.thin ?? rows.length < 11 : false, few = plural(s?.players ?? 0, `${club} player`);
   const gap = s ? s.market_value_m - s.performance_value_m : 0;
-  const finding = res.error ? undefined : !s ? null : !s.players ? "Nobody here has played this season." : Math.abs(gap) < 0.05 * s.market_value_m ? "The squad is priced about right: the market and the model nearly agree."
+  const finding = res.error ? undefined : !s ? null : !s.players ? "Nobody here has played this season." : thin ? `We only have ${few}, too few to judge the squad.` : Math.abs(gap) < 0.05 * s.market_value_m ? "The squad is priced about right: the market and the model nearly agree."
     : gap > 0 ? `The market pays ${eur(gap)} more than the squad's output suggests.` : `The squad's output is worth ${eur(-gap)} more than the market pays.`;
 
   const priced = rows.filter((r) => nOf(r, "actual_value_m") !== null && nOf(r, "predicted_value_m") !== null);
@@ -40,12 +45,12 @@ export default function Team() {
       <PageHeader title={club} eyebrow="Squad" tone="pitch" motif="box" finding={finding}
         actions={<>
           <label className="field">Club<select value={club} onChange={(e) => nav(`/team/${enc(e.target.value)}`)}>{(meta.data?.clubs ?? [club]).map((c) => <option key={c}>{c}</option>)}</select></label>
-          <label className="check"><input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} />Played this season only</label>
+          <label className="check"><input type="checkbox" checked={active} onChange={(e) => set({ active: e.target.checked })} />Played this season only</label>
         </>}>
         {s && <HeadStats items={[
-          { label: "Squad price", value: eur(s.market_value_m), note: `${s.players} of the ${s.players_in_db} in our data` },
+          { label: thin ? "Their price together" : "Squad price", value: eur(s.market_value_m), note: thin ? `${few} in our data, not the full squad` : `${s.players} of the ${s.players_in_db} in our data` },
           { label: "Worth on output", value: eur(s.performance_value_m), note: s.market_value_m > 0 ? `${pct((s.performance_value_m / s.market_value_m - 1) * 100)} against the price` : undefined },
-          { label: "Middle age", value: s.median_age?.toFixed(1) ?? "—", note: old && `Oldest: ${surname(sOf(old, "player"))}, ${ageOf(old.age_clean)}` },
+          { label: "Median age", value: s.median_age?.toFixed(1) ?? "—", note: old && `Oldest: ${surname(sOf(old, "player"))}, ${ageOf(old.age_clean)}` },
           { label: "Priced above fair", value: s.above_band, note: `${s.below_band} below fair, ${s.players - s.above_band - s.below_band} in range` },
         ]} />}
       </PageHeader>
@@ -55,34 +60,34 @@ export default function Team() {
       {d && rows.length > 0 && (
         <Busy on={res.loading}>
           <div className="split-2-1">
-            <PlotCard title="The squad on the pitch" question="Each position's most expensive players first." note={cover(rows)} hook={`${club}'s ${eur(s!.market_value_m)} squad, position by position`} from="Transfermarkt" asOf={dates.values} path={path}
+            <PlotCard id="pitch" noShare={thin} title={thin ? "The players we have" : "The squad on the pitch"} question="Each position's most expensive players first." note={thin ? "Positions are each player's main one on Transfermarkt." : cover(rows)} hook={`${club}'s ${eur(s!.market_value_m)} squad, position by position`} from="Transfermarkt" asOf={dates.values} path={path}
               draw={(p) => <PitchMap mode="squad" players={rows.map((r) => ({ name: sOf(r, "player"), value: nOf(r, "actual_value_m"), slot: sOf(r, "tm_sub_position") || POS_SLOT[sOf(r, "pos_clean")], sub: `${posName(r.pos_clean)}, ${ageOf(r.age_clean)}` }))} onPick={open} {...p} />} />
             <div className="stack">
-              {widest && <PlotCard title="Price v output" question={`Widest gap: ${widest.name.toLowerCase()}, ${eur(Math.abs(widest.a - widest.b))} ${widest.a > widest.b ? "above" : "below"} what the output suggests.`}
+              {widest && !thin && <PlotCard id="units" title="Price v output" question={`Widest gap: ${widest.name.toLowerCase()}, ${eur(Math.abs(widest.a - widest.b))} ${widest.a > widest.b ? "above" : "below"} what the output suggests.`}
                 hook={`${club}'s ${widest.name.toLowerCase()} costs ${eur(widest.a)}. The model says ${eur(widest.b)}`} from={PRICES} asOf={dates.values} path={path} draw={(p) => <Dumbbell log={false} rows={units} aLabel="Market price" bLabel="Model price" {...p} />} />}
               <Movers rows={rows} />
             </div>
           </div>
-          <PlotCard title="Where the money sits" question={`${names(top3)} ${top3.length > 1 ? "hold" : "holds"} ${share3}% of the squad's price.`} hook={`${share3}% of ${club}'s squad value sits in ${plural(top3.length, "player")}`} from={PRICES} asOf={dates.values} path={path}
-            draw={(p) => <Treemap items={priced.map((r) => ({ name: sOf(r, "player"), group: UNITS[unitOf(r)], value: nOf(r, "actual_value_m")!, tone: (nOf(r, "outside_band") ?? 0) as -1 | 0 | 1, sub: `${posName(r.pos_clean)}, ${ageOf(r.age_clean)}` }))} onPick={open} {...p} />} />
-          <div className="grid wide even">
-            {over && <PlotCard title="Who is overpriced, who is a bargain" question={`${sOf(over, "player")} costs ${eur(over.actual_value_m)}; the model says ${eur(over.predicted_value_m)}.`} hook={`${sOf(over, "player")} costs ${eur(over.actual_value_m)}. The model says ${eur(over.predicted_value_m)}`} from={PRICES} asOf={dates.values} path={path}
+          {!thin && <PlotCard id="money" title="Where the money sits" question={`${names(top3)} ${top3.length > 1 ? "hold" : "holds"} ${share3}% of the squad's price.`} hook={`${share3}% of ${club}'s squad value sits in ${plural(top3.length, "player")}`} from={PRICES} asOf={dates.values} path={path}
+            draw={(p) => <Treemap items={priced.map((r) => ({ name: sOf(r, "player"), group: UNITS[unitOf(r)], value: nOf(r, "actual_value_m")!, tone: (nOf(r, "outside_band") ?? 0) as -1 | 0 | 1, sub: `${posName(r.pos_clean)}, ${ageOf(r.age_clean)}` }))} onPick={open} {...p} />} />}
+          <div className={thin ? "stack" : "grid wide even"}>
+            {over && <PlotCard id="players" title="Who is overpriced, who is a bargain" question={`${sOf(over, "player")} costs ${eur(over.actual_value_m)}; the model says ${eur(over.predicted_value_m)}.`} hook={`${sOf(over, "player")} costs ${eur(over.actual_value_m)}. The model says ${eur(over.predicted_value_m)}`} from={PRICES} asOf={dates.values} path={path}
               draw={(p) => <LabelledScatter points={priced.map((r) => ({ name: sOf(r, "player"), sub: `${posName(r.pos_clean)}, ${ageOf(r.age_clean)}`, x: nOf(r, "predicted_value_m")!, y: nOf(r, "actual_value_m")!, tone: toneOf(r) }))} labels={[...new Set([byGap[byGap.length - 1], byGap[0], ...top.slice(0, 5), byGap[byGap.length - 2], byGap[1]].filter(Boolean).map((r) => sOf(r, "player")))]}
                 diagonal="Fair price" sides={["Overpriced", "Underpriced"]} toneLabels={{ under: "Below fair range", fair: "Fair", over: "Above fair range" }} xLabel="Model price" yLabel="Market price" xFormat={eurTick} yFormat={eurTick} onPick={open} {...p} />} />}
-            <PlotCard title="How old is each part of the team?" question={`${prime} of ${aged.length} are in the usual peak years, 24 to 28.`} hook={`${prime} of ${club}'s ${aged.length} players are in their peak years`} from="Transfermarkt" asOf={dates.values} path={path}
-              draw={(p) => <Swarm rows={ORDER.filter((u) => aged.some((r) => unitOf(r) === u)).map((u) => UNITS[u])} band={{ from: 24, to: 29, label: "Peak years" }} points={aged.map((r) => ({ player: sOf(r, "player"), x: nOf(r, "age_clean")!, size: nOf(r, "actual_value_m"), row: UNITS[unitOf(r)], note: posName(r.pos_clean) }))} xLabel="Age" tipFormat={(v) => String(Math.floor(v))} sizeLabel="market price" sizeFormat={eur} onPick={open} {...p} />} />
+            {!thin && <PlotCard id="ages" title="How old is each part of the team?" question={`${prime} of ${aged.length} are in the usual peak years, 24 to 28.`} hook={`${prime} of ${club}'s ${aged.length} players are in their peak years`} from="Transfermarkt" asOf={dates.values} path={path}
+              draw={(p) => <Swarm rows={ORDER.filter((u) => aged.some((r) => unitOf(r) === u)).map((u) => UNITS[u])} band={{ from: 24, to: 29, label: "Peak years" }} points={aged.map((r) => ({ player: sOf(r, "player"), x: nOf(r, "age_clean")!, size: nOf(r, "actual_value_m"), row: UNITS[unitOf(r)], note: posName(r.pos_clean) }))} xLabel="Age" tipFormat={(v) => String(Math.floor(v))} sizeLabel="market price" sizeFormat={eur} onPick={open} {...p} />} />}
           </div>
-          {known.length >= 0.6 * rows.length ? (
-            <PlotCard title="Whose contract ends first?" question={soon ? `${soon === 1 ? "One has" : `${soon} have`} less than two years left.` : "Nobody has less than two years left."} hook={`${sOf(known[0], "player")} has ${nOf(known[0], "contract_years_left")!.toFixed(1)} years left at ${club}`} from="Transfermarkt" asOf={dates.values} path={path}
-              note={unknown.length ? `Not known: ${names(unknown)}.` : undefined} draw={(p) => <ContractRunway rows={(p.width ? known.slice(0, 8) : known).map((r) => ({ name: sOf(r, "player"), years: nOf(r, "contract_years_left")!, age: nOf(r, "age_clean") }))} onPick={open} {...p} />} />
+          {thin ? null : known.length >= 0.6 * rows.length ? (
+            <PlotCard id="contracts" noShare title={`Contract length, as recorded in ${dates.month}`} question={`${soon ? `${soon === 1 ? "One player had" : `${soon} players had`} less than two years left` : "Nobody had less than two years left"} on the contracts we have. Deals signed since aren't included.`} hook="" from="Transfermarkt" asOf={dates.values} path={path}
+              note={unknown.length ? `Not known: ${names(unknown)}.` : undefined} draw={(p) => <ContractRunway rows={known.map((r) => ({ name: sOf(r, "player"), years: nOf(r, "contract_years_left")!, age: nOf(r, "age_clean") }))} onPick={open} {...p} />} />
           ) : (
-            <ChartCard title="Contracts" question={known.length ? `Contract dates are known for ${known.length} of ${plural(rows.length, "player")}, too few to draw.` : `No contract dates are known for ${club}.`}>
+            <ChartCard title={`Contracts, as recorded in ${dates.month}`} question={known.length ? `Contract dates are known for ${known.length} of ${plural(rows.length, "player")}, too few to draw.` : `No contract dates are known for ${club}.`}>
               {known.length > 0 && <ul className="plain">{known.map((r) => <li key={sOf(r, "player")}><Link to={`/player/${enc(sOf(r, "player"))}`}>{sOf(r, "player")}</Link> {nOf(r, "contract_years_left")!.toFixed(1)} years</li>)}</ul>}
             </ChartCard>
           )}
           <section className="card">
-            <div className="chart-head"><h2>Everyone</h2><button type="button" className="btn-sm" onClick={() => downloadCsv(rows, COLS, `stattrick_team_${club}.csv`)}>Download CSV</button></div>
-            <DataTable rows={rows} cols={COLS} hidden={["status_premium_m", "min"]} headers={{ min: "Career minutes" }} phoneCols={["player", "actual_value_m", "predicted_value_m", "forecast_change_pct"]} signed={["status_premium_m", "edge_z", "forecast_change_pct"]} bars={{ edge_z: 3 }} initialSort={{ col: "actual_value_m", dir: "desc" }} caption={`${club} squad`} />
+            <div className="chart-head"><h2>{thin ? "The players we have" : "Everyone"}</h2><button type="button" className="btn-sm" onClick={() => downloadCsv(rows, COLS, `stattrick_team_${club}.csv`)}>Download CSV</button></div>
+            <DataTable rows={rows} cols={COLS} hidden={["status_premium_m", "min"]} phoneCols={["player", "actual_value_m", "predicted_value_m", "forecast_change_pct"]} signed={["status_premium_m", "edge_z", "forecast_change_pct"]} bars={{ edge_z: 3 }} initialSort={{ col: "actual_value_m", dir: "desc" }} caption={`${club} squad`} />
           </section>
         </Busy>
       )}

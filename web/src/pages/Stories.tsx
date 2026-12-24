@@ -22,7 +22,7 @@ const openText = (s: Story) => OPEN.find(([p]) => s.link.startsWith(p))?.[1] ?? 
 function remix(s: Story): string {
   const q = s.players.map((p) => `player=${enc(p)}`).join("&");
   if (!q) return "/studio";
-  return `/studio?${q}&${s.chart.type === "butterfly" ? "chart=butterfly" : s.chart.type === "value" ? "chart=value" : s.chart.type === "scatter" ? "stat=xg_per90&stat=gls_per90&chart=scatter" : "chart=pizza"}`;
+  return `/studio?${q}&${s.chart.type === "butterfly" ? "chart=butterfly" : s.chart.type === "value" ? "chart=value" : s.chart.type === "scatter" ? "stat=xg_per90&stat=gls_per90&chart=scatter" : "chart=pizza"}&shared=1`;
 }
 
 function table({ chart: c }: Story): { rows: Row[]; cols: string[]; headers: Record<string, string> } {

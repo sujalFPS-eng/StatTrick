@@ -76,10 +76,12 @@ interface TProps {
   x: number; y: number; children: ReactNode; size?: number; weight?: number; anchor?: "start" | "middle" | "end"; fill?: string;
   /** Outline in the surface colour, for text over marks. */
   halo?: string;
+  /** Opacity; pass c.reveal for numbers. */
+  o?: number;
 }
 /** Text centred on y (dy, not dominant-baseline: that one is lost in some SVG-to-image paths). */
-export function T({ x, y, children, size = 12, weight = 400, anchor = "start", fill, halo }: TProps) {
-  return <text x={x} y={y} dy=".35em" fontSize={size} fontWeight={weight} textAnchor={anchor} fill={fill}
+export function T({ x, y, children, size = 12, weight = 400, anchor = "start", fill, halo, o = 1 }: TProps) {
+  return <text x={x} y={y} dy=".35em" fontSize={size} fontWeight={weight} textAnchor={anchor} fill={fill} opacity={o < 1 ? o : undefined}
                {...(halo && { stroke: halo, strokeWidth: 4, strokeLinejoin: "round" as const, paintOrder: "stroke" })}>{children}</text>;
 }
 

@@ -5,14 +5,16 @@ import { clipType, record } from "./record";
 import type { ShareSpec } from "./types";
 
 export interface StudioProps { spec: ShareSpec; onClose: () => void }
-const END_LINE = "Make your own chart: StatTrick";
+const END_LINE = "Make your own chart: StatTrick", KEPT = "stattrick.endline";
+const keptLine = () => { try { return localStorage.getItem(KEPT) ?? END_LINE; } catch { return END_LINE; } };
+const keepLine = (s: string) => { try { if (s === END_LINE) localStorage.removeItem(KEPT); else localStorage.setItem(KEPT, s); } catch { /* private mode */ } };
 const slug = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 50) || "chart";
 const size = (b: number) => (b > 1e6 ? `${(b / 1e6).toFixed(1)} MB` : `${Math.round(b / 1000)} KB`);
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** Turns any chart into a vertical still or a six-second clip. What the preview shows is exactly what is saved. */
 export default function ShareStudio({ spec, onClose }: StudioProps) {
-  const [hook, setHook] = useState(spec.hook), [endLine, setEndLine] = useState(END_LINE);
+  const [hook, setHook] = useState(spec.hook), [endLine, setEndLine] = useState(keptLine);
   const [theme, setTheme] = useState<Theme>("light"), [format, setFormat] = useState<"image" | "clip">("image");
   const [scene, setScene] = useState<Scene | null>(null), [moving, setMoving] = useState(false);
   const [busy, setBusy] = useState<null | number>(null), [err, setErr] = useState<string | null>(null), [link, setLink] = useState("");
@@ -114,7 +116,8 @@ export default function ShareStudio({ spec, onClose }: StudioProps) {
           {hook !== spec.hook && <button type="button" className="btn-sm" disabled={working} onClick={() => setHook(spec.hook)}>Back to the original hook</button>}
           {scene?.hookCut && <p className="small neg">Long hook: shorten it so it reads at a glance.</p>}
           <label className="field">End line
-            <input type="text" maxLength={60} value={endLine} disabled={working} onChange={(e) => setEndLine(e.target.value)} />
+            <input type="text" maxLength={60} value={endLine} disabled={working} onChange={(e) => { setEndLine(e.target.value); keepLine(e.target.value); }} />
+            <span className="small muted" style={{ fontWeight: 400 }}>Put your web address here. It stays for the next chart.{endLine !== END_LINE && <> <button type="button" className="link-btn" disabled={working} onClick={() => { setEndLine(END_LINE); keepLine(END_LINE); }}>Use the standard line</button></>}</span>
           </label>
           <div className="share-choices">
             {choice<Theme>("Look", theme, setTheme, [["light", "Light"], ["night", "Night"]])}

@@ -17,6 +17,8 @@ export interface Meta {
   llm?: boolean;
   /** Games the season stats cover at most; null without race data. */
   stats_rounds: Num;
+  /** Where the match data starts, "2021-2022". */
+  stats_since?: string | null; contracts_as_of?: string | null;
   /** ISO date of the newest market value. */
   values_as_of: string | null;
 }
@@ -37,6 +39,8 @@ export interface PlayerDetail {
   /** The model's log contributions: expm1 of their sum is predicted_value_m. */
   why: Why | null;
   current_season: string | null;
+  /** Minutes behind the detailed stats (carries, tackles, aerials…); under 450 they are left blank. */
+  detail_minutes?: Num; detail_min_required?: number;
 }
 export interface StatPair { stat: string; target: number; clone: number }
 export interface Clone {
@@ -47,9 +51,11 @@ export interface Clone {
 export interface Fit { fit_score: Num; archetype: string; tier: string; target_squad: string; position_group?: string }
 export interface ValueHistory { points: { date: string; value_m: Num }[]; forecast: Record<string, Num | string> }
 export interface Screener { rank_by: string; matched: number; combined_edge_m: number; median_age: Num; rows: Row[] }
-export interface Replace { club: string; max_value: number; rank_by?: string; rows: Row[] }
+export interface Replace { club: string; max_value: number; rank_by?: string; /** The target has too few detailed minutes for a reliable match. */ thin?: boolean; rows: Row[] }
 export interface Compare {
   basis_position: string;
+  /** false for a goalkeeper beside an outfield player. */
+  comparable?: boolean;
   players: Row[];
   radar: { stats: string[]; percentiles: Record<string, number[]>; dropped: string[] };
   /** Every per-90 stat, each player against the first player's position; null = not recorded or not comparable. */
@@ -61,9 +67,10 @@ export interface Gap {
 }
 /** gap: standard deviations below target (negative = above it). */
 export interface GapMetric { pos_group: "GK" | "DEF" | "MID" | "ATT"; metric: string; gap: number; club_z: number; target_z: number; club_value: number; peer_mean: number }
-export interface Gaps { club: string; status: "ok" | "no_gaps" | "no_profile"; gaps: Gap[]; metrics: GapMetric[]; smallest_surplus?: { pos_group: string; metric: string; sd: number } }
+export interface Gaps { club: string; /** Under 11 players in the data: no verdict on the squad. */ thin?: boolean; players?: number; basis_note?: string | null; status: "ok" | "no_gaps" | "no_profile" | "thin"; gaps: Gap[]; metrics: GapMetric[]; smallest_surplus?: { pos_group: string; metric: string; sd: number } }
 export interface Team {
   club: string;
+  thin?: boolean;
   summary: { players: number; players_in_db: number; market_value_m: number; performance_value_m: number; median_age: Num;
     contracts_ending_within_year: number; contracts_unknown: number; above_band: number; below_band: number };
   rows: Row[];
@@ -106,19 +113,20 @@ export interface Loadable<T> { data: T | null; error: string | null; loading: bo
 /** Fetch a URL (null = don't fetch yet). Responses are cached for the session. While a new URL loads, `data`
  *  stays on the last answer: draw from data (dimmed with <Busy>), and show a Skeleton only when there is none. */
 export function useApi<T>(u: string | null): Loadable<T> {
-  const [state, setState] = useState<Omit<Loadable<T>, "retry">>({ data: null, error: null, loading: !!u });
+  const [state, setState] = useState<{ data: T | null; error: string | null; at: string | null }>({ data: null, error: null, at: null });
   const [tries, setTries] = useState(0);
-  const retry = useCallback(() => setTries((n) => n + 1), []);
+  const retry = useCallback(() => { setState((s) => ({ ...s, error: null, at: null })); setTries((n) => n + 1); }, []);
   useEffect(() => {
-    if (!u) { setState({ data: null, error: null, loading: false }); return; }
+    if (!u) { setState({ data: null, error: null, at: null }); return; }
     let live = true;
-    setState((s) => ({ data: s.data, error: null, loading: true }));
     getJson<T>(u)
-      .then((data) => live && setState({ data, error: null, loading: false }))
-      .catch((e: Error) => live && setState({ data: null, error: e.message, loading: false }));
+      .then((data) => live && setState({ data, error: null, at: u }))
+      .catch((e: Error) => live && setState({ data: null, error: e.message, at: u }));
     return () => { live = false; };
   }, [u, tries]);
-  return { ...state, retry };
+  // true from the very render in which the URL changes: `data` is then still the last answer
+  const loading = !!u && state.at !== u;
+  return { data: state.data, error: loading ? null : state.error, loading, retry };
 }
 
 /** The value once it has stopped changing for `ms`: keeps a dragged slider from sending a request per step. */
@@ -137,18 +145,30 @@ export async function postJson<T>(path: string, body: unknown): Promise<T> {
   return r.json() as Promise<T>;
 }
 
-export type ChartType = "bar" | "radar" | "percentile" | "scatter" | "line" | "pizza" | "swarm" | "butterfly" | "value";
-export interface StudioSpec { players: string[]; stats: string[]; chart: ChartType; notes: string[]; source: "rules" | "gemini" }
+export type ChartType = "bar" | "radar" | "percentile" | "scatter" | "line" | "pizza" | "swarm" | "butterfly" | "value" | "top";
+export interface StudioSpec { players: string[]; stats: string[]; chart: ChartType; notes: string[]; source: "rules" | "gemini";
+  /** Names the parser wasn't sure about, with the players it could be. */
+  suggestions?: { typed: string; options: string[]; picked: string | null }[];
+  top?: TopSpec | null;
+}
+export interface TopSpec { stat: string; basis: "season" | "per90"; limit: number; position: string[]; league: string | null; club: string | null; under_age: number | null }
 export interface StudioData {
   /** May differ from the chart asked for when the player count didn't suit it; `notes` says so. */
   chart: ChartType; players: string[]; stats: string[]; notes: string[];
   rows?: { player: string; squad: string; pos_clean: string; values: Record<string, number | null>; percentiles: Record<string, number | null> }[];
+  /** false when a goalkeeper stands beside an outfield player: no percentiles then. */
+  comparable?: boolean;
   basis_position?: string;
   /** scatter: x and y. swarm: x only. */
   points?: { player: string; squad: string; pos_clean: string; x: number; y?: number }[];
   positions?: string[];
   /** line: points carry `season`. value: points carry `date`. */
   series?: { player: string; points: { season?: string; date?: string; value: number | null }[] }[];
+}
+/** chart=top: one ranked list. `title` is its finding. */
+export interface TopData {
+  chart: "top"; players: string[]; stats: string[]; title: string; stat_label: string; source?: string | null; basis: "season" | "per90"; notes: string[];
+  rows: { player: string; squad: string; league: string | null; pos_clean: string | null; value: number; minutes?: Num; linked: boolean }[];
 }
 export interface NewsItem { title: string; link: string; source: string; published: string | null; summary: string; players?: string[] }
 export interface NewsFeed { items: NewsItem[]; sources: string[] }

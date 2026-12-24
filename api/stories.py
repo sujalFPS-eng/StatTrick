@@ -15,7 +15,7 @@ from urllib.parse import quote, urlencode
 import pandas as pd
 
 from api import services
-from api.services import _num, _pct_str, stat_percentile
+from api.services import MIN_SQUAD, _num, stat_percentile
 from api.store import DataStore, to_records
 from api.studio import default_stats
 
@@ -23,7 +23,7 @@ log = logging.getLogger("stattrick.api")
 
 MIN_MINUTES = 900              # career minutes behind any player story
 MIN_ADV_SHARE = 0.2            # share of those minutes with detailed stats
-MIN_SQUAD = 11                 # players with minutes this season, for club stories
+SCREENER_MINUTES = 1500        # the Screener's default
 BIG_PRICE_M = 50.0
 STARS = 12
 CLONE_MAX_PRICE = 0.4          # a cheap clone costs at most this share of the star's price
@@ -62,7 +62,7 @@ def _priced_elsewhere(r) -> str | None:
 
 def _story(kind: str, hook: str, detail: str, players: list[str], chart: dict, link: str, as_of: str | None,
            club: str | None = None, caveat: str | None = None, key: str | None = None) -> dict:
-    ident = "-".join([kind, *(services.name_key(x).replace(" ", "-") for x in ([key] if key else players[:2] or [club or ""]) if x)])
+    ident = "-".join([kind, *(services.search_key(x).replace(" ", "-") for x in ([key] if key else players[:2] or [club or ""]) if x)])
     return {"id": ident, "kind": kind, "hook": hook, "detail": detail, "players": players, "club": club,
             "chart": chart, "link": link, "caveat": caveat, "as_of": as_of}
 
@@ -90,14 +90,18 @@ def _price_rows(df: pd.DataFrame) -> dict:
 
 
 def _underpriced_u23(store, pool, as_of):
-    u = pool[(_num(pool["age_clean"]) < 23) & (pool["outside_band"] == 1)].sort_values("edge_z", ascending=False)
-    if u.empty:
+    """The Screener's own list and order, so the page and the video name the same player."""
+    if not {"age_clean", "outside_band", "edge_z", "pred_value_low_m"} <= set(store.players.columns):
         return None
+    names = [r["player"] for r in services.screener(store, max_age=22.99, min_minutes=SCREENER_MINUTES, limit=5)["rows"]]
+    if not names:
+        return None
+    u = store.players.set_index("player", drop=False).loc[names]
     r = u.iloc[0]
     return _story("underpriced_u23", f"The model prices {r['player']} at {eur(r['predicted_value_m'])}. The market says {eur(r['actual_value_m'])}.",
-                  f"Age {int(r['age_clean'])}, {_club(r['squad'])}. The model's fair range starts at {eur(r['pred_value_low_m'])}: "
-                  "no other under-23 with this much data sits further below theirs.",
-                  [r["player"]], _price_rows(u.head(5)), _player_url(r["player"]), as_of, caveat=_priced_elsewhere(r))
+                  f"Age {int(r['age_clean'])}, {_club(r['squad'])}. The model's fair range starts at {eur(r['pred_value_low_m'])}. Of the under-23s "
+                  f"with {SCREENER_MINUTES:,}+ league minutes since 2021-22, nobody has a bigger gap score.",
+                  [r["player"]], _price_rows(u), _player_url(r["player"]), as_of, caveat=_priced_elsewhere(r))
 
 
 def _big_price_gap(store, pool, as_of):
@@ -132,7 +136,7 @@ def _finishing(store, pool, as_of):
     r = r.assign(d=r["y"] - r["x"]).sort_values("d", ascending=False)
     if len(r) < 20:
         return []
-    link = services._name_linker(store.players["player"])
+    link = services._name_linker(store.players["player"], store.names)
     when = _season_date(store)
     chart_pool = pd.concat([r.head(3), r.tail(3), r.sort_values("y", ascending=False).head(40)]).drop_duplicates("player_name")
     chart_pool["player_name"] = [link(n) or n for n in chart_pool["player_name"]]
@@ -164,10 +168,9 @@ def _clone(store, pool, as_of):
     age = dict(zip(pool["player"], _num(pool["age_clean"]))) if "age_clean" in pool.columns else {}
     best = None
     for star in pool.sort_values("actual_value_m", ascending=False)["player"].head(STARS):
-        res = store.sim_engine.find_similar_players(star, top_n=40, same_position=True)
-        if not isinstance(res, pd.DataFrame) or res.empty:
+        res = services.similar(store, star, 40, same_position=True, active_only=True).rename(columns={"player": "Player", "similarity": "sim"})
+        if res.empty:
             continue
-        res = res.assign(sim=_pct_str(res["Similarity Score"]))
         res = res[res["Player"].map(lambda p, s=star: price.get(p, 1e9) <= CLONE_MAX_PRICE * price[s] and age.get(p, 0) < CLONE_MAX_AGE) & (res["sim"] >= CLONE_MIN_SIMILARITY)]
         if len(res) and (best is None or res["sim"].max() > best[2]):
             top = res.sort_values("sim", ascending=False).iloc[0]
