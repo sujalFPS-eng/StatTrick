@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { call, CallError, type Account, type FriendRow } from "../lib/account";
-import { minute } from "../lib/curler";
+import { ORDER } from "../lib/games";
 
-const todayText = (m: string | null) => (m === null ? "Not yet" : m.endsWith("g") ? `⚽ ${minute(m.length)}'` : "Not found");
+const todayText = (r: FriendRow) => (r.games ? <>{r.today} <small className="muted">{r.games} of {ORDER.length} games</small></> : <span className="muted">Not yet</span>);
 
 interface Props {
   account: Account | null; today: string;
@@ -43,7 +43,7 @@ export default function Friends({ account, today, synced, invite, onInviteDone, 
   const act = async (f: () => Promise<string>) => { if (busy) return; setBusy(true); setErr(""); setSaid(""); try { setSaid(await f()); } catch (e) { fail(e); } finally { setBusy(false); } };
   const add = (c: string) => act(async () => { const r = await call<{ name: string }>("/game/friends", account.token, { code: c }); setCode(""); if (c === invite) onInviteDone(); await read(); return `${r.name} is now your friend.`; });
   const share = () => act(async () => {
-    const text = `Play Curler with me, the daily guess-the-player game. My friend code is ${account.code}`;
+    const text = `Play the daily football games on StatTrick with me. My friend code is ${account.code}`;
     if (matchMedia("(pointer: coarse)").matches && navigator.share) { try { await navigator.share({ text, url: link }); return ""; } catch (e) { if ((e as Error).name === "AbortError") return ""; } }
     try { await navigator.clipboard.writeText(`${text}\n${link}`); return "Invite copied. Paste it in a chat."; } catch { return `Send them this link: ${link}`; }
   });
@@ -58,12 +58,12 @@ export default function Friends({ account, today, synced, invite, onInviteDone, 
           <tbody>{rows.map((r, i) => (
             <tr key={r.name} className={r.me ? "me" : ""}>
               <td><b>{i + 1}</b> {r.name}{r.me && " (you)"}{!r.me && <button type="button" className="icon-btn" aria-label={`Remove ${r.name}`} onClick={() => setLeaving(r.name)}>✕</button>}</td>
-              <td>{todayText(r.today)}</td><td className="num">{r.week}</td><td className="num">{r.total.toLocaleString("en-GB")}</td>
+              <td>{todayText(r)}</td><td className="num">{r.week}</td><td className="num">{r.total.toLocaleString("en-GB")}</td>
             </tr>))}</tbody>
         </table>
       )}
       {leaving && <div className="notice">Remove {leaving}? You'll no longer see each other's scores. <button type="button" className="link-btn" disabled={busy} onClick={() => remove(leaving)}>Remove</button> <button type="button" className="link-btn" onClick={() => setLeaving(null)}>Keep</button></div>}
-      {rows?.length === 1 && <p className="muted">No friends here yet. Send your invite, or type a friend's code. This week counts daily puzzles from Monday to Sunday.</p>}
+      {rows?.length === 1 && <p className="muted">No friends here yet. Send your invite, or type a friend's code. This week counts the daily games from Monday to Sunday.</p>}
       <div className="curl-add">
         <button type="button" className="btn" disabled={busy} onClick={share}>Invite a friend</button>
         <form onSubmit={(e) => { e.preventDefault(); if (code.trim()) void add(code); }}>

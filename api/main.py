@@ -12,7 +12,7 @@ import os
 import threading
 from contextlib import asynccontextmanager
 from datetime import date
-from typing import Annotated
+from typing import Annotated, Literal
 
 from api import live_data
 
@@ -24,7 +24,7 @@ from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
 from fastapi.middleware.gzip import GZipMiddleware  # noqa: E402
 from sqlalchemy.exc import SQLAlchemyError  # noqa: E402
 
-from api import accounts, game, news, services, stories, studio  # noqa: E402
+from api import accounts, daily, game, news, services, stories, studio  # noqa: E402
 from api.store import DataStore, get_store  # noqa: E402
 
 log = logging.getLogger("stattrick.api")
@@ -211,7 +211,33 @@ def game_turn(body: GameTurn):
     return _guard(game.turn, body.date, body.turn, body.guess)
 
 
-# -- Curler accounts and friends (guests never call these) -----------------------------------------------
+# -- The other daily games -----------------------------------------------------------------------------
+@app.get("/game/daily/calendar")
+def daily_calendar():
+    return daily.calendar()
+
+
+@app.get("/game/daily/deck")
+def daily_deck():
+    return daily.deck()
+
+
+@app.get("/game/daily/sheet/check")
+def sheet_check(date: Annotated[str, Query(pattern=daily.DAY)], square: Annotated[int, Query(ge=0, le=8)], guess: int):
+    return _guard(daily.check, date, square, guess)
+
+
+@app.get("/game/daily/sheet/solutions")
+def sheet_solutions(date: Annotated[str, Query(pattern=daily.DAY)]):
+    return _guard(daily.solutions, date)
+
+
+@app.get("/game/daily/{which}")
+def daily_puzzle(which: Literal["duel", "four", "sheet"], date: Annotated[str, Query(pattern=daily.DAY)]):
+    return _guard(daily.puzzle, which, date)
+
+
+# -- Accounts and friends (guests never call these) -----------------------------------------------
 Token = Annotated[str | None, Header(alias="X-Curler-Token", max_length=100)]
 Password = Annotated[str, Field(max_length=200)]
 
@@ -226,8 +252,14 @@ class GameResult(BaseModel):
     daily: bool
 
 
+class PlayResult(BaseModel):
+    marks: str = Field(pattern=daily.MARKS)
+    daily: bool
+
+
 class Results(BaseModel):
     results: dict[Annotated[str, Field(pattern=game.KEY)], GameResult] = Field(max_length=5000)
+    plays: dict[Annotated[str, Field(pattern=daily.KEY)], PlayResult] = Field(default={}, max_length=5000)
 
 
 class FriendCode(BaseModel):
@@ -248,7 +280,7 @@ def _account(fn, *args):
     except accounts.Refused as e:
         raise HTTPException(status_code=e.status, detail=str(e)) from e
     except SQLAlchemyError as e:
-        log.exception("Curler accounts: database error")
+        log.exception("Game accounts: database error")
         raise HTTPException(status_code=503, detail="We can't reach accounts right now. Your game is saved on this device.") from e
 
 
@@ -278,7 +310,7 @@ def game_close(body: Closing, token: Token = None):
 
 @app.post("/game/results")
 def game_results(body: Results, token: Token = None):
-    return _account(accounts.sync, token, {k: r.model_dump() for k, r in body.results.items()})
+    return _account(accounts.sync, token, {k: r.model_dump() for k, r in body.results.items()}, {k: r.model_dump() for k, r in body.plays.items()})
 
 
 @app.get("/game/friends")

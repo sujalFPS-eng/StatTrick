@@ -25,7 +25,7 @@ export default function Home() {
       </section>
 
       <div className="home-now">
-        <Now place={PLACES.play} tone="pitch" kicker="Daily game" title="Name today's mystery player" text="You see one career drawn as a line. A new player every day." go="Play Curler" />
+        <Now place={PLACES.play} tone="pitch" kicker="Daily games" title="Four quick games, new every day" text="Name the mystery player, sort the squad, fill the grid. Legends included." go="Play" />
         <Now place={PLACES.race} tone="night" kicker="Ballon d'Or race" title={first ? `${first.stattrick_player ?? first.player_name} is in front` : race.loading ? null : "Who is having the best season?"} text={next?.length ? `${next.join(" and ")} ${next.length > 1 ? "are" : "is"} next in our ranking of the season so far.` : "Our ranking of the season so far."} go="See the race" />
         <Now place={PLACES.stories} to={top && `/stories?story=${enc(top.id)}`} tone="orange" kicker="Story from the numbers" title={top ? top.hook : story.loading ? null : "What do the numbers say this week?"} text={`${story.data && story.data.stories.length > 1 ? `One of ${story.data.stories.length} stories` : "Stories"} you can save as a picture or a clip.`} go="Read it" />
       </div>

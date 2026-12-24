@@ -1,9 +1,9 @@
-/* A Curler account: who is logged in on this browser, and the calls that need it. Guests never use this file. */
+/* An account for the games: who is logged in on this browser, and the calls that need it. Guests never use this file. */
 import { API_URL } from "./api";
 import type { Result, Save } from "./curler";
 
 export interface Account { token: string; name: string; /** What a friend types to add you. */ code: string }
-export interface FriendRow { name: string; me: boolean; today: string | null; week: number; total: number; found: number; played: number }
+export interface FriendRow { name: string; me: boolean; /** Points today, and how many of today's games are finished. */ today: number; games: number; week: number; total: number }
 
 const KEY = "stattrick.curler.account";
 export function loadAccount(): Account | null {

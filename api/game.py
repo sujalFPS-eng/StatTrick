@@ -69,11 +69,14 @@ def number(day: str) -> int | None:
 def clues(p: dict) -> list[dict]:
     """The six clues, vaguest first. A fact we don't have is null and the page leaves it out."""
     path = [s["club"] for s in p["stints"]]
+    # a legend has no market values: the career is drawn from years, games and goals
+    spells = [{k: s[k] for k in ("from", "to", "games", "goals")} for s in p["stints"]] if p.get("legend") else None
+    season = p["season"] or dict.fromkeys(("season", "games", "minutes", "goals", "assists"))
     return [
-        {"kind": "line", "points": p["points"], "moves": [s["from"] for s in p["stints"]], "position": p["position"], "group": p["group"]},
+        {"kind": "line", "points": p["points"], "moves": [s["from"] for s in p["stints"]], "position": p["position"], "group": p["group"], "spells": spells},
         {"kind": "honours", "country": p["country"], "trophies": p.get("trophies")},
         {"kind": "path", "clubs": [None if c == p["hidden"] else c for c in path]},
-        {"kind": "season", **p["season"], "caps": p["caps"], "intl_goals": p["goals"], "foot": p["foot"], "height": p["height"]},
+        {"kind": "season", **season, "caps": p["caps"], "intl_goals": p["goals"], "foot": p["foot"], "height": p["height"]},
         {"kind": "mates", "teammates": p.get("teammates") or [], "clubs": path},
         {"kind": "initials", "initials": p["initials"], "shirt": p.get("shirt")},
     ]
@@ -94,8 +97,10 @@ def puzzle(day: str) -> dict:
     return {"date": day, "number": number(day), "turns": TURNS, "clue": clues(_get(day))[0]}
 
 
-def _page(name: str) -> str | None:
+def _page(pid: int, name: str) -> str | None:
     """The name of their player page, if they have one. Never waits for the database."""
+    if pid < 0:                                 # a legend; someone playing now may have the same name
+        return None
     s = store_mod._store
     return s.find(name) if s is not None else None
 
@@ -117,9 +122,9 @@ def turn(day: str, n: int, guess: int | None) -> dict:
         g = _load(PLAYERS).get(str(guess))
         if g is None:
             raise NotFound("Unknown player in the game's list")
-        out["guess"] = {"id": guess, "name": g["name"], "page": _page(g["name"]), "points": g["points"], "chips": _chips(p, g)}
+        out["guess"] = {"id": guess, "name": g["name"], "page": _page(guess, g["name"]), "points": g["points"], "chips": _chips(p, g)}
     if right or n >= TURNS:
-        out["answer"] = {"id": p["id"], "name": p["name"], "page": _page(p["name"]), "clues": clues(p)}
+        out["answer"] = {"id": p["id"], "name": p["name"], "page": _page(p["id"], p["name"]), "clues": clues(p)}
     else:
         out["clue"] = clues(p)[n]
     return out

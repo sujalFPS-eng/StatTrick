@@ -2,13 +2,14 @@
 export const TURNS = 6;
 export const minute = (turn: number) => turn * 15;                    // turn 1 is the 15th minute, turn 6 the 90th
 
+export interface Spell { from: string; to: string; games: number; goals: number }
 export type Pt = [date: string, value: number];
-export interface LineClue { kind: "line"; points: Pt[]; moves: string[]; position: string; group: string }
+export interface LineClue { kind: "line"; points: Pt[]; moves: string[]; position: string; group: string; /** A legend: years, games and goals at each club, because there are no market prices. */ spells?: Spell[] | null }
 /** trophies: [competition, times won], biggest first; [] = none yet, null = not known. */
 export interface HonoursClue { kind: "honours"; country: string; trophies: [string, number][] | null }
 export interface PathClue { kind: "path"; clubs: (string | null)[] }
 export interface MatesClue { kind: "mates"; teammates: string[]; clubs: string[] }
-export interface SeasonClue { kind: "season"; season: string; games: number; minutes: number; goals: number; assists: number; caps: number; intl_goals: number; foot: string; height: number }
+export interface SeasonClue { kind: "season"; /** season to foot are null for a legend. */ season: string | null; games: number | null; minutes: number | null; goals: number | null; assists: number | null; caps: number; intl_goals: number; foot: string | null; height: number }
 export interface InitialsClue { kind: "initials"; initials: string; shirt: number | null }
 export type Clue = LineClue | HonoursClue | PathClue | MatesClue | SeasonClue | InitialsClue;
 /** date: the day, or the key of an extra puzzle ("x-…", which has no number). */

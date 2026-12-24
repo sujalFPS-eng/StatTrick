@@ -3,6 +3,8 @@ export { default as BubbleMap, type Bubble } from "./BubbleMap";
 export { default as Butterfly, type ButterflyRow } from "./Butterfly";
 export { default as CareerLine, ClueLines } from "./CareerLine";
 export { default as ContractRunway, type ContractRow } from "./ContractRunway";
+export { default as CareerSpells, type Spell } from "./CareerSpells";
+export { default as DuelCards } from "./DuelCards";
 export { default as Dumbbell, type DumbbellRow } from "./Dumbbell";
 export { default as FactorBars, FACTOR_LABELS, whyFactors, type Factor } from "./FactorBars";
 export { default as HeadlineBars, type HeadlineRow } from "./HeadlineBars";
