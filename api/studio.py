@@ -46,7 +46,7 @@ STAT_ALIASES = {
     "tkl_per90": ["tackles", "tackling", "tacklers", "tackler"],
     "int_per90": ["interceptions", "interception"],
     "clr_per90": ["clearances", "clearance"],
-    "blk_per90": ["blocks", "blocking"],
+    "blk_per90": ["blocks", "blocking", "shots blocked"],
     "aer_won_per90": ["headers won", "aerials", "aerial duels", "headers", "aerial"],
     "saves_per90": ["saves", "shot stopping"],
     "psxg_net_per90": ["psxg", "goals prevented"],
@@ -120,7 +120,7 @@ SEASON_OF = {"gls_per90": "goals", "ast_per90": "assists", "xg_per90": "xg", "xa
 LETTERS = {"GK": {"GK"}, "D": {"CB", "FULLBACK"}, "M": {"CDM", "CM", "CAM", "WINGER"}, "F": {"ST", "WINGER"}}
 STAT_NAMES = {"gls_per90": "goals", "ast_per90": "assists", "xg_per90": "expected goals", "xag_per90": "expected assists", "sh_per90": "shots",
               "sot_per90": "shots on target", "prgc_per90": "forward runs", "prgp_per90": "forward passes", "tkl_per90": "tackles",
-              "int_per90": "interceptions", "clr_per90": "clearances", "blk_per90": "blocks", "aer_won_per90": "headers won",
+              "int_per90": "interceptions", "clr_per90": "clearances", "blk_per90": "shots blocked", "aer_won_per90": "headers won",
               "saves_per90": "saves", "psxg_net_per90": "goals prevented", "actual_value_m": "market value"}
 
 

@@ -17,7 +17,7 @@ import time
 import numpy as np
 import pandas as pd
 
-from src.common import DATA_DIR, SURE_MATCHES, canon_club, name_key, read_json
+from src.common import DATA_DIR, FORECASTS_ON, SURE_MATCHES, canon_club, name_key, read_json
 
 log = logging.getLogger("stattrick.api")
 
@@ -145,7 +145,10 @@ def blank_thin_stats(df: pd.DataFrame, timeline: pd.DataFrame) -> pd.DataFrame:
 def date_forecasts(df: pd.DataFrame) -> pd.DataFrame:
     """Forecasts are made each June for the June after, but prices now update monthly. The change is counted from
     today's price, so it agrees with the price next to it, and a forecast made on a price that has since moved by
-    more than MAX_PRICE_DRIFT is dropped: it answers a question nobody is asking any more."""
+    more than MAX_PRICE_DRIFT is dropped: it answers a question nobody is asking any more.
+    While FORECASTS_ON is off, tables built before the switch lose their forecasts here."""
+    if not FORECASTS_ON:
+        return df.drop(columns=[c for c in df.columns if c.startswith("forecast_")])
     if not {"forecast_value_m", "forecast_base_value_m", "actual_value_m"} <= set(df.columns):
         return df
     price, base = pd.to_numeric(df["actual_value_m"], errors="coerce"), pd.to_numeric(df["forecast_base_value_m"], errors="coerce")

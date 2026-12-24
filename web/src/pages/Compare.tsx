@@ -1,5 +1,6 @@
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { enc, url, useApi, type Clone, type Compare as C, type PlayerDetail, type Row, type StudioData } from "../lib/api";
+import { live } from "../lib/flags";
 import { cell, eur, HINTS, label, posName, posPlural, short } from "../lib/format";
 import { statName } from "../lib/glossary";
 import { useUrlState } from "../lib/urlState";
@@ -11,7 +12,7 @@ import PageHeader, { SiblingTabs } from "../components/PageHeader";
 import { ageOf, clubOf, ENOUGH, flyRows, nOf, pizzaSlices, PlotCard, plural, PRICES, READ, SaveButton, score, sOf, STATS, useDates } from "../components/pages/bits";
 import { Busy, ErrorBox, Skeleton } from "../components/Status";
 
-const FACTS = ["age_clean", "min", "contract_years_left", "actual_value_m", "predicted_value_m", "forecast_value_m"];
+const FACTS = live(["age_clean", "min", "contract_years_left", "actual_value_m", "predicted_value_m", "forecast_value_m"]);
 const SEASON_STATS = ["gls_per90", "ast_per90", "xg_per90", "xag_per90", "sh_per90"], KEEPER_STATS = ["saves_per90", "psxg_net_per90"];
 /** The rows of a 3 or 4 player video grid: all 13 would be too small to read. */
 const VIDEO = ["gls_per90", "xg_per90", "ast_per90", "xag_per90", "prgp_per90", "prgc_per90", "tkl_per90", "int_per90"];

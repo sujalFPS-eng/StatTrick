@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { enc, getJson, url, type Compare, type Row } from "../lib/api";
+import { FORECASTS_ON, live } from "../lib/flags";
 import { eur, pct } from "../lib/format";
 import { useShortlist } from "../lib/shortlist";
 import { useUrlState } from "../lib/urlState";
@@ -10,7 +11,7 @@ import PageHeader from "../components/PageHeader";
 import { clubOf, HeadStats, nOf, PlotCard, plural, PRICES, sOf, useDates } from "../components/pages/bits";
 import { EmptyState, Skeleton } from "../components/Status";
 
-const COLS = ["player", "squad", "pos_clean", "age_clean", "contract_years_left", "actual_value_m", "predicted_value_m", "surplus_value_m", "forecast_value_m", "forecast_change_pct"];
+const COLS = live(["player", "squad", "pos_clean", "age_clean", "contract_years_left", "actual_value_m", "predicted_value_m", "surplus_value_m", "forecast_value_m", "forecast_change_pct"]);
 
 /** Full rows for every name. /compare takes four at a time; one bad batch costs only its own players. */
 function useRows(names: string[]) {
@@ -35,7 +36,7 @@ export default function Shortlist() {
   // a shared link carries its players: the visitor's own list stays as it is until they save these
   const theirs = [...new Set(sp.getAll("player"))].slice(0, 25), shared = theirs.length > 0, list = shared ? theirs : sl.list;
   const { rows, missing, done, retry } = useRows(list);
-  const [picked, setPicked] = useState<string[]>([]), [undo, setUndo] = useState<string[]>([]), { v, set } = useUrlState({ view: "forecast" }), view = v.view === "model" ? "model" : "forecast", setView = (view: string) => set({ view });
+  const [picked, setPicked] = useState<string[]>([]), [undo, setUndo] = useState<string[]>([]), { v, set } = useUrlState({ view: FORECASTS_ON ? "forecast" : "model" }), view = FORECASTS_ON && v.view !== "model" ? "forecast" : "model", setView = (view: string) => set({ view });
   const chosen = picked.filter((p) => list.includes(p)), sum = (k: string) => rows.reduce((t, r) => t + (nOf(r, k) ?? 0), 0);
   const drop = (ps: string[]) => { sl.remove(ps); setUndo(ps); };
   const undoBar = undo.length > 0 && <div className="notice" role="status">Removed {undo.length === 1 ? undo[0] : plural(undo.length, "player")}. <button type="button" className="btn-sm" onClick={() => { sl.add(undo); setUndo([]); }}>Undo</button></div>;
@@ -63,7 +64,7 @@ export default function Shortlist() {
           <button type="button" className="btn ghost" disabled={!rows.length} onClick={() => downloadCsv(rows, [...COLS.slice(0, 2), "league", ...COLS.slice(2)], "stattrick_shortlist.csv")}>Download CSV</button>
           {shared ? <><button type="button" className="btn ghost" onClick={() => { sl.add(rows.map((r) => sOf(r, "player"))); nav("/shortlist"); }}>☆ Save to my shortlist</button>{sl.list.length > 0 && <Link className="btn ghost" to="/shortlist">Open mine</Link>}</> : <button type="button" className="btn ghost" onClick={() => drop(sl.list)}>Clear all</button>}
         </>}>
-        {done && rows.length > 0 && <HeadStats items={[{ label: `Market price, ${dates.month}`, value: eur(sum("actual_value_m")) }, { label: "Our estimate", value: eur(sum("predicted_value_m")) }, { label: `Forecast, ${dates.forecast}`, value: eur(rows.reduce((t, r) => t + (nOf(r, "forecast_value_m") ?? nOf(r, "actual_value_m") ?? 0), 0)), note: "the current price where there's no forecast" }]} />}
+        {done && rows.length > 0 && <HeadStats items={[{ label: `Market price, ${dates.month}`, value: eur(sum("actual_value_m")) }, { label: "Our estimate", value: eur(sum("predicted_value_m")) }, ...(FORECASTS_ON ? [{ label: `Forecast, ${dates.forecast}`, value: eur(rows.reduce((t, r) => t + (nOf(r, "forecast_value_m") ?? nOf(r, "actual_value_m") ?? 0), 0)), note: "the current price where there's no forecast" }] : [])]} />}
       </PageHeader>
       {undoBar}
       {missing.length > 0 && <div className="notice" role="alert">Couldn't load {missing.join(", ")}. <button type="button" className="btn-sm" onClick={retry}>Try again</button></div>}
@@ -71,13 +72,13 @@ export default function Shortlist() {
         <>
           {best && <PlotCard id="prices" title={view === "forecast" ? "Where each price is heading" : "Market price and our estimate"}
             question={view === "forecast" ? (drawn.length > 1 ? `From ${dates.month} to ${dates.forecast}: ${best.name} ${change(best)}, ${worst.name} ${change(worst)}.` : `From ${dates.month} to ${dates.forecast}: ${change(best)}.`) : "From the last known price to what we think the player's performances are worth."}
-            hook={view === "forecast" ? `${mover.name}: ${eur(mover.a)} in ${dates.month}, forecast ${eur(mover.b)} by ${dates.forecast}` : `${mover.name} costs ${eur(mover.a)}. Our estimate: ${eur(mover.b)}`} from={PRICES} asOf={dates.values} path={`/shortlist?${drawn.slice(0, 25).map((r) => `player=${enc(r.name)}`).join("&")}${view === "model" ? "&view=model" : ""}`}
+            hook={view === "forecast" ? `${mover.name}: ${eur(mover.a)} in ${dates.month}, forecast ${eur(mover.b)} by ${dates.forecast}` : `${mover.name} costs ${eur(mover.a)}. Our estimate: ${eur(mover.b)}`} from={PRICES} asOf={dates.values} path={`/shortlist?${drawn.slice(0, 25).map((r) => `player=${enc(r.name)}`).join("&")}${FORECASTS_ON && view === "model" ? "&view=model" : ""}`}
             note={blank ? `${plural(blank, "player")} left off: no ${view === "forecast" ? "forecast" : "price"}.` : undefined}
-            actions={<div className="seg small-seg" role="group" aria-label="Compare the price with"><button type="button" className={view === "forecast" ? "on" : ""} aria-pressed={view === "forecast"} onClick={() => setView("forecast")}>Forecast</button><button type="button" className={view === "model" ? "on" : ""} aria-pressed={view === "model"} onClick={() => setView("model")}>Our estimate</button></div>}
+            actions={FORECASTS_ON && <div className="seg small-seg" role="group" aria-label="Compare the price with"><button type="button" className={view === "forecast" ? "on" : ""} aria-pressed={view === "forecast"} onClick={() => setView("forecast")}>Forecast</button><button type="button" className={view === "model" ? "on" : ""} aria-pressed={view === "model"} onClick={() => setView("model")}>Our estimate</button></div>}
             draw={(p) => <Dumbbell rows={p.width ? drawn.slice(0, 10).map((r) => ({ ...r, sub: r.short })) : drawn} aLabel={`Price, ${dates.month}`} bLabel={view === "forecast" ? dates.forecast : "Our estimate"} arrow={view === "forecast"} delta={change} onPick={(n) => nav(`/player/${enc(n)}`)} {...p} />} />}
           <section className="card">
             <div className="chart-head"><div><h2>Side by side</h2><p>Tick two to four players to compare them.</p></div></div>
-            <DataTable rows={rows} cols={COLS} phoneCols={["player", "actual_value_m", "forecast_change_pct"]} signed={["surplus_value_m", "forecast_change_pct"]} caption={shared ? "Players on this list" : "Shortlisted players"}
+            <DataTable rows={rows} cols={COLS} phoneCols={["player", "actual_value_m", FORECASTS_ON ? "forecast_change_pct" : "predicted_value_m"]} signed={["surplus_value_m", "forecast_change_pct"]} caption={shared ? "Players on this list" : "Shortlisted players"}
               selected={chosen} onSelect={(p, on) => setPicked(on ? [...chosen, p].slice(-4) : chosen.filter((x) => x !== p))} onRemove={shared ? undefined : (p) => drop([p])} />
           </section>
         </>

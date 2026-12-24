@@ -144,7 +144,8 @@ GitHub Actions maintains a live, weekly-updating scouting database.
 │   ├── ingest_understat.py         # xG / xA backfill from Understat
 │   ├── ingest_valuations.py        # Transfermarkt snapshot -> data/players.csv
 │   ├── valuation_model.py          # dedup, aggregate, TM match, OOF XGBoost
-│   ├── market_forecast.py          # 12-month market value forecast
+│   ├── identity.py                 # one FotMob id per person: splits namesakes, merges spellings
+│   ├── market_forecast.py          # 12-month market value forecast (off: FORECASTS_ON in common.py)
 │   ├── similarity_engine.py        # clone engine: shrinkage, role volume, stability
 │   ├── validate_clones.py          # out-of-sample check and tuning of the clone engine
 │   └── system_fit.py               # position-grouped club clustering & fit scoring
@@ -179,7 +180,7 @@ is set does it ask Gemini, and Gemini only picks names and stat ids: every numbe
 the database. Parsing is limited to `STUDIO_RATE_PER_MIN` requests per IP per minute.
 
 **Stories** (`GET /stories`) finds the week's football stories in the data (underpriced youngsters, hot and cold
-finishing, biggest forecast rise and fall, ...), each a hook sentence, a chart and a link, ready to film.
+finishing, ...), each a hook sentence, a chart and a link, ready to film.
 
 **News** (`GET /news`, `/news/roundup`, `/players/{player}/news`) reads public RSS feeds (BBC
 Sport, The Guardian, Sky Sports, ESPN) and Google News, refreshed every 30 minutes, so every

@@ -13,7 +13,7 @@ export const TERMS: Record<string, [name: string, text: string]> = {
   prgc_per90: ["Forward runs", "Times the player ran with the ball well towards the other team's goal, often called progressive carries."],
   tkl_per90: ["Tackles", "Times the player went in to take the ball off an opponent."],
   int_per90: ["Interceptions", "Times the player cut out a pass meant for an opponent."],
-  blk_per90: ["Blocks", "Shots and passes stopped by getting in the way."],
+  blk_per90: ["Shots blocked", "Shots stopped by getting in the way."],
   clr_per90: ["Clearances", "Times the player kicked or headed the ball away from danger."],
   aer_won_per90: ["Headers won", "High balls won against an opponent, often called aerial duels won."],
   saves_per90: ["Saves", "Shots the keeper stopped. Keepers at weaker teams face more shots, so they often have more."],

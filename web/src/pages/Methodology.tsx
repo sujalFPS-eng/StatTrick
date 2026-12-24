@@ -1,4 +1,5 @@
 import { url, useApi } from "../lib/api";
+import { FORECASTS_ON } from "../lib/flags";
 import { eur, monthYear, season } from "../lib/format";
 import { AccuracyBars, FACTOR_LABELS, FactorBars } from "../components/charts";
 import PageHeader, { Freshness } from "../components/PageHeader";
@@ -7,7 +8,7 @@ import { WordList } from "../components/Words";
 import { TERMS } from "../lib/glossary";
 import { ErrorBox, Skeleton } from "../components/Status";
 
-interface Forecast { within_10pct: number; within_25pct: number; within_50pct: number; no_change_within_25pct: number; direction_right?: number; backtest: string; backtest_players: number; mae_eur_m: number; mae_eur_m_if_no_change: number; forecast_for?: string }
+interface Forecast { available?: boolean; within_10pct: number; within_25pct: number; within_50pct: number; no_change_within_25pct: number; direction_right?: number; backtest: string; backtest_players: number; mae_eur_m: number; mae_eur_m_if_no_change: number; forecast_for?: string }
 interface Variant { players: number; top1: number; top5: number; top10: number }
 interface M {
   model_metrics: Record<string, unknown> & { band_coverage_15_85?: number; forecast?: Forecast };
@@ -29,7 +30,7 @@ const p100 = (v: number) => `${Math.round(v * 100)}%`;
 
 export default function Methodology() {
   const res = useApi<M>(url("/methodology")), d = res.data;
-  const f = d?.model_metrics.forecast, factors = d?.feature_importance.models?.A?.factors ?? [], variants = d?.clone_validation.variants ?? {}, clones = variants["current settings"] ?? Object.values(variants)[0], cover = d?.model_metrics.band_coverage_15_85;
+  const fc = d?.model_metrics.forecast, f = FORECASTS_ON && fc?.available !== false ? fc : undefined, factors = d?.feature_importance.models?.A?.factors ?? [], variants = d?.clone_validation.variants ?? {}, clones = variants["current settings"] ?? Object.values(variants)[0], cover = d?.model_metrics.band_coverage_15_85;
   const said = f && (f.within_25pct >= 0.495 && f.within_25pct < 0.55 ? "Half" : p100(f.within_25pct)), year = f?.backtest.match(/(\d{4})\s*$/)?.[1], luck = { value: 10 / (clones?.players || 1), label: "By luck" };
   const top = [...factors].sort((a, b) => b.perm_r2_drop - a.perm_r2_drop).slice(0, 2).map((x) => (FACTOR_LABELS[x.name] ?? x.name).toLowerCase());
   const all = d ? [...Object.entries(d.model_metrics), ...Object.entries(f ?? {})].filter(([k, v]) => k !== "forecast" && k !== "available" && show(k, v) !== null) : [];

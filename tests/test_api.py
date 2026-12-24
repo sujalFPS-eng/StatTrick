@@ -419,7 +419,20 @@ def test_players_matched_by_fotmob_id_count_as_sure_matches():
     assert services.screener(DataStore(players_raw=raw.assign(match_method="fuzzy")), **wide)["matched"] == 0
 
 
-def test_forecasts_are_dated_and_dropped_once_the_price_has_moved_on():
+def test_forecasts_are_hidden_while_switched_off():
+    """Tables in Neon can still hold forecasts from before the switch."""
+    raw = make_players()
+    assert "forecast_value_m" in raw
+    s = DataStore(players_raw=raw)
+    assert not [c for c in s.players if c.startswith("forecast_")]
+    assert services.meta(s)["forecast_for"] is None
+    assert "forecast" not in services.methodology()["model_metrics"]
+    wide = dict(max_age=40, min_score=-9, only_outside_band=False)
+    assert services.screener(s, **wide, only_rising=True)["matched"] == services.screener(s, **wide)["matched"]
+
+
+def test_forecasts_are_dated_and_dropped_once_the_price_has_moved_on(monkeypatch):
+    monkeypatch.setattr("api.store.FORECASTS_ON", True)
     raw = make_players().head(3).assign(actual_value_m=[10.0, 11.0, 20.0], forecast_base_value_m=10.0, forecast_value_m=12.1,
                                         forecast_base_date="2026-06-01", forecast_change_pct=21.0)
     p = DataStore(players_raw=raw).players

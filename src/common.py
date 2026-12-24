@@ -20,6 +20,13 @@ ROOT = Path(__file__).resolve().parents[1]
 DATA_DIR = Path(os.getenv("STATTRICK_DATA_DIR") or ROOT / "data")
 
 
+# The 12-month price forecast is off, everywhere. FotMob changed how it prices players on 1 January 2026 (62% of
+# players moved more than 25% that month) and the model learned from both sides of that jump: on 2026 prices it
+# misses by about twice as much as guessing no change. Retrain it on prices from one method (12 clean months exist
+# from 2027) before turning this back on, together with FORECASTS_ON in web/src/lib/flags.ts.
+FORECASTS_ON = False
+
+
 # --------------------------------------------------------------------------- dates
 def today() -> date:
     """Pipeline 'today'. Override with STATTRICK_TODAY=YYYY-MM-DD for reproducible runs."""

@@ -25,7 +25,12 @@ def race():
 
 
 @pytest.fixture()
-def store():
+def store(monkeypatch):
+    monkeypatch.setattr("api.store.FORECASTS_ON", True)
+    return make_store()
+
+
+def make_store():
     raw = make_players()
     raw["last_season"] = "2026-27"
     i = raw.index[raw["player"] == "Club4 WINGER8"][0]
@@ -57,6 +62,13 @@ def test_hooks_carry_the_data(store):
     assert s["faller"]["hook"] == "Club6 CM6 was priced at €60M in June 2026. Our forecast for June 2027: €30M."
     assert s["faller"]["chart"]["series"][0]["forecast"]["date"] == "2027-06-01"
     assert "riser" not in s                                                       # no value history to draw it from
+
+
+def test_no_forecast_stories_while_switched_off(store, monkeypatch):
+    assert "faller" in by_kind(store)
+    monkeypatch.setattr("api.store.FORECASTS_ON", False)
+    s = by_kind(make_store())
+    assert "underpriced_u23" in s and not {"riser", "faller"} & set(s)
 
 
 def test_football_sense(store):

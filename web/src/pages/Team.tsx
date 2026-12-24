@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { enc, url, useApi, type Meta, type Row, type Team as T } from "../lib/api";
+import { FORECASTS_ON, live } from "../lib/flags";
 import { eur, eurSigned, pct, POS_UNIT, posName, UNITS } from "../lib/format";
 import { useUrlState } from "../lib/urlState";
 import { ContractRunway, Dumbbell, eurTick, LabelledScatter, PitchMap, POS_SLOT, surname, Swarm, Treemap } from "../components/charts";
@@ -10,7 +11,7 @@ import PageHeader, { SiblingTabs } from "../components/PageHeader";
 import { ageOf, HeadStats, lastClub, nOf, PlotCard, plural, PRICES, rememberClub, settled, sOf, toneOf, useDates } from "../components/pages/bits";
 import { Busy, ErrorBox, Skeleton } from "../components/Status";
 
-const COLS = ["player", "pos_clean", "age_clean", "contract_years_left", "actual_value_m", "predicted_value_m", "edge_z", "forecast_value_m", "forecast_change_pct", "status_premium_m", "min"];
+const COLS = live(["player", "pos_clean", "age_clean", "contract_years_left", "actual_value_m", "predicted_value_m", "edge_z", "forecast_value_m", "forecast_change_pct", "status_premium_m", "min"]);
 const ORDER = ["GK", "DEF", "MID", "ATT"], unitOf = (r: Row) => POS_UNIT[sOf(r, "pos_clean")];
 
 export default function Team() {
@@ -89,7 +90,7 @@ export default function Team() {
           )}
           <section className="card">
             <div className="chart-head"><h2>{thin ? "The players we have" : "Everyone"}</h2><button type="button" className="btn-sm" onClick={() => downloadCsv(rows, COLS, `stattrick_team_${club}.csv`)}>Download CSV</button></div>
-            <DataTable rows={rows} cols={COLS} hidden={["status_premium_m", "min"]} phoneCols={["player", "actual_value_m", "predicted_value_m", "forecast_change_pct"]} signed={["status_premium_m", "edge_z", "forecast_change_pct"]} bars={{ edge_z: 3 }} initialSort={{ col: "actual_value_m", dir: "desc" }} caption={`${club} squad`} />
+            <DataTable rows={rows} cols={COLS} hidden={["status_premium_m", "min"]} phoneCols={["player", "actual_value_m", "predicted_value_m", FORECASTS_ON ? "forecast_change_pct" : "edge_z"]} signed={["status_premium_m", "edge_z", "forecast_change_pct"]} bars={{ edge_z: 3 }} initialSort={{ col: "actual_value_m", dir: "desc" }} caption={`${club} squad`} />
           </section>
         </Busy>
       )}
@@ -105,22 +106,24 @@ function cover(rows: Row[]) {
   return <>{one.length > 0 && <>Only one: <b>{one.join(", ")}</b>. </>}{none.length > 0 && <>Nobody listed as: <b>{none.join(", ")}</b>. </>}Positions are each player's main one on FotMob.</>;
 }
 
-/** Three names worth a look, from the forecast and the price gap. */
+/** Names worth a look: the widest price gaps either way, and the forecast when it is on. */
 function Movers({ rows }: { rows: Row[] }) {
   const { forecast } = useDates();
   const chg = rows.filter((r) => nOf(r, "forecast_change_pct") !== null).sort((a, b) => nOf(b, "forecast_change_pct")! - nOf(a, "forecast_change_pct")!), up = chg[0], down = chg[chg.length - 1];
-  const val = settled(rows).filter((r) => (nOf(r, "surplus_value_m") ?? (nOf(r, "predicted_value_m") ?? 0) - (nOf(r, "actual_value_m") ?? 0)) > 0).sort((a, b) => (nOf(b, "edge_z") ?? 0) - (nOf(a, "edge_z") ?? 0))[0];
+  const gap = (r: Row) => (nOf(r, "predicted_value_m") ?? 0) - (nOf(r, "actual_value_m") ?? 0), byEdge = settled(rows).filter((r) => nOf(r, "edge_z") !== null).sort((a, b) => nOf(b, "edge_z")! - nOf(a, "edge_z")!);
+  const val = byEdge.find((r) => gap(r) > 0), dear = [...byEdge].reverse().find((r) => gap(r) < 0);
   const line = (what: string, r: Row, v: string, good: boolean) => <li key={what}><span className="small muted">{what}</span><Link to={`/player/${enc(sOf(r, "player"))}`}>{sOf(r, "player")}</Link><b className={good ? "pos" : "neg"}>{v}</b></li>;
-  if (!chg.length) return null;
+  if (!chg.length && !val && !dear) return null;
   return (
     <section className="card">
       <h2>Who to watch</h2>
       <ul className="movers">
-        {nOf(up, "forecast_change_pct")! > 0 && line("Forecast to rise most", up, pct(up.forecast_change_pct), true)}
-        {nOf(down, "forecast_change_pct")! < 0 && line("Forecast to fall most", down, pct(down.forecast_change_pct), false)}
-        {val && line("Biggest bargain by our estimate", val, eurSigned(nOf(val, "predicted_value_m")! - nOf(val, "actual_value_m")!), true)}
+        {up && nOf(up, "forecast_change_pct")! > 0 && line("Forecast to rise most", up, pct(up.forecast_change_pct), true)}
+        {down && nOf(down, "forecast_change_pct")! < 0 && line("Forecast to fall most", down, pct(down.forecast_change_pct), false)}
+        {val && line("Biggest bargain by our estimate", val, eurSigned(gap(val)), true)}
+        {dear && line("Costs most above our estimate", dear, eurSigned(gap(dear)), false)}
       </ul>
-      <div className="small muted">Forecasts are for {forecast}.</div>
+      <div className="small muted">{chg.length ? `Forecasts are for ${forecast}.` : "The gap between our estimate and the market price."}</div>
     </section>
   );
 }
