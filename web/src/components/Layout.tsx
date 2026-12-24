@@ -5,17 +5,11 @@ import { Freshness } from "./PageHeader";
 import ShareProvider from "./share/ShareProvider";
 import { enc, url, useApi, type Meta } from "../lib/api";
 import { monthYear } from "../lib/format";
+import { GROUPS, isAt, MAIN, MORE, pageTitle, type Place } from "../lib/nav";
 import { useShortlist } from "../lib/shortlist";
 
-type Item = readonly [to: string, name: string];
-const MAIN: Item[] = [["/player", "Player"], ["/play", "Play"], ["/ballon-dor", "Ballon d'Or"], ["/studio", "Chart Studio"], ["/stories", "Stories"], ["/news", "News"]];
-const GROUPS: { name: string; items: Item[] }[] = [
-  { name: "Find players", items: [["/screener", "Find bargains"], ["/replace", "Find a replacement"], ["/compare", "Compare players"]] },
-  { name: "Clubs", items: [["/team", "Squad and prices"], ["/gaps", "What a club needs"]] },
-];
-
 /** Opens on click; arrow keys move, Esc closes and returns to the button. */
-function Group({ name, items }: { name: string; items: Item[] }) {
+function Group({ name, items }: { name: string; items: Place[] }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const { pathname } = useLocation();
@@ -37,8 +31,8 @@ function Group({ name, items }: { name: string; items: Item[] }) {
            const l = links(), i = l.indexOf(document.activeElement as HTMLElement), n = l.length;
            l[(i + (e.key === "ArrowDown" ? 1 : i < 0 ? 0 : -1) + n) % n]?.focus();
          }}>
-      <button type="button" aria-expanded={open} className={items.some(([to]) => pathname.startsWith(to)) ? "active" : ""} onClick={() => setOpen(!open)}>{name} <span aria-hidden="true">▾</span></button>
-      {open && <div className="menu">{items.map(([to, n]) => <NavLink key={to} to={to}>{n}</NavLink>)}</div>}
+      <button type="button" aria-expanded={open} className={items.some((p) => isAt(pathname, p.to)) ? "active" : ""} onClick={() => setOpen(!open)}>{name} <span aria-hidden="true">▾</span></button>
+      {open && <div className="menu">{items.map((p) => <NavLink key={p.to} to={p.to}><b>{p.name}</b><small>{p.ask}</small></NavLink>)}</div>}
     </div>
   );
 }
@@ -48,10 +42,10 @@ function PhoneMenu({ close }: { close: () => void }) {
   useEffect(() => { panel.current?.querySelector("a")?.focus(); }, []);
   return (
     <nav id="phone-menu" className="phone-menu" aria-label="Main" ref={panel} onKeyDown={(e) => e.key === "Escape" && close()}>
-      {[{ name: "", items: MAIN }, ...GROUPS, { name: "More", items: [["/shortlist", "Shortlist"], ["/methodology", "How it works"]] as Item[] }].map((g) => (
+      {[...GROUPS, { name: "This season", items: MAIN }, { name: "More", items: [{ to: "/", name: "Home", ask: "" }, ...MORE] }].map((g) => (
         <div key={g.name}>
-          {g.name && <div className="eyebrow">{g.name}</div>}
-          {g.items.map(([to, n]) => <NavLink key={to} to={to} onClick={close}>{n}</NavLink>)}
+          <div className="eyebrow">{g.name}</div>
+          {g.items.map((p) => <NavLink key={p.to} to={p.to} end={p.to === "/"} onClick={close}><b>{p.name}</b>{p.ask && <small>{p.ask}</small>}</NavLink>)}
         </div>
       ))}
     </nav>
@@ -66,15 +60,16 @@ export default function Layout() {
   const menuBtn = useRef<HTMLButtonElement>(null);
   const { pathname, hash } = useLocation(), how = useNavigationType();
   useEffect(() => { setMenu(false); if (how !== "POP" && !hash) window.scrollTo(0, 0); }, [pathname]);     // eslint-disable-line react-hooks/exhaustive-deps -- a new page starts at its top; Back keeps its place
+  useEffect(() => { document.title = pageTitle(pathname); }, [pathname]);
   return (
     <div className="shell">
       <header className="topbar">
-        <Link to="/" className="brand"><img src="/favicon.svg" alt="" width="32" height="32" />stattrick</Link>
+        <Link to="/" className="brand" aria-label="StatTrick home"><img src="/favicon.svg" alt="" width="32" height="32" />stattrick</Link>
         <nav className="nav" aria-label="Main">
-          {MAIN.map(([to, name]) => <NavLink key={to} to={to}>{name}</NavLink>)}
           {GROUPS.map((g) => <Group key={g.name} {...g} />)}
+          {MAIN.map((p) => <NavLink key={p.to} to={p.to}>{p.name}</NavLink>)}
         </nav>
-        <PlayerSearch className="search" onPick={(p) => nav(`/player/${enc(p)}`)} />
+        {pathname !== "/" && <PlayerSearch placeholder="Search a player or club" label="Search players and clubs" onPick={(p) => nav(`/player/${enc(p)}`)} onClub={(c) => nav(`/team/${enc(c)}`)} />}
         <NavLink to="/shortlist" className="saved" aria-label={`Shortlist, ${saved} saved`}><span aria-hidden="true">☆</span><span className="wide">Shortlist</span>{saved > 0 && <b>{saved}</b>}</NavLink>
         <button type="button" className="menu-btn" ref={menuBtn} aria-expanded={menu} aria-controls="phone-menu" onClick={() => setMenu(!menu)}>{menu ? "Close" : "Menu"}</button>
         {menu && <PhoneMenu close={() => { setMenu(false); menuBtn.current?.focus(); }} />}

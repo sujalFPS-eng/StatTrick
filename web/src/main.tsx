@@ -1,10 +1,11 @@
 import { lazy, StrictMode, Suspense } from "react";
 import { createRoot } from "react-dom/client";
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Route, Routes } from "react-router-dom";
 import "./styles.css";
 import Layout from "./components/Layout";
 import { Skeleton } from "./components/Status";
-import Player, { DefaultPlayer } from "./pages/Player";
+import Home from "./pages/Home";
+import Player, { FindPlayer } from "./pages/Player";
 import Replace from "./pages/Replace";
 import Screener from "./pages/Screener";
 import Compare from "./pages/Compare";
@@ -26,8 +27,8 @@ createRoot(document.getElementById("root")!).render(
     <BrowserRouter>
       <Routes>
         <Route element={<Layout />}>
-          <Route index element={<Navigate to="/player" replace />} />
-          <Route path="player" element={<DefaultPlayer />} />
+          <Route index element={<Home />} />
+          <Route path="player" element={<FindPlayer />} />
           <Route path="player/:name" element={<Player />} />
           <Route path="play" element={<Suspense fallback={<Skeleton what="Loading the puzzle" />}><Play /></Suspense>} />
           <Route path="replace" element={<Replace />} />

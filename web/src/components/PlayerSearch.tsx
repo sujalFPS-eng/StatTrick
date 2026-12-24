@@ -1,18 +1,25 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { getJson, url, type SearchHit } from "../lib/api";
+import { getJson, url, useApi, type Meta, type SearchHit } from "../lib/api";
 import { eur } from "../lib/format";
 
 interface Props {
   onPick: (player: string) => void;
+  /** Set this to find clubs as well as players. */
+  onClub?: (club: string) => void;
   placeholder?: string;
   label?: string;
   className?: string;
 }
 
-/** Typeahead over /players: accent-insensitive, keyboard navigable (arrows, Enter, Escape). */
-export default function PlayerSearch({ onPick, placeholder = "Search players", label = "Search players", className = "" }: Props) {
+const plain = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+
+/** Typeahead over /players, and clubs when asked for: accent-insensitive, keyboard navigable (arrows, Enter, Escape). */
+export default function PlayerSearch({ onPick, onClub, placeholder = "Search players", label = "Search players", className = "" }: Props) {
   const [q, setQ] = useState("");
-  const [hits, setHits] = useState<SearchHit[]>([]);
+  const [found, setHits] = useState<SearchHit[]>([]);
+  const all = useApi<Meta>(onClub ? url("/meta") : null).data?.clubs ?? [], typed = plain(q);
+  const clubs = typed.length < 2 ? [] : all.filter((c) => plain(c).split(" ").some((_, i, ws) => ws.slice(i).join(" ").startsWith(typed))).slice(0, 3);
+  const hits = [...clubs.map((c) => ({ name: c, sub: "Club", go: () => onClub?.(c) })), ...found.map((h) => ({ name: h.player, sub: `${h.squad} · ${eur(h.actual_value_m)}`, go: () => onPick(h.player) }))];
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const [none, setNone] = useState("");                      // why the list is empty; a silent box looks broken
@@ -32,7 +39,7 @@ export default function PlayerSearch({ onPick, placeholder = "Search players", l
     return () => { live = false; };
   }, [q]);
 
-  const pick = (p: string) => { onPick(p); setQ(""); setHits([]); setOpen(false); };
+  const pick = (h: (typeof hits)[number]) => { h.go(); setQ(""); setHits([]); setOpen(false); };
 
   return (
     <div className={`search ${className}`}>
@@ -53,18 +60,18 @@ export default function PlayerSearch({ onPick, placeholder = "Search players", l
         onKeyDown={(e) => {
           if (e.key === "ArrowDown") { e.preventDefault(); setActive((a) => Math.min(a + 1, hits.length - 1)); }
           else if (e.key === "ArrowUp") { e.preventDefault(); setActive((a) => Math.max(a - 1, 0)); }
-          else if (e.key === "Enter" && hits[active]) { e.preventDefault(); pick(hits[active].player); }
+          else if (e.key === "Enter" && hits[active]) { e.preventDefault(); pick(hits[active]); }
           else if (e.key === "Escape") setOpen(false);
         }}
       />
-      <div role="status" className={open && none ? "search-none" : "sr-only"}>{open ? none : ""}</div>
+      <div role="status" className={open && none && !clubs.length ? "search-none" : "sr-only"}>{open && !clubs.length ? none : ""}</div>
       {open && hits.length > 0 && (
         <ul id={listId} role="listbox">
           {hits.map((h, i) => (
-            <li key={h.player} id={`${listId}-${i}`} role="option" aria-selected={i === active}
-                onMouseDown={(e) => { e.preventDefault(); pick(h.player); }}>
-              <span>{h.player}</span>
-              <small>{h.squad} · {eur(h.actual_value_m)}</small>
+            <li key={`${h.sub === "Club"}${h.name}`} id={`${listId}-${i}`} role="option" aria-selected={i === active}
+                onMouseDown={(e) => { e.preventDefault(); pick(h); }}>
+              <span>{h.name}</span>
+              <small>{h.sub}</small>
             </li>
           ))}
         </ul>

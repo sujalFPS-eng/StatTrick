@@ -3,6 +3,7 @@ import { FORECASTS_ON } from "../lib/flags";
 import { eur, monthYear, season } from "../lib/format";
 import { AccuracyBars, FACTOR_LABELS, FactorBars } from "../components/charts";
 import PageHeader, { Freshness } from "../components/PageHeader";
+import Sections from "../components/Sections";
 import { PlotCard } from "../components/pages/bits";
 import { WordList } from "../components/Words";
 import { TERMS } from "../lib/glossary";
@@ -42,19 +43,21 @@ export default function Methodology() {
       {!d && !res.error && <Skeleton height={360} />}
       {d && (
         <>
-          <section className="card">
+          <Sections label="How it works" of={[
+            { key: "ideas", name: "The three ideas", body: <section className="card">
             <h2>The three ideas behind StatTrick</h2>
             <div className="explain">
               <div><h3>Our price estimate</h3><p>We look at thousands of players and learn what age, minutes, performance, position and league usually cost. Four models do this together, and one is our own: it studied the prices of past seasons first, then today's. We price each player without looking at their own market price. The fair range is where about 7 in 10 real prices should land. Club, international caps and contract are worked out separately, as the extra for club and fame. Players need 1,500 league minutes, or 450 if they are playing this season. Those newcomers are marked, and their fair range is wider.</p></div>
               <div><h3>Playing style</h3><p>Two players are alike when they are strong and weak at the same things. That counts for about two thirds of a style match, and how much they do for one third. Recent seasons count more. With few minutes to go on, we treat a player as closer to average for their position.</p></div>
               <div><h3>Club fit</h3><p>Each club's defence, midfield and attack gets a style from the players with 400 or more minutes. Club fit then ranks every club for a player by similar style, similar price level, and ties: knowing the league, having played there before, or teammates from the same country. A score of 80 means a better fit than 80 of 100 clubs. The weights were learned from real transfers{fitTest ? `, and checked on ${fitTest.moves.toLocaleString("en-GB")} later ones: the club a player really joined ranked above ${Math.round(100 * fitTest.beats)}% of the others, where guessing gives 50%` : ""}. It shows what clubs tend to do, not whether a move would work out.</p></div>
             </div>
-          </section>
-          <section className="card word-list" id="words">
+          </section> },
+            { key: "words", name: "Every word explained", ids: ["words"], body: <section className="card word-list" id="words">
             <h2>Every word explained</h2>
             <WordList of={Object.keys(TERMS)} />
-          </section>
-          <div className="fill-grid">
+          </section> },
+            { key: "checks", name: "How good is it?", ids: ["forecasts", "factors", "range", "style"], body: <>
+              <div className="fill-grid">
             {f && <PlotCard id="forecasts" title="How close were the price forecasts?" question={`We forecast ${f.backtest_players.toLocaleString("en-GB")} players a year ahead, then checked against ${year ?? "the real"} prices${f.direction_right ? `. Rise or fall was right ${p100(f.direction_right)} of the time` : ""}.`} hook={`We forecast ${f.backtest_players.toLocaleString("en-GB")} player prices a year ahead. ${said} landed within 25%`} from="StatTrick model against FotMob" asOf={year ? `Tested on ${year} prices` : undefined} path="/methodology"
               draw={(p) => <AccuracyBars rows={[{ label: "Within 10% of the real price", value: f.within_10pct }, { label: "Within 25%", value: f.within_25pct, marker: { value: f.no_change_within_25pct, label: "If we'd guessed no change" } }, { label: "Within 50%", value: f.within_50pct }]} {...p} />}
               note={`The average miss was ${eur(f.mae_eur_m)}; guessing no change would have missed by ${eur(f.mae_eur_m_if_no_change)}.${f.forecast_for ? ` Today's forecasts are for ${monthYear(`${f.forecast_for}-01`)}.` : ""}`} />}
@@ -63,7 +66,9 @@ export default function Methodology() {
             {cover !== undefined && <PlotCard id="range" title="Does the fair range hold?" question="We want 7 in 10 real prices to land inside it. A range wide enough to catch everything would tell you nothing." hook={`How often is our fair range right? ${Math.round(cover * 10)} times in 10`} from="StatTrick estimates against FotMob" path="/methodology" draw={(p) => <AccuracyBars rows={[{ label: "Real prices inside the fair range", value: cover, marker: { value: 0.7, label: "What we aim for" } }]} {...p} />} />}
             {clones && <PlotCard id="style" title="Can it recognise a player by style alone?" question={`We hid the names of ${clones.players.toLocaleString("en-GB")} players and searched for each one using only their ${season(d.clone_validation.holdout)} stats. ${p100(clones.top1)} came up first.`} hook={`We hid ${clones.players.toLocaleString("en-GB")} players' names. For ${p100(clones.top10)}, style alone put the right one in the first 10 results`} from="StatTrick style matching" path="/methodology" draw={(p) => <AccuracyBars rows={[{ label: "First result is the same player", value: clones.top1 }, { label: "In the first 5", value: clones.top5 }, { label: "In the first 10", value: clones.top10, marker: luck }]} {...p} />} />}
           </div>
-          <section className="card"><details><summary>All the technical figures</summary><div className="table-wrap figures" style={{ marginTop: 14 }}><table><tbody>{all.map(([k, v]) => <tr key={k}><td>{NAMES[k] ?? k.replace(/_/g, " ")}</td><td className="num">{show(k, v)}</td></tr>)}</tbody></table></div></details></section>
+              <section className="card"><details><summary>All the technical figures</summary><div className="table-wrap figures" style={{ marginTop: 14 }}><table><tbody>{all.map(([k, v]) => <tr key={k}><td>{NAMES[k] ?? k.replace(/_/g, " ")}</td><td className="num">{show(k, v)}</td></tr>)}</tbody></table></div></details></section>
+            </> },
+          ]} />
         </>
       )}
     </>
