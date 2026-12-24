@@ -1,0 +1,99 @@
+team,position,played,points,ppg,league,season
+Leicester City,1,38,81,2.1316,Premier League,2015-2016
+Arsenal,2,38,71,1.8684,Premier League,2015-2016
+Tottenham Hotspur,3,38,70,1.8421,Premier League,2015-2016
+Manchester City,4,38,66,1.7368,Premier League,2015-2016
+Manchester United,5,38,66,1.7368,Premier League,2015-2016
+Southampton,6,38,63,1.6579,Premier League,2015-2016
+West Ham United,7,38,62,1.6316,Premier League,2015-2016
+Liverpool,8,38,60,1.5789,Premier League,2015-2016
+Stoke City,9,38,51,1.3421,Premier League,2015-2016
+Chelsea,10,38,50,1.3158,Premier League,2015-2016
+Everton,11,38,47,1.2368,Premier League,2015-2016
+Swansea City,12,38,47,1.2368,Premier League,2015-2016
+Watford,13,38,45,1.1842,Premier League,2015-2016
+West Bromwich Albion,14,38,43,1.1316,Premier League,2015-2016
+Crystal Palace,15,38,42,1.1053,Premier League,2015-2016
+AFC Bournemouth,16,38,42,1.1053,Premier League,2015-2016
+Sunderland,17,38,39,1.0263,Premier League,2015-2016
+Newcastle United,18,38,37,0.9737,Premier League,2015-2016
+Norwich City,19,38,34,0.8947,Premier League,2015-2016
+Aston Villa,20,38,17,0.4474,Premier League,2015-2016
+Barcelona,1,38,91,2.3947,La Liga,2015-2016
+Real Madrid,2,38,90,2.3684,La Liga,2015-2016
+Atlético Madrid,3,38,88,2.3158,La Liga,2015-2016
+Villarreal,4,38,64,1.6842,La Liga,2015-2016
+Athletic Club,5,38,62,1.6316,La Liga,2015-2016
+Celta Vigo,6,38,60,1.5789,La Liga,2015-2016
+Sevilla,7,38,52,1.3684,La Liga,2015-2016
+Málaga,8,38,48,1.2632,La Liga,2015-2016
+Real Sociedad,9,38,48,1.2632,La Liga,2015-2016
+Real Betis,10,38,45,1.1842,La Liga,2015-2016
+Las Palmas,11,38,44,1.1579,La Liga,2015-2016
+Valencia,12,38,44,1.1579,La Liga,2015-2016
+Espanyol,13,38,43,1.1316,La Liga,2015-2016
+Eibar,14,38,43,1.1316,La Liga,2015-2016
+Deportivo A Coruña,15,38,42,1.1053,La Liga,2015-2016
+Granada,16,38,39,1.0263,La Liga,2015-2016
+Sporting Gijón,17,38,39,1.0263,La Liga,2015-2016
+Rayo Vallecano,18,38,38,1.0,La Liga,2015-2016
+Getafe,19,38,36,0.9474,La Liga,2015-2016
+Levante,20,38,32,0.8421,La Liga,2015-2016
+Juventus,1,38,91,2.3947,Serie A,2015-2016
+Napoli,2,38,82,2.1579,Serie A,2015-2016
+Roma,3,38,80,2.1053,Serie A,2015-2016
+Inter,4,38,67,1.7632,Serie A,2015-2016
+Fiorentina,5,38,64,1.6842,Serie A,2015-2016
+Sassuolo,6,38,61,1.6053,Serie A,2015-2016
+Milan,7,38,57,1.5,Serie A,2015-2016
+Lazio,8,38,54,1.4211,Serie A,2015-2016
+Chievo Verona,9,38,50,1.3158,Serie A,2015-2016
+Empoli,10,38,46,1.2105,Serie A,2015-2016
+Genoa,11,38,46,1.2105,Serie A,2015-2016
+Torino,12,38,45,1.1842,Serie A,2015-2016
+Atalanta,13,38,45,1.1842,Serie A,2015-2016
+Bologna,14,38,42,1.1053,Serie A,2015-2016
+Sampdoria,15,38,40,1.0526,Serie A,2015-2016
+Palermo,16,38,39,1.0263,Serie A,2015-2016
+Udinese,17,38,39,1.0263,Serie A,2015-2016
+Carpi,18,38,38,1.0,Serie A,2015-2016
+Frosinone,19,38,31,0.8158,Serie A,2015-2016
+Hellas Verona,20,38,28,0.7368,Serie A,2015-2016
+Bayern München,1,34,88,2.5882,Bundesliga,2015-2016
+Borussia Dortmund,2,34,78,2.2941,Bundesliga,2015-2016
+Bayer Leverkusen,3,34,60,1.7647,Bundesliga,2015-2016
+Borussia Mönchengladbach,4,34,55,1.6176,Bundesliga,2015-2016
+Schalke 04,5,34,52,1.5294,Bundesliga,2015-2016
+Mainz 05,6,34,50,1.4706,Bundesliga,2015-2016
+Hertha BSC,7,34,50,1.4706,Bundesliga,2015-2016
+Wolfsburg,8,34,45,1.3235,Bundesliga,2015-2016
+1. FC Köln,9,34,43,1.2647,Bundesliga,2015-2016
+Hamburger SV,10,34,41,1.2059,Bundesliga,2015-2016
+Ingolstadt,11,34,40,1.1765,Bundesliga,2015-2016
+Augsburg,12,34,38,1.1176,Bundesliga,2015-2016
+Werder Bremen,13,34,38,1.1176,Bundesliga,2015-2016
+Darmstadt,14,34,38,1.1176,Bundesliga,2015-2016
+Hoffenheim,15,34,37,1.0882,Bundesliga,2015-2016
+Eintracht Frankfurt,16,34,36,1.0588,Bundesliga,2015-2016
+VfB Stuttgart,17,34,33,0.9706,Bundesliga,2015-2016
+Hannover 96,18,34,25,0.7353,Bundesliga,2015-2016
+Paris Saint-Germain,1,38,96,2.5263,Ligue 1,2015-2016
+Lyon,2,38,65,1.7105,Ligue 1,2015-2016
+Monaco,3,38,65,1.7105,Ligue 1,2015-2016
+Nice,4,38,63,1.6579,Ligue 1,2015-2016
+Lille,5,38,60,1.5789,Ligue 1,2015-2016
+Saint-Étienne,6,38,58,1.5263,Ligue 1,2015-2016
+Caen,7,38,54,1.4211,Ligue 1,2015-2016
+Rennes,8,38,52,1.3684,Ligue 1,2015-2016
+Angers,9,38,50,1.3158,Ligue 1,2015-2016
+SC Bastia,10,38,50,1.3158,Ligue 1,2015-2016
+Bordeaux,11,38,50,1.3158,Ligue 1,2015-2016
+Montpellier,12,38,49,1.2895,Ligue 1,2015-2016
+Marseille,13,38,48,1.2632,Ligue 1,2015-2016
+Nantes,14,38,48,1.2632,Ligue 1,2015-2016
+Lorient,15,38,46,1.2105,Ligue 1,2015-2016
+Guingamp,16,38,44,1.1579,Ligue 1,2015-2016
+Toulouse,17,38,40,1.0526,Ligue 1,2015-2016
+Reims,18,38,39,1.0263,Ligue 1,2015-2016
+GFC Ajaccio,19,38,37,0.9737,Ligue 1,2015-2016
+Troyes,20,38,18,0.4737,Ligue 1,2015-2016

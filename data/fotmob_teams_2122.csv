@@ -1,0 +1,99 @@
+team,position,played,points,ppg,league,season
+Manchester City,1,38,93,2.4474,Premier League,2021-2022
+Liverpool,2,38,92,2.4211,Premier League,2021-2022
+Chelsea,3,38,74,1.9474,Premier League,2021-2022
+Tottenham Hotspur,4,38,71,1.8684,Premier League,2021-2022
+Arsenal,5,38,69,1.8158,Premier League,2021-2022
+Manchester United,6,38,58,1.5263,Premier League,2021-2022
+West Ham United,7,38,56,1.4737,Premier League,2021-2022
+Leicester City,8,38,52,1.3684,Premier League,2021-2022
+Brighton & Hove Albion,9,38,51,1.3421,Premier League,2021-2022
+Wolverhampton Wanderers,10,38,51,1.3421,Premier League,2021-2022
+Newcastle United,11,38,49,1.2895,Premier League,2021-2022
+Crystal Palace,12,38,48,1.2632,Premier League,2021-2022
+Brentford,13,38,46,1.2105,Premier League,2021-2022
+Aston Villa,14,38,45,1.1842,Premier League,2021-2022
+Southampton,15,38,40,1.0526,Premier League,2021-2022
+Everton,16,38,39,1.0263,Premier League,2021-2022
+Leeds United,17,38,38,1.0,Premier League,2021-2022
+Burnley,18,38,35,0.9211,Premier League,2021-2022
+Watford,19,38,23,0.6053,Premier League,2021-2022
+Norwich City,20,38,22,0.5789,Premier League,2021-2022
+Real Madrid,1,38,86,2.2632,La Liga,2021-2022
+Barcelona,2,38,73,1.9211,La Liga,2021-2022
+Atlético Madrid,3,38,71,1.8684,La Liga,2021-2022
+Sevilla,4,38,70,1.8421,La Liga,2021-2022
+Real Betis,5,38,65,1.7105,La Liga,2021-2022
+Real Sociedad,6,38,62,1.6316,La Liga,2021-2022
+Villarreal,7,38,59,1.5526,La Liga,2021-2022
+Athletic Club,8,38,55,1.4474,La Liga,2021-2022
+Valencia,9,38,48,1.2632,La Liga,2021-2022
+Osasuna,10,38,47,1.2368,La Liga,2021-2022
+Celta Vigo,11,38,46,1.2105,La Liga,2021-2022
+Rayo Vallecano,12,38,42,1.1053,La Liga,2021-2022
+Elche,13,38,42,1.1053,La Liga,2021-2022
+Espanyol,14,38,42,1.1053,La Liga,2021-2022
+Getafe,15,38,39,1.0263,La Liga,2021-2022
+Mallorca,16,38,39,1.0263,La Liga,2021-2022
+Cádiz,17,38,39,1.0263,La Liga,2021-2022
+Granada,18,38,38,1.0,La Liga,2021-2022
+Levante,19,38,35,0.9211,La Liga,2021-2022
+Deportivo Alavés,20,38,31,0.8158,La Liga,2021-2022
+Milan,1,38,86,2.2632,Serie A,2021-2022
+Inter,2,38,84,2.2105,Serie A,2021-2022
+Napoli,3,38,79,2.0789,Serie A,2021-2022
+Juventus,4,38,70,1.8421,Serie A,2021-2022
+Lazio,5,38,64,1.6842,Serie A,2021-2022
+Roma,6,38,63,1.6579,Serie A,2021-2022
+Fiorentina,7,38,62,1.6316,Serie A,2021-2022
+Atalanta,8,38,59,1.5526,Serie A,2021-2022
+Hellas Verona,9,38,53,1.3947,Serie A,2021-2022
+Torino,10,38,50,1.3158,Serie A,2021-2022
+Sassuolo,11,38,50,1.3158,Serie A,2021-2022
+Udinese,12,38,47,1.2368,Serie A,2021-2022
+Bologna,13,38,46,1.2105,Serie A,2021-2022
+Empoli,14,38,41,1.0789,Serie A,2021-2022
+Sampdoria,15,38,36,0.9474,Serie A,2021-2022
+Spezia,16,38,36,0.9474,Serie A,2021-2022
+Salernitana,17,38,31,0.8158,Serie A,2021-2022
+Cagliari,18,38,30,0.7895,Serie A,2021-2022
+Genoa,19,38,28,0.7368,Serie A,2021-2022
+Venezia,20,38,27,0.7105,Serie A,2021-2022
+Bayern München,1,34,77,2.2647,Bundesliga,2021-2022
+Borussia Dortmund,2,34,69,2.0294,Bundesliga,2021-2022
+Bayer Leverkusen,3,34,64,1.8824,Bundesliga,2021-2022
+RB Leipzig,4,34,58,1.7059,Bundesliga,2021-2022
+Union Berlin,5,34,57,1.6765,Bundesliga,2021-2022
+Freiburg,6,34,55,1.6176,Bundesliga,2021-2022
+1. FC Köln,7,34,52,1.5294,Bundesliga,2021-2022
+Mainz 05,8,34,46,1.3529,Bundesliga,2021-2022
+Hoffenheim,9,34,46,1.3529,Bundesliga,2021-2022
+Borussia Mönchengladbach,10,34,45,1.3235,Bundesliga,2021-2022
+Eintracht Frankfurt,11,34,42,1.2353,Bundesliga,2021-2022
+Wolfsburg,12,34,42,1.2353,Bundesliga,2021-2022
+Bochum,13,34,42,1.2353,Bundesliga,2021-2022
+Augsburg,14,34,38,1.1176,Bundesliga,2021-2022
+VfB Stuttgart,15,34,33,0.9706,Bundesliga,2021-2022
+Hertha BSC,16,34,33,0.9706,Bundesliga,2021-2022
+Arminia Bielefeld,17,34,28,0.8235,Bundesliga,2021-2022
+Greuther Fürth,18,34,18,0.5294,Bundesliga,2021-2022
+Paris Saint-Germain,1,38,86,2.2632,Ligue 1,2021-2022
+Marseille,2,38,71,1.8684,Ligue 1,2021-2022
+Monaco,3,38,69,1.8158,Ligue 1,2021-2022
+Rennes,4,38,66,1.7368,Ligue 1,2021-2022
+Nice,5,38,66,1.7368,Ligue 1,2021-2022
+Strasbourg,6,38,63,1.6579,Ligue 1,2021-2022
+Lens,7,38,62,1.6316,Ligue 1,2021-2022
+Lyon,8,38,61,1.6053,Ligue 1,2021-2022
+Nantes,9,38,55,1.4474,Ligue 1,2021-2022
+Lille,10,38,55,1.4474,Ligue 1,2021-2022
+Brest,11,38,48,1.2632,Ligue 1,2021-2022
+Reims,12,38,46,1.2105,Ligue 1,2021-2022
+Montpellier,13,38,43,1.1316,Ligue 1,2021-2022
+Angers,14,38,41,1.0789,Ligue 1,2021-2022
+Troyes,15,38,38,1.0,Ligue 1,2021-2022
+Lorient,16,38,36,0.9474,Ligue 1,2021-2022
+Clermont Foot,17,38,36,0.9474,Ligue 1,2021-2022
+Saint-Étienne,18,38,32,0.8421,Ligue 1,2021-2022
+Metz,19,38,31,0.8158,Ligue 1,2021-2022
+Bordeaux,20,38,31,0.8158,Ligue 1,2021-2022

@@ -1,0 +1,99 @@
+team,position,played,points,ppg,league,season
+Manchester City,1,38,86,2.2632,Premier League,2013-2014
+Liverpool,2,38,84,2.2105,Premier League,2013-2014
+Chelsea,3,38,82,2.1579,Premier League,2013-2014
+Arsenal,4,38,79,2.0789,Premier League,2013-2014
+Everton,5,38,72,1.8947,Premier League,2013-2014
+Tottenham Hotspur,6,38,69,1.8158,Premier League,2013-2014
+Manchester United,7,38,64,1.6842,Premier League,2013-2014
+Southampton,8,38,56,1.4737,Premier League,2013-2014
+Stoke City,9,38,50,1.3158,Premier League,2013-2014
+Newcastle United,10,38,49,1.2895,Premier League,2013-2014
+Crystal Palace,11,38,45,1.1842,Premier League,2013-2014
+Swansea City,12,38,42,1.1053,Premier League,2013-2014
+West Ham United,13,38,40,1.0526,Premier League,2013-2014
+Sunderland,14,38,38,1.0,Premier League,2013-2014
+Aston Villa,15,38,38,1.0,Premier League,2013-2014
+Hull City,16,38,37,0.9737,Premier League,2013-2014
+West Bromwich Albion,17,38,36,0.9474,Premier League,2013-2014
+Norwich City,18,38,33,0.8684,Premier League,2013-2014
+Fulham,19,38,32,0.8421,Premier League,2013-2014
+Cardiff City,20,38,30,0.7895,Premier League,2013-2014
+Atlético Madrid,1,38,90,2.3684,La Liga,2013-2014
+Barcelona,2,38,87,2.2895,La Liga,2013-2014
+Real Madrid,3,38,87,2.2895,La Liga,2013-2014
+Athletic Club,4,38,70,1.8421,La Liga,2013-2014
+Sevilla,5,38,63,1.6579,La Liga,2013-2014
+Villarreal,6,38,59,1.5526,La Liga,2013-2014
+Real Sociedad,7,38,59,1.5526,La Liga,2013-2014
+Valencia,8,38,49,1.2895,La Liga,2013-2014
+Celta Vigo,9,38,49,1.2895,La Liga,2013-2014
+Levante,10,38,48,1.2632,La Liga,2013-2014
+Málaga,11,38,45,1.1842,La Liga,2013-2014
+Rayo Vallecano,12,38,43,1.1316,La Liga,2013-2014
+Getafe,13,38,42,1.1053,La Liga,2013-2014
+Espanyol,14,38,42,1.1053,La Liga,2013-2014
+Granada,15,38,41,1.0789,La Liga,2013-2014
+Elche,16,38,40,1.0526,La Liga,2013-2014
+Almería,17,38,40,1.0526,La Liga,2013-2014
+Osasuna,18,38,39,1.0263,La Liga,2013-2014
+Real Valladolid,19,38,36,0.9474,La Liga,2013-2014
+Real Betis,20,38,25,0.6579,La Liga,2013-2014
+Juventus,1,38,102,2.6842,Serie A,2013-2014
+Roma,2,38,85,2.2368,Serie A,2013-2014
+Napoli,3,38,78,2.0526,Serie A,2013-2014
+Fiorentina,4,38,65,1.7105,Serie A,2013-2014
+Inter,5,38,60,1.5789,Serie A,2013-2014
+Parma,6,38,58,1.5263,Serie A,2013-2014
+Torino,7,38,57,1.5,Serie A,2013-2014
+Milan,8,38,57,1.5,Serie A,2013-2014
+Lazio,9,38,56,1.4737,Serie A,2013-2014
+Hellas Verona,10,38,54,1.4211,Serie A,2013-2014
+Atalanta,11,38,50,1.3158,Serie A,2013-2014
+Sampdoria,12,38,45,1.1842,Serie A,2013-2014
+Udinese,13,38,44,1.1579,Serie A,2013-2014
+Genoa,14,38,44,1.1579,Serie A,2013-2014
+Cagliari,15,38,39,1.0263,Serie A,2013-2014
+Chievo Verona,16,38,36,0.9474,Serie A,2013-2014
+Sassuolo,17,38,34,0.8947,Serie A,2013-2014
+Catania,18,38,32,0.8421,Serie A,2013-2014
+Bologna,19,38,29,0.7632,Serie A,2013-2014
+Livorno,20,38,25,0.6579,Serie A,2013-2014
+Bayern München,1,34,90,2.6471,Bundesliga,2013-2014
+Borussia Dortmund,2,34,71,2.0882,Bundesliga,2013-2014
+Schalke 04,3,34,64,1.8824,Bundesliga,2013-2014
+Bayer Leverkusen,4,34,61,1.7941,Bundesliga,2013-2014
+Wolfsburg,5,34,60,1.7647,Bundesliga,2013-2014
+Borussia Mönchengladbach,6,34,55,1.6176,Bundesliga,2013-2014
+Mainz 05,7,34,53,1.5588,Bundesliga,2013-2014
+Augsburg,8,34,52,1.5294,Bundesliga,2013-2014
+Hoffenheim,9,34,44,1.2941,Bundesliga,2013-2014
+Hannover 96,10,34,42,1.2353,Bundesliga,2013-2014
+Hertha BSC,11,34,41,1.2059,Bundesliga,2013-2014
+Werder Bremen,12,34,39,1.1471,Bundesliga,2013-2014
+Eintracht Frankfurt,13,34,36,1.0588,Bundesliga,2013-2014
+Freiburg,14,34,36,1.0588,Bundesliga,2013-2014
+VfB Stuttgart,15,34,32,0.9412,Bundesliga,2013-2014
+Hamburger SV,16,34,27,0.7941,Bundesliga,2013-2014
+1. FC Nürnberg,17,34,26,0.7647,Bundesliga,2013-2014
+Eintracht Braunschweig,18,34,25,0.7353,Bundesliga,2013-2014
+Paris Saint-Germain,1,38,89,2.3421,Ligue 1,2013-2014
+Monaco,2,38,80,2.1053,Ligue 1,2013-2014
+Lille,3,38,71,1.8684,Ligue 1,2013-2014
+Saint-Étienne,4,38,69,1.8158,Ligue 1,2013-2014
+Lyon,5,38,61,1.6053,Ligue 1,2013-2014
+Marseille,6,38,60,1.5789,Ligue 1,2013-2014
+Bordeaux,7,38,53,1.3947,Ligue 1,2013-2014
+Lorient,8,38,49,1.2895,Ligue 1,2013-2014
+Toulouse,9,38,49,1.2895,Ligue 1,2013-2014
+SC Bastia,10,38,49,1.2895,Ligue 1,2013-2014
+Reims,11,38,48,1.2632,Ligue 1,2013-2014
+Rennes,12,38,46,1.2105,Ligue 1,2013-2014
+Nantes,13,38,46,1.2105,Ligue 1,2013-2014
+Thonon Évian Grand Geneve,14,38,44,1.1579,Ligue 1,2013-2014
+Montpellier,15,38,42,1.1053,Ligue 1,2013-2014
+Guingamp,16,38,42,1.1053,Ligue 1,2013-2014
+Nice,17,38,42,1.1053,Ligue 1,2013-2014
+Sochaux,18,38,40,1.0526,Ligue 1,2013-2014
+Valenciennes,19,38,29,0.7632,Ligue 1,2013-2014
+AC Ajaccio,20,38,23,0.6053,Ligue 1,2013-2014

@@ -1,0 +1,99 @@
+team,position,played,points,ppg,league,season
+Chelsea,1,38,87,2.2895,Premier League,2014-2015
+Manchester City,2,38,79,2.0789,Premier League,2014-2015
+Arsenal,3,38,75,1.9737,Premier League,2014-2015
+Manchester United,4,38,70,1.8421,Premier League,2014-2015
+Tottenham Hotspur,5,38,64,1.6842,Premier League,2014-2015
+Liverpool,6,38,62,1.6316,Premier League,2014-2015
+Southampton,7,38,60,1.5789,Premier League,2014-2015
+Swansea City,8,38,56,1.4737,Premier League,2014-2015
+Stoke City,9,38,54,1.4211,Premier League,2014-2015
+Crystal Palace,10,38,48,1.2632,Premier League,2014-2015
+Everton,11,38,47,1.2368,Premier League,2014-2015
+West Ham United,12,38,47,1.2368,Premier League,2014-2015
+West Bromwich Albion,13,38,44,1.1579,Premier League,2014-2015
+Leicester City,14,38,41,1.0789,Premier League,2014-2015
+Newcastle United,15,38,39,1.0263,Premier League,2014-2015
+Sunderland,16,38,38,1.0,Premier League,2014-2015
+Aston Villa,17,38,38,1.0,Premier League,2014-2015
+Hull City,18,38,35,0.9211,Premier League,2014-2015
+Burnley,19,38,33,0.8684,Premier League,2014-2015
+Queens Park Rangers,20,38,30,0.7895,Premier League,2014-2015
+Barcelona,1,38,94,2.4737,La Liga,2014-2015
+Real Madrid,2,38,92,2.4211,La Liga,2014-2015
+Atlético Madrid,3,38,78,2.0526,La Liga,2014-2015
+Valencia,4,38,77,2.0263,La Liga,2014-2015
+Sevilla,5,38,76,2.0,La Liga,2014-2015
+Villarreal,6,38,60,1.5789,La Liga,2014-2015
+Athletic Club,7,38,55,1.4474,La Liga,2014-2015
+Celta Vigo,8,38,51,1.3421,La Liga,2014-2015
+Málaga,9,38,50,1.3158,La Liga,2014-2015
+Espanyol,10,38,49,1.2895,La Liga,2014-2015
+Rayo Vallecano,11,38,49,1.2895,La Liga,2014-2015
+Real Sociedad,12,38,46,1.2105,La Liga,2014-2015
+Elche,13,38,41,1.0789,La Liga,2014-2015
+Levante,14,38,37,0.9737,La Liga,2014-2015
+Getafe,15,38,37,0.9737,La Liga,2014-2015
+Deportivo A Coruña,16,38,35,0.9211,La Liga,2014-2015
+Granada,17,38,35,0.9211,La Liga,2014-2015
+Eibar,18,38,35,0.9211,La Liga,2014-2015
+Almería,19,38,32,0.8421,La Liga,2014-2015
+Córdoba,20,38,20,0.5263,La Liga,2014-2015
+Juventus,1,38,87,2.2895,Serie A,2014-2015
+Roma,2,38,70,1.8421,Serie A,2014-2015
+Lazio,3,38,69,1.8158,Serie A,2014-2015
+Fiorentina,4,38,64,1.6842,Serie A,2014-2015
+Napoli,5,38,63,1.6579,Serie A,2014-2015
+Genoa,6,38,59,1.5526,Serie A,2014-2015
+Sampdoria,7,38,56,1.4737,Serie A,2014-2015
+Inter,8,38,55,1.4474,Serie A,2014-2015
+Torino,9,38,54,1.4211,Serie A,2014-2015
+Milan,10,38,52,1.3684,Serie A,2014-2015
+Palermo,11,38,49,1.2895,Serie A,2014-2015
+Sassuolo,12,38,49,1.2895,Serie A,2014-2015
+Hellas Verona,13,38,46,1.2105,Serie A,2014-2015
+Chievo Verona,14,38,43,1.1316,Serie A,2014-2015
+Empoli,15,38,42,1.1053,Serie A,2014-2015
+Udinese,16,38,41,1.0789,Serie A,2014-2015
+Atalanta,17,38,37,0.9737,Serie A,2014-2015
+Cagliari,18,38,34,0.8947,Serie A,2014-2015
+Cesena,19,38,24,0.6316,Serie A,2014-2015
+Parma,20,38,19,0.5,Serie A,2014-2015
+Bayern München,1,34,79,2.3235,Bundesliga,2014-2015
+Wolfsburg,2,34,69,2.0294,Bundesliga,2014-2015
+Borussia Mönchengladbach,3,34,66,1.9412,Bundesliga,2014-2015
+Bayer Leverkusen,4,34,61,1.7941,Bundesliga,2014-2015
+Augsburg,5,34,49,1.4412,Bundesliga,2014-2015
+Schalke 04,6,34,48,1.4118,Bundesliga,2014-2015
+Borussia Dortmund,7,34,46,1.3529,Bundesliga,2014-2015
+Hoffenheim,8,34,44,1.2941,Bundesliga,2014-2015
+Eintracht Frankfurt,9,34,43,1.2647,Bundesliga,2014-2015
+Werder Bremen,10,34,43,1.2647,Bundesliga,2014-2015
+Mainz 05,11,34,40,1.1765,Bundesliga,2014-2015
+1. FC Köln,12,34,40,1.1765,Bundesliga,2014-2015
+Hannover 96,13,34,37,1.0882,Bundesliga,2014-2015
+VfB Stuttgart,14,34,36,1.0588,Bundesliga,2014-2015
+Hertha BSC,15,34,35,1.0294,Bundesliga,2014-2015
+Hamburger SV,16,34,35,1.0294,Bundesliga,2014-2015
+Freiburg,17,34,34,1.0,Bundesliga,2014-2015
+Paderborn,18,34,31,0.9118,Bundesliga,2014-2015
+Paris Saint-Germain,1,38,83,2.1842,Ligue 1,2014-2015
+Lyon,2,38,75,1.9737,Ligue 1,2014-2015
+Monaco,3,38,71,1.8684,Ligue 1,2014-2015
+Marseille,4,38,69,1.8158,Ligue 1,2014-2015
+Saint-Étienne,5,38,69,1.8158,Ligue 1,2014-2015
+Bordeaux,6,38,63,1.6579,Ligue 1,2014-2015
+Montpellier,7,38,56,1.4737,Ligue 1,2014-2015
+Lille,8,38,56,1.4737,Ligue 1,2014-2015
+Rennes,9,38,50,1.3158,Ligue 1,2014-2015
+Guingamp,10,38,49,1.2895,Ligue 1,2014-2015
+Nice,11,38,48,1.2632,Ligue 1,2014-2015
+SC Bastia,12,38,47,1.2368,Ligue 1,2014-2015
+Caen,13,38,46,1.2105,Ligue 1,2014-2015
+Nantes,14,38,45,1.1842,Ligue 1,2014-2015
+Reims,15,38,44,1.1579,Ligue 1,2014-2015
+Lorient,16,38,43,1.1316,Ligue 1,2014-2015
+Toulouse,17,38,42,1.1053,Ligue 1,2014-2015
+Thonon Évian Grand Geneve,18,38,37,0.9737,Ligue 1,2014-2015
+Metz,19,38,30,0.7895,Ligue 1,2014-2015
+Lens,20,38,29,0.7632,Ligue 1,2014-2015

@@ -106,7 +106,7 @@ def _underpriced_u23(store, pool, as_of):
     r = u.iloc[0]
     return _story("underpriced_u23", f"{r['player']} costs {eur(r['actual_value_m'])}. Our estimate: {eur(r['predicted_value_m'])}.",
                   f"Age {int(r['age_clean'])}, {_club(r['squad'])}. Anything under {eur(r['pred_value_low_m'])} looks cheap to us. Of the under-23s "
-                  f"with {SCREENER_MINUTES:,}+ league minutes since 2021-22 and still at the club they were priced at, nobody looks like a better bargain.",
+                  f"with {SCREENER_MINUTES:,}+ league minutes in the last six seasons and still at the club they were priced at, nobody looks like a better bargain.",
                   [r["player"]], _price_rows(u), _player_url(r["player"]), as_of)
 
 

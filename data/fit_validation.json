@@ -5,70 +5,70 @@
     "2025-2026",
     "2026-2027"
   ],
-  "moves_learned_from": 1610,
+  "moves_learned_from": 1735,
   "clubs": 95,
   "results": {
     "old score": {
-      "moves": 984,
-      "beats": 0.562,
+      "moves": 1000,
+      "beats": 0.565,
       "margin": 0.019,
-      "top10pct": 0.163
+      "top10pct": 0.178
     },
     "new score": {
-      "moves": 984,
-      "beats": 0.805,
+      "moves": 1000,
+      "beats": 0.807,
       "margin": 0.014,
       "top10pct": 0.481
     },
     "style only": {
-      "moves": 984,
-      "beats": 0.579,
+      "moves": 1000,
+      "beats": 0.591,
       "margin": 0.018,
-      "top10pct": 0.172
+      "top10pct": 0.182
     },
     "level only": {
-      "moves": 984,
+      "moves": 1000,
       "beats": 0.682,
       "margin": 0.015,
-      "top10pct": 0.211
+      "top10pct": 0.208
     },
     "before nationality and past clubs": {
-      "moves": 984,
-      "beats": 0.772,
+      "moves": 1000,
+      "beats": 0.774,
       "margin": 0.014,
-      "top10pct": 0.405
+      "top10pct": 0.41
     }
   },
   "by_summer": {
     "2024": {
-      "moves": 343,
-      "beats": 0.788,
-      "margin": 0.025,
-      "top10pct": 0.426
+      "moves": 349,
+      "beats": 0.793,
+      "margin": 0.024,
+      "top10pct": 0.424
     },
     "2025": {
-      "moves": 341,
-      "beats": 0.814,
+      "moves": 347,
+      "beats": 0.817,
       "margin": 0.022,
       "top10pct": 0.493
     },
     "2026": {
-      "moves": 300,
-      "beats": 0.813,
+      "moves": 304,
+      "beats": 0.811,
       "margin": 0.025,
-      "top10pct": 0.53
+      "top10pct": 0.533
     }
   },
   "weights": {
-    "style": 0.1501,
-    "near": 0.5692,
-    "dist": 0.0487,
-    "price_gap": -0.1,
-    "price_gap2": -0.5472,
-    "club_gap": 0.4038,
-    "club_gap2": -0.3141,
-    "league": 1.0752,
-    "been_there": 2.8385,
-    "compatriots": 2.5633
+    "style": 0.1704,
+    "near": 0.7174,
+    "dist": 0.0456,
+    "price_gap": -0.1429,
+    "price_gap2": -0.5645,
+    "club_gap": 0.2966,
+    "club_gap2": -0.2848,
+    "league": 1.0656,
+    "been_there": 2.3725,
+    "compatriots": 2.4928
   }
 }

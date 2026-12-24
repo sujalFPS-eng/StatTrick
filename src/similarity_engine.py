@@ -32,7 +32,9 @@ Newer stats (Dec 2026):
     on who they were two seasons ago. They are out.
   - In come non-penalty xG, key passes, xGChain and xGBuildup (Understat) and dribbles and possession won high up
     the pitch (FotMob): what a player does in build-up and with the ball at his feet.
-  - Finding a player's 2026-27 season among 553 from his earlier ones: in the first ten for 24% before, 38% now.
+  - Finding a player's 2026-27 season among 553 from his earlier ones: in the first ten for 23% before, 36% now.
+  - FotMob's seasons since 2021-22 loaded, so dribbles and possession won no longer rest on two seasons: finding the
+    2025-26 season among 1,170 went from 22% to 29%.
 """
 from __future__ import annotations
 

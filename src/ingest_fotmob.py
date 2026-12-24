@@ -32,6 +32,8 @@ per stat, with a pause between requests: about 110 requests for the default run.
 Usage:
     python src/ingest_fotmob.py               # season in progress (+ last season if its file is missing)
     python src/ingest_fotmob.py 2025 2026     # explicit season start years
+Past seasons (loaded Dec 2026, they don't change): xG from 2020-21, the other detailed stats from 2016-17, and only
+goals, assists and cards before that, for some leagues, back to 2010-11.
 """
 from __future__ import annotations
 
@@ -80,6 +82,7 @@ FALLBACK_WORD = {"total_tackle": "tackle", "interception": "interception",
 NOT_TOTALS = {"rating"}                  # averages: never multiplied by minutes
 CORE = {"goals", "expected_goals"}       # without these a competition's file is not saved
 MIN_PLAYERS = {**{k: 150 for k in LEAGUES}, **{k: 60 for k in UCL}}
+XG_SINCE = 2020                          # first season whose files must include xG
 MIN_NATIONAL_PLAYERS = 20                # opening days of a tournament
 NATIONAL_SETTLE_DAYS = 10                # keep refreshing this long after a final
 
@@ -155,12 +158,17 @@ def find_season_path(session: requests.Session, comp_id: int, start: int, tables
         print(f"    league page: HTTP {r.status_code}")
         return None
     props = page_props(r.text)
+    if edition is None and not ((props or {}).get("stats") or {}).get("seasonStatLinks"):
+        props_now = page_props(_get(session, f"{SITE}/leagues/{comp_id}/stats/x").text)     # old seasons' own page lists no ids
+        props = {**(props or {}), "stats": (props_now or {}).get("stats")}
     if edition is not None and not page_is_for(props, tournament):
         print(f"    league page {comp_id} is not the {tournament}")
         return None
     path = stat_season_path(props, start, edition)
     if tables is not None:
-        tables[comp_id] = table_rows(props)
+        rows = table_rows(props)
+        # up to 2023-24 the Champions League had groups, and the page's first table is only group A
+        tables[comp_id] = rows if comp_id not in UCL or len(rows) >= 30 else []
     if path is None and edition is None:
         # fall back to any stats file linked from the page for that season
         m = re.search(rf"{re.escape(DATA)}/{comp_id}/season/(\d+(?:/\w+)?)/", r.text)
@@ -213,6 +221,14 @@ def build_frame(per_stat: dict, label: str, start: int) -> pd.DataFrame:
             df[col] = df[col].fillna(0.0)
     df["league"] = label
     df["season"] = f"{start}-{start + 1}"
+    return df
+
+
+def without_hollow_xg(df: pd.DataFrame) -> pd.DataFrame:
+    """Before 2020-21 FotMob's xG files exist but hold a handful of players (a whole league season adds up to 5 xG for
+    1,000 goals). Missing-means-zero would turn that into "no xG at all" for everyone, so those columns go."""
+    if "xG" in df.columns and df["goals"].sum() >= 100 and df["xG"].sum() < 0.5 * df["goals"].sum():
+        return df.drop(columns=[c for c in ("xG", "xA", "goals_prevented") if c in df.columns])
     return df
 
 
@@ -275,13 +291,15 @@ def fetch_competition(session: requests.Session, comp_id: int, label: str, start
     if any(st in FALLBACK_WORD for st in missing):
         missing = _fill_renamed(session, comp_id, start, path, missing, per_stat, found, edition)
     health.update(stats_found=found, stats_missing=missing)
-    core = CORE if edition is None else {"goals"}         # smaller tournaments may have no xG
+    # smaller tournaments and seasons before 2020 may have no xG, and before 2016-17 only goals, assists and cards
+    core = CORE if edition is None and start >= XG_SINCE else {"goals"}
     if not core <= set(found):
         health["error"] = f"core stats missing: {sorted(core - set(found))}"
         return None, health
-    df = build_frame(per_stat, label, start)
+    df = without_hollow_xg(build_frame(per_stat, label, start))
     health.update(players=int(len(df)), max_games=int(df["games"].max()) if len(df) else 0)
-    if len(df) < MIN_PLAYERS.get(comp_id, MIN_NATIONAL_PLAYERS):
+    health["detailed"] = "total_scoring_att" in found
+    if health["detailed"] and len(df) < MIN_PLAYERS.get(comp_id, MIN_NATIONAL_PLAYERS):
         health["error"] = f"only {len(df)} players"
         return None, health
     health["saved"] = True

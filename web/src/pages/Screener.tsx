@@ -46,7 +46,7 @@ export default function Screener() {
     ...(f.position ? [[posPlural(f.position).replace(/^./, (c) => c.toUpperCase()), () => set("position", "")] as [string, () => void]] : []), ...(f.league ? [[f.league, () => set("league", "")] as [string, () => void]] : []),
     ...(f.stayed ? [[`Hide players who moved since ${dates.month}`, () => set("stayed", false)] as [string, () => void]] : []),
     ...(f.max_age < 36 ? [[`${f.max_age} or younger`, () => set("max_age", 36)] as [string, () => void]] : []), ...(f.max_value < 150 ? [[`Up to €${f.max_value}M`, () => set("max_value", 150)] as [string, () => void]] : []),
-    ...(f.min_score > m.lo ? [[`${m.key === "edge_z" ? "Bargain score" : "Gap of"} ${m.show(f.min_score)} or more`, () => set("min_score", m.lo)] as [string, () => void]] : []), ...(f.min_minutes > 1500 ? [[`${f.min_minutes.toLocaleString("en-GB")}+ minutes since 2021-22`, () => set("min_minutes", 1500)] as [string, () => void]] : []),
+    ...(f.min_score > m.lo ? [[`${m.key === "edge_z" ? "Bargain score" : "Gap of"} ${m.show(f.min_score)} or more`, () => set("min_score", m.lo)] as [string, () => void]] : []), ...(f.min_minutes > 1500 ? [[`${f.min_minutes.toLocaleString("en-GB")}+ minutes in six seasons`, () => set("min_minutes", 1500)] as [string, () => void]] : []),
     ...(f.min_contract > 0 ? [[`${f.min_contract}+ years on contract`, () => set("min_contract", 0)] as [string, () => void]] : []), ...(f.only_outside_band ? [["Cheaper than fair", () => set("only_outside_band", false)] as [string, () => void]] : []),
     ...(f.only_exact ? [["Only prices we're sure of", () => set("only_exact", false)] as [string, () => void]] : []), ...(limits.only_rising ? [["Forecast to rise", () => set("only_rising", false)] as [string, () => void]] : []),
   ];
@@ -80,7 +80,7 @@ export default function Screener() {
         </div>
         {more && <div className="filters">
           <label className="field">{m.ask}: {m.show(f.min_score)}<input type="range" min={m.lo} max={m.hi} step={m.step} value={f.min_score} onChange={(e) => set("min_score", +e.target.value)} /></label>
-          <label className="field">Minutes since 2021-22: {f.min_minutes.toLocaleString("en-GB")} or more<input type="range" min={500} max={6000} step={100} value={f.min_minutes} onChange={(e) => set("min_minutes", +e.target.value)} /></label>
+          <label className="field">Minutes in the last six seasons: {f.min_minutes.toLocaleString("en-GB")} or more<input type="range" min={500} max={6000} step={100} value={f.min_minutes} onChange={(e) => set("min_minutes", +e.target.value)} /></label>
           <label className="field">Contract left today: {f.min_contract ? `${f.min_contract}+ years` : "any"}<input type="range" min={0} max={5} step={0.5} value={f.min_contract} onChange={(e) => set("min_contract", +e.target.value)} /></label>
           <label className="check"><input type="checkbox" checked={f.only_outside_band} onChange={(e) => set("only_outside_band", e.target.checked)} />Only cheaper than we'd call fair</label>
           {FORECASTS_ON && <label className="check"><input type="checkbox" checked={f.only_rising} onChange={(e) => set("only_rising", e.target.checked)} />Only forecast to rise</label>}

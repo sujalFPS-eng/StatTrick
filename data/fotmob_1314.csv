@@ -1,0 +1,813 @@
+fotmob_id,player_name,team_title,time,games,goals,assists,yellow_cards,red_cards,league,season
+93447,Robert Lewandowski,Borussia Dortmund,0.0,13.0,20.0,8.0,4.0,0.0,Bundesliga,2013-2014
+75447,Mario Mandžukić,Bayern Munich,0.0,16.0,18.0,5.0,5.0,0.0,Bundesliga,2013-2014
+194533,Josip Drmić,Nuernberg,0.0,14.0,17.0,3.0,2.0,0.0,Bundesliga,2013-2014
+242709,Roberto Firmino,Hoffenheim,0.0,14.0,16.0,11.0,5.0,0.0,Bundesliga,2013-2014
+50345,Adrián Ramos,Hertha Berlin,0.0,12.0,16.0,5.0,3.0,0.0,Bundesliga,2013-2014
+129944,Marco Reus,Borussia Dortmund,0.0,13.0,16.0,14.0,6.0,0.0,Bundesliga,2013-2014
+25819,Raffael,Borussia Moenchengladbach,0.0,14.0,15.0,7.0,1.0,0.0,Bundesliga,2013-2014
+20694,Shinji Okazaki,Mainz 05,0.0,10.0,15.0,1.0,2.0,0.0,Bundesliga,2013-2014
+31199,Stefan Kießling,Bayer Leverkusen,0.0,14.0,15.0,5.0,3.0,0.0,Bundesliga,2013-2014
+30764,Ivica Olić,Wolfsburg,0.0,13.0,14.0,6.0,2.0,0.0,Bundesliga,2013-2014
+150565,Pierre-Emerick Aubameyang,Borussia Dortmund,0.0,8.0,13.0,5.0,1.0,0.0,Bundesliga,2013-2014
+193530,Pierre-Michel Lasogga,Hamburger SV,0.0,10.0,13.0,1.0,1.0,0.0,Bundesliga,2013-2014
+116772,Thomas Müller,Bayern Munich,0.0,10.0,13.0,11.0,2.0,0.0,Bundesliga,2013-2014
+243829,André Hahn,Augsburg,0.0,10.0,12.0,8.0,10.0,0.0,Bundesliga,2013-2014
+71605,Anthony Modeste,Hoffenheim,0.0,10.0,12.0,3.0,3.0,1.0,Bundesliga,2013-2014
+36784,Klaas Jan Huntelaar,Schalke 04,0.0,8.0,12.0,1.0,5.0,0.0,Bundesliga,2013-2014
+132844,Admir Mehmedi,Freiburg,0.0,10.0,12.0,4.0,2.0,1.0,Bundesliga,2013-2014
+58346,Max Kruse,Borussia Moenchengladbach,0.0,11.0,12.0,11.0,3.0,0.0,Bundesliga,2013-2014
+212893,Kevin Volland,Hoffenheim,0.0,11.0,11.0,6.0,4.0,0.0,Bundesliga,2013-2014
+30834,Arjen Robben,Bayern Munich,0.0,8.0,11.0,7.0,0.0,0.0,Bundesliga,2013-2014
+304733,Hakan Çalhanoğlu,Hamburger SV,0.0,10.0,11.0,4.0,3.0,1.0,Bundesliga,2013-2014
+36011,Sejad Salihović,Hoffenheim,0.0,9.0,11.0,5.0,3.0,1.0,Bundesliga,2013-2014
+25366,Claudio Pizarro,Bayern Munich,0.0,8.0,10.0,3.0,0.0,0.0,Bundesliga,2013-2014
+30924,Franck Ribéry,Bayern Munich,0.0,9.0,10.0,11.0,2.0,0.0,Bundesliga,2013-2014
+35997,Halil Altıntop,Augsburg,0.0,8.0,10.0,3.0,1.0,0.0,Bundesliga,2013-2014
+212867,Heung-Min Son,Bayer Leverkusen,0.0,7.0,10.0,4.0,1.0,0.0,Bundesliga,2013-2014
+163670,Ivan Perišić,Wolfsburg,0.0,8.0,10.0,5.0,4.0,0.0,Bundesliga,2013-2014
+177714,Mario Götze,Bayern Munich,0.0,9.0,10.0,8.0,0.0,0.0,Bundesliga,2013-2014
+27234,Martin Harnik,VfB Stuttgart,0.0,9.0,10.0,2.0,6.0,0.0,Bundesliga,2013-2014
+36084,Vedad Ibišević,VfB Stuttgart,0.0,8.0,10.0,3.0,4.0,1.0,Bundesliga,2013-2014
+95082,Eric-Maxim Choupo-Moting,Mainz 05,0.0,10.0,10.0,3.0,1.0,0.0,Bundesliga,2013-2014
+39045,Szabolcs Huszti,Hannover 96,0.0,10.0,10.0,9.0,10.0,1.0,Bundesliga,2013-2014
+29255,Dominik Kumbela,Eintracht Braunschweig,0.0,6.0,9.0,2.0,4.0,0.0,Bundesliga,2013-2014
+73167,Henrikh Mkhitaryan,Borussia Dortmund,0.0,7.0,9.0,9.0,6.0,0.0,Bundesliga,2013-2014
+172321,Joselu,Eintracht Frankfurt,0.0,7.0,9.0,1.0,3.0,0.0,Bundesliga,2013-2014
+97747,Nicolai Müller,Mainz 05,0.0,8.0,9.0,3.0,6.0,0.0,Bundesliga,2013-2014
+38364,Sami Allagui,Hertha Berlin,0.0,7.0,9.0,3.0,4.0,0.0,Bundesliga,2013-2014
+26982,Tobias Werner,Augsburg,0.0,9.0,9.0,8.0,4.0,0.0,Bundesliga,2013-2014
+26437,Jefferson Farfán,Schalke 04,0.0,8.0,9.0,5.0,2.0,0.0,Bundesliga,2013-2014
+38398,Juan Arango,Borussia Moenchengladbach,0.0,8.0,8.0,5.0,2.0,0.0,Bundesliga,2013-2014
+72735,Mame Biram Diouf,Hannover 96,0.0,6.0,8.0,3.0,3.0,1.0,Bundesliga,2013-2014
+71560,Sidney Sam,Bayer Leverkusen,0.0,7.0,8.0,7.0,2.0,0.0,Bundesliga,2013-2014
+27478,Alexander Meier,Eintracht Frankfurt,0.0,8.0,8.0,2.0,1.0,0.0,Bundesliga,2013-2014
+36774,Ádám Szalai,Schalke 04,0.0,6.0,7.0,3.0,2.0,0.0,Bundesliga,2013-2014
+298923,Alexandru Maxim,VfB Stuttgart,0.0,10.0,7.0,11.0,3.0,0.0,Bundesliga,2013-2014
+298915,Maximilian Arnold,Wolfsburg,0.0,7.0,7.0,3.0,3.0,1.0,Bundesliga,2013-2014
+107920,Nils Petersen,Werder Bremen,0.0,6.0,7.0,2.0,2.0,0.0,Bundesliga,2013-2014
+27316,Aaron Hunt,Werder Bremen,0.0,8.0,7.0,8.0,2.0,0.0,Bundesliga,2013-2014
+30840,Rafael van der Vaart,Hamburger SV,0.0,8.0,7.0,9.0,4.0,0.0,Bundesliga,2013-2014
+425963,Max Meyer,Schalke 04,0.0,6.0,6.0,4.0,3.0,0.0,Bundesliga,2013-2014
+192625,Patrick Herrmann,Borussia Moenchengladbach,0.0,7.0,6.0,8.0,2.0,0.0,Bundesliga,2013-2014
+94885,Sven Schipplock,Hoffenheim,0.0,5.0,6.0,3.0,5.0,0.0,Bundesliga,2013-2014
+176300,Xherdan Shaqiri,Bayern Munich,0.0,5.0,6.0,2.0,0.0,0.0,Bundesliga,2013-2014
+27335,Kevin-Prince Boateng,Schalke 04,0.0,6.0,6.0,4.0,6.0,0.0,Bundesliga,2013-2014
+237541,Felix Klaus,Freiburg,0.0,5.0,5.0,3.0,5.0,0.0,Bundesliga,2013-2014
+27427,Gonzalo Castro,Bayer Leverkusen,0.0,7.0,5.0,9.0,7.0,0.0,Bundesliga,2013-2014
+178784,Maximilian Beister,Hamburger SV,0.0,5.0,5.0,5.0,5.0,0.0,Bundesliga,2013-2014
+158257,Václav Kadlec,Eintracht Frankfurt,0.0,4.0,5.0,4.0,1.0,0.0,Bundesliga,2013-2014
+278863,Yunus Mallı,Mainz 05,0.0,5.0,5.0,4.0,0.0,0.0,Bundesliga,2013-2014
+115591,Ricardo Rodríguez,Wolfsburg,0.0,8.0,5.0,8.0,2.0,0.0,Bundesliga,2013-2014
+79982,Artjoms Rudņevs,Hannover 96,0.0,4.0,4.0,4.0,2.0,0.0,Bundesliga,2013-2014
+104045,Bas Dost,Wolfsburg,0.0,4.0,4.0,0.0,0.0,0.0,Bundesliga,2013-2014
+30872,Bastian Schweinsteiger,Bayern Munich,0.0,5.0,4.0,5.0,4.0,0.0,Bundesliga,2013-2014
+27324,Christian Gentner,VfB Stuttgart,0.0,4.0,4.0,3.0,1.0,0.0,Bundesliga,2013-2014
+26675,Eljero Elia,Werder Bremen,0.0,4.0,4.0,4.0,4.0,0.0,Bundesliga,2013-2014
+49825,Franco Di Santo,Werder Bremen,0.0,5.0,4.0,4.0,5.0,1.0,Bundesliga,2013-2014
+94666,Jan Hochscheidt,Eintracht Braunschweig,0.0,4.0,4.0,1.0,4.0,0.0,Bundesliga,2013-2014
+240837,Jonathan Schmid,Freiburg,0.0,7.0,4.0,8.0,2.0,0.0,Bundesliga,2013-2014
+343748,Leon Goretzka,Schalke 04,0.0,4.0,4.0,1.0,1.0,0.0,Bundesliga,2013-2014
+260470,Leonardo Bittencourt,Hannover 96,0.0,6.0,4.0,5.0,6.0,0.0,Bundesliga,2013-2014
+147729,Luiz Gustavo,Wolfsburg,0.0,9.0,4.0,3.0,9.0,3.0,Bundesliga,2013-2014
+387727,Miloš Jojić,Borussia Dortmund,0.0,4.0,4.0,0.0,2.0,0.0,Bundesliga,2013-2014
+447084,Niklas Süle,Hoffenheim,0.0,4.0,4.0,0.0,2.0,0.0,Bundesliga,2013-2014
+27429,Simon Rolfes,Bayer Leverkusen,0.0,4.0,4.0,4.0,1.0,0.0,Bundesliga,2013-2014
+38647,Stefan Aigner,Eintracht Frankfurt,0.0,7.0,4.0,8.0,4.0,0.0,Bundesliga,2013-2014
+450980,Timo Werner,VfB Stuttgart,0.0,3.0,4.0,5.0,1.0,0.0,Bundesliga,2013-2014
+40605,Ronny,Hertha Berlin,0.0,4.0,4.0,5.0,4.0,0.0,Bundesliga,2013-2014
+89240,Adam Hloušek,Nuernberg,0.0,5.0,3.0,2.0,5.0,0.0,Bundesliga,2013-2014
+27155,Änis Ben-Hatira,Hertha Berlin,0.0,3.0,3.0,2.0,2.0,0.0,Bundesliga,2013-2014
+69008,Artur Sobiech,Hannover 96,0.0,3.0,3.0,0.0,2.0,0.0,Bundesliga,2013-2014
+40176,Chinedu Obasi,Schalke 04,0.0,3.0,3.0,2.0,1.0,0.0,Bundesliga,2013-2014
+269788,Christoph Kramer,Borussia Moenchengladbach,0.0,8.0,3.0,1.0,8.0,0.0,Bundesliga,2013-2014
+177720,Daniel Ginczek,Nuernberg,0.0,3.0,3.0,1.0,3.0,0.0,Bundesliga,2013-2014
+47357,Didier Konan Ya,Hannover 96,0.0,3.0,3.0,1.0,0.0,0.0,Bundesliga,2013-2014
+307021,Emre Can,Bayer Leverkusen,0.0,9.0,3.0,3.0,9.0,0.0,Bundesliga,2013-2014
+27420,Eugen Polański,Hoffenheim,0.0,9.0,3.0,3.0,9.0,0.0,Bundesliga,2013-2014
+27461,Heiko Westermann,Hamburger SV,0.0,4.0,3.0,2.0,4.0,0.0,Bundesliga,2013-2014
+115847,Hiroshi Kiyotake,Nuernberg,0.0,8.0,3.0,8.0,2.0,0.0,Bundesliga,2013-2014
+39847,Ivo Iličević,Hamburger SV,0.0,3.0,3.0,0.0,2.0,0.0,Bundesliga,2013-2014
+171698,Joël Matip,Schalke 04,0.0,4.0,3.0,2.0,4.0,0.0,Bundesliga,2013-2014
+37087,Johannes Flum,Eintracht Frankfurt,0.0,10.0,3.0,2.0,10.0,1.0,Bundesliga,2013-2014
+36771,Julian Schuster,Freiburg,0.0,6.0,3.0,1.0,6.0,0.0,Bundesliga,2013-2014
+208230,Karim Bellarabi,Eintracht Braunschweig,0.0,7.0,3.0,5.0,7.0,0.0,Bundesliga,2013-2014
+33065,Karim Guédé,Freiburg,0.0,4.0,3.0,0.0,4.0,0.0,Bundesliga,2013-2014
+169200,Kevin De Bruyne,Wolfsburg,0.0,5.0,3.0,6.0,3.0,1.0,Bundesliga,2013-2014
+37373,Lars Bender,Bayer Leverkusen,0.0,3.0,3.0,1.0,3.0,1.0,Bundesliga,2013-2014
+94916,Lars Stindl,Hannover 96,0.0,6.0,3.0,2.0,6.0,0.0,Bundesliga,2013-2014
+27314,Leon Andreasen,Hannover 96,0.0,6.0,3.0,3.0,6.0,0.0,Bundesliga,2013-2014
+13518,Łukasz Piszczek,Borussia Dortmund,0.0,3.0,3.0,0.0,0.0,0.0,Bundesliga,2013-2014
+27475,Marco Russ,Eintracht Frankfurt,0.0,7.0,3.0,2.0,7.0,0.0,Bundesliga,2013-2014
+28480,Naldo,Wolfsburg,0.0,8.0,3.0,2.0,8.0,0.0,Bundesliga,2013-2014
+33579,Oscar Wendt,Borussia Moenchengladbach,0.0,3.0,3.0,1.0,2.0,0.0,Bundesliga,2013-2014
+40093,Per Nilsson,Nuernberg,0.0,3.0,3.0,0.0,3.0,1.0,Bundesliga,2013-2014
+134217,Philipp Bargfrede,Werder Bremen,0.0,6.0,3.0,0.0,6.0,0.0,Bundesliga,2013-2014
+66940,Raúl Bobadilla,Augsburg,0.0,3.0,3.0,1.0,2.0,0.0,Bundesliga,2013-2014
+259296,Robin Knoche,Wolfsburg,0.0,3.0,3.0,2.0,2.0,0.0,Bundesliga,2013-2014
+196205,Santiago García,Werder Bremen,0.0,10.0,3.0,0.0,10.0,1.0,Bundesliga,2013-2014
+196311,Vladimír Darida,Freiburg,0.0,4.0,3.0,5.0,3.0,0.0,Bundesliga,2013-2014
+31235,Diego,Wolfsburg,0.0,7.0,3.0,2.0,7.0,0.0,Bundesliga,2013-2014
+26618,Paul Verhaegh,Augsburg,0.0,6.0,3.0,4.0,6.0,0.0,Bundesliga,2013-2014
+34420,Alexander Madlung,Eintracht Frankfurt,0.0,2.0,2.0,0.0,1.0,0.0,Bundesliga,2013-2014
+276738,Antonio Rüdiger,VfB Stuttgart,0.0,2.0,2.0,0.0,2.0,1.0,Bundesliga,2013-2014
+277460,Arkadiusz Milik,Augsburg,0.0,2.0,2.0,0.0,1.0,0.0,Bundesliga,2013-2014
+435683,Benedikt Saller,Mainz 05,0.0,2.0,2.0,0.0,2.0,0.0,Bundesliga,2013-2014
+36518,Benjamin Kessel,Eintracht Braunschweig,0.0,4.0,2.0,1.0,4.0,0.0,Bundesliga,2013-2014
+258245,Branimir Hrgota,Borussia Moenchengladbach,0.0,2.0,2.0,0.0,2.0,0.0,Bundesliga,2013-2014
+180126,Christoph Moritz,Mainz 05,0.0,6.0,2.0,2.0,6.0,0.0,Bundesliga,2013-2014
+38432,Dante,Bayern Munich,0.0,4.0,2.0,1.0,4.0,0.0,Bundesliga,2013-2014
+18904,David Abraham,Hoffenheim,0.0,3.0,2.0,0.0,3.0,0.0,Bundesliga,2013-2014
+179491,Edgar Prib,Hannover 96,0.0,5.0,2.0,4.0,5.0,0.0,Bundesliga,2013-2014
+26255,Emir Spahić,Bayer Leverkusen,0.0,9.0,2.0,2.0,9.0,1.0,Bundesliga,2013-2014
+171548,Håvard Nielsen,Eintracht Braunschweig,0.0,2.0,2.0,0.0,0.0,0.0,Bundesliga,2013-2014
+58351,Ibrahima Traoré,VfB Stuttgart,0.0,6.0,2.0,7.0,2.0,1.0,Bundesliga,2013-2014
+187666,Jacques Zoua Daogari,Hamburger SV,0.0,4.0,2.0,1.0,4.0,0.0,Bundesliga,2013-2014
+43319,Jakub Błaszczykowski,Borussia Dortmund,0.0,2.0,2.0,2.0,0.0,0.0,Bundesliga,2013-2014
+27352,Jan Rosenthal,Eintracht Frankfurt,0.0,2.0,2.0,2.0,1.0,0.0,Bundesliga,2013-2014
+278831,John Anthony Brooks,Hertha Berlin,0.0,2.0,2.0,0.0,2.0,0.0,Bundesliga,2013-2014
+331542,Jonas Hofmann,Borussia Dortmund,0.0,6.0,2.0,6.0,1.0,0.0,Bundesliga,2013-2014
+516846,Julian Brandt,Bayer Leverkusen,0.0,3.0,2.0,3.0,1.0,0.0,Bundesliga,2013-2014
+243164,Julian Draxler,Schalke 04,0.0,5.0,2.0,7.0,5.0,0.0,Bundesliga,2013-2014
+354495,Junior Malanda-Adje,Wolfsburg,0.0,2.0,2.0,1.0,0.0,0.0,Bundesliga,2013-2014
+29316,Kai Herdling,Hoffenheim,0.0,4.0,2.0,3.0,4.0,0.0,Bundesliga,2013-2014
+115670,Konstantin Rausch,VfB Stuttgart,0.0,2.0,2.0,1.0,1.0,0.0,Bundesliga,2013-2014
+190796,Marco Höger,Schalke 04,0.0,2.0,2.0,0.0,0.0,0.0,Bundesliga,2013-2014
+36035,Markus Feulner,Nuernberg,0.0,5.0,2.0,3.0,5.0,0.0,Bundesliga,2013-2014
+40735,Martin Stranzl,Borussia Moenchengladbach,0.0,6.0,2.0,0.0,6.0,1.0,Bundesliga,2013-2014
+36388,Mats Hummels,Borussia Dortmund,0.0,4.0,2.0,2.0,4.0,1.0,Bundesliga,2013-2014
+30854,Mike Hanke,Freiburg,0.0,2.0,2.0,0.0,2.0,0.0,Bundesliga,2013-2014
+212865,Nicolas Höfler,Freiburg,0.0,5.0,2.0,1.0,5.0,0.0,Bundesliga,2013-2014
+27365,Nuri Şahin,Borussia Dortmund,0.0,4.0,2.0,3.0,4.0,0.0,Bundesliga,2013-2014
+303913,Oliver Sorg,Freiburg,0.0,6.0,2.0,1.0,6.0,1.0,Bundesliga,2013-2014
+40108,Per Ciljan Skjelbred,Hertha Berlin,0.0,6.0,2.0,7.0,4.0,0.0,Bundesliga,2013-2014
+26660,Ragnar Klavan,Augsburg,0.0,2.0,2.0,0.0,0.0,1.0,Bundesliga,2013-2014
+103686,Robbie Kruse,Bayer Leverkusen,0.0,2.0,2.0,2.0,1.0,0.0,Bundesliga,2013-2014
+145551,Roman Neustädter,Schalke 04,0.0,4.0,2.0,3.0,4.0,0.0,Bundesliga,2013-2014
+240367,Salif Sané,Hannover 96,0.0,6.0,2.0,0.0,6.0,1.0,Bundesliga,2013-2014
+36889,Sandro Wagner,Hertha Berlin,0.0,5.0,2.0,0.0,5.0,1.0,Bundesliga,2013-2014
+95094,Sascha Mölders,Augsburg,0.0,2.0,2.0,0.0,1.0,0.0,Bundesliga,2013-2014
+37389,Sebastian Freis,Freiburg,0.0,4.0,2.0,4.0,0.0,0.0,Bundesliga,2013-2014
+41927,Sebastian Prödl,Werder Bremen,0.0,4.0,2.0,1.0,4.0,0.0,Bundesliga,2013-2014
+119525,Sebastian Rudy,Hoffenheim,0.0,6.0,2.0,4.0,6.0,0.0,Bundesliga,2013-2014
+107588,Theodor Gebre Selassie,Werder Bremen,0.0,2.0,2.0,1.0,2.0,0.0,Bundesliga,2013-2014
+172949,Thiago Alcântara,Bayern Munich,0.0,4.0,2.0,4.0,1.0,0.0,Bundesliga,2013-2014
+95078,Toni Kroos,Bayern Munich,0.0,6.0,2.0,4.0,6.0,0.0,Bundesliga,2013-2014
+42860,Zlatko Junuzović,Werder Bremen,0.0,5.0,2.0,2.0,5.0,0.0,Bundesliga,2013-2014
+121633,David Alaba,Bayern Munich,0.0,5.0,2.0,6.0,0.0,0.0,Bundesliga,2013-2014
+27412,Filip Daems,Borussia Moenchengladbach,0.0,2.0,2.0,0.0,1.0,0.0,Bundesliga,2013-2014
+38182,Torsten Oehrl,Eintracht Braunschweig,0.0,2.0,2.0,0.0,2.0,0.0,Bundesliga,2013-2014
+114044,Álvaro Domínguez,Borussia Moenchengladbach,0.0,2.0,1.0,1.0,2.0,0.0,Bundesliga,2013-2014
+39841,Andreas Beck,Hoffenheim,0.0,5.0,1.0,3.0,5.0,0.0,Bundesliga,2013-2014
+38842,Arthur Boka,VfB Stuttgart,0.0,5.0,1.0,0.0,5.0,0.0,Bundesliga,2013-2014
+68253,Benedikt Höwedes,Schalke 04,0.0,2.0,1.0,0.0,1.0,2.0,Bundesliga,2013-2014
+27642,Cacau,VfB Stuttgart,0.0,2.0,1.0,2.0,2.0,0.0,Bundesliga,2013-2014
+27512,Cedrick Makiadi,Werder Bremen,0.0,3.0,1.0,2.0,3.0,0.0,Bundesliga,2013-2014
+25483,Christian Schulz,Hannover 96,0.0,3.0,1.0,0.0,3.0,0.0,Bundesliga,2013-2014
+188498,Daniel Caligiuri,Wolfsburg,0.0,2.0,1.0,2.0,2.0,1.0,Bundesliga,2013-2014
+141145,Daniel Didavi,VfB Stuttgart,0.0,2.0,1.0,1.0,2.0,0.0,Bundesliga,2013-2014
+33085,Daniel van Buyten,Bayern Munich,0.0,3.0,1.0,0.0,3.0,0.0,Bundesliga,2013-2014
+242308,Dong-Won Ji,Augsburg,0.0,1.0,1.0,0.0,0.0,0.0,Bundesliga,2013-2014
+22313,Elkin Soto,Mainz 05,0.0,2.0,1.0,0.0,2.0,1.0,Bundesliga,2013-2014
+24167,Emanuel Pogatetz,Nuernberg,0.0,7.0,1.0,0.0,7.0,1.0,Bundesliga,2013-2014
+73448,Eren Derdiyok,Bayer Leverkusen,0.0,2.0,1.0,2.0,2.0,0.0,Bundesliga,2013-2014
+177942,Ermin Bičakčić,Eintracht Braunschweig,0.0,5.0,1.0,1.0,5.0,0.0,Bundesliga,2013-2014
+20396,Felipe Santana,Schalke 04,0.0,1.0,1.0,1.0,1.0,1.0,Bundesliga,2013-2014
+164259,Felix Kroos,Werder Bremen,0.0,5.0,1.0,0.0,5.0,1.0,Bundesliga,2013-2014
+42119,Gélson Fernandes,Freiburg,0.0,5.0,1.0,2.0,5.0,0.0,Bundesliga,2013-2014
+29471,Georg Niedermeier,VfB Stuttgart,0.0,5.0,1.0,0.0,5.0,1.0,Bundesliga,2013-2014
+37292,Håvard Nordtveit,Borussia Moenchengladbach,0.0,2.0,1.0,1.0,2.0,1.0,Bundesliga,2013-2014
+116645,Hiroki Sakai,Hannover 96,0.0,7.0,1.0,0.0,7.0,0.0,Bundesliga,2013-2014
+201888,Ja-Cheol Koo,Mainz 05,0.0,2.0,1.0,2.0,0.0,0.0,Bundesliga,2013-2014
+39840,Jan Schlaudraff,Hannover 96,0.0,2.0,1.0,1.0,2.0,0.0,Bundesliga,2013-2014
+27425,Jan-Ingwer Callsen-Bracker,Augsburg,0.0,6.0,1.0,0.0,6.0,0.0,Bundesliga,2013-2014
+205893,Jannik Vestergaard,Hoffenheim,0.0,3.0,1.0,1.0,3.0,0.0,Bundesliga,2013-2014
+27483,Jermaine Jones,Schalke 04,0.0,3.0,1.0,1.0,3.0,0.0,Bundesliga,2013-2014
+36183,Jérôme Boateng,Bayern Munich,0.0,6.0,1.0,1.0,6.0,1.0,Bundesliga,2013-2014
+237542,Johannes Geis,Mainz 05,0.0,5.0,1.0,5.0,4.0,0.0,Bundesliga,2013-2014
+130667,Joo-Ho Park,Mainz 05,0.0,2.0,1.0,2.0,2.0,0.0,Bundesliga,2013-2014
+213502,José Campaña,Nuernberg,0.0,3.0,1.0,1.0,3.0,0.0,Bundesliga,2013-2014
+441164,Kaan Ayhan,Schalke 04,0.0,3.0,1.0,0.0,3.0,0.0,Bundesliga,2013-2014
+36005,Karim Haggui,VfB Stuttgart,0.0,1.0,1.0,0.0,0.0,0.0,Bundesliga,2013-2014
+27149,Ken Reichel,Eintracht Braunschweig,0.0,4.0,1.0,2.0,4.0,0.0,Bundesliga,2013-2014
+94652,Kevin Großkreutz,Borussia Dortmund,0.0,4.0,1.0,4.0,3.0,0.0,Bundesliga,2013-2014
+36293,Kevin Kratz,Eintracht Braunschweig,0.0,4.0,1.0,0.0,4.0,0.0,Bundesliga,2013-2014
+167589,Kevin Vogt,Augsburg,0.0,5.0,1.0,1.0,5.0,0.0,Bundesliga,2013-2014
+177715,Lasse Sobiech,Hamburger SV,0.0,1.0,1.0,0.0,1.0,0.0,Bundesliga,2013-2014
+27307,Levan Kobiashvili,Hertha Berlin,0.0,2.0,1.0,0.0,2.0,0.0,Bundesliga,2013-2014
+359202,Levent Ayçiçek,Werder Bremen,0.0,1.0,1.0,0.0,0.0,0.0,Bundesliga,2013-2014
+26195,Ludovic Obraniak,Werder Bremen,0.0,2.0,1.0,1.0,2.0,0.0,Bundesliga,2013-2014
+27492,Manuel Friedrich,Borussia Dortmund,0.0,2.0,1.0,1.0,2.0,0.0,Bundesliga,2013-2014
+36186,Manuel Schmiedebach,Hannover 96,0.0,2.0,1.0,2.0,1.0,1.0,Bundesliga,2013-2014
+37317,Marcel Schäfer,Wolfsburg,0.0,2.0,1.0,2.0,1.0,0.0,Bundesliga,2013-2014
+94685,Marcel Schmelzer,Borussia Dortmund,0.0,3.0,1.0,3.0,1.0,0.0,Bundesliga,2013-2014
+30987,Marcell Jansen,Hamburger SV,0.0,3.0,1.0,3.0,1.0,0.0,Bundesliga,2013-2014
+149909,Marco Terrazzino,Freiburg,0.0,1.0,1.0,0.0,1.0,0.0,Bundesliga,2013-2014
+38188,Martin Lanig,Eintracht Frankfurt,0.0,4.0,1.0,1.0,4.0,1.0,Bundesliga,2013-2014
+229759,Marvin Plattenhardt,Nuernberg,0.0,5.0,1.0,3.0,5.0,0.0,Bundesliga,2013-2014
+141396,Mehmet Ekici,Werder Bremen,0.0,4.0,1.0,0.0,4.0,0.0,Bundesliga,2013-2014
+37042,Mike Frantz,Nuernberg,0.0,5.0,1.0,1.0,5.0,0.0,Bundesliga,2013-2014
+141699,Milan Badelj,Hamburger SV,0.0,5.0,1.0,2.0,5.0,0.0,Bundesliga,2013-2014
+113902,Mirko Boland,Eintracht Braunschweig,0.0,7.0,1.0,5.0,7.0,0.0,Bundesliga,2013-2014
+29145,Mohammed Abdellaoue,VfB Stuttgart,0.0,1.0,1.0,1.0,1.0,0.0,Bundesliga,2013-2014
+212892,Moritz Leitner,VfB Stuttgart,0.0,5.0,1.0,2.0,5.0,1.0,Bundesliga,2013-2014
+31294,Niki Zimling,Mainz 05,0.0,4.0,1.0,2.0,4.0,0.0,Bundesliga,2013-2014
+36000,Niko Bungert,Mainz 05,0.0,1.0,1.0,0.0,0.0,1.0,Bundesliga,2013-2014
+27418,Oliver Kirch,Borussia Dortmund,0.0,1.0,1.0,0.0,1.0,0.0,Bundesliga,2013-2014
+240539,Omar Elabdellaoui,Eintracht Braunschweig,0.0,2.0,1.0,2.0,1.0,0.0,Bundesliga,2013-2014
+109615,Ömer Toprak,Bayer Leverkusen,0.0,5.0,1.0,1.0,5.0,0.0,Bundesliga,2013-2014
+159386,Orhan Ademi,Eintracht Braunschweig,0.0,1.0,1.0,1.0,1.0,0.0,Bundesliga,2013-2014
+10950,Pavel Krmaš,Freiburg,0.0,4.0,1.0,1.0,4.0,0.0,Bundesliga,2013-2014
+172901,Peniel Mlapa,Borussia Moenchengladbach,0.0,1.0,1.0,0.0,0.0,0.0,Bundesliga,2013-2014
+10967,Petr Jirácek,Hamburger SV,0.0,1.0,1.0,1.0,1.0,0.0,Bundesliga,2013-2014
+30894,Philipp Lahm,Bayern Munich,0.0,3.0,1.0,4.0,2.0,0.0,Bundesliga,2013-2014
+135247,Philipp Zulechner,Freiburg,0.0,1.0,1.0,0.0,1.0,0.0,Bundesliga,2013-2014
+34114,Roberto Hilbert,Bayer Leverkusen,0.0,2.0,1.0,1.0,2.0,0.0,Bundesliga,2013-2014
+27310,Sebastian Boenisch,Bayer Leverkusen,0.0,4.0,1.0,4.0,2.0,0.0,Bundesliga,2013-2014
+30707,Sebastian Kehl,Borussia Dortmund,0.0,1.0,1.0,1.0,0.0,0.0,Bundesliga,2013-2014
+278864,Shawn Parker,Mainz 05,0.0,1.0,1.0,0.0,0.0,0.0,Bundesliga,2013-2014
+39455,Sokratis Papastathopoulos,Borussia Dortmund,0.0,5.0,1.0,2.0,5.0,1.0,Bundesliga,2013-2014
+469705,Stefan Kutschke,Wolfsburg,0.0,1.0,1.0,0.0,0.0,0.0,Bundesliga,2013-2014
+37374,Sven Bender,Augsburg,0.0,2.0,1.0,0.0,2.0,0.0,Bundesliga,2013-2014
+158234,Timothy Chandler,Nuernberg,0.0,5.0,1.0,2.0,5.0,0.0,Bundesliga,2013-2014
+303914,Tobias Strobl,Hoffenheim,0.0,4.0,1.0,1.0,4.0,0.0,Bundesliga,2013-2014
+212881,Tolga Ciğerci,Hertha Berlin,0.0,6.0,1.0,3.0,6.0,0.0,Bundesliga,2013-2014
+178781,Tolgay Arslan,Hamburger SV,0.0,10.0,1.0,3.0,10.0,0.0,Bundesliga,2013-2014
+150292,Tomás Pekhart,Nuernberg,0.0,1.0,1.0,1.0,1.0,0.0,Bundesliga,2013-2014
+114025,Tony Jantschke,Borussia Moenchengladbach,0.0,4.0,1.0,2.0,4.0,0.0,Bundesliga,2013-2014
+30937,Tranquillo Barnetta,Eintracht Frankfurt,0.0,3.0,1.0,3.0,2.0,0.0,Bundesliga,2013-2014
+40193,Vieirinha,Wolfsburg,0.0,1.0,1.0,1.0,1.0,0.0,Bundesliga,2013-2014
+290868,Zhi-Gin Lam,Hamburger SV,0.0,1.0,1.0,0.0,1.0,0.0,Bundesliga,2013-2014
+240348,Matthias Ostrzolek,Augsburg,0.0,9.0,0.0,8.0,9.0,0.0,Bundesliga,2013-2014
+33823,Zdenek Pospech,Mainz 05,0.0,8.0,0.0,8.0,4.0,0.0,Bundesliga,2013-2014
+27303,Rafinha,Bayern Munich,0.0,6.0,0.0,7.0,4.0,1.0,Bundesliga,2013-2014
+167065,Sebastian Jung,Eintracht Frankfurt,0.0,6.0,0.0,7.0,4.0,0.0,Bundesliga,2013-2014
+27306,Alexander Baumjohann,Hertha Berlin,0.0,3.0,0.0,4.0,1.0,0.0,Bundesliga,2013-2014
+37357,Fabian Johnson,Hoffenheim,0.0,4.0,0.0,4.0,0.0,0.0,Bundesliga,2013-2014
+72813,Atsuto Uchida,Schalke 04,0.0,5.0,0.0,3.0,5.0,0.0,Bundesliga,2013-2014
+43061,Christian Fuchs,Schalke 04,0.0,3.0,0.0,3.0,2.0,1.0,Bundesliga,2013-2014
+35989,Clemens Fritz,Werder Bremen,0.0,4.0,0.0,3.0,4.0,0.0,Bundesliga,2013-2014
+37319,Daniel Baier,Augsburg,0.0,4.0,0.0,3.0,4.0,0.0,Bundesliga,2013-2014
+33338,Dennis Aogo,Schalke 04,0.0,3.0,0.0,3.0,1.0,0.0,Bundesliga,2013-2014
+113340,Jens Hegeler,Bayer Leverkusen,0.0,3.0,0.0,3.0,3.0,0.0,Bundesliga,2013-2014
+12330,Peter Pekarík,Hertha Berlin,0.0,4.0,0.0,3.0,4.0,0.0,Bundesliga,2013-2014
+193901,Stefan Bell,Mainz 05,0.0,5.0,0.0,3.0,5.0,0.0,Bundesliga,2013-2014
+27866,Tarik Elyounoussi,Hoffenheim,0.0,5.0,0.0,3.0,5.0,0.0,Bundesliga,2013-2014
+30250,Christian Pander,Hannover 96,0.0,1.0,0.0,2.0,0.0,0.0,Bundesliga,2013-2014
+141113,Dennis Diekmeier,Hamburger SV,0.0,3.0,0.0,2.0,3.0,0.0,Bundesliga,2013-2014
+331528,Erik Durm,Borussia Dortmund,0.0,2.0,0.0,2.0,0.0,0.0,Bundesliga,2013-2014
+157252,Gotoku Sakai,VfB Stuttgart,0.0,4.0,0.0,2.0,4.0,0.0,Bundesliga,2013-2014
+36326,Norman Theuerkauf,Eintracht Braunschweig,0.0,10.0,0.0,2.0,10.0,0.0,Bundesliga,2013-2014
+27472,Patrick Ochs,Wolfsburg,0.0,7.0,0.0,2.0,7.0,0.0,Bundesliga,2013-2014
+304345,Sead Kolašinac,Schalke 04,0.0,5.0,0.0,2.0,5.0,0.0,Bundesliga,2013-2014
+178833,Sebastian Polter,Mainz 05,0.0,2.0,0.0,2.0,2.0,0.0,Bundesliga,2013-2014
+212869,Willi Evseev,Wolfsburg,0.0,2.0,0.0,2.0,0.0,0.0,Bundesliga,2013-2014
+147735,Alexander Esswein,Augsburg,0.0,1.0,0.0,1.0,0.0,0.0,Bundesliga,2013-2014
+309505,Amin Younes,Borussia Moenchengladbach,0.0,1.0,0.0,1.0,0.0,0.0,Bundesliga,2013-2014
+145561,Anderson,Eintracht Frankfurt,0.0,3.0,0.0,1.0,3.0,0.0,Bundesliga,2013-2014
+212915,Andre Hoffmann,Hannover 96,0.0,2.0,0.0,1.0,2.0,1.0,Bundesliga,2013-2014
+155534,Bastian Oczipka,Eintracht Frankfurt,0.0,2.0,0.0,1.0,2.0,0.0,Bundesliga,2013-2014
+27415,Bo Svensson,Mainz 05,0.0,2.0,0.0,1.0,2.0,0.0,Bundesliga,2013-2014
+178804,Christian Clemens,Schalke 04,0.0,1.0,0.0,1.0,0.0,0.0,Bundesliga,2013-2014
+355358,Christian Günter,Freiburg,0.0,4.0,0.0,1.0,4.0,0.0,Bundesliga,2013-2014
+27774,Christian Träsch,Wolfsburg,0.0,2.0,0.0,1.0,2.0,1.0,Bundesliga,2013-2014
+177698,Daniel Davari,Eintracht Braunschweig,0.0,1.0,0.0,1.0,0.0,0.0,Bundesliga,2013-2014
+97734,Daniel Schwaab,VfB Stuttgart,0.0,3.0,0.0,1.0,3.0,0.0,Bundesliga,2013-2014
+161396,Diego Contento,Bayern Munich,0.0,1.0,0.0,1.0,1.0,0.0,Bundesliga,2013-2014
+191080,Giulio Donati,Bayer Leverkusen,0.0,5.0,0.0,1.0,5.0,0.0,Bundesliga,2013-2014
+207236,Granit Xhaka,Borussia Moenchengladbach,0.0,11.0,0.0,1.0,11.0,1.0,Bundesliga,2013-2014
+20125,Hajime Hosogai,Hertha Berlin,0.0,4.0,0.0,1.0,4.0,0.0,Bundesliga,2013-2014
+114650,Jan Morávek,Augsburg,0.0,6.0,0.0,1.0,6.0,0.0,Bundesliga,2013-2014
+40985,Johannes van den Bergh,Hertha Berlin,0.0,2.0,0.0,1.0,2.0,0.0,Bundesliga,2013-2014
+469700,Jonathan Tah,Hamburger SV,0.0,1.0,0.0,1.0,0.0,0.0,Bundesliga,2013-2014
+59595,Julian Baumgartlinger,Mainz 05,0.0,1.0,0.0,1.0,0.0,0.0,Bundesliga,2013-2014
+51841,Júnior Díaz,Mainz 05,0.0,3.0,0.0,1.0,3.0,0.0,Bundesliga,2013-2014
+331540,Kerem Demirbay,Hamburger SV,0.0,1.0,0.0,1.0,1.0,0.0,Bundesliga,2013-2014
+154245,Luca Caldirola,Werder Bremen,0.0,8.0,0.0,1.0,8.0,0.0,Bundesliga,2013-2014
+355347,Lukas Raeder,Bayern Munich,0.0,1.0,0.0,1.0,0.0,0.0,Bundesliga,2013-2014
+30530,Makoto Hasebe,Nuernberg,0.0,1.0,0.0,1.0,1.0,0.0,Bundesliga,2013-2014
+166932,Marcel Correia,Eintracht Braunschweig,0.0,1.0,0.0,1.0,1.0,0.0,Bundesliga,2013-2014
+25628,Marco Caligiuri,Eintracht Braunschweig,0.0,1.0,0.0,1.0,0.0,0.0,Bundesliga,2013-2014
+413155,Martin Angha,Nuernberg,0.0,4.0,0.0,1.0,4.0,0.0,Bundesliga,2013-2014
+27521,Matthias Henn,Eintracht Braunschweig,0.0,1.0,0.0,1.0,1.0,0.0,Bundesliga,2013-2014
+212960,Nico Schulz,Hertha Berlin,0.0,4.0,0.0,1.0,4.0,0.0,Bundesliga,2013-2014
+27419,Peer Kluge,Hertha Berlin,0.0,1.0,0.0,1.0,0.0,0.0,Bundesliga,2013-2014
+266523,Pierre-Emile Højbjerg,Bayern Munich,0.0,1.0,0.0,1.0,0.0,0.0,Bundesliga,2013-2014
+215170,Raphael Holzhauser,Augsburg,0.0,1.0,0.0,1.0,0.0,0.0,Bundesliga,2013-2014
+212875,Róbert Mak,Nuernberg,0.0,1.0,0.0,1.0,1.0,0.0,Bundesliga,2013-2014
+71017,Robert Tesche,Hamburger SV,0.0,1.0,0.0,1.0,1.0,0.0,Bundesliga,2013-2014
+26588,Roel Brouwers,Borussia Moenchengladbach,0.0,1.0,0.0,1.0,0.0,0.0,Bundesliga,2013-2014
+276708,Ronny Philp,Augsburg,0.0,1.0,0.0,1.0,1.0,0.0,Bundesliga,2013-2014
+58354,Stefan Reinartz,Bayer Leverkusen,0.0,5.0,0.0,1.0,5.0,0.0,Bundesliga,2013-2014
+501569,Valmir Sulejmani,Hannover 96,0.0,1.0,0.0,1.0,0.0,0.0,Bundesliga,2013-2014
+106309,Carlos Zambrano,Eintracht Frankfurt,0.0,13.0,0.0,0.0,13.0,0.0,Bundesliga,2013-2014
+34267,Pirmin Schwegler,Eintracht Frankfurt,0.0,7.0,0.0,0.0,7.0,0.0,Bundesliga,2013-2014
+27436,Javier Pinola,Nuernberg,0.0,6.0,0.0,0.0,6.0,2.0,Bundesliga,2013-2014
+278815,Julian Korb,Borussia Moenchengladbach,0.0,6.0,0.0,0.0,6.0,0.0,Bundesliga,2013-2014
+425962,Niklas Stark,Nuernberg,0.0,6.0,0.0,0.0,6.0,0.0,Bundesliga,2013-2014
+200962,Philipp Wollscheid,Bayer Leverkusen,0.0,6.0,0.0,0.0,6.0,0.0,Bundesliga,2013-2014
+95081,Sebastian Langkamp,Hertha Berlin,0.0,6.0,0.0,0.0,6.0,0.0,Bundesliga,2013-2014
+78908,Marcelo,Hannover 96,0.0,5.0,0.0,0.0,5.0,1.0,Bundesliga,2013-2014
+52243,Tomás Rincón,Hamburger SV,0.0,5.0,0.0,0.0,5.0,1.0,Bundesliga,2013-2014
+36806,Nikolce Noveski,Mainz 05,0.0,5.0,0.0,0.0,5.0,0.0,Bundesliga,2013-2014
+28081,Constant Djakpa,Eintracht Frankfurt,0.0,4.0,0.0,0.0,4.0,0.0,Bundesliga,2013-2014
+109087,Marc Pfitzner,Eintracht Braunschweig,0.0,4.0,0.0,0.0,4.0,0.0,Bundesliga,2013-2014
+141370,Sebastian Rode,Eintracht Frankfurt,0.0,4.0,0.0,0.0,4.0,0.0,Bundesliga,2013-2014
+38795,Sébastien Pocognoli,Hannover 96,0.0,4.0,0.0,0.0,4.0,0.0,Bundesliga,2013-2014
+147614,Fallou Diagne,Freiburg,0.0,3.0,0.0,0.0,3.0,1.0,Bundesliga,2013-2014
+159594,Francis Coquelin,Freiburg,0.0,3.0,0.0,0.0,3.0,1.0,Bundesliga,2013-2014
+167094,Aleksandar Ignjovski,Werder Bremen,0.0,3.0,0.0,0.0,3.0,0.0,Bundesliga,2013-2014
+36180,Assani Lukimya-Mulongoti,Werder Bremen,0.0,3.0,0.0,0.0,3.0,0.0,Bundesliga,2013-2014
+317822,Carlos Gruezo,VfB Stuttgart,0.0,3.0,0.0,0.0,3.0,0.0,Bundesliga,2013-2014
+303905,Dominik Kohr,Augsburg,0.0,3.0,0.0,0.0,3.0,0.0,Bundesliga,2013-2014
+37410,Javi Martínez,Bayern Munich,0.0,3.0,0.0,0.0,3.0,0.0,Bundesliga,2013-2014
+9079,Mensur Mujdža,Freiburg,0.0,3.0,0.0,0.0,3.0,0.0,Bundesliga,2013-2014
+304348,Rani Khedira,VfB Stuttgart,0.0,3.0,0.0,0.0,3.0,0.0,Bundesliga,2013-2014
+27433,Raphael Schäfer,Nuernberg,0.0,3.0,0.0,0.0,3.0,0.0,Bundesliga,2013-2014
+119838,Slobodan Medojević,Wolfsburg,0.0,3.0,0.0,0.0,3.0,0.0,Bundesliga,2013-2014
+94841,Sven Ulreich,VfB Stuttgart,0.0,3.0,0.0,0.0,3.0,0.0,Bundesliga,2013-2014
+26782,William Kvist,VfB Stuttgart,0.0,3.0,0.0,0.0,3.0,0.0,Bundesliga,2013-2014
+141115,Timo Perthel,Eintracht Braunschweig,0.0,2.0,0.0,0.0,2.0,2.0,Bundesliga,2013-2014
+178206,Timm Klose,Wolfsburg,0.0,2.0,0.0,0.0,2.0,1.0,Bundesliga,2013-2014
+31045,Andrés Guardado,Bayer Leverkusen,0.0,2.0,0.0,0.0,2.0,0.0,Bundesliga,2013-2014
+30949,Jan Polak,Wolfsburg,0.0,2.0,0.0,0.0,2.0,0.0,Bundesliga,2013-2014
+145550,Kevin Trapp,Eintracht Frankfurt,0.0,2.0,0.0,0.0,2.0,0.0,Bundesliga,2013-2014
+26545,Peter Niemeyer,Hertha Berlin,0.0,2.0,0.0,0.0,2.0,0.0,Bundesliga,2013-2014
+41087,Ron-Robert Zieler,Hannover 96,0.0,2.0,0.0,0.0,2.0,0.0,Bundesliga,2013-2014
+448806,Sebastian Kerk,Freiburg,0.0,2.0,0.0,0.0,2.0,0.0,Bundesliga,2013-2014
+38181,Stephan Schröck,Eintracht Frankfurt,0.0,2.0,0.0,0.0,2.0,0.0,Bundesliga,2013-2014
+27302,Tim Hoogland,Schalke 04,0.0,2.0,0.0,0.0,2.0,0.0,Bundesliga,2013-2014
+207542,Václav Pilař,Freiburg,0.0,2.0,0.0,0.0,2.0,0.0,Bundesliga,2013-2014
+193202,Petar Slišković,Mainz 05,0.0,1.0,0.0,0.0,1.0,1.0,Bundesliga,2013-2014
+496045,Antonio Čolak,Nuernberg,0.0,1.0,0.0,0.0,1.0,0.0,Bundesliga,2013-2014
+246571,Benedikt Röcker,VfB Stuttgart,0.0,1.0,0.0,0.0,1.0,0.0,Bundesliga,2013-2014
+286131,Berkay Dabanlı,Werder Bremen,0.0,1.0,0.0,0.0,1.0,0.0,Bundesliga,2013-2014
+215168,Bernd Leno,Bayer Leverkusen,0.0,1.0,0.0,0.0,1.0,0.0,Bundesliga,2013-2014
+24791,Cristian Molinaro,VfB Stuttgart,0.0,1.0,0.0,0.0,1.0,0.0,Bundesliga,2013-2014
+26994,Deniz Dogan,Eintracht Braunschweig,0.0,1.0,0.0,0.0,1.0,0.0,Bundesliga,2013-2014
+94676,Deniz Kadah,Hannover 96,0.0,1.0,0.0,0.0,1.0,0.0,Bundesliga,2013-2014
+33342,Dennis Kruppke,Eintracht Braunschweig,0.0,1.0,0.0,0.0,1.0,0.0,Bundesliga,2013-2014
+42297,Fabian Lustenberger,Hertha Berlin,0.0,1.0,0.0,0.0,1.0,0.0,Bundesliga,2013-2014
+27349,Hanno Balitsch,Nuernberg,0.0,1.0,0.0,0.0,1.0,0.0,Bundesliga,2013-2014
+25018,Heinz Müller,Mainz 05,0.0,1.0,0.0,0.0,1.0,0.0,Bundesliga,2013-2014
+158879,Jan Kirchhoff,Bayern Munich,0.0,1.0,0.0,0.0,1.0,0.0,Bundesliga,2013-2014
+24104,Jaroslav Drobný,Hamburger SV,0.0,1.0,0.0,0.0,1.0,0.0,Bundesliga,2013-2014
+97746,Jens Grahl,Hoffenheim,0.0,1.0,0.0,0.0,1.0,0.0,Bundesliga,2013-2014
+245526,Jeong-Ho Hong,Augsburg,0.0,1.0,0.0,0.0,1.0,0.0,Bundesliga,2013-2014
+30986,Johan Djourou,Hamburger SV,0.0,1.0,0.0,0.0,1.0,0.0,Bundesliga,2013-2014
+178774,Julian Koch,Mainz 05,0.0,1.0,0.0,0.0,1.0,0.0,Bundesliga,2013-2014
+184645,Lukas Schmitz,Werder Bremen,0.0,1.0,0.0,0.0,1.0,0.0,Bundesliga,2013-2014
+184554,Marc ter Stegen,Eintracht Braunschweig,0.0,1.0,0.0,0.0,1.0,0.0,Bundesliga,2013-2014
+355356,Marc-Oliver Kempf,Eintracht Frankfurt,0.0,1.0,0.0,0.0,1.0,0.0,Bundesliga,2013-2014
+45464,Marcel De Jong,Augsburg,0.0,1.0,0.0,0.0,1.0,0.0,Bundesliga,2013-2014
+36057,Marcel Ndjeng,Hertha Berlin,0.0,1.0,0.0,0.0,1.0,0.0,Bundesliga,2013-2014
+423631,Marian Sarr,Borussia Dortmund,0.0,1.0,0.0,0.0,1.0,0.0,Bundesliga,2013-2014
+275328,Martin Kobylański,Werder Bremen,0.0,1.0,0.0,0.0,1.0,0.0,Bundesliga,2013-2014
+303912,Matthias Ginter,Freiburg,0.0,1.0,0.0,0.0,1.0,0.0,Bundesliga,2013-2014
+29673,Michael Mancienne,Hamburger SV,0.0,1.0,0.0,0.0,1.0,0.0,Bundesliga,2013-2014
+298823,Mitchell Weiser,Bayern Munich,0.0,1.0,0.0,0.0,1.0,0.0,Bundesliga,2013-2014
+71399,Neven Subotić,Borussia Dortmund,0.0,1.0,0.0,0.0,1.0,0.0,Bundesliga,2013-2014
+229723,Ondřej Petrák,Nuernberg,0.0,1.0,0.0,0.0,1.0,0.0,Bundesliga,2013-2014
+243425,Ouasim Bouy,Hamburger SV,0.0,1.0,0.0,0.0,1.0,0.0,Bundesliga,2013-2014
+335444,Robin Yalçin,VfB Stuttgart,0.0,1.0,0.0,0.0,1.0,0.0,Bundesliga,2013-2014
+27358,Roman Weidenfeller,Borussia Dortmund,0.0,1.0,0.0,0.0,1.0,0.0,Bundesliga,2013-2014
+24693,Simeon Jackson,Eintracht Braunschweig,0.0,1.0,0.0,0.0,1.0,0.0,Bundesliga,2013-2014
+536578,Sinan Tekerci,Nuernberg,0.0,1.0,0.0,0.0,1.0,0.0,Bundesliga,2013-2014
+243493,Stefan Thesker,Hoffenheim,0.0,1.0,0.0,0.0,1.0,0.0,Bundesliga,2013-2014
+29631,Stefano Celozzi,Eintracht Frankfurt,0.0,1.0,0.0,0.0,1.0,0.0,Bundesliga,2013-2014
+97752,Timo Gebhart,Nuernberg,0.0,1.0,0.0,0.0,1.0,0.0,Bundesliga,2013-2014
+536579,Tobias Pachonik,Nuernberg,0.0,1.0,0.0,0.0,1.0,0.0,Bundesliga,2013-2014
+27488,Christian Wetklo,Mainz 05,0.0,1.0,0.0,0.0,0.0,1.0,Bundesliga,2013-2014
+101501,Kyriakos Papadopoulos,Schalke 04,0.0,1.0,0.0,0.0,0.0,1.0,Bundesliga,2013-2014
+35724,Zlatan Ibrahimović,Paris Saint-Germain,0.0,17.0,26.0,,7.0,0.0,Ligue 1,2013-2014
+38098,André-Pierre Gignac,Marseille,0.0,15.0,16.0,,4.0,0.0,Ligue 1,2013-2014
+49677,Édinson Cavani,Paris Saint-Germain,0.0,14.0,16.0,,2.0,0.0,Ligue 1,2013-2014
+202443,Vincent Aboubakar,Lorient,0.0,14.0,16.0,,2.0,0.0,Ligue 1,2013-2014
+210184,Wissam Ben Yedder,Toulouse,0.0,11.0,16.0,,2.0,0.0,Ligue 1,2013-2014
+31906,Salomon Kalou,Lille,0.0,12.0,16.0,,1.0,0.0,Ligue 1,2013-2014
+169193,Alexandre Lacazette,Lyon,0.0,13.0,15.0,,7.0,2.0,Ligue 1,2013-2014
+26344,Bafétimbi Gomis,Lyon,0.0,14.0,14.0,,3.0,0.0,Ligue 1,2013-2014
+199834,Rémy Cabella,Montpellier,0.0,11.0,14.0,,2.0,0.0,Ligue 1,2013-2014
+40707,Cheick Diabaté,Bordeaux,0.0,9.0,12.0,,4.0,0.0,Ligue 1,2013-2014
+26374,Mevlüt Erdinç,Saint-Etienne,0.0,10.0,12.0,,1.0,0.0,Ligue 1,2013-2014
+134221,Mustapha Yatabaré,Guingamp,0.0,10.0,11.0,,5.0,0.0,Ligue 1,2013-2014
+161420,Emmanuel Rivière,Monaco,0.0,8.0,10.0,,4.0,0.0,Ligue 1,2013-2014
+210692,Kévin Bérigaud,Thonon Evian Grand Geneve,0.0,8.0,10.0,,1.0,0.0,Ligue 1,2013-2014
+94321,Prince Oniangué,Reims,0.0,9.0,10.0,,1.0,0.0,Ligue 1,2013-2014
+74169,Daniel Wass,Thonon Evian Grand Geneve,0.0,8.0,9.0,,1.0,0.0,Ligue 1,2013-2014
+18925,Ezequiel Lavezzi,Paris Saint-Germain,0.0,8.0,9.0,,2.0,0.0,Ligue 1,2013-2014
+106292,Filip Djordjevic,Nantes,0.0,8.0,9.0,,3.0,1.0,Ligue 1,2013-2014
+134232,Nolan Roux,Lille,0.0,7.0,9.0,,6.0,0.0,Ligue 1,2013-2014
+179845,Romain Hamouma,Saint-Etienne,0.0,9.0,9.0,,7.0,0.0,Ligue 1,2013-2014
+196947,Abdul Majeed Waris,Valenciennes,0.0,7.0,9.0,,2.0,0.0,Ligue 1,2013-2014
+164684,James Rodríguez,Monaco,0.0,10.0,9.0,,1.0,0.0,Ligue 1,2013-2014
+22543,Radamel Falcao,Monaco,0.0,8.0,9.0,,5.0,0.0,Ligue 1,2013-2014
+26144,Jussie,Bordeaux,0.0,8.0,9.0,,2.0,0.0,Ligue 1,2013-2014
+25496,Dimitri Payet,Marseille,0.0,6.0,8.0,,6.0,0.0,Ligue 1,2013-2014
+254308,Florian Thauvin,Marseille,0.0,8.0,8.0,,2.0,0.0,Ligue 1,2013-2014
+213319,Junior Tallo,AC Ajaccio,0.0,7.0,8.0,,3.0,0.0,Ligue 1,2013-2014
+26221,Serge Gakpé,Nantes,0.0,7.0,8.0,,3.0,0.0,Ligue 1,2013-2014
+196805,Gianni Bruno,SC Bastia,0.0,8.0,8.0,,5.0,1.0,Ligue 1,2013-2014
+156556,Nélson Oliveira,Rennes,0.0,6.0,8.0,,5.0,1.0,Ligue 1,2013-2014
+18734,Darío Cvitanich,Nice,0.0,9.0,8.0,,9.0,1.0,Ligue 1,2013-2014
+24753,Jérémie Aliadière,Lorient,0.0,8.0,8.0,,0.0,0.0,Ligue 1,2013-2014
+210404,Benjamin Corgnet,Saint-Etienne,0.0,6.0,7.0,,3.0,0.0,Ligue 1,2013-2014
+39139,Ola Toivonen,Rennes,0.0,6.0,7.0,,3.0,0.0,Ligue 1,2013-2014
+201939,Cédric Bakambu,Sochaux,0.0,6.0,7.0,,4.0,1.0,Ligue 1,2013-2014
+169865,Martin Braithwaite,Toulouse,0.0,7.0,7.0,,1.0,0.0,Ligue 1,2013-2014
+352887,Abdoulaye Doucouré,Rennes,0.0,6.0,6.0,,2.0,0.0,Ligue 1,2013-2014
+27430,Dimitar Berbatov,Monaco,0.0,5.0,6.0,,1.0,0.0,Ligue 1,2013-2014
+102699,Foued Kadir,Rennes,0.0,4.0,6.0,,1.0,0.0,Ligue 1,2013-2014
+26330,Jimmy Briand,Lyon,0.0,5.0,6.0,,1.0,0.0,Ligue 1,2013-2014
+154280,Jordan Ayew,Sochaux,0.0,6.0,6.0,,4.0,1.0,Ligue 1,2013-2014
+26353,Loïc Perrin,Saint-Etienne,0.0,4.0,6.0,,4.0,0.0,Ligue 1,2013-2014
+195299,Sèrge Aurier,Toulouse,0.0,11.0,6.0,,11.0,0.0,Ligue 1,2013-2014
+95955,André Ayew,Marseille,0.0,6.0,6.0,,6.0,0.0,Ligue 1,2013-2014
+94010,Henri Saivet,Bordeaux,0.0,6.0,6.0,,0.0,0.0,Ligue 1,2013-2014
+210398,Romain Alessandrini,Rennes,0.0,6.0,6.0,,2.0,0.0,Ligue 1,2013-2014
+166019,Wahbi Khazri,SC Bastia,0.0,7.0,6.0,,7.0,0.0,Ligue 1,2013-2014
+5610,Yann Jouffre,Lorient,0.0,6.0,6.0,,4.0,0.0,Ligue 1,2013-2014
+169217,Alejandro Bedoya,Nantes,0.0,5.0,5.0,,4.0,0.0,Ligue 1,2013-2014
+303089,Alexy Bosetti,Nice,0.0,5.0,5.0,,2.0,0.0,Ligue 1,2013-2014
+26419,Blaise Matuidi,Paris Saint-Germain,0.0,5.0,5.0,,4.0,0.0,Ligue 1,2013-2014
+40197,Brandão,Saint-Etienne,0.0,6.0,5.0,,6.0,0.0,Ligue 1,2013-2014
+71602,Claudio Beauvue,Guingamp,0.0,5.0,5.0,,2.0,1.0,Ligue 1,2013-2014
+426202,Divock Origi,Lille,0.0,5.0,5.0,,1.0,0.0,Ligue 1,2013-2014
+277439,Florian Raspentino,SC Bastia,0.0,5.0,5.0,,2.0,0.0,Ligue 1,2013-2014
+131991,Floyd Ayité,Reims,0.0,5.0,5.0,,2.0,0.0,Ligue 1,2013-2014
+159839,Gaëtan Charbonnier,Reims,0.0,4.0,5.0,,4.0,0.0,Ligue 1,2013-2014
+215798,Layvin Kurzawa,Monaco,0.0,5.0,5.0,,3.0,0.0,Ligue 1,2013-2014
+215299,Lucas Moura,Paris Saint-Germain,0.0,9.0,5.0,,2.0,0.0,Ligue 1,2013-2014
+357080,Lucas Ocampos,Monaco,0.0,5.0,5.0,,3.0,0.0,Ligue 1,2013-2014
+231199,Paul-Georges Ntep,Rennes,0.0,5.0,5.0,,0.0,0.0,Ligue 1,2013-2014
+26199,Roy Contout,Sochaux,0.0,6.0,5.0,,6.0,0.0,Ligue 1,2013-2014
+239259,Valère Germain,Monaco,0.0,5.0,5.0,,1.0,0.0,Ligue 1,2013-2014
+181197,Nicolas de Préville,Reims,0.0,9.0,5.0,,9.0,0.0,Ligue 1,2013-2014
+46349,Max-Alain Gradel,Saint-Etienne,0.0,5.0,5.0,,2.0,0.0,Ligue 1,2013-2014
+148830,Benjamin André,AC Ajaccio,0.0,5.0,4.0,,2.0,1.0,Ligue 1,2013-2014
+182925,Clément Grenier,Lyon,0.0,7.0,4.0,,7.0,0.0,Ligue 1,2013-2014
+14560,Eden Ben Basat,Toulouse,0.0,4.0,4.0,,2.0,0.0,Ligue 1,2013-2014
+112012,Emmanuel Mayuka,Sochaux,0.0,4.0,4.0,,1.0,0.0,Ligue 1,2013-2014
+210406,Éric Bauthéac,Nice,0.0,3.0,4.0,,3.0,0.0,Ligue 1,2013-2014
+41240,Grégory Pujol,Valenciennes,0.0,3.0,4.0,,1.0,0.0,Ligue 1,2013-2014
+40018,Kévin Monnet-Paquet,Lorient,0.0,4.0,4.0,,0.0,1.0,Ligue 1,2013-2014
+26195,Ludovic Obraniak,Bordeaux,0.0,4.0,4.0,,4.0,0.0,Ligue 1,2013-2014
+46241,M'Baye Niang,Montpellier,0.0,4.0,4.0,,1.0,0.0,Ligue 1,2013-2014
+111787,Mathieu Dossevi,Valenciennes,0.0,3.0,4.0,,1.0,0.0,Ligue 1,2013-2014
+40558,Modou Sougou,Thonon Evian Grand Geneve,0.0,7.0,4.0,,7.0,0.0,Ligue 1,2013-2014
+140982,Odaïr Fortes,Reims,0.0,4.0,4.0,,2.0,0.0,Ligue 1,2013-2014
+31014,Romaric,SC Bastia,0.0,4.0,4.0,,4.0,0.0,Ligue 1,2013-2014
+41124,Souleymane Camara,Montpellier,0.0,4.0,4.0,,4.0,0.0,Ligue 1,2013-2014
+162914,Stoppila Sunzu,Sochaux,0.0,4.0,4.0,,3.0,0.0,Ligue 1,2013-2014
+166020,Tongo Doumbia,Valenciennes,0.0,4.0,4.0,,2.0,0.0,Ligue 1,2013-2014
+26014,Víctor Montaño,Montpellier,0.0,5.0,4.0,,5.0,0.0,Ligue 1,2013-2014
+154232,Grzegorz Krychowiak,Reims,0.0,9.0,4.0,,9.0,0.0,Ligue 1,2013-2014
+155623,Ryad Boudebouz,SC Bastia,0.0,6.0,4.0,,1.0,0.0,Ligue 1,2013-2014
+71603,Cedric Mongongu,Thonon Evian Grand Geneve,0.0,4.0,4.0,,3.0,0.0,Ligue 1,2013-2014
+287224,Adama Ba,SC Bastia,0.0,3.0,3.0,,1.0,0.0,Ligue 1,2013-2014
+40659,Anthony Mounier,Montpellier,0.0,5.0,3.0,,5.0,0.0,Ligue 1,2013-2014
+78186,Eduardo,AC Ajaccio,0.0,3.0,3.0,,0.0,0.0,Ligue 1,2013-2014
+145070,Franck Tabanou,Saint-Etienne,0.0,3.0,3.0,,2.0,0.0,Ligue 1,2013-2014
+154230,Grégory Sertic,Bordeaux,0.0,8.0,3.0,,3.0,0.0,Ligue 1,2013-2014
+37554,Guillaume Hoarau,Bordeaux,0.0,3.0,3.0,,0.0,0.0,Ligue 1,2013-2014
+26138,Hilton,Montpellier,0.0,4.0,3.0,,4.0,1.0,Ligue 1,2013-2014
+526223,Issa Baradji,AC Ajaccio,0.0,2.0,3.0,,0.0,0.0,Ligue 1,2013-2014
+409193,Issiaga Sylla,Toulouse,0.0,4.0,3.0,,4.0,0.0,Ligue 1,2013-2014
+210119,Jordan Ferri,Lyon,0.0,5.0,3.0,,5.0,1.0,Ligue 1,2013-2014
+36394,Julien Faubert,Bordeaux,0.0,3.0,3.0,,2.0,0.0,Ligue 1,2013-2014
+40060,Mathieu Valbuena,Marseille,0.0,6.0,3.0,,2.0,0.0,Ligue 1,2013-2014
+34304,Maxwell,Paris Saint-Germain,0.0,3.0,3.0,,2.0,0.0,Ligue 1,2013-2014
+41332,Mounir Obbadi,Monaco,0.0,4.0,3.0,,4.0,0.0,Ligue 1,2013-2014
+230900,Nicolas Benezet,Thonon Evian Grand Geneve,0.0,3.0,3.0,,3.0,0.0,Ligue 1,2013-2014
+41238,Nicolas Maurice-Belay,Bordeaux,0.0,4.0,3.0,,4.0,0.0,Ligue 1,2013-2014
+183519,Pape N'Diaye Souaré,Lille,0.0,7.0,3.0,,7.0,1.0,Ligue 1,2013-2014
+193866,Papy Djilobodji,Nantes,0.0,5.0,3.0,,5.0,2.0,Ligue 1,2013-2014
+154233,Paul Lasne,AC Ajaccio,0.0,6.0,3.0,,6.0,0.0,Ligue 1,2013-2014
+172615,Ryan Mendes,Lille,0.0,3.0,3.0,,0.0,0.0,Ligue 1,2013-2014
+194479,Sadio Diallo,Lorient,0.0,3.0,3.0,,2.0,0.0,Ligue 1,2013-2014
+165583,Sébastien Corchia,Sochaux,0.0,5.0,3.0,,5.0,0.0,Ligue 1,2013-2014
+33812,Sébastien Squillaci,SC Bastia,0.0,4.0,3.0,,4.0,0.0,Ligue 1,2013-2014
+25525,Siaka Tiéné,Montpellier,0.0,6.0,3.0,,6.0,2.0,Ligue 1,2013-2014
+26852,Thiago Motta,Paris Saint-Germain,0.0,7.0,3.0,,7.0,1.0,Ligue 1,2013-2014
+80562,Thiago Silva,Sochaux,0.0,3.0,3.0,,1.0,0.0,Ligue 1,2013-2014
+237631,Valentin Eysseric,Nice,0.0,3.0,3.0,,3.0,0.0,Ligue 1,2013-2014
+354467,Yannick Carrasco,Monaco,0.0,3.0,3.0,,2.0,0.0,Ligue 1,2013-2014
+33744,Yoann Gourcuff,Lyon,0.0,4.0,3.0,,0.0,0.0,Ligue 1,2013-2014
+103869,Younousse Sankharé,Guingamp,0.0,11.0,3.0,,11.0,0.0,Ligue 1,2013-2014
+41364,Thibault Giresse,Guingamp,0.0,3.0,3.0,,0.0,0.0,Ligue 1,2013-2014
+352879,Adrien Rabiot,Paris Saint-Germain,0.0,2.0,2.0,,2.0,0.0,Ligue 1,2013-2014
+34417,Alain Traoré,Lorient,0.0,2.0,2.0,,2.0,1.0,Ligue 1,2013-2014
+26564,Alex,Paris Saint-Germain,0.0,6.0,2.0,,6.0,0.0,Ligue 1,2013-2014
+37466,Anthony Le Tallec,Valenciennes,0.0,2.0,2.0,,1.0,0.0,Ligue 1,2013-2014
+413557,Anthony Martial,Monaco,0.0,2.0,2.0,,0.0,0.0,Ligue 1,2013-2014
+46653,Antoine Devaux,Reims,0.0,5.0,2.0,,5.0,1.0,Ligue 1,2013-2014
+93488,Bakary Koné,Lyon,0.0,2.0,2.0,,2.0,0.0,Ligue 1,2013-2014
+192920,Benjamin Stambouli,Montpellier,0.0,5.0,2.0,,5.0,0.0,Ligue 1,2013-2014
+26112,Benoît Cheyrou,Marseille,0.0,4.0,2.0,,4.0,0.0,Ligue 1,2013-2014
+26142,Carlos Henrique,Bordeaux,0.0,10.0,2.0,,10.0,0.0,Ligue 1,2013-2014
+154229,Christopher Glombard,Reims,0.0,2.0,2.0,,1.0,0.0,Ligue 1,2013-2014
+400962,Clarck Nsikulu,Thonon Evian Grand Geneve,0.0,2.0,2.0,,2.0,0.0,Ligue 1,2013-2014
+41174,Clément Chantôme,Toulouse,0.0,4.0,2.0,,4.0,1.0,Ligue 1,2013-2014
+490181,Demba Camara,AC Ajaccio,0.0,5.0,2.0,,5.0,0.0,Ligue 1,2013-2014
+33418,Djibril Cissé,SC Bastia,0.0,3.0,2.0,,0.0,0.0,Ligue 1,2013-2014
+134222,Édouard Butin,Sochaux,0.0,2.0,2.0,,0.0,0.0,Ligue 1,2013-2014
+14593,Eliran Atar,Reims,0.0,2.0,2.0,,0.0,0.0,Ligue 1,2013-2014
+94323,Fabien Lemoine,Saint-Etienne,0.0,9.0,2.0,,9.0,1.0,Ligue 1,2013-2014
+33114,Fatih Atik,Guingamp,0.0,4.0,2.0,,3.0,0.0,Ligue 1,2013-2014
+211146,Fernando Aristeguieta,Nantes,0.0,3.0,2.0,,3.0,0.0,Ligue 1,2013-2014
+26162,François Clerc,Saint-Etienne,0.0,8.0,2.0,,8.0,0.0,Ligue 1,2013-2014
+26216,François Modesto,SC Bastia,0.0,5.0,2.0,,5.0,0.0,Ligue 1,2013-2014
+51509,Grenddy Perozo,AC Ajaccio,0.0,4.0,2.0,,4.0,0.0,Ligue 1,2013-2014
+154949,Gueida Fofana,Lyon,0.0,2.0,2.0,,0.0,0.0,Ligue 1,2013-2014
+242958,Jean-Christophe Bahebeck,Valenciennes,0.0,2.0,2.0,,2.0,0.0,Ligue 1,2013-2014
+33782,Jérémy Ménez,Paris Saint-Germain,0.0,2.0,2.0,,2.0,0.0,Ligue 1,2013-2014
+35559,José Saez,Valenciennes,0.0,2.0,2.0,,1.0,0.0,Ligue 1,2013-2014
+149583,Lucas Mendes,Marseille,0.0,3.0,2.0,,3.0,0.0,Ligue 1,2013-2014
+112935,Mads Albæk,Reims,0.0,4.0,2.0,,4.0,0.0,Ligue 1,2013-2014
+30563,Marko Baša,Lille,0.0,2.0,2.0,,2.0,0.0,Ligue 1,2013-2014
+267365,Marquinhos,Paris Saint-Germain,0.0,3.0,2.0,,3.0,0.0,Ligue 1,2013-2014
+26155,Mathieu Bodmer,Nice,0.0,5.0,2.0,,5.0,0.0,Ligue 1,2013-2014
+143757,Mehdi Mostefa,AC Ajaccio,0.0,2.0,2.0,,2.0,0.0,Ligue 1,2013-2014
+31314,Miloš Krasić,SC Bastia,0.0,2.0,2.0,,0.0,0.0,Ligue 1,2013-2014
+37986,Mustapha Diallo,Guingamp,0.0,8.0,2.0,,8.0,2.0,Ligue 1,2013-2014
+391064,Neal Maupay,Nice,0.0,2.0,2.0,,1.0,0.0,Ligue 1,2013-2014
+149962,Nicolas N'Koulou,Marseille,0.0,2.0,2.0,,2.0,0.0,Ligue 1,2013-2014
+21414,Óscar Trejo,Toulouse,0.0,5.0,2.0,,5.0,1.0,Ligue 1,2013-2014
+278338,Rachid Alioui,Guingamp,0.0,1.0,2.0,,0.0,0.0,Ligue 1,2013-2014
+34183,Ricardo Faty,AC Ajaccio,0.0,6.0,2.0,,6.0,0.0,Ligue 1,2013-2014
+26391,Salim Arrache,AC Ajaccio,0.0,2.0,2.0,,1.0,0.0,Ligue 1,2013-2014
+213106,Silvio Romero,Rennes,0.0,1.0,2.0,,1.0,0.0,Ligue 1,2013-2014
+145061,Sylvio Ronny Rodelin,Lille,0.0,2.0,2.0,,0.0,0.0,Ligue 1,2013-2014
+150869,Timothée Kolodziejczak,Nice,0.0,5.0,2.0,,5.0,0.0,Ligue 1,2013-2014
+319822,Yassine Benzia,Lyon,0.0,2.0,2.0,,0.0,0.0,Ligue 1,2013-2014
+297579,Diego Rolán,Bordeaux,0.0,3.0,2.0,,1.0,0.0,Ligue 1,2013-2014
+14521,Maor Melikson,Valenciennes,0.0,3.0,2.0,,3.0,0.0,Ligue 1,2013-2014
+41093,Abdou Traoré,Bordeaux,0.0,2.0,1.0,,2.0,1.0,Ligue 1,2013-2014
+24385,Abel Aguilar,Toulouse,0.0,7.0,1.0,,7.0,0.0,Ligue 1,2013-2014
+31037,Alaixys Romao,Marseille,0.0,8.0,1.0,,8.0,0.0,Ligue 1,2013-2014
+93343,Aldo Angoula,Thonon Evian Grand Geneve,0.0,6.0,1.0,,6.0,0.0,Ligue 1,2013-2014
+70074,Anders Konradsen,Rennes,0.0,2.0,1.0,,2.0,0.0,Ligue 1,2013-2014
+24493,Andrea Raggi,Monaco,0.0,3.0,1.0,,3.0,0.0,Ligue 1,2013-2014
+26324,Arnold Mvuemba,Lyon,0.0,2.0,1.0,,2.0,0.0,Ligue 1,2013-2014
+418137,Arthur Masuaku,Valenciennes,0.0,4.0,1.0,,4.0,0.0,Ligue 1,2013-2014
+40840,Banel Nicolita,Nantes,0.0,5.0,1.0,,5.0,0.0,Ligue 1,2013-2014
+89475,Benjamin Angoua,Valenciennes,0.0,1.0,1.0,,0.0,0.0,Ligue 1,2013-2014
+280965,Benjamin Mendy,Marseille,0.0,4.0,1.0,,4.0,0.0,Ligue 1,2013-2014
+39993,Benoît Pedretti,AC Ajaccio,0.0,2.0,1.0,,1.0,0.0,Ligue 1,2013-2014
+210691,Brice Dja Djédjé,Marseille,0.0,3.0,1.0,,0.0,0.0,Ligue 1,2013-2014
+41083,Bruno Ecuele Manga,Lorient,0.0,4.0,1.0,,4.0,1.0,Ligue 1,2013-2014
+40721,Carl Medjani,Nantes,0.0,1.0,1.0,,1.0,0.0,Ligue 1,2013-2014
+147351,Carlão,Sochaux,0.0,7.0,1.0,,7.0,0.0,Ligue 1,2013-2014
+41194,Cédric Barbosa,Thonon Evian Grand Geneve,0.0,7.0,1.0,,7.0,0.0,Ligue 1,2013-2014
+46708,Cédric Cambon,Thonon Evian Grand Geneve,0.0,6.0,1.0,,6.0,1.0,Ligue 1,2013-2014
+473858,Cédric Hountondji,Rennes,0.0,1.0,1.0,,0.0,0.0,Ligue 1,2013-2014
+186153,Cheick Doukouré,Lorient,0.0,2.0,1.0,,2.0,0.0,Ligue 1,2013-2014
+67890,Christian Brüls,Nice,0.0,4.0,1.0,,2.0,0.0,Ligue 1,2013-2014
+46884,Christophe Mandanne,Guingamp,0.0,5.0,1.0,,5.0,0.0,Ligue 1,2013-2014
+26263,Claudiu Keșerü,SC Bastia,0.0,1.0,1.0,,1.0,0.0,Ligue 1,2013-2014
+473852,Corentin Tolisso,Lyon,0.0,2.0,1.0,,2.0,0.0,Ligue 1,2013-2014
+26399,Daniel Congré,Montpellier,0.0,3.0,1.0,,1.0,3.0,Ligue 1,2013-2014
+41216,David Ducourtioux,Valenciennes,0.0,11.0,1.0,,11.0,0.0,Ligue 1,2013-2014
+26288,Dennis Oliech,AC Ajaccio,0.0,2.0,1.0,,2.0,0.0,Ligue 1,2013-2014
+89476,Diego,Reims,0.0,1.0,1.0,,0.0,0.0,Ligue 1,2013-2014
+74838,Djamel Bakar,Montpellier,0.0,1.0,1.0,,1.0,1.0,Ligue 1,2013-2014
+26423,Éloge Enza-Yamissi,Valenciennes,0.0,7.0,1.0,,7.0,0.0,Ligue 1,2013-2014
+26326,Étienne Didot,Toulouse,0.0,7.0,1.0,,7.0,0.0,Ligue 1,2013-2014
+34045,Fabrice Ehret,Thonon Evian Grand Geneve,0.0,1.0,1.0,,1.0,1.0,Ligue 1,2013-2014
+26118,Florian Marange,Sochaux,0.0,2.0,1.0,,2.0,0.0,Ligue 1,2013-2014
+26264,Franck Signorino,Reims,0.0,3.0,1.0,,3.0,0.0,Ligue 1,2013-2014
+214972,Geoffrey Kondogbia,Monaco,0.0,4.0,1.0,,4.0,0.0,Ligue 1,2013-2014
+186831,Giannelli Imbula,Marseille,0.0,1.0,1.0,,1.0,0.0,Ligue 1,2013-2014
+187669,Gilles Sunu,Lorient,0.0,1.0,1.0,,0.0,0.0,Ligue 1,2013-2014
+41360,Henri Bedimo,Lyon,0.0,9.0,1.0,,4.0,0.0,Ligue 1,2013-2014
+179410,Idrissa Gana Gueye,Lille,0.0,6.0,1.0,,6.0,0.0,Ligue 1,2013-2014
+37242,Ilan,SC Bastia,0.0,2.0,1.0,,1.0,1.0,Ligue 1,2013-2014
+25657,Ismaël Bangoura,Nantes,0.0,1.0,1.0,,1.0,0.0,Ligue 1,2013-2014
+264085,Ismaël Diomandé,Saint-Etienne,0.0,2.0,1.0,,2.0,0.0,Ligue 1,2013-2014
+129391,Javier Pastore,Paris Saint-Germain,0.0,2.0,1.0,,2.0,0.0,Ligue 1,2013-2014
+287245,Jean Deza,Montpellier,0.0,1.0,1.0,,1.0,0.0,Ligue 1,2013-2014
+25572,Jean Makoun,Rennes,0.0,5.0,1.0,,5.0,0.0,Ligue 1,2013-2014
+103470,Jean-Armel Kana-Biyik,Rennes,0.0,2.0,1.0,,2.0,1.0,Ligue 1,2013-2014
+279879,Jean-Daniel Akpa Akpro,Toulouse,0.0,5.0,1.0,,5.0,0.0,Ligue 1,2013-2014
+40537,Jérémy Pied,Nice,0.0,1.0,1.0,,0.0,0.0,Ligue 1,2013-2014
+46338,Jérémy Sorbon,Guingamp,0.0,4.0,1.0,,4.0,0.0,Ligue 1,2013-2014
+39990,Jérémy Toulalan,Monaco,0.0,6.0,1.0,,6.0,0.0,Ligue 1,2013-2014
+37549,João Moutinho,Monaco,0.0,6.0,1.0,,3.0,0.0,Ligue 1,2013-2014
+37756,Johan Audel,Nantes,0.0,2.0,1.0,,2.0,0.0,Ligue 1,2013-2014
+37567,Johan Cavalli,AC Ajaccio,0.0,6.0,1.0,,5.0,0.0,Ligue 1,2013-2014
+208984,Jonathan Delaplace,Lille,0.0,1.0,1.0,,1.0,0.0,Ligue 1,2013-2014
+192319,Jonathan Mensah,Thonon Evian Grand Geneve,0.0,3.0,1.0,,3.0,1.0,Ligue 1,2013-2014
+261313,Jordan Veretout,Nantes,0.0,4.0,1.0,,3.0,1.0,Ligue 1,2013-2014
+93466,Joris Steve Marveaux,Montpellier,0.0,6.0,1.0,,6.0,1.0,Ligue 1,2013-2014
+292888,Joseph Romeric Lopy,Sochaux,0.0,3.0,1.0,,3.0,0.0,Ligue 1,2013-2014
+46711,Karim Aït Fana,Montpellier,0.0,1.0,1.0,,1.0,0.0,Ligue 1,2013-2014
+303155,Koffi Djidji,Nantes,0.0,2.0,1.0,,2.0,0.0,Ligue 1,2013-2014
+179412,Ladislas Douniama,Guingamp,0.0,1.0,1.0,,0.0,0.0,Ligue 1,2013-2014
+93457,Lamine Koné,Lorient,0.0,4.0,1.0,,4.0,0.0,Ligue 1,2013-2014
+26238,Landry N'Guémo,Bordeaux,0.0,2.0,1.0,,2.0,0.0,Ligue 1,2013-2014
+46755,Lucas Deaux,Nantes,0.0,2.0,1.0,,2.0,0.0,Ligue 1,2013-2014
+26045,Ludovic Genest,SC Bastia,0.0,1.0,1.0,,1.0,0.0,Ligue 1,2013-2014
+215411,Marco Da Silva,Valenciennes,0.0,3.0,1.0,,3.0,1.0,Ligue 1,2013-2014
+18628,Marco Ruben,Thonon Evian Grand Geneve,0.0,5.0,1.0,,5.0,0.0,Ligue 1,2013-2014
+40685,Mathieu Coutadeur,Lorient,0.0,1.0,1.0,,1.0,0.0,Ligue 1,2013-2014
+179415,Maxime Barthelmé,Lorient,0.0,1.0,1.0,,0.0,1.0,Ligue 1,2013-2014
+355901,Morgan Sanson,Montpellier,0.0,3.0,1.0,,3.0,0.0,Ligue 1,2013-2014
+41198,Moustapha Bayal Sall,Saint-Etienne,0.0,3.0,1.0,,3.0,0.0,Ligue 1,2013-2014
+38336,Nabil Dirar,Monaco,0.0,2.0,1.0,,0.0,0.0,Ligue 1,2013-2014
+469852,Nabil Fekir,Lyon,0.0,2.0,1.0,,2.0,0.0,Ligue 1,2013-2014
+157288,Nemanja Pejčinović,Sochaux,0.0,2.0,1.0,,2.0,0.0,Ligue 1,2013-2014
+52265,Oswaldo Vizcarrondo,Nantes,0.0,5.0,1.0,,5.0,0.0,Ligue 1,2013-2014
+26406,Pantxi Sirieix,Toulouse,0.0,1.0,1.0,,0.0,0.0,Ligue 1,2013-2014
+26051,Renaud Cohade,Saint-Etienne,0.0,4.0,1.0,,4.0,0.0,Ligue 1,2013-2014
+32575,Rio Mavuba,Lille,0.0,4.0,1.0,,4.0,0.0,Ligue 1,2013-2014
+40022,Ronald Zubar,AC Ajaccio,0.0,3.0,1.0,,3.0,0.0,Ligue 1,2013-2014
+279181,Saber Khalifa,Marseille,0.0,2.0,1.0,,2.0,0.0,Ligue 1,2013-2014
+166917,Sambou Yatabaré,SC Bastia,0.0,7.0,1.0,,7.0,1.0,Ligue 1,2013-2014
+26364,Sigamary Diarra,AC Ajaccio,0.0,4.0,1.0,,4.0,0.0,Ligue 1,2013-2014
+38703,Souleymane Diawara,Marseille,0.0,4.0,1.0,,4.0,0.0,Ligue 1,2013-2014
+38802,Steed Malbranque,Lyon,0.0,2.0,1.0,,2.0,0.0,Ligue 1,2013-2014
+94008,Steeven Langil,Guingamp,0.0,2.0,1.0,,0.0,0.0,Ligue 1,2013-2014
+478393,Tiémoué Bakayoko,Rennes,0.0,4.0,1.0,,4.0,0.0,Ligue 1,2013-2014
+94307,Vincent Bessat,Nantes,0.0,1.0,1.0,,0.0,0.0,Ligue 1,2013-2014
+94325,Vincent Nogueira,Sochaux,0.0,1.0,1.0,,0.0,0.0,Ligue 1,2013-2014
+210390,Vincent Pajot,Rennes,0.0,5.0,1.0,,5.0,1.0,Ligue 1,2013-2014
+210451,Wesley Lautoa,Lorient,0.0,7.0,1.0,,7.0,0.0,Ligue 1,2013-2014
+157859,Yohan Mollo,Saint-Etienne,0.0,4.0,1.0,,4.0,0.0,Ligue 1,2013-2014
+187017,Faouzi Ghoulam,Saint-Etienne,0.0,4.0,1.0,,2.0,0.0,Ligue 1,2013-2014
+40007,Jonathan Martins-Pereira,Guingamp,0.0,10.0,0.0,,10.0,1.0,Ligue 1,2013-2014
+190972,Marco Verratti,Paris Saint-Germain,0.0,10.0,0.0,,10.0,0.0,Ligue 1,2013-2014
+435214,Uroš Spajić,Toulouse,0.0,9.0,0.0,,9.0,2.0,Ligue 1,2013-2014
+46243,Yannick Cahuzac,SC Bastia,0.0,9.0,0.0,,9.0,2.0,Ligue 1,2013-2014
+41122,Drissa Diakité,SC Bastia,0.0,9.0,0.0,,9.0,0.0,Ligue 1,2013-2014
+35112,Simon Kjær,Lille,0.0,9.0,0.0,,9.0,0.0,Ligue 1,2013-2014
+210122,Grégoire Puel,Nice,0.0,8.0,0.0,,8.0,0.0,Ligue 1,2013-2014
+30911,Ricardo Carvalho,Monaco,0.0,8.0,0.0,,8.0,0.0,Ligue 1,2013-2014
+26291,Florent Balmont,Lille,0.0,7.0,0.0,,7.0,1.0,Ligue 1,2013-2014
+26114,Lionel Mathis,Guingamp,0.0,7.0,0.0,,7.0,1.0,Ligue 1,2013-2014
+192770,Aymen Abdennour,Monaco,0.0,7.0,0.0,,7.0,0.0,Ligue 1,2013-2014
+26107,Franck Béria,Lille,0.0,6.0,0.0,,6.0,2.0,Ligue 1,2013-2014
+32574,Jonathan Zebina,Toulouse,0.0,6.0,0.0,,6.0,1.0,Ligue 1,2013-2014
+149031,Lamine Gassama,Lorient,0.0,6.0,0.0,,6.0,1.0,Ligue 1,2013-2014
+229855,Mathieu Deplagne,Montpellier,0.0,6.0,0.0,,6.0,1.0,Ligue 1,2013-2014
+41315,Rudy Mater,Valenciennes,0.0,6.0,0.0,,6.0,1.0,Ligue 1,2013-2014
+185000,Djakaridja Koné,Thonon Evian Grand Geneve,0.0,6.0,0.0,,6.0,0.0,Ligue 1,2013-2014
+30738,Eric Abidal,Monaco,0.0,6.0,0.0,,6.0,0.0,Ligue 1,2013-2014
+26333,Olivier Sorlin,Thonon Evian Grand Geneve,0.0,6.0,0.0,,6.0,0.0,Ligue 1,2013-2014
+290022,Sanjin Prcić,Sochaux,0.0,6.0,0.0,,6.0,0.0,Ligue 1,2013-2014
+42693,Julien Palmieri,SC Bastia,0.0,5.0,0.0,,5.0,1.0,Ligue 1,2013-2014
+303165,Nathan Sinkala,Sochaux,0.0,5.0,0.0,,5.0,1.0,Ligue 1,2013-2014
+348408,Birama Touré,Nantes,0.0,5.0,0.0,,5.0,0.0,Ligue 1,2013-2014
+97521,Denis Tonucci,AC Ajaccio,0.0,5.0,0.0,,5.0,0.0,Ligue 1,2013-2014
+291642,Lionel Zouma,Sochaux,0.0,5.0,0.0,,5.0,0.0,Ligue 1,2013-2014
+210128,Nampalys Mendy,Nice,0.0,5.0,0.0,,5.0,0.0,Ligue 1,2013-2014
+26307,Rod Fanni,Marseille,0.0,5.0,0.0,,5.0,0.0,Ligue 1,2013-2014
+198593,Saliou Ciss,Valenciennes,0.0,5.0,0.0,,5.0,0.0,Ligue 1,2013-2014
+303360,Steeve Yago,Toulouse,0.0,5.0,0.0,,5.0,0.0,Ligue 1,2013-2014
+474102,Claude Gonçalves,AC Ajaccio,0.0,4.0,0.0,,4.0,1.0,Ligue 1,2013-2014
+173427,Lucas Orbán,Bordeaux,0.0,4.0,0.0,,4.0,1.0,Ligue 1,2013-2014
+182923,Maxime Gonalons,Lyon,0.0,4.0,0.0,,4.0,1.0,Ligue 1,2013-2014
+41092,Benoît Trémoulinas,Saint-Etienne,0.0,4.0,0.0,,4.0,0.0,Ligue 1,2013-2014
+277412,Christophe Kerbrat,Guingamp,0.0,4.0,0.0,,4.0,0.0,Ligue 1,2013-2014
+210694,Eric Tie Bi,Thonon Evian Grand Geneve,0.0,4.0,0.0,,4.0,0.0,Ligue 1,2013-2014
+170344,Facundo Bertoglio,Thonon Evian Grand Geneve,0.0,4.0,0.0,,4.0,0.0,Ligue 1,2013-2014
+26327,Grégory Bourillon,Lille,0.0,4.0,0.0,,4.0,0.0,Ligue 1,2013-2014
+179393,Ludovic Lamine Sané,Bordeaux,0.0,4.0,0.0,,4.0,0.0,Ligue 1,2013-2014
+46448,Mickaël Tacalfred,Reims,0.0,4.0,0.0,,4.0,0.0,Ligue 1,2013-2014
+40016,Milan Biševac,Lyon,0.0,4.0,0.0,,4.0,0.0,Ligue 1,2013-2014
+33446,Sébastien Roudet,Sochaux,0.0,5.0,0.0,,4.0,0.0,Ligue 1,2013-2014
+184591,Atila Turan,Reims,0.0,3.0,0.0,,3.0,1.0,Ligue 1,2013-2014
+41121,Cédric Kanté,Sochaux,0.0,3.0,0.0,,3.0,1.0,Ligue 1,2013-2014
+33128,Didier Digard,Nice,0.0,3.0,0.0,,3.0,1.0,Ligue 1,2013-2014
+46221,Jean-Baptiste Pierazzi,AC Ajaccio,0.0,3.0,0.0,,3.0,1.0,Ligue 1,2013-2014
+210117,Samuel Umtiti,Lyon,0.0,3.0,0.0,,3.0,1.0,Ligue 1,2013-2014
+467689,Youssouf Sabaly,Thonon Evian Grand Geneve,0.0,3.0,0.0,,3.0,1.0,Ligue 1,2013-2014
+11323,Cédric Hengbart,AC Ajaccio,0.0,3.0,0.0,,3.0,0.0,Ligue 1,2013-2014
+46468,Chahir Belghazouani,AC Ajaccio,0.0,3.0,0.0,,3.0,0.0,Ligue 1,2013-2014
+94549,Cheikh M'Bengue,Rennes,0.0,3.0,0.0,,3.0,0.0,Ligue 1,2013-2014
+94033,Claude Dielna,AC Ajaccio,0.0,3.0,0.0,,3.0,0.0,Ligue 1,2013-2014
+242156,Djibril Sidibé,Lille,0.0,3.0,0.0,,3.0,0.0,Ligue 1,2013-2014
+95513,Fabien Robert,Lorient,0.0,3.0,0.0,,3.0,0.0,Ligue 1,2013-2014
+359188,Fabinho,Monaco,0.0,3.0,0.0,,3.0,0.0,Ligue 1,2013-2014
+258873,Issa Cissokho,Nantes,0.0,3.0,0.0,,3.0,0.0,Ligue 1,2013-2014
+40740,Jérémy Morel,Marseille,0.0,3.0,0.0,,3.0,0.0,Ligue 1,2013-2014
+26236,Jonathan Brison,Saint-Etienne,0.0,3.0,0.0,,3.0,0.0,Ligue 1,2013-2014
+473853,Jordan Amavi,Nice,0.0,3.0,0.0,,3.0,0.0,Ligue 1,2013-2014
+40657,Julien Faussurier,Sochaux,0.0,3.0,0.0,,3.0,0.0,Ligue 1,2013-2014
+30900,Kossi Agassa,Reims,0.0,3.0,0.0,,3.0,0.0,Ligue 1,2013-2014
+199810,Lindsay Rose,Valenciennes,0.0,3.0,0.0,,3.0,0.0,Ligue 1,2013-2014
+210111,Lucas Digne,Paris Saint-Germain,0.0,3.0,0.0,,3.0,0.0,Ligue 1,2013-2014
+122047,Mariano,Bordeaux,0.0,3.0,0.0,,3.0,0.0,Ligue 1,2013-2014
+46645,Maxime Baca,Lorient,0.0,3.0,0.0,,3.0,0.0,Ligue 1,2013-2014
+150080,Miguel Lopes,Lyon,0.0,3.0,0.0,,3.0,0.0,Ligue 1,2013-2014
+41103,Olivier Veigneau,Nantes,0.0,3.0,0.0,,3.0,0.0,Ligue 1,2013-2014
+11329,Reynald Lemaître,Guingamp,0.0,3.0,0.0,,3.0,0.0,Ligue 1,2013-2014
+41189,Romain Danzé,Rennes,0.0,3.0,0.0,,3.0,0.0,Ligue 1,2013-2014
+352833,Maxime Poundjé,Bordeaux,0.0,3.0,0.0,,2.0,3.0,Ligue 1,2013-2014
+128456,Abdelhamid El Kaoutari,Montpellier,0.0,2.0,0.0,,2.0,2.0,Ligue 1,2013-2014
+210683,Aïssa Mandi,Reims,0.0,3.0,0.0,,2.0,1.0,Ligue 1,2013-2014
+50065,David Ospina,Nice,0.0,2.0,0.0,,2.0,1.0,Ligue 1,2013-2014
+46705,Geoffrey Jourdren,Montpellier,0.0,2.0,0.0,,2.0,1.0,Ligue 1,2013-2014
+478997,Joshua Nadeau,AC Ajaccio,0.0,2.0,0.0,,2.0,1.0,Ligue 1,2013-2014
+179891,Kassim Abdallah,Thonon Evian Grand Geneve,0.0,3.0,0.0,,2.0,1.0,Ligue 1,2013-2014
+94318,Mahamane Traoré,Nice,0.0,2.0,0.0,,2.0,1.0,Ligue 1,2013-2014
+26119,Marc Planus,Bordeaux,0.0,2.0,0.0,,2.0,1.0,Ligue 1,2013-2014
+147958,Marvin Martin,Lille,0.0,2.0,0.0,,2.0,1.0,Ligue 1,2013-2014
+281974,Petrus Boumal,Sochaux,0.0,2.0,0.0,,2.0,1.0,Ligue 1,2013-2014
+154238,Alessandro Crescenzi,AC Ajaccio,0.0,2.0,0.0,,2.0,0.0,Ligue 1,2013-2014
+292772,André Poko,Bordeaux,0.0,2.0,0.0,,2.0,0.0,Ligue 1,2013-2014
+167035,Anthony Lopes,Lyon,0.0,2.0,0.0,,2.0,0.0,Ligue 1,2013-2014
+46892,Anthony Weber,Guingamp,0.0,3.0,0.0,,2.0,0.0,Ligue 1,2013-2014
+248169,Chaker Alhadhur,Nantes,0.0,2.0,0.0,,2.0,0.0,Ligue 1,2013-2014
+115184,Danijel Subašić,Monaco,0.0,2.0,0.0,,2.0,0.0,Ligue 1,2013-2014
+16254,Dušan Veškovac,Toulouse,0.0,2.0,0.0,,2.0,0.0,Ligue 1,2013-2014
+108075,Elderson,Monaco,0.0,2.0,0.0,,2.0,0.0,Ligue 1,2013-2014
+40709,Fabien Audard,Lorient,0.0,2.0,0.0,,2.0,0.0,Ligue 1,2013-2014
+245287,Gaëtan Courtet,Reims,0.0,2.0,0.0,,2.0,0.0,Ligue 1,2013-2014
+109651,Gregory van der Wiel,Paris Saint-Germain,0.0,3.0,0.0,,2.0,0.0,Ligue 1,2013-2014
+93984,Jamel Saihi,Montpellier,0.0,2.0,0.0,,2.0,0.0,Ligue 1,2013-2014
+35499,Jérémy Clément,Saint-Etienne,0.0,2.0,0.0,,2.0,0.0,Ligue 1,2013-2014
+151009,John Boye,Rennes,0.0,2.0,0.0,,2.0,0.0,Ligue 1,2013-2014
+210142,Jonas Martin,Montpellier,0.0,2.0,0.0,,2.0,0.0,Ligue 1,2013-2014
+26351,Julien Sablé,SC Bastia,0.0,2.0,0.0,,2.0,0.0,Ligue 1,2013-2014
+69541,Kamil Grosicki,Rennes,0.0,3.0,0.0,,2.0,0.0,Ligue 1,2013-2014
+279461,Kenny Lala,Valenciennes,0.0,2.0,0.0,,2.0,0.0,Ligue 1,2013-2014
+210922,Loris Nery,Valenciennes,0.0,2.0,0.0,,2.0,0.0,Ligue 1,2013-2014
+421786,Mario Lemina,Marseille,0.0,2.0,0.0,,2.0,0.0,Ligue 1,2013-2014
+16493,Pavle Ninkov,Toulouse,0.0,2.0,0.0,,2.0,0.0,Ligue 1,2013-2014
+40010,Razak Boukari,Sochaux,0.0,2.0,0.0,,2.0,0.0,Ligue 1,2013-2014
+26167,Rémy Vercoutre,Lyon,0.0,2.0,0.0,,2.0,0.0,Ligue 1,2013-2014
+26335,Simon Pouplin,Sochaux,0.0,2.0,0.0,,2.0,0.0,Ligue 1,2013-2014
+279477,Soualiho Meïté,Lille,0.0,2.0,0.0,,2.0,0.0,Ligue 1,2013-2014
+41097,Stéphane Ruffier,Saint-Etienne,0.0,2.0,0.0,,2.0,0.0,Ligue 1,2013-2014
+210138,Teddy Mézague,Montpellier,0.0,2.0,0.0,,2.0,0.0,Ligue 1,2013-2014
+26160,Yohan Cabaye,Paris Saint-Germain,0.0,2.0,0.0,,2.0,0.0,Ligue 1,2013-2014
+179517,Yassine Jebbour,Montpellier,0.0,2.0,0.0,,1.0,2.0,Ligue 1,2013-2014
+30457,Sylvain Armand,Rennes,0.0,1.0,0.0,,1.0,1.0,Ligue 1,2013-2014
+39311,Adrian Mutu,AC Ajaccio,0.0,1.0,0.0,,1.0,0.0,Ligue 1,2013-2014
+447107,Adrien Hunou,Rennes,0.0,1.0,0.0,,1.0,0.0,Ligue 1,2013-2014
+190741,Ali Ahamada,Toulouse,0.0,1.0,0.0,,1.0,0.0,Ligue 1,2013-2014
+11319,Benoît Costil,Rennes,0.0,1.0,0.0,,1.0,0.0,Ligue 1,2013-2014
+26262,Bocundji Cá,Reims,0.0,1.0,0.0,,1.0,0.0,Ligue 1,2013-2014
+481694,Bryan Pelé,Lorient,0.0,3.0,0.0,,1.0,0.0,Ligue 1,2013-2014
+279449,Cheick Diarra,Rennes,0.0,1.0,0.0,,1.0,0.0,Ligue 1,2013-2014
+40730,Christophe Jallet,Paris Saint-Germain,0.0,1.0,0.0,,1.0,0.0,Ligue 1,2013-2014
+491168,Dany Maury,Toulouse,0.0,1.0,0.0,,1.0,0.0,Ligue 1,2013-2014
+115429,Delvin N'Dinga,Monaco,0.0,1.0,0.0,,1.0,0.0,Ligue 1,2013-2014
+206795,Dominik Furman,Toulouse,0.0,1.0,0.0,,1.0,0.0,Ligue 1,2013-2014
+186805,Dorian Lévêque,Guingamp,0.0,1.0,0.0,,1.0,0.0,Ligue 1,2013-2014
+304563,Emanuel Herrera,Montpellier,0.0,1.0,0.0,,1.0,0.0,Ligue 1,2013-2014
+51409,Emerson,Rennes,0.0,1.0,0.0,,1.0,0.0,Ligue 1,2013-2014
+40725,Fabrice Abriel,Nice,0.0,1.0,0.0,,1.0,0.0,Ligue 1,2013-2014
+93332,Fethi Harek,SC Bastia,0.0,1.0,0.0,,1.0,0.0,Ligue 1,2013-2014
+210187,Francis Massampu,Valenciennes,0.0,1.0,0.0,,1.0,0.0,Ligue 1,2013-2014
+41944,Gabriel Cichero,Nantes,0.0,1.0,0.0,,1.0,0.0,Ligue 1,2013-2014
+40758,Gaël Danic,Lyon,0.0,1.0,0.0,,1.0,0.0,Ligue 1,2013-2014
+40044,Garry Bocaly,Montpellier,0.0,1.0,0.0,,1.0,0.0,Ligue 1,2013-2014
+57078,Gary Kagelmacher,Paris Saint-Germain,0.0,1.0,0.0,,1.0,0.0,Ligue 1,2013-2014
+46244,Gilles Cioni,SC Bastia,0.0,1.0,0.0,,1.0,0.0,Ligue 1,2013-2014
+26127,Grégory Cerdan,Guingamp,0.0,1.0,0.0,,1.0,0.0,Ligue 1,2013-2014
+31047,Guillermo Ochoa,Nice,0.0,1.0,0.0,,1.0,0.0,Ligue 1,2013-2014
+78904,Guy-Roland N'Dy Assembe,Guingamp,0.0,1.0,0.0,,1.0,0.0,Ligue 1,2013-2014
+352834,Hadi Sacko,Bordeaux,0.0,1.0,0.0,,1.0,0.0,Ligue 1,2013-2014
+435960,Hervin Ongenda,Paris Saint-Germain,0.0,1.0,0.0,,1.0,0.0,Ligue 1,2013-2014
+384403,Ilan Boccara,Thonon Evian Grand Geneve,0.0,1.0,0.0,,1.0,0.0,Ligue 1,2013-2014
+157369,Itay Shechter,Nantes,0.0,1.0,0.0,,1.0,0.0,Ligue 1,2013-2014
+473851,Joachim Eickmayer,Sochaux,0.0,1.0,0.0,,1.0,0.0,Ligue 1,2013-2014
+38216,Jonathan Pitroipa,Rennes,0.0,1.0,0.0,,1.0,0.0,Ligue 1,2013-2014
+161421,Josuha Guilavogui,Saint-Etienne,0.0,1.0,0.0,,1.0,0.0,Ligue 1,2013-2014
+155548,Kevin Gomis,Nice,0.0,1.0,0.0,,1.0,0.0,Ligue 1,2013-2014
+159882,Kévin Théophile-Catherine,Rennes,0.0,1.0,0.0,,1.0,0.0,Ligue 1,2013-2014
+491167,Laurent Dos Santos,Guingamp,0.0,1.0,0.0,,1.0,0.0,Ligue 1,2013-2014
+215311,Luca Veronese,Nice,0.0,1.0,0.0,,1.0,0.0,Ligue 1,2013-2014
+37173,Luigi Bruins,Nice,0.0,1.0,0.0,,1.0,0.0,Ligue 1,2013-2014
+140951,Macedo Novaes,Valenciennes,0.0,1.0,0.0,,1.0,0.0,Ligue 1,2013-2014
+154856,Mana Dembélé,Guingamp,0.0,1.0,0.0,,1.0,0.0,Ligue 1,2013-2014
+496285,Marco Ilaimaharitra,Sochaux,0.0,1.0,0.0,,1.0,0.0,Ligue 1,2013-2014
+156716,Mathieu Peybernes,Sochaux,0.0,1.0,0.0,,1.0,0.0,Ligue 1,2013-2014
+40543,Matthieu Chalme,Bordeaux,0.0,1.0,0.0,,1.0,0.0,Ligue 1,2013-2014
+263511,Maxime Dupé,Nantes,0.0,1.0,0.0,,1.0,0.0,Ligue 1,2013-2014
+303358,Mehdi Zeffane,Lyon,0.0,1.0,0.0,,1.0,0.0,Ligue 1,2013-2014
+30742,Mickaël Landreau,SC Bastia,0.0,1.0,0.0,,1.0,0.0,Ligue 1,2013-2014
+518538,Mickael Leca,AC Ajaccio,0.0,1.0,0.0,,1.0,0.0,Ligue 1,2013-2014
+497763,Mickaël Malsa,Sochaux,0.0,1.0,0.0,,1.0,0.0,Ligue 1,2013-2014
+26402,Mohamed Fofana,Reims,0.0,1.0,0.0,,1.0,0.0,Ligue 1,2013-2014
+210185,Nicolas Isimat-Mirin,Monaco,0.0,1.0,0.0,,1.0,0.0,Ligue 1,2013-2014
+41301,Nicolas Penneteau,Valenciennes,0.0,1.0,0.0,,1.0,0.0,Ligue 1,2013-2014
+360166,Opa Nguette,Valenciennes,0.0,1.0,0.0,,1.0,0.0,Ligue 1,2013-2014
+20329,Rafaël Dias,Sochaux,0.0,2.0,0.0,,1.0,0.0,Ligue 1,2013-2014
+308843,Rafidine Abdullah,Lorient,0.0,1.0,0.0,,1.0,0.0,Ligue 1,2013-2014
+352994,Raphaël Guerreiro,Lorient,0.0,1.0,0.0,,1.0,0.0,Ligue 1,2013-2014
+5202,Rémi Gomis,Nantes,0.0,1.0,0.0,,1.0,0.0,Ligue 1,2013-2014
+40714,Rémy Riou,Nantes,0.0,1.0,0.0,,1.0,0.0,Ligue 1,2013-2014
+93485,Romain Genevois,Nice,0.0,1.0,0.0,,1.0,0.0,Ligue 1,2013-2014
+281763,Stefan Adrian Popescu,AC Ajaccio,0.0,1.0,0.0,,1.0,0.0,Ligue 1,2013-2014
+31293,Steve Mandanda,Marseille,0.0,1.0,0.0,,1.0,0.0,Ligue 1,2013-2014
+444000,Steven Moreira,Rennes,0.0,1.0,0.0,,1.0,0.0,Ligue 1,2013-2014
+512723,Théo Pellenard,Bordeaux,0.0,1.0,0.0,,1.0,0.0,Ligue 1,2013-2014
+279178,Thomas Guerbert,Sochaux,0.0,1.0,0.0,,1.0,0.0,Ligue 1,2013-2014
+25540,Vincent Enyeama,Lille,0.0,1.0,0.0,,1.0,0.0,Ligue 1,2013-2014
+357881,Adama Soumaoro,Lille,0.0,1.0,0.0,,0.0,1.0,Ligue 1,2013-2014
+281207,Kurt Zouma,Saint-Etienne,0.0,2.0,0.0,,0.0,1.0,Ligue 1,2013-2014
+292767,Larry Azouni,Lorient,0.0,1.0,0.0,,0.0,1.0,Ligue 1,2013-2014
+251243,Lloyd Palun,Nice,0.0,1.0,0.0,,0.0,1.0,Ligue 1,2013-2014
+26354,Mouhamadou Dabo,Lyon,0.0,1.0,0.0,,0.0,1.0,Ligue 1,2013-2014

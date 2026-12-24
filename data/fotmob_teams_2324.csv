@@ -1,0 +1,97 @@
+team,position,played,points,ppg,league,season
+Manchester City,1,38,91,2.3947,Premier League,2023-2024
+Arsenal,2,38,89,2.3421,Premier League,2023-2024
+Liverpool,3,38,82,2.1579,Premier League,2023-2024
+Aston Villa,4,38,68,1.7895,Premier League,2023-2024
+Tottenham Hotspur,5,38,66,1.7368,Premier League,2023-2024
+Chelsea,6,38,63,1.6579,Premier League,2023-2024
+Newcastle United,7,38,60,1.5789,Premier League,2023-2024
+Manchester United,8,38,60,1.5789,Premier League,2023-2024
+West Ham United,9,38,52,1.3684,Premier League,2023-2024
+Crystal Palace,10,38,49,1.2895,Premier League,2023-2024
+Brighton & Hove Albion,11,38,48,1.2632,Premier League,2023-2024
+AFC Bournemouth,12,38,48,1.2632,Premier League,2023-2024
+Fulham,13,38,47,1.2368,Premier League,2023-2024
+Wolverhampton Wanderers,14,38,46,1.2105,Premier League,2023-2024
+Everton,15,38,40,1.0526,Premier League,2023-2024
+Brentford,16,38,39,1.0263,Premier League,2023-2024
+Nottingham Forest,17,38,32,0.8421,Premier League,2023-2024
+Luton Town,18,38,26,0.6842,Premier League,2023-2024
+Burnley,19,38,24,0.6316,Premier League,2023-2024
+Sheffield United,20,38,16,0.4211,Premier League,2023-2024
+Real Madrid,1,38,95,2.5,La Liga,2023-2024
+Barcelona,2,38,85,2.2368,La Liga,2023-2024
+Girona,3,38,81,2.1316,La Liga,2023-2024
+Atlético Madrid,4,38,76,2.0,La Liga,2023-2024
+Athletic Club,5,38,68,1.7895,La Liga,2023-2024
+Real Sociedad,6,38,60,1.5789,La Liga,2023-2024
+Real Betis,7,38,57,1.5,La Liga,2023-2024
+Villarreal,8,38,53,1.3947,La Liga,2023-2024
+Valencia,9,38,49,1.2895,La Liga,2023-2024
+Deportivo Alavés,10,38,46,1.2105,La Liga,2023-2024
+Osasuna,11,38,45,1.1842,La Liga,2023-2024
+Getafe,12,38,43,1.1316,La Liga,2023-2024
+Celta Vigo,13,38,41,1.0789,La Liga,2023-2024
+Sevilla,14,38,41,1.0789,La Liga,2023-2024
+Mallorca,15,38,40,1.0526,La Liga,2023-2024
+Las Palmas,16,38,40,1.0526,La Liga,2023-2024
+Rayo Vallecano,17,38,38,1.0,La Liga,2023-2024
+Cádiz,18,38,33,0.8684,La Liga,2023-2024
+Almería,19,38,21,0.5526,La Liga,2023-2024
+Granada,20,38,21,0.5526,La Liga,2023-2024
+Inter,1,38,94,2.4737,Serie A,2023-2024
+Milan,2,38,75,1.9737,Serie A,2023-2024
+Juventus,3,38,71,1.8684,Serie A,2023-2024
+Atalanta,4,38,69,1.8158,Serie A,2023-2024
+Bologna,5,38,68,1.7895,Serie A,2023-2024
+Roma,6,38,63,1.6579,Serie A,2023-2024
+Lazio,7,38,61,1.6053,Serie A,2023-2024
+Fiorentina,8,38,60,1.5789,Serie A,2023-2024
+Torino,9,38,53,1.3947,Serie A,2023-2024
+Napoli,10,38,53,1.3947,Serie A,2023-2024
+Genoa,11,38,49,1.2895,Serie A,2023-2024
+Monza,12,38,45,1.1842,Serie A,2023-2024
+Hellas Verona,13,38,38,1.0,Serie A,2023-2024
+Lecce,14,38,38,1.0,Serie A,2023-2024
+Udinese,15,38,37,0.9737,Serie A,2023-2024
+Cagliari,16,38,36,0.9474,Serie A,2023-2024
+Empoli,17,38,36,0.9474,Serie A,2023-2024
+Frosinone,18,38,35,0.9211,Serie A,2023-2024
+Sassuolo,19,38,30,0.7895,Serie A,2023-2024
+Salernitana,20,38,17,0.4474,Serie A,2023-2024
+Bayer Leverkusen,1,34,90,2.6471,Bundesliga,2023-2024
+VfB Stuttgart,2,34,73,2.1471,Bundesliga,2023-2024
+Bayern München,3,34,72,2.1176,Bundesliga,2023-2024
+RB Leipzig,4,34,65,1.9118,Bundesliga,2023-2024
+Borussia Dortmund,5,34,63,1.8529,Bundesliga,2023-2024
+Eintracht Frankfurt,6,34,47,1.3824,Bundesliga,2023-2024
+Hoffenheim,7,34,46,1.3529,Bundesliga,2023-2024
+FC Heidenheim,8,34,42,1.2353,Bundesliga,2023-2024
+Werder Bremen,9,34,42,1.2353,Bundesliga,2023-2024
+Freiburg,10,34,42,1.2353,Bundesliga,2023-2024
+Augsburg,11,34,39,1.1471,Bundesliga,2023-2024
+Wolfsburg,12,34,37,1.0882,Bundesliga,2023-2024
+Mainz 05,13,34,35,1.0294,Bundesliga,2023-2024
+Borussia Mönchengladbach,14,34,34,1.0,Bundesliga,2023-2024
+Union Berlin,15,34,33,0.9706,Bundesliga,2023-2024
+Bochum,16,34,33,0.9706,Bundesliga,2023-2024
+1. FC Köln,17,34,27,0.7941,Bundesliga,2023-2024
+Darmstadt,18,34,17,0.5,Bundesliga,2023-2024
+Paris Saint-Germain,1,34,76,2.2353,Ligue 1,2023-2024
+Monaco,2,34,67,1.9706,Ligue 1,2023-2024
+Brest,3,34,61,1.7941,Ligue 1,2023-2024
+Lille,4,34,59,1.7353,Ligue 1,2023-2024
+Nice,5,34,55,1.6176,Ligue 1,2023-2024
+Lyon,6,34,53,1.5588,Ligue 1,2023-2024
+Lens,7,34,51,1.5,Ligue 1,2023-2024
+Marseille,8,34,50,1.4706,Ligue 1,2023-2024
+Reims,9,34,47,1.3824,Ligue 1,2023-2024
+Rennes,10,34,46,1.3529,Ligue 1,2023-2024
+Toulouse,11,34,43,1.2647,Ligue 1,2023-2024
+Montpellier,12,34,41,1.2059,Ligue 1,2023-2024
+Strasbourg,13,34,39,1.1471,Ligue 1,2023-2024
+Nantes,14,34,33,0.9706,Ligue 1,2023-2024
+Le Havre,15,34,32,0.9412,Ligue 1,2023-2024
+Metz,16,34,29,0.8529,Ligue 1,2023-2024
+Lorient,17,34,29,0.8529,Ligue 1,2023-2024
+Clermont Foot,18,34,25,0.7353,Ligue 1,2023-2024

@@ -1,0 +1,99 @@
+team,position,played,points,ppg,league,season
+Manchester United,1,38,89,2.3421,Premier League,2012-2013
+Manchester City,2,38,78,2.0526,Premier League,2012-2013
+Chelsea,3,38,75,1.9737,Premier League,2012-2013
+Arsenal,4,38,73,1.9211,Premier League,2012-2013
+Tottenham Hotspur,5,38,72,1.8947,Premier League,2012-2013
+Everton,6,38,63,1.6579,Premier League,2012-2013
+Liverpool,7,38,61,1.6053,Premier League,2012-2013
+West Bromwich Albion,8,38,49,1.2895,Premier League,2012-2013
+Swansea City,9,38,46,1.2105,Premier League,2012-2013
+West Ham United,10,38,46,1.2105,Premier League,2012-2013
+Norwich City,11,38,44,1.1579,Premier League,2012-2013
+Fulham,12,38,43,1.1316,Premier League,2012-2013
+Stoke City,13,38,42,1.1053,Premier League,2012-2013
+Southampton,14,38,41,1.0789,Premier League,2012-2013
+Aston Villa,15,38,41,1.0789,Premier League,2012-2013
+Newcastle United,16,38,41,1.0789,Premier League,2012-2013
+Sunderland,17,38,39,1.0263,Premier League,2012-2013
+Wigan Athletic,18,38,36,0.9474,Premier League,2012-2013
+Reading,19,38,28,0.7368,Premier League,2012-2013
+Queens Park Rangers,20,38,25,0.6579,Premier League,2012-2013
+Barcelona,1,38,100,2.6316,La Liga,2012-2013
+Real Madrid,2,38,85,2.2368,La Liga,2012-2013
+Atlético Madrid,3,38,76,2.0,La Liga,2012-2013
+Real Sociedad,4,38,66,1.7368,La Liga,2012-2013
+Valencia,5,38,65,1.7105,La Liga,2012-2013
+Málaga,6,38,57,1.5,La Liga,2012-2013
+Real Betis,7,38,56,1.4737,La Liga,2012-2013
+Rayo Vallecano,8,38,53,1.3947,La Liga,2012-2013
+Sevilla,9,38,50,1.3158,La Liga,2012-2013
+Getafe,10,38,47,1.2368,La Liga,2012-2013
+Levante,11,38,46,1.2105,La Liga,2012-2013
+Athletic Club,12,38,45,1.1842,La Liga,2012-2013
+Espanyol,13,38,44,1.1579,La Liga,2012-2013
+Real Valladolid,14,38,43,1.1316,La Liga,2012-2013
+Granada,15,38,42,1.1053,La Liga,2012-2013
+Osasuna,16,38,39,1.0263,La Liga,2012-2013
+Celta Vigo,17,38,37,0.9737,La Liga,2012-2013
+Mallorca,18,38,36,0.9474,La Liga,2012-2013
+Deportivo A Coruña,19,38,35,0.9211,La Liga,2012-2013
+Real Zaragoza,20,38,34,0.8947,La Liga,2012-2013
+Juventus,1,38,87,2.2895,Serie A,2012-2013
+Napoli,2,38,78,2.0526,Serie A,2012-2013
+Milan,3,38,72,1.8947,Serie A,2012-2013
+Fiorentina,4,38,70,1.8421,Serie A,2012-2013
+Udinese,5,38,66,1.7368,Serie A,2012-2013
+Roma,6,38,62,1.6316,Serie A,2012-2013
+Lazio,7,38,61,1.6053,Serie A,2012-2013
+Catania,8,38,56,1.4737,Serie A,2012-2013
+Inter,9,38,54,1.4211,Serie A,2012-2013
+Parma,10,38,49,1.2895,Serie A,2012-2013
+Cagliari,11,38,47,1.2368,Serie A,2012-2013
+Chievo Verona,12,38,45,1.1842,Serie A,2012-2013
+Bologna,13,38,44,1.1579,Serie A,2012-2013
+Sampdoria,14,38,42,1.1053,Serie A,2012-2013
+Atalanta,15,38,40,1.0526,Serie A,2012-2013
+Torino,16,38,39,1.0263,Serie A,2012-2013
+Genoa,17,38,38,1.0,Serie A,2012-2013
+Palermo,18,38,32,0.8421,Serie A,2012-2013
+Siena,19,38,30,0.7895,Serie A,2012-2013
+Pescara,20,38,22,0.5789,Serie A,2012-2013
+Bayern München,1,34,91,2.6765,Bundesliga,2012-2013
+Borussia Dortmund,2,34,66,1.9412,Bundesliga,2012-2013
+Bayer Leverkusen,3,34,65,1.9118,Bundesliga,2012-2013
+Schalke 04,4,34,55,1.6176,Bundesliga,2012-2013
+Freiburg,5,34,51,1.5,Bundesliga,2012-2013
+Eintracht Frankfurt,6,34,51,1.5,Bundesliga,2012-2013
+Hamburger SV,7,34,48,1.4118,Bundesliga,2012-2013
+Borussia Mönchengladbach,8,34,47,1.3824,Bundesliga,2012-2013
+Hannover 96,9,34,45,1.3235,Bundesliga,2012-2013
+1. FC Nürnberg,10,34,44,1.2941,Bundesliga,2012-2013
+Wolfsburg,11,34,43,1.2647,Bundesliga,2012-2013
+VfB Stuttgart,12,34,43,1.2647,Bundesliga,2012-2013
+Mainz 05,13,34,42,1.2353,Bundesliga,2012-2013
+Werder Bremen,14,34,34,1.0,Bundesliga,2012-2013
+Augsburg,15,34,33,0.9706,Bundesliga,2012-2013
+Hoffenheim,16,34,31,0.9118,Bundesliga,2012-2013
+Fortuna Düsseldorf,17,34,30,0.8824,Bundesliga,2012-2013
+Greuther Fürth,18,34,21,0.6176,Bundesliga,2012-2013
+Paris Saint-Germain,1,38,83,2.1842,Ligue 1,2012-2013
+Marseille,2,38,71,1.8684,Ligue 1,2012-2013
+Lyon,3,38,67,1.7632,Ligue 1,2012-2013
+Nice,4,38,64,1.6842,Ligue 1,2012-2013
+Saint-Étienne,5,38,63,1.6579,Ligue 1,2012-2013
+Lille,6,38,62,1.6316,Ligue 1,2012-2013
+Bordeaux,7,38,55,1.4474,Ligue 1,2012-2013
+Lorient,8,38,53,1.3947,Ligue 1,2012-2013
+Montpellier,9,38,52,1.3684,Ligue 1,2012-2013
+Toulouse,10,38,51,1.3421,Ligue 1,2012-2013
+Valenciennes,11,38,48,1.2632,Ligue 1,2012-2013
+SC Bastia,12,38,47,1.2368,Ligue 1,2012-2013
+Rennes,13,38,46,1.2105,Ligue 1,2012-2013
+Reims,14,38,43,1.1316,Ligue 1,2012-2013
+Sochaux,15,38,41,1.0789,Ligue 1,2012-2013
+Thonon Évian Grand Geneve,16,38,40,1.0526,Ligue 1,2012-2013
+AC Ajaccio,17,38,40,1.0526,Ligue 1,2012-2013
+Nancy,18,38,38,1.0,Ligue 1,2012-2013
+Troyes,19,38,37,0.9737,Ligue 1,2012-2013
+Brest,20,38,29,0.7632,Ligue 1,2012-2013

@@ -36,8 +36,8 @@ from src.common import (
     DATA_DIR, canon_club, canon_league, canon_season, current_season_start, make_pkey,
     SURE_MATCHES, name_key, season_start, season_weight, today, write_json,
 )
-from src.common import FORECASTS_ON, infer_live_season_start, read_json, season_label
-from src.identity import link_fotmob_ids, load_bios
+from src.common import FORECASTS_ON, PROFILE_SEASONS, infer_live_season_start, read_json, season_label
+from src.identity import SUB_POSITION_GROUP, link_fotmob_ids, load_bios
 from src.similarity_engine import STYLE_COLS
 from src.market_forecast import build_market_forecast
 from src.price_net import PriceModel
@@ -47,6 +47,7 @@ NEWCOMER_MINUTES = 450         # enough for a player seen this season: below it 
 MIN_MARKET_VALUE_M = 0.25      # was 0.5 - less truncation of the target
 RECENT_SEASONS = 2             # must have played in one of the last N seasons
 TM_ACTIVE_LOOKBACK = 2         # TM 'last_season' >= current_start - 2
+FIRST_DETAILED_SEASON = 2016   # FotMob's older files hold goals, assists and cards only (kept for the games)
 CONFORMAL_TIERS = 5            # predicted-value tiers, each calibrated to 70% coverage
 FUZZY_CUTOFF = 88              # after accent stripping + birth-year blocking this is safe
 
@@ -67,7 +68,7 @@ FILL_RATES = {"xg": "xG", "xag": "xA", "sot": "shots_on_target", "tkl": "tackles
               "int": "interceptions", "clr": "clearances", "blk": "blocks", "saves": "saves",
               "psxg_net": "goals_prevented"}
 # Style and output stats only the stand-in files have, kept as per-90 rates ("_p90", not "_per90": the app's stat lists
-# show every "_per90" column). Understat's four cover 2021-22 on; FotMob's start in 2025-26.
+# show every "_per90" column). Understat's four cover 2021-22 on, FotMob's 2016-17 on.
 UNDERSTAT_EXTRA = {"npxg_p90": "npxG", "kp_p90": "key_passes", "xgc_p90": "xGChain", "xgb_p90": "xGBuildup"}
 FOTMOB_EXTRA = {"fm_kp_p90": "key_passes", "fm_bcc_p90": "big_chances_created", "fm_drb_p90": "dribbles_won",
                 "fm_poss_p90": "poss_won_final_third", "fm_cs_p90": "clean_sheets"}
@@ -206,11 +207,12 @@ def _understat_files(every_source: bool = False) -> list[Path]:
     return out
 
 
-def _load_understat(path: Path) -> tuple[str, pd.DataFrame] | None:
-    """One Understat season file -> (season, rows with minutes), or None if the layout is off."""
+def _load_understat(path: Path, need_xg: bool = True) -> tuple[str, pd.DataFrame] | None:
+    """One Understat / FotMob season file -> (season, rows with minutes), or None if the layout is off. FotMob has no xG
+    before 2020-21 (need_xg=False)."""
     season = _yyzz_season(path.stem)
     u = pd.read_csv(path)
-    if season is None or not {"player_name", "team_title", "time", "xG", "xA"} <= set(u.columns):
+    if season is None or not {"player_name", "team_title", "time", *(["xG", "xA"] if need_xg else [])} <= set(u.columns):
         print(f"  ! {path.name}: unexpected layout, skipped")
         return None
     u["time"] = pd.to_numeric(u["time"], errors="coerce")
@@ -450,7 +452,10 @@ def attach_understat(df: pd.DataFrame, files: list[Path] | None = None) -> pd.Da
     if "fotmob_id" not in df.columns:
         df["fotmob_id"] = np.nan
     df[EXTRA_COLS] = np.nan
+    held = set(df["season"])
     for path in files:
+        if _yyzz_season(path.stem) not in held:               # older than FBref's first season: add_past_seasons
+            continue
         loaded = _load_understat(path)
         if loaded is None:
             continue
@@ -484,6 +489,69 @@ def attach_understat(df: pd.DataFrame, files: list[Path] | None = None) -> pd.Da
         print(f"  + {path.name:32s} matched {matched:,}/{n:,} players ({mins_hit / max(mins_all, 1):.0%} of minutes) [{season}]")
     print(f"Understat / FotMob filled xG for {filled:,} player-season rows")
     return df
+
+
+def _who_was(names: pd.DataFrame) -> pd.DataFrame:
+    """Birth year and position of players who left before FBref's seasons start, from the Transfermarkt list. names:
+    player_name and the first and last season we saw, indexed by FotMob id. A name counts only when one player in the
+    list could be him (old enough then, not retired yet), so nobody gets a namesake's age."""
+    tm = pd.read_csv(DATA_DIR / "transfermarkt_players.csv", usecols=["name", "date_of_birth", "sub_position", "last_season"])
+    tm = tm[tm["date_of_birth"].notna() & (tm["last_season"] >= FIRST_DETAILED_SEASON)]
+    tm["nk"], tm["born"] = tm["name"].map(name_key), pd.to_datetime(tm["date_of_birth"], errors="coerce").dt.year
+    out = names.assign(nk=names["player_name"].map(name_key)).reset_index().merge(tm, on="nk")
+    out = out[(out["last_season"] >= out["until"]) & (out["since"] - out["born"]).between(16, 42)]
+    out = out.drop_duplicates("fotmob_id", keep=False).set_index("fotmob_id").rename(columns={"player_name": "player"})
+    out["pos"] = out["sub_position"].map(SUB_POSITION_GROUP).fillna("")
+    out["pkey"] = make_pkey(out["player"], out["born"])
+    return out.drop_duplicates("pkey", keep=False)
+
+
+def add_past_seasons(df: pd.DataFrame, bios: pd.DataFrame | None = None) -> pd.DataFrame:
+    """FotMob's seasons from before FBref's first one (2016-17 to 2020-21), as player-seasons of their own. FotMob's id says
+    whose they are: someone we hold later seasons of, else someone with a FotMob bio, else the Transfermarkt list by name."""
+    df["fotmob_id"] = df["fotmob_id"].astype(float)
+    ids = df.dropna(subset=["fotmob_id"]).groupby("pkey")["fotmob_id"].agg(lambda v: v.mode().iloc[0])
+    ids = ids[~ids.duplicated(keep=False)]                       # one id, two people: leave both alone
+    first = df["season"].min()
+    files = [p for p in _understat_files(every_source=True) if p.name.startswith("fotmob")
+             and FIRST_DETAILED_SEASON <= season_start(_yyzz_season(p.stem)) < season_start(first)]
+    loaded = [x for x in (_load_understat(p, need_xg=False) for p in files) if x is not None]
+    if not loaded:
+        return df
+    people = (df[df["pkey"].isin(ids.index)].sort_values("season").drop_duplicates("pkey", keep="last")
+              .set_index("pkey")[["player", "born", "pos"]])
+    known = people.reset_index().set_index(people.index.map(ids).astype(float))
+    bios = load_bios() if bios is None else bios
+    everyone = (pd.concat([u[["fotmob_id", "player_name"]].assign(year=season_start(s)) for s, u in loaded])
+                .groupby("fotmob_id").agg(player_name=("player_name", "last"), since=("year", "min"), until=("year", "max")))
+    more = [] if bios is None else [bios.rename(columns={"name": "player"}).set_index("fotmob_id")[["player", "born", "pos", "pkey"]]]
+    for source in (*more, None):
+        left = everyone[~everyone.index.isin(known.index)]
+        new = _who_was(left) if source is None else source[source.index.isin(left.index)]
+        # a pkey that belongs to another FotMob id is a namesake; one without any id is this player
+        new = new[~new["pkey"].isin(set(ids.index) | set(known["pkey"])) & ~new["pkey"].duplicated(keep=False)]
+        known = pd.concat([known, new[known.columns]])
+    rows = []
+    for season, u in loaded:
+        u = u[u["fotmob_id"].isin(known.index)]
+        who = known.loc[u["fotmob_id"]].reset_index(drop=True)
+        u = u.reset_index(drop=True)
+        new = pd.DataFrame({"player": who["player"], "born": who["born"], "pos": who["pos"], "pkey": who["pkey"],
+                            "fotmob_id": u["fotmob_id"].astype(float), "season": season, "min": u["time"].astype(float),
+                            "squad": u["teams"].map(lambda t: next(iter(t))), "league": u["league"].map(canon_league),
+                            "age": season_start(season) - who["born"], "src": "fotmob", "rank": 3, "min_src": "fotmob"})
+        for col, ucol in UNDERSTAT_TOTALS.items():
+            if ucol in u.columns:
+                new[col] = u[ucol].astype(float)
+        for col, ucol in FOTMOB_EXTRA.items():
+            if ucol in u.columns:
+                new[col] = u[ucol] / u["time"] * 90
+        new["fm_rating"] = u["rating"] if "rating" in u.columns else np.nan
+        rows.append(new)
+        print(f"  + {season}: {len(new):,} past player-seasons from FotMob")
+    past = pd.concat(rows, ignore_index=True)
+    past["xg_src"] = np.where(past["xg"].notna(), "fotmob", None) if "xg" in past else None
+    return pd.concat([df, past.reindex(columns=df.columns)], ignore_index=True)
 
 
 def build_player_seasons() -> pd.DataFrame:
@@ -520,6 +588,7 @@ def build_player_seasons() -> pd.DataFrame:
     df = link_fotmob_ids(df)
     df = refresh_from_understat(df)
     df = attach_understat(df)
+    df = add_past_seasons(df)
 
     m90 = df["min"] / 90.0
     for s in RAW_STATS:
@@ -530,9 +599,11 @@ def build_player_seasons() -> pd.DataFrame:
 
 # ---------------------------------------------------------------------------- aggregate
 def aggregate_players(ps: pd.DataFrame, now: int | None = None) -> pd.DataFrame:
-    """now: start year of the season to look back from (default: the one in progress)."""
+    """now: start year of the season to look back from (default: the one in progress). Stats, minutes and seasons played
+    cover the last PROFILE_SEASONS seasons; clubs played for cover everything we have."""
     now = current_season_start() if now is None else now
-    ps = ps.copy()
+    clubs = ps.groupby("pkey")["squad"].agg(lambda s: sorted(set(s))).rename("career_squads")
+    ps = ps[ps["season_start"] > now - PROFILE_SEASONS].copy()
     weight = ps["season"].map(lambda s: season_weight(s, now))
     ps["w90"] = (ps["min"] / 90.0) * weight
 
@@ -587,11 +658,10 @@ def aggregate_players(ps: pd.DataFrame, now: int | None = None) -> pd.DataFrame:
     recent["ncomma"] = recent["pos"].str.count(",")
     posfull = (recent.sort_values("ncomma", ascending=False)
                      .drop_duplicates("pkey")[["pkey", "pos"]].rename(columns={"pos": "pos_full"}))
-    career_squads = ps.groupby("pkey")["squad"].agg(lambda s: sorted(set(s))).rename("career_squads")
     out = (out.merge(latest, on="pkey").merge(posfull, on="pkey", how="left")
               .merge(latest_squads, on="pkey", how="left")
               .merge(latest_leagues, on="pkey", how="left")
-              .merge(career_squads, on="pkey", how="left"))
+              .merge(clubs, on="pkey", how="left"))
     if "fotmob_id" in ps.columns:             # FotMob's player id: links to FotMob market values
         fm_ids = (ps.dropna(subset=["fotmob_id"]).sort_values("season_start")
                     .groupby("pkey")["fotmob_id"].last())
@@ -1134,7 +1204,10 @@ def build_valuation_model():
     # Players without the full event feed used to get a model of their own. The trees cope with blanks, so one model
     # now prices everyone, and has_advanced tells it which rows those are.
     feats = ["age_clean", "min", "has_advanced", "adv_minutes_share", "adv_seasons_ago"] + PER90_COLS
-    form = recent_form(ps, df)
+    # Prices learn from the last seasons only. With 2016-17 to 2020-21 added (Dec 2026: 10,500 past prices instead of
+    # 6,700) held-out players were priced no better: log R2 0.814 against 0.816.
+    recent = ps[ps["season_start"] > cur - PROFILE_SEASONS]
+    form = recent_form(recent, df)
     held_back = [c for c in form if c.startswith("fm_cs_p90")]               # clean sheets are the team's doing
     X = pd.concat([df[feats].apply(pd.to_numeric, errors="coerce"), form.drop(columns=held_back), league_d, pos_d], axis=1)
     X_full = pd.concat([X, df[market_side].apply(pd.to_numeric, errors="coerce"), form[held_back],
@@ -1145,7 +1218,7 @@ def build_valuation_model():
     new = (df["min"] < MIN_CAREER_MINUTES).to_numpy()
 
     # ---- OUT-OF-FOLD predictions: nobody is priced by a model that has seen his price
-    history, pkeys = past_prices(ps, df.set_index("pkey")["pos_clean"], X.columns), df["pkey"].to_numpy()
+    history, pkeys = past_prices(recent, df.set_index("pkey")["pos_clean"], X.columns), df["pkey"].to_numpy()
     lessons = 0 if history is None else len(history["y"])
     print(f"Training the value model (XGBoost, LightGBM, CatBoost and our network) on {len(df):,} players, "
           f"after {lessons:,} past prices...")

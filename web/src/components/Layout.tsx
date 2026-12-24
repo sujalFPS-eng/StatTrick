@@ -79,7 +79,7 @@ export default function Layout() {
       </main>
       <footer>
         <Freshness /> <Link to="/methodology">How it works</Link> · <Link to="/methodology#words">Every word explained</Link><br />
-        This season's stats from <a href="https://www.fotmob.com/">FotMob</a>, earlier seasons from <a href="https://fbref.com/">FBref</a> and <a href="https://understat.com/">Understat</a>,
+        Stats from <a href="https://www.fotmob.com/">FotMob</a>, 2021-22 to 2024-25 mostly from <a href="https://fbref.com/">FBref</a> and <a href="https://understat.com/">Understat</a>,
         market prices from <a href="https://www.fotmob.com/">FotMob</a>.
         {meta.data && <> {meta.data.players.toLocaleString("en-GB")} players{meta.data.built_on && <>, estimates last updated in {monthYear(meta.data.built_on)}</>}.</>}
       </footer>

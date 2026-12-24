@@ -1,0 +1,817 @@
+fotmob_id,player_name,team_title,time,games,goals,assists,yellow_cards,red_cards,league,season
+27478,Alexander Meier,Eintracht Frankfurt,0.0,14.0,19.0,2.0,0.0,0.0,Bundesliga,2014-2015
+93447,Robert Lewandowski,Bayern Munich,0.0,13.0,17.0,5.0,0.0,0.0,Bundesliga,2014-2015
+30834,Arjen Robben,Bayern Munich,0.0,13.0,17.0,7.0,0.0,0.0,Bundesliga,2014-2015
+104045,Bas Dost,Wolfsburg,0.0,9.0,16.0,4.0,1.0,0.0,Bundesliga,2014-2015
+150565,Pierre-Emerick Aubameyang,Borussia Dortmund,0.0,14.0,16.0,6.0,4.0,0.0,Bundesliga,2014-2015
+49825,Franco Di Santo,Werder Bremen,0.0,11.0,13.0,2.0,8.0,0.0,Bundesliga,2014-2015
+116772,Thomas Müller,Bayern Munich,0.0,9.0,13.0,11.0,1.0,0.0,Bundesliga,2014-2015
+208230,Karim Bellarabi,Bayer Leverkusen,0.0,11.0,12.0,6.0,5.0,0.0,Bundesliga,2014-2015
+25819,Raffael,Borussia Moenchengladbach,0.0,9.0,12.0,2.0,1.0,0.0,Bundesliga,2014-2015
+20694,Shinji Okazaki,Mainz 05,0.0,10.0,12.0,3.0,4.0,0.0,Bundesliga,2014-2015
+212867,Heung-Min Son,Bayer Leverkusen,0.0,7.0,11.0,2.0,4.0,0.0,Bundesliga,2014-2015
+192625,Patrick Herrmann,Borussia Moenchengladbach,0.0,8.0,11.0,4.0,5.0,0.0,Bundesliga,2014-2015
+58346,Max Kruse,Borussia Moenchengladbach,0.0,10.0,11.0,9.0,2.0,0.0,Bundesliga,2014-2015
+196366,Anthony Ujah,FC Koeln,0.0,10.0,10.0,3.0,2.0,0.0,Bundesliga,2014-2015
+170775,Haris Seferović,Eintracht Frankfurt,0.0,10.0,10.0,5.0,8.0,1.0,Bundesliga,2014-2015
+169200,Kevin De Bruyne,Wolfsburg,0.0,14.0,10.0,20.0,3.0,0.0,Bundesliga,2014-2015
+66940,Raúl Bobadilla,Augsburg,0.0,10.0,10.0,2.0,4.0,1.0,Bundesliga,2014-2015
+94916,Lars Stindl,Hannover 96,0.0,8.0,10.0,3.0,8.0,1.0,Bundesliga,2014-2015
+501568,Davie Selke,Werder Bremen,0.0,9.0,9.0,3.0,4.0,0.0,Bundesliga,2014-2015
+36784,Klaas Jan Huntelaar,Schalke 04,0.0,6.0,9.0,3.0,5.0,1.0,Bundesliga,2014-2015
+177714,Mario Götze,Bayern Munich,0.0,6.0,9.0,2.0,1.0,0.0,Bundesliga,2014-2015
+27234,Martin Harnik,VfB Stuttgart,0.0,7.0,9.0,2.0,2.0,2.0,Bundesliga,2014-2015
+38647,Stefan Aigner,Eintracht Frankfurt,0.0,9.0,9.0,0.0,8.0,0.0,Bundesliga,2014-2015
+31199,Stefan Kießling,Bayer Leverkusen,0.0,8.0,9.0,4.0,4.0,0.0,Bundesliga,2014-2015
+107920,Nils Petersen,Freiburg,0.0,6.0,9.0,2.0,0.0,0.0,Bundesliga,2014-2015
+95082,Eric-Maxim Choupo-Moting,Schalke 04,0.0,6.0,9.0,6.0,0.0,0.0,Bundesliga,2014-2015
+304733,Hakan Çalhanoğlu,Bayer Leverkusen,0.0,8.0,8.0,6.0,3.0,0.0,Bundesliga,2014-2015
+212893,Kevin Volland,Hoffenheim,0.0,8.0,8.0,5.0,6.0,0.0,Bundesliga,2014-2015
+26982,Tobias Werner,Augsburg,0.0,8.0,8.0,4.0,8.0,0.0,Bundesliga,2014-2015
+172321,Joselu,Hannover 96,0.0,8.0,8.0,3.0,4.0,0.0,Bundesliga,2014-2015
+71605,Anthony Modeste,Hoffenheim,0.0,7.0,7.0,1.0,2.0,0.0,Bundesliga,2014-2015
+188498,Daniel Caligiuri,Wolfsburg,0.0,5.0,7.0,3.0,1.0,0.0,Bundesliga,2014-2015
+177720,Daniel Ginczek,VfB Stuttgart,0.0,5.0,7.0,2.0,3.0,0.0,Bundesliga,2014-2015
+30764,Ivica Olić,Hamburger SV,0.0,7.0,7.0,0.0,3.0,0.0,Bundesliga,2014-2015
+141161,Julian Schieber,Hertha Berlin,0.0,6.0,7.0,0.0,1.0,0.0,Bundesliga,2014-2015
+129944,Marco Reus,Borussia Dortmund,0.0,7.0,7.0,5.0,1.0,0.0,Bundesliga,2014-2015
+28480,Naldo,Wolfsburg,0.0,7.0,7.0,2.0,5.0,0.0,Bundesliga,2014-2015
+242709,Roberto Firmino,Hoffenheim,0.0,8.0,7.0,10.0,5.0,0.0,Bundesliga,2014-2015
+215804,Elias Kachunga,Paderborn,0.0,6.0,6.0,1.0,4.0,0.0,Bundesliga,2014-2015
+194533,Josip Drmić,Bayer Leverkusen,0.0,4.0,6.0,1.0,1.0,0.0,Bundesliga,2014-2015
+278863,Yunus Mallı,Mainz 05,0.0,5.0,6.0,3.0,2.0,0.0,Bundesliga,2014-2015
+42860,Zlatko Junuzović,Werder Bremen,0.0,10.0,6.0,13.0,6.0,0.0,Bundesliga,2014-2015
+31906,Salomon Kalou,Hertha Berlin,0.0,5.0,6.0,0.0,2.0,0.0,Bundesliga,2014-2015
+115591,Ricardo Rodríguez,Wolfsburg,0.0,4.0,6.0,4.0,2.0,0.0,Bundesliga,2014-2015
+196311,Vladimír Darida,Freiburg,0.0,6.0,6.0,1.0,3.0,1.0,Bundesliga,2014-2015
+26618,Paul Verhaegh,Augsburg,0.0,6.0,6.0,1.0,5.0,1.0,Bundesliga,2014-2015
+30872,Bastian Schweinsteiger,Bayern Munich,0.0,5.0,5.0,4.0,4.0,0.0,Bundesliga,2014-2015
+27324,Christian Gentner,VfB Stuttgart,0.0,6.0,5.0,3.0,6.0,0.0,Bundesliga,2014-2015
+30924,Franck Ribéry,Bayern Munich,0.0,5.0,5.0,6.0,2.0,0.0,Bundesliga,2014-2015
+115847,Hiroshi Kiyotake,Hannover 96,0.0,5.0,5.0,5.0,2.0,0.0,Bundesliga,2014-2015
+163670,Ivan Perišić,Wolfsburg,0.0,4.0,5.0,4.0,4.0,0.0,Bundesliga,2014-2015
+127945,Marcel Risse,FC Koeln,0.0,4.0,5.0,3.0,3.0,0.0,Bundesliga,2014-2015
+425963,Max Meyer,Schalke 04,0.0,4.0,5.0,1.0,0.0,0.0,Bundesliga,2014-2015
+144993,Shinji Kagawa,Borussia Dortmund,0.0,5.0,5.0,6.0,2.0,0.0,Bundesliga,2014-2015
+27420,Eugen Polański,Hoffenheim,0.0,7.0,5.0,0.0,7.0,0.0,Bundesliga,2014-2015
+201888,Ja-Cheol Koo,Mainz 05,0.0,4.0,5.0,1.0,3.0,0.0,Bundesliga,2014-2015
+36086,Matthias Lehmann,FC Koeln,0.0,9.0,5.0,1.0,9.0,0.0,Bundesliga,2014-2015
+36774,Ádám Szalai,Hoffenheim,0.0,4.0,4.0,4.0,2.0,1.0,Bundesliga,2014-2015
+132844,Admir Mehmedi,Freiburg,0.0,4.0,4.0,1.0,3.0,0.0,Bundesliga,2014-2015
+34420,Alexander Madlung,Eintracht Frankfurt,0.0,5.0,4.0,0.0,5.0,0.0,Bundesliga,2014-2015
+27155,Änis Ben-Hatira,Hertha Berlin,0.0,3.0,4.0,4.0,3.0,0.0,Bundesliga,2014-2015
+141145,Daniel Didavi,VfB Stuttgart,0.0,3.0,4.0,0.0,3.0,0.0,Bundesliga,2014-2015
+35852,Fin Bartels,Werder Bremen,0.0,5.0,4.0,4.0,5.0,0.0,Bundesliga,2014-2015
+240837,Jonathan Schmid,Freiburg,0.0,8.0,4.0,8.0,2.0,0.0,Bundesliga,2014-2015
+516846,Julian Brandt,Bayer Leverkusen,0.0,4.0,4.0,2.0,0.0,0.0,Bundesliga,2014-2015
+182892,Lukas Rupp,Paderborn,0.0,3.0,4.0,1.0,3.0,0.0,Bundesliga,2014-2015
+298915,Maximilian Arnold,Wolfsburg,0.0,8.0,4.0,2.0,8.0,0.0,Bundesliga,2014-2015
+37042,Mike Frantz,Freiburg,0.0,3.0,4.0,1.0,3.0,0.0,Bundesliga,2014-2015
+26928,Moritz Stoppelkamp,Paderborn,0.0,5.0,4.0,2.0,5.0,0.0,Bundesliga,2014-2015
+193530,Pierre-Michel Lasogga,Hamburger SV,0.0,3.0,4.0,0.0,2.0,0.0,Bundesliga,2014-2015
+39379,Roy Beerens,Hertha Berlin,0.0,4.0,4.0,1.0,2.0,0.0,Bundesliga,2014-2015
+119525,Sebastian Rudy,Hoffenheim,0.0,9.0,4.0,3.0,9.0,0.0,Bundesliga,2014-2015
+27866,Tarik Elyounoussi,Hoffenheim,0.0,4.0,4.0,1.0,1.0,0.0,Bundesliga,2014-2015
+237542,Johannes Geis,Mainz 05,0.0,4.0,4.0,3.0,4.0,0.0,Bundesliga,2014-2015
+30840,Rafael van der Vaart,Hamburger SV,0.0,10.0,4.0,1.0,10.0,0.0,Bundesliga,2014-2015
+243829,André Hahn,Borussia Moenchengladbach,0.0,3.0,3.0,2.0,3.0,0.0,Bundesliga,2014-2015
+161660,Ciro Immobile,Borussia Dortmund,0.0,3.0,3.0,2.0,1.0,0.0,Bundesliga,2014-2015
+22313,Elkin Soto,Mainz 05,0.0,3.0,3.0,1.0,3.0,0.0,Bundesliga,2014-2015
+281012,Filip Kostić,VfB Stuttgart,0.0,5.0,3.0,5.0,5.0,0.0,Bundesliga,2014-2015
+16300,Gojko Kačar,Hamburger SV,0.0,4.0,3.0,0.0,4.0,0.0,Bundesliga,2014-2015
+35997,Halil Altıntop,Augsburg,0.0,4.0,3.0,4.0,1.0,0.0,Bundesliga,2014-2015
+73167,Henrikh Mkhitaryan,Borussia Dortmund,0.0,4.0,3.0,4.0,4.0,0.0,Bundesliga,2014-2015
+178818,İlkay Gündoğan,Borussia Dortmund,0.0,4.0,3.0,4.0,2.0,0.0,Bundesliga,2014-2015
+26330,Jimmy Briand,Hannover 96,0.0,6.0,3.0,7.0,2.0,0.0,Bundesliga,2014-2015
+530859,Leroy Sané,Schalke 04,0.0,3.0,3.0,0.0,1.0,0.0,Bundesliga,2014-2015
+355357,Marc Stendera,Eintracht Frankfurt,0.0,6.0,3.0,5.0,6.0,0.0,Bundesliga,2014-2015
+41927,Sebastian Prödl,Werder Bremen,0.0,5.0,3.0,1.0,5.0,0.0,Bundesliga,2014-2015
+193901,Stefan Bell,Mainz 05,0.0,2.0,3.0,1.0,2.0,0.0,Bundesliga,2014-2015
+94885,Sven Schipplock,Hoffenheim,0.0,4.0,3.0,0.0,4.0,0.0,Bundesliga,2014-2015
+107588,Theodor Gebre Selassie,Werder Bremen,0.0,3.0,3.0,1.0,0.0,0.0,Bundesliga,2014-2015
+72707,Tim Matavž,Augsburg,0.0,3.0,3.0,1.0,0.0,0.0,Bundesliga,2014-2015
+450980,Timo Werner,VfB Stuttgart,0.0,3.0,3.0,1.0,1.0,0.0,Bundesliga,2014-2015
+30937,Tranquillo Barnetta,Schalke 04,0.0,3.0,3.0,4.0,0.0,0.0,Bundesliga,2014-2015
+91984,Valentin Stocker,Hertha Berlin,0.0,6.0,3.0,4.0,6.0,0.0,Bundesliga,2014-2015
+166449,Yuya Osako,FC Koeln,0.0,3.0,3.0,3.0,1.0,0.0,Bundesliga,2014-2015
+107281,Zoltán Stieber,Hamburger SV,0.0,3.0,3.0,2.0,1.0,0.0,Bundesliga,2014-2015
+94883,Alban Meha,Paderborn,0.0,3.0,3.0,0.0,1.0,0.0,Bundesliga,2014-2015
+45272,Florian Klein,VfB Stuttgart,0.0,3.0,3.0,2.0,2.0,0.0,Bundesliga,2014-2015
+331542,Jonas Hofmann,Mainz 05,0.0,3.0,3.0,0.0,1.0,0.0,Bundesliga,2014-2015
+40605,Ronny,Hertha Berlin,0.0,4.0,3.0,2.0,4.0,0.0,Bundesliga,2014-2015
+27316,Aaron Hunt,Wolfsburg,0.0,2.0,2.0,0.0,1.0,0.0,Bundesliga,2014-2015
+50345,Adrián Ramos,Borussia Dortmund,0.0,2.0,2.0,2.0,0.0,0.0,Bundesliga,2014-2015
+298923,Alexandru Maxim,VfB Stuttgart,0.0,5.0,2.0,6.0,3.0,0.0,Bundesliga,2014-2015
+69008,Artur Sobiech,Hannover 96,0.0,2.0,2.0,1.0,0.0,0.0,Bundesliga,2014-2015
+36180,Assani Lukimya-Mulongoti,Werder Bremen,0.0,2.0,2.0,2.0,1.0,0.0,Bundesliga,2014-2015
+68253,Benedikt Höwedes,Schalke 04,0.0,8.0,2.0,0.0,8.0,0.0,Bundesliga,2014-2015
+258245,Branimir Hrgota,Borussia Moenchengladbach,0.0,3.0,2.0,3.0,0.0,0.0,Bundesliga,2014-2015
+43061,Christian Fuchs,Schalke 04,0.0,4.0,2.0,4.0,3.0,0.0,Bundesliga,2014-2015
+269788,Christoph Kramer,Borussia Moenchengladbach,0.0,6.0,2.0,1.0,6.0,0.0,Bundesliga,2014-2015
+121633,David Alaba,Bayern Munich,0.0,2.0,2.0,1.0,0.0,0.0,Bundesliga,2014-2015
+237541,Felix Klaus,Freiburg,0.0,5.0,2.0,2.0,5.0,0.0,Bundesliga,2014-2015
+27427,Gonzalo Castro,Bayer Leverkusen,0.0,6.0,2.0,8.0,4.0,0.0,Bundesliga,2014-2015
+207236,Granit Xhaka,Borussia Moenchengladbach,0.0,11.0,2.0,1.0,11.0,1.0,Bundesliga,2014-2015
+37292,Håvard Nordtveit,Borussia Moenchengladbach,0.0,2.0,2.0,0.0,2.0,1.0,Bundesliga,2014-2015
+58351,Ibrahima Traoré,Borussia Moenchengladbach,0.0,3.0,2.0,1.0,3.0,0.0,Bundesliga,2014-2015
+287231,Jairo Samperio,Mainz 05,0.0,3.0,2.0,3.0,2.0,0.0,Bundesliga,2014-2015
+205893,Jannik Vestergaard,Werder Bremen,0.0,3.0,2.0,0.0,3.0,0.0,Bundesliga,2014-2015
+171698,Joël Matip,Schalke 04,0.0,3.0,2.0,0.0,3.0,1.0,Bundesliga,2014-2015
+307210,Jonas Hector,FC Koeln,0.0,2.0,2.0,0.0,2.0,0.0,Bundesliga,2014-2015
+243164,Julian Draxler,Schalke 04,0.0,2.0,2.0,1.0,1.0,1.0,Bundesliga,2014-2015
+101501,Kyriakos Papadopoulos,Bayer Leverkusen,0.0,5.0,2.0,1.0,5.0,0.0,Bundesliga,2014-2015
+267380,Lucas Piazón,Eintracht Frankfurt,0.0,3.0,2.0,0.0,3.0,0.0,Bundesliga,2014-2015
+147729,Luiz Gustavo,Wolfsburg,0.0,11.0,2.0,0.0,11.0,0.0,Bundesliga,2014-2015
+355356,Marc-Oliver Kempf,Freiburg,0.0,3.0,2.0,0.0,3.0,0.0,Bundesliga,2014-2015
+30987,Marcell Jansen,Hamburger SV,0.0,2.0,2.0,0.0,1.0,0.0,Bundesliga,2014-2015
+78908,Marcelo,Hannover 96,0.0,4.0,2.0,0.0,4.0,0.0,Bundesliga,2014-2015
+27475,Marco Russ,Eintracht Frankfurt,0.0,5.0,2.0,3.0,5.0,0.0,Bundesliga,2014-2015
+36379,Mario Vrančić,Paderborn,0.0,5.0,2.0,1.0,5.0,0.0,Bundesliga,2014-2015
+36388,Mats Hummels,Borussia Dortmund,0.0,2.0,2.0,0.0,2.0,0.0,Bundesliga,2014-2015
+71399,Neven Subotić,Borussia Dortmund,0.0,9.0,2.0,0.0,9.0,0.0,Bundesliga,2014-2015
+33579,Oscar Wendt,Borussia Moenchengladbach,0.0,4.0,2.0,1.0,4.0,0.0,Bundesliga,2014-2015
+212377,Paweł Olkowski,FC Koeln,0.0,2.0,2.0,2.0,1.0,1.0,Bundesliga,2014-2015
+30894,Philipp Lahm,Bayern Munich,0.0,1.0,2.0,1.0,0.0,0.0,Bundesliga,2014-2015
+266523,Pierre-Emile Højbjerg,Augsburg,0.0,5.0,2.0,3.0,5.0,0.0,Bundesliga,2014-2015
+26660,Ragnar Klavan,Augsburg,0.0,2.0,2.0,0.0,1.0,0.0,Bundesliga,2014-2015
+259296,Robin Knoche,FC Koeln,0.0,2.0,2.0,0.0,0.0,0.0,Bundesliga,2014-2015
+145551,Roman Neustädter,Schalke 04,0.0,6.0,2.0,0.0,6.0,0.0,Bundesliga,2014-2015
+240367,Salif Sané,Hannover 96,0.0,8.0,2.0,0.0,8.0,0.0,Bundesliga,2014-2015
+38364,Sami Allagui,Mainz 05,0.0,4.0,2.0,0.0,4.0,0.0,Bundesliga,2014-2015
+141370,Sebastian Rode,Bayern Munich,0.0,4.0,2.0,5.0,2.0,0.0,Bundesliga,2014-2015
+36389,Srdjan Lakic,Paderborn,0.0,3.0,2.0,1.0,3.0,0.0,Bundesliga,2014-2015
+427062,Tin Jedvaj,Bayer Leverkusen,0.0,6.0,2.0,1.0,6.0,1.0,Bundesliga,2014-2015
+35708,Uwe Hünemeier,Schalke 04,0.0,4.0,2.0,2.0,4.0,0.0,Bundesliga,2014-2015
+30889,Xabi Alonso,Bayern Munich,0.0,6.0,2.0,3.0,6.0,0.0,Bundesliga,2014-2015
+36011,Sejad Salihović,Hoffenheim,0.0,3.0,2.0,0.0,3.0,0.0,Bundesliga,2014-2015
+303484,Alejandro Gálvez,Werder Bremen,0.0,6.0,1.0,1.0,6.0,0.0,Bundesliga,2014-2015
+147735,Alexander Esswein,Augsburg,0.0,3.0,1.0,3.0,0.0,0.0,Bundesliga,2014-2015
+178812,André Schürrle,Wolfsburg,0.0,2.0,1.0,2.0,1.0,0.0,Bundesliga,2014-2015
+79982,Artjoms Rudņevs,Hamburger SV,0.0,3.0,1.0,3.0,1.0,0.0,Bundesliga,2014-2015
+313825,Bård Finne,FC Koeln,0.0,1.0,1.0,0.0,0.0,0.0,Bundesliga,2014-2015
+155534,Bastian Oczipka,Eintracht Frankfurt,0.0,6.0,1.0,4.0,6.0,0.0,Bundesliga,2014-2015
+150922,Caiuby,Augsburg,0.0,3.0,1.0,0.0,3.0,0.0,Bundesliga,2014-2015
+317822,Carlos Gruezo,VfB Stuttgart,0.0,1.0,1.0,0.0,1.0,0.0,Bundesliga,2014-2015
+78314,Ceyhun Gülselam,Hannover 96,0.0,7.0,1.0,0.0,7.0,1.0,Bundesliga,2014-2015
+178804,Christian Clemens,Mainz 05,0.0,1.0,1.0,0.0,0.0,0.0,Bundesliga,2014-2015
+355358,Christian Günter,Freiburg,0.0,4.0,1.0,2.0,4.0,0.0,Bundesliga,2014-2015
+25483,Christian Schulz,Hannover 96,0.0,7.0,1.0,0.0,7.0,0.0,Bundesliga,2014-2015
+307069,Cléber,Hamburger SV,0.0,4.0,1.0,0.0,4.0,1.0,Bundesliga,2014-2015
+37319,Daniel Baier,Augsburg,0.0,4.0,1.0,1.0,4.0,0.0,Bundesliga,2014-2015
+97734,Daniel Schwaab,VfB Stuttgart,0.0,2.0,1.0,1.0,2.0,1.0,Bundesliga,2014-2015
+476769,Deyverson,FC Koeln,0.0,4.0,1.0,0.0,4.0,0.0,Bundesliga,2014-2015
+47357,Didier Konan Ya,Hannover 96,0.0,1.0,1.0,0.0,1.0,0.0,Bundesliga,2014-2015
+36934,Dominic Maroh,FC Koeln,0.0,2.0,1.0,0.0,2.0,0.0,Bundesliga,2014-2015
+303905,Dominik Kohr,Augsburg,0.0,10.0,1.0,1.0,10.0,0.0,Bundesliga,2014-2015
+179491,Edgar Prib,Hannover 96,0.0,4.0,1.0,2.0,4.0,0.0,Bundesliga,2014-2015
+26255,Emir Spahić,Bayer Leverkusen,0.0,7.0,1.0,0.0,7.0,2.0,Bundesliga,2014-2015
+331528,Erik Durm,Borussia Dortmund,0.0,2.0,1.0,1.0,2.0,0.0,Bundesliga,2014-2015
+177942,Ermin Bičakčić,Hoffenheim,0.0,4.0,1.0,0.0,4.0,1.0,Bundesliga,2014-2015
+37357,Fabian Johnson,Borussia Moenchengladbach,0.0,4.0,1.0,4.0,0.0,0.0,Bundesliga,2014-2015
+166452,Genki Haraguchi,Hertha Berlin,0.0,2.0,1.0,1.0,2.0,0.0,Bundesliga,2014-2015
+29471,Georg Niedermeier,VfB Stuttgart,0.0,4.0,1.0,1.0,4.0,1.0,Bundesliga,2014-2015
+157252,Gotoku Sakai,VfB Stuttgart,0.0,1.0,1.0,1.0,0.0,0.0,Bundesliga,2014-2015
+281086,Immanuel Höhn,Freiburg,0.0,1.0,1.0,0.0,0.0,0.0,Bundesliga,2014-2015
+177475,Izet Hajrović,Werder Bremen,0.0,1.0,1.0,0.0,0.0,0.0,Bundesliga,2014-2015
+27425,Jan-Ingwer Callsen-Bracker,Augsburg,0.0,4.0,1.0,2.0,4.0,0.0,Bundesliga,2014-2015
+94164,Jens Wemmer,Paderborn,0.0,1.0,1.0,1.0,0.0,0.0,Bundesliga,2014-2015
+278831,John Anthony Brooks,Hertha Berlin,0.0,5.0,1.0,0.0,5.0,0.0,Bundesliga,2014-2015
+30839,Johnny Heitinga,Hertha Berlin,0.0,3.0,1.0,0.0,3.0,0.0,Bundesliga,2014-2015
+161421,Josuha Guilavogui,Wolfsburg,0.0,5.0,1.0,0.0,5.0,1.0,Bundesliga,2014-2015
+282691,Juan Bernat,Bayern Munich,0.0,1.0,1.0,0.0,1.0,0.0,Bundesliga,2014-2015
+51841,Júnior Díaz,Mainz 05,0.0,4.0,1.0,1.0,4.0,0.0,Bundesliga,2014-2015
+167589,Kevin Vogt,FC Koeln,0.0,8.0,1.0,3.0,8.0,0.0,Bundesliga,2014-2015
+37373,Lars Bender,Bayer Leverkusen,0.0,5.0,1.0,2.0,5.0,0.0,Bundesliga,2014-2015
+27314,Leon Andreasen,Hannover 96,0.0,2.0,1.0,0.0,2.0,0.0,Bundesliga,2014-2015
+260470,Leonardo Bittencourt,Hannover 96,0.0,6.0,1.0,3.0,6.0,1.0,Bundesliga,2014-2015
+359202,Levent Ayçiçek,Werder Bremen,0.0,1.0,1.0,0.0,1.0,0.0,Bundesliga,2014-2015
+469764,Levin Mete Öztunali,Werder Bremen,0.0,2.0,1.0,3.0,1.0,0.0,Bundesliga,2014-2015
+154245,Luca Caldirola,Werder Bremen,0.0,3.0,1.0,0.0,3.0,1.0,Bundesliga,2014-2015
+37048,Mahir Sağlık,Paderborn,0.0,2.0,1.0,1.0,2.0,0.0,Bundesliga,2014-2015
+164494,Marc Vucinovic,Paderborn,0.0,1.0,1.0,0.0,0.0,0.0,Bundesliga,2014-2015
+36057,Marcel Ndjeng,Hertha Berlin,0.0,2.0,1.0,2.0,2.0,0.0,Bundesliga,2014-2015
+190796,Marco Höger,Schalke 04,0.0,11.0,1.0,2.0,11.0,0.0,Bundesliga,2014-2015
+36035,Markus Feulner,Augsburg,0.0,7.0,1.0,0.0,7.0,0.0,Bundesliga,2014-2015
+571379,Marnon-Thomas Busch,Werder Bremen,0.0,1.0,1.0,0.0,0.0,0.0,Bundesliga,2014-2015
+269666,Marvin Bakalorz,Paderborn,0.0,2.0,1.0,2.0,2.0,1.0,Bundesliga,2014-2015
+343757,Marvin Ducksch,Paderborn,0.0,1.0,1.0,0.0,0.0,0.0,Bundesliga,2014-2015
+114737,Marwin Hitz,Augsburg,0.0,1.0,1.0,0.0,1.0,0.0,Bundesliga,2014-2015
+532738,Maximilian Philipp,Freiburg,0.0,4.0,1.0,2.0,4.0,0.0,Bundesliga,2014-2015
+46875,Medhi Benatia,Bayern Munich,0.0,5.0,1.0,0.0,5.0,0.0,Bundesliga,2014-2015
+493160,Melvyn Lorenzen,Werder Bremen,0.0,1.0,1.0,0.0,0.0,0.0,Bundesliga,2014-2015
+298823,Mitchell Weiser,Bayern Munich,0.0,4.0,1.0,4.0,2.0,0.0,Bundesliga,2014-2015
+212892,Moritz Leitner,VfB Stuttgart,0.0,5.0,1.0,1.0,5.0,0.0,Bundesliga,2014-2015
+31718,Nelson Valdez,Eintracht Frankfurt,0.0,2.0,1.0,0.0,2.0,0.0,Bundesliga,2014-2015
+36410,Nicklas Bendtner,Wolfsburg,0.0,1.0,1.0,0.0,0.0,0.0,Bundesliga,2014-2015
+212960,Nico Schulz,Hertha Berlin,0.0,2.0,1.0,0.0,2.0,2.0,Bundesliga,2014-2015
+97747,Nicolai Müller,Hamburger SV,0.0,7.0,1.0,4.0,7.0,0.0,Bundesliga,2014-2015
+447084,Niklas Süle,Hoffenheim,0.0,1.0,1.0,0.0,1.0,0.0,Bundesliga,2014-2015
+36000,Niko Bungert,Mainz 05,0.0,4.0,1.0,1.0,4.0,0.0,Bundesliga,2014-2015
+140965,Nikola Djurdjic,Augsburg,0.0,1.0,1.0,1.0,1.0,0.0,Bundesliga,2014-2015
+27365,Nuri Şahin,Borussia Dortmund,0.0,1.0,1.0,0.0,0.0,0.0,Bundesliga,2014-2015
+303913,Oliver Sorg,Freiburg,0.0,3.0,1.0,3.0,3.0,0.0,Bundesliga,2014-2015
+109615,Ömer Toprak,Bayer Leverkusen,0.0,10.0,1.0,0.0,10.0,0.0,Bundesliga,2014-2015
+130118,Pablo De Blasis,Mainz 05,0.0,3.0,1.0,4.0,1.0,0.0,Bundesliga,2014-2015
+26545,Peter Niemeyer,Hertha Berlin,0.0,6.0,1.0,0.0,6.0,0.0,Bundesliga,2014-2015
+134217,Philipp Bargfrede,Werder Bremen,0.0,3.0,1.0,0.0,3.0,0.0,Bundesliga,2014-2015
+34267,Pirmin Schwegler,Hoffenheim,0.0,5.0,1.0,5.0,5.0,0.0,Bundesliga,2014-2015
+26588,Roel Brouwers,Borussia Moenchengladbach,0.0,2.0,1.0,0.0,2.0,0.0,Bundesliga,2014-2015
+95094,Sascha Mölders,Augsburg,0.0,1.0,1.0,0.0,1.0,0.0,Bundesliga,2014-2015
+448806,Sebastian Kerk,Freiburg,0.0,1.0,1.0,0.0,1.0,0.0,Bundesliga,2014-2015
+95081,Sebastian Langkamp,Hertha Berlin,0.0,4.0,1.0,0.0,4.0,1.0,Bundesliga,2014-2015
+27429,Simon Rolfes,Bayer Leverkusen,0.0,4.0,1.0,1.0,4.0,0.0,Bundesliga,2014-2015
+238438,Simon Zoller,FC Koeln,0.0,1.0,1.0,0.0,1.0,0.0,Bundesliga,2014-2015
+93064,Slobodan Rajković,Hamburger SV,0.0,1.0,1.0,0.0,1.0,0.0,Bundesliga,2014-2015
+39455,Sokratis Papastathopoulos,Borussia Dortmund,0.0,6.0,1.0,0.0,6.0,0.0,Bundesliga,2014-2015
+469705,Stefan Kutschke,Paderborn,0.0,1.0,1.0,1.0,1.0,0.0,Bundesliga,2014-2015
+58354,Stefan Reinartz,Bayer Leverkusen,0.0,2.0,1.0,0.0,2.0,0.0,Bundesliga,2014-2015
+208208,Süleyman Koç,Paderborn,0.0,3.0,1.0,3.0,1.0,0.0,Bundesliga,2014-2015
+97762,Takashi Inui,Eintracht Frankfurt,0.0,4.0,1.0,6.0,2.0,0.0,Bundesliga,2014-2015
+264190,Thorgan Hazard,Borussia Moenchengladbach,0.0,7.0,1.0,7.0,1.0,0.0,Bundesliga,2014-2015
+178206,Timm Klose,Wolfsburg,0.0,1.0,1.0,0.0,0.0,0.0,Bundesliga,2014-2015
+158234,Timothy Chandler,Eintracht Frankfurt,0.0,7.0,1.0,1.0,7.0,0.0,Bundesliga,2014-2015
+114025,Tony Jantschke,Borussia Moenchengladbach,0.0,5.0,1.0,0.0,5.0,0.0,Bundesliga,2014-2015
+158257,Václav Kadlec,Eintracht Frankfurt,0.0,1.0,1.0,0.0,0.0,0.0,Bundesliga,2014-2015
+40193,Vieirinha,Wolfsburg,0.0,4.0,1.0,5.0,1.0,0.0,Bundesliga,2014-2015
+487867,Wendell,Bayer Leverkusen,0.0,8.0,1.0,1.0,8.0,0.0,Bundesliga,2014-2015
+176300,Xherdan Shaqiri,Bayern Munich,0.0,2.0,1.0,2.0,0.0,0.0,Bundesliga,2014-2015
+450976,Yannick Gerhardt,FC Koeln,0.0,2.0,1.0,1.0,2.0,0.0,Bundesliga,2014-2015
+113340,Jens Hegeler,Hertha Berlin,0.0,4.0,1.0,1.0,4.0,0.0,Bundesliga,2014-2015
+34114,Roberto Hilbert,Bayer Leverkusen,0.0,6.0,0.0,5.0,6.0,0.0,Bundesliga,2014-2015
+324910,Abdul Rahman Baba,Augsburg,0.0,4.0,0.0,4.0,4.0,0.0,Bundesliga,2014-2015
+33065,Karim Guédé,Freiburg,0.0,4.0,0.0,4.0,3.0,0.0,Bundesliga,2014-2015
+114044,Álvaro Domínguez,Borussia Moenchengladbach,0.0,3.0,0.0,3.0,3.0,0.0,Bundesliga,2014-2015
+72813,Atsuto Uchida,Schalke 04,0.0,3.0,0.0,3.0,2.0,0.0,Bundesliga,2014-2015
+27335,Kevin-Prince Boateng,Schalke 04,0.0,3.0,0.0,3.0,3.0,1.0,Bundesliga,2014-2015
+80229,Miiko Albornoz,Hannover 96,0.0,3.0,0.0,3.0,2.0,0.0,Bundesliga,2014-2015
+196205,Santiago García,Werder Bremen,0.0,8.0,0.0,3.0,8.0,0.0,Bundesliga,2014-2015
+39841,Andreas Beck,Bayern Munich,0.0,5.0,0.0,2.0,5.0,0.0,Bundesliga,2014-2015
+35989,Clemens Fritz,Werder Bremen,0.0,5.0,0.0,2.0,5.0,1.0,Bundesliga,2014-2015
+94915,Daniel Brosinski,Mainz 05,0.0,4.0,0.0,2.0,4.0,1.0,Bundesliga,2014-2015
+291015,Florian Hartherz,Paderborn,0.0,2.0,0.0,2.0,1.0,1.0,Bundesliga,2014-2015
+354495,Junior Malanda-Adje,Wolfsburg,0.0,2.0,0.0,2.0,0.0,0.0,Bundesliga,2014-2015
+94652,Kevin Großkreutz,Borussia Dortmund,0.0,2.0,0.0,2.0,2.0,0.0,Bundesliga,2014-2015
+128827,Lewis Holtby,Hamburger SV,0.0,5.0,0.0,2.0,5.0,0.0,Bundesliga,2014-2015
+30530,Makoto Hasebe,Eintracht Frankfurt,0.0,7.0,0.0,2.0,7.0,0.0,Bundesliga,2014-2015
+37317,Marcel Schäfer,Wolfsburg,0.0,2.0,0.0,2.0,0.0,0.0,Bundesliga,2014-2015
+94685,Marcel Schmelzer,Borussia Dortmund,0.0,4.0,0.0,2.0,4.0,0.0,Bundesliga,2014-2015
+40108,Per Ciljan Skjelbred,Hertha Berlin,0.0,8.0,0.0,2.0,8.0,0.0,Bundesliga,2014-2015
+167065,Sebastian Jung,Wolfsburg,0.0,2.0,0.0,2.0,0.0,0.0,Bundesliga,2014-2015
+132843,Serey Dié,VfB Stuttgart,0.0,5.0,0.0,2.0,5.0,0.0,Bundesliga,2014-2015
+167094,Aleksandar Ignjovski,Eintracht Frankfurt,0.0,4.0,0.0,1.0,4.0,0.0,Bundesliga,2014-2015
+145561,Anderson,Eintracht Frankfurt,0.0,5.0,0.0,1.0,5.0,0.0,Bundesliga,2014-2015
+276738,Antonio Rüdiger,VfB Stuttgart,0.0,2.0,0.0,1.0,2.0,0.0,Bundesliga,2014-2015
+106309,Carlos Zambrano,Eintracht Frankfurt,0.0,8.0,0.0,1.0,8.0,1.0,Bundesliga,2014-2015
+25366,Claudio Pizarro,Bayern Munich,0.0,1.0,0.0,1.0,0.0,0.0,Bundesliga,2014-2015
+35828,Daniel Brückner,Paderborn,0.0,5.0,0.0,1.0,5.0,0.0,Bundesliga,2014-2015
+24138,Daniel Halfar,FC Koeln,0.0,1.0,0.0,1.0,1.0,0.0,Bundesliga,2014-2015
+33338,Dennis Aogo,Schalke 04,0.0,8.0,0.0,1.0,8.0,0.0,Bundesliga,2014-2015
+22824,Dušan Švento,FC Koeln,0.0,1.0,0.0,1.0,0.0,0.0,Bundesliga,2014-2015
+26675,Eljero Elia,Werder Bremen,0.0,1.0,0.0,1.0,1.0,0.0,Bundesliga,2014-2015
+164259,Felix Kroos,Werder Bremen,0.0,4.0,0.0,1.0,4.0,0.0,Bundesliga,2014-2015
+406267,Jeremy Dudziak,Borussia Dortmund,0.0,1.0,0.0,1.0,0.0,0.0,Bundesliga,2014-2015
+309496,Jin-Su Kim,Hoffenheim,0.0,4.0,0.0,1.0,4.0,0.0,Bundesliga,2014-2015
+278815,Julian Korb,Borussia Moenchengladbach,0.0,3.0,0.0,1.0,3.0,0.0,Bundesliga,2014-2015
+185175,Kevin Kampl,Borussia Dortmund,0.0,2.0,0.0,1.0,2.0,0.0,Bundesliga,2014-2015
+13518,Łukasz Piszczek,Borussia Dortmund,0.0,4.0,0.0,1.0,4.0,0.0,Bundesliga,2014-2015
+229759,Marvin Plattenhardt,Hertha Berlin,0.0,1.0,0.0,1.0,1.0,0.0,Bundesliga,2014-2015
+303912,Matthias Ginter,Borussia Dortmund,0.0,1.0,0.0,1.0,1.0,0.0,Bundesliga,2014-2015
+240348,Matthias Ostrzolek,Hamburger SV,0.0,5.0,0.0,1.0,5.0,1.0,Bundesliga,2014-2015
+464500,Michael Heinloth,Paderborn,0.0,3.0,0.0,1.0,3.0,1.0,Bundesliga,2014-2015
+36395,Mišo Brečko,FC Koeln,0.0,1.0,0.0,1.0,1.0,0.0,Bundesliga,2014-2015
+36806,Nikolce Noveski,Mainz 05,0.0,2.0,0.0,1.0,2.0,0.0,Bundesliga,2014-2015
+27418,Oliver Kirch,Borussia Dortmund,0.0,1.0,0.0,1.0,0.0,0.0,Bundesliga,2014-2015
+12330,Peter Pekarík,Hertha Berlin,0.0,3.0,0.0,1.0,3.0,0.0,Bundesliga,2014-2015
+171472,Pierre Bengtsson,Mainz 05,0.0,1.0,0.0,1.0,0.0,0.0,Bundesliga,2014-2015
+27303,Rafinha,Bayern Munich,0.0,4.0,0.0,1.0,4.0,0.0,Bundesliga,2014-2015
+103686,Robbie Kruse,Bayer Leverkusen,0.0,1.0,0.0,1.0,0.0,0.0,Bundesliga,2014-2015
+27310,Sebastian Boenisch,Bayer Leverkusen,0.0,2.0,0.0,1.0,2.0,0.0,Bundesliga,2014-2015
+278864,Shawn Parker,Augsburg,0.0,1.0,0.0,1.0,1.0,0.0,Bundesliga,2014-2015
+71560,Sidney Sam,Schalke 04,0.0,1.0,0.0,1.0,1.0,0.0,Bundesliga,2014-2015
+13428,Sławomir Peszko,FC Koeln,0.0,5.0,0.0,1.0,5.0,0.0,Bundesliga,2014-2015
+212814,Sonny Kittel,Eintracht Frankfurt,0.0,3.0,0.0,1.0,3.0,0.0,Bundesliga,2014-2015
+140819,Steven Zuber,Hoffenheim,0.0,1.0,0.0,1.0,0.0,0.0,Bundesliga,2014-2015
+303914,Tobias Strobl,Hoffenheim,0.0,6.0,0.0,1.0,6.0,0.0,Bundesliga,2014-2015
+178781,Tolgay Arslan,Hamburger SV,0.0,2.0,0.0,1.0,2.0,0.0,Bundesliga,2014-2015
+36084,Vedad Ibišević,VfB Stuttgart,0.0,2.0,0.0,1.0,2.0,0.0,Bundesliga,2014-2015
+10950,Pavel Krmaš,Freiburg,0.0,7.0,0.0,0.0,7.0,1.0,Bundesliga,2014-2015
+30966,Valon Behrami,Hamburger SV,0.0,7.0,0.0,0.0,7.0,1.0,Bundesliga,2014-2015
+141113,Dennis Diekmeier,Hamburger SV,0.0,7.0,0.0,0.0,7.0,0.0,Bundesliga,2014-2015
+36771,Julian Schuster,Freiburg,0.0,7.0,0.0,0.0,7.0,0.0,Bundesliga,2014-2015
+212470,Oriol Romeu,VfB Stuttgart,0.0,7.0,0.0,0.0,7.0,0.0,Bundesliga,2014-2015
+141082,Patrick Ziegler,Paderborn,0.0,7.0,0.0,0.0,7.0,0.0,Bundesliga,2014-2015
+116645,Hiroki Sakai,Hannover 96,0.0,6.0,0.0,0.0,6.0,1.0,Bundesliga,2014-2015
+89240,Adam Hloušek,VfB Stuttgart,0.0,5.0,0.0,0.0,5.0,1.0,Bundesliga,2014-2015
+30986,Johan Djourou,Hamburger SV,0.0,5.0,0.0,0.0,5.0,1.0,Bundesliga,2014-2015
+38432,Dante,Bayern Munich,0.0,5.0,0.0,0.0,5.0,0.0,Bundesliga,2014-2015
+20125,Hajime Hosogai,Hertha Berlin,0.0,5.0,0.0,0.0,5.0,0.0,Bundesliga,2014-2015
+36186,Manuel Schmiedebach,Hannover 96,0.0,5.0,0.0,0.0,5.0,0.0,Bundesliga,2014-2015
+10967,Petr Jirácek,Hamburger SV,0.0,5.0,0.0,0.0,5.0,0.0,Bundesliga,2014-2015
+42297,Fabian Lustenberger,Hertha Berlin,0.0,4.0,0.0,0.0,4.0,1.0,Bundesliga,2014-2015
+264221,Kevin Wimmer,FC Koeln,0.0,4.0,0.0,0.0,4.0,1.0,Bundesliga,2014-2015
+49885,Gonzalo Jara,Mainz 05,0.0,4.0,0.0,0.0,4.0,0.0,Bundesliga,2014-2015
+27461,Heiko Westermann,Hamburger SV,0.0,4.0,0.0,0.0,4.0,0.0,Bundesliga,2014-2015
+24104,Jaroslav Drobný,Hamburger SV,0.0,3.0,0.0,0.0,3.0,1.0,Bundesliga,2014-2015
+37879,Marc Torrejón,Freiburg,0.0,3.0,0.0,0.0,3.0,1.0,Bundesliga,2014-2015
+119838,Slobodan Medojević,Eintracht Frankfurt,0.0,3.0,0.0,0.0,3.0,1.0,Bundesliga,2014-2015
+18904,David Abraham,Hoffenheim,0.0,3.0,0.0,0.0,3.0,0.0,Bundesliga,2014-2015
+178538,Filip Djuricic,Mainz 05,0.0,3.0,0.0,0.0,3.0,0.0,Bundesliga,2014-2015
+59595,Julian Baumgartlinger,Hamburger SV,0.0,3.0,0.0,0.0,3.0,0.0,Bundesliga,2014-2015
+441164,Kaan Ayhan,Schalke 04,0.0,3.0,0.0,0.0,3.0,0.0,Bundesliga,2014-2015
+40735,Martin Stranzl,Borussia Moenchengladbach,0.0,3.0,0.0,0.0,3.0,0.0,Bundesliga,2014-2015
+213485,Matija Nastasić,Schalke 04,0.0,3.0,0.0,0.0,3.0,0.0,Bundesliga,2014-2015
+570956,Maurice Hirsch,Hannover 96,0.0,3.0,0.0,0.0,3.0,0.0,Bundesliga,2014-2015
+387727,Miloš Jojić,Borussia Dortmund,0.0,3.0,0.0,0.0,3.0,0.0,Bundesliga,2014-2015
+41087,Ron-Robert Zieler,Hannover 96,0.0,3.0,0.0,0.0,3.0,0.0,Bundesliga,2014-2015
+31290,Sascha Riether,Freiburg,0.0,3.0,0.0,0.0,3.0,0.0,Bundesliga,2014-2015
+30707,Sebastian Kehl,Borussia Dortmund,0.0,3.0,0.0,0.0,3.0,0.0,Bundesliga,2014-2015
+36878,Thomas Kraft,Hertha Berlin,0.0,3.0,0.0,0.0,3.0,0.0,Bundesliga,2014-2015
+36183,Jérôme Boateng,Bayern Munich,0.0,2.0,0.0,0.0,2.0,1.0,Bundesliga,2014-2015
+25990,João Pereira,Hannover 96,0.0,2.0,0.0,0.0,2.0,1.0,Bundesliga,2014-2015
+196203,Stefan Mitrović,Freiburg,0.0,2.0,0.0,0.0,2.0,1.0,Bundesliga,2014-2015
+97727,Christian Strohdiek,Paderborn,0.0,2.0,0.0,0.0,2.0,0.0,Bundesliga,2014-2015
+30820,Diego Benaglio,Wolfsburg,0.0,2.0,0.0,0.0,2.0,0.0,Bundesliga,2014-2015
+158879,Jan Kirchhoff,Schalke 04,0.0,2.0,0.0,0.0,2.0,0.0,Bundesliga,2014-2015
+278823,Janek Sternberg,Werder Bremen,0.0,2.0,0.0,0.0,2.0,0.0,Bundesliga,2014-2015
+26437,Jefferson Farfán,Schalke 04,0.0,2.0,0.0,0.0,2.0,0.0,Bundesliga,2014-2015
+245526,Jeong-Ho Hong,Augsburg,0.0,2.0,0.0,0.0,2.0,0.0,Bundesliga,2014-2015
+40985,Johannes van den Bergh,Hertha Berlin,0.0,2.0,0.0,0.0,2.0,0.0,Bundesliga,2014-2015
+130667,Joo-Ho Park,Mainz 05,0.0,2.0,0.0,0.0,2.0,0.0,Bundesliga,2014-2015
+49847,Marcelo Díaz,Hamburger SV,0.0,2.0,0.0,0.0,2.0,0.0,Bundesliga,2014-2015
+212865,Nicolas Höfler,Freiburg,0.0,2.0,0.0,0.0,2.0,0.0,Bundesliga,2014-2015
+75397,Rafa,Paderborn,0.0,2.0,0.0,0.0,2.0,0.0,Bundesliga,2014-2015
+112978,Roman Bürki,Freiburg,0.0,2.0,0.0,0.0,2.0,0.0,Bundesliga,2014-2015
+36889,Sandro Wagner,Hertha Berlin,0.0,2.0,0.0,0.0,2.0,0.0,Bundesliga,2014-2015
+304345,Sead Kolašinac,Schalke 04,0.0,2.0,0.0,0.0,2.0,0.0,Bundesliga,2014-2015
+37374,Sven Bender,Borussia Dortmund,0.0,2.0,0.0,0.0,2.0,0.0,Bundesliga,2014-2015
+191080,Giulio Donati,Bayer Leverkusen,0.0,1.0,0.0,0.0,1.0,1.0,Bundesliga,2014-2015
+287894,Loris Karius,Mainz 05,0.0,1.0,0.0,0.0,1.0,1.0,Bundesliga,2014-2015
+571709,Ashton-Phillip Götz,Hamburger SV,0.0,1.0,0.0,0.0,1.0,0.0,Bundesliga,2014-2015
+215168,Bernd Leno,Bayer Leverkusen,0.0,1.0,0.0,0.0,1.0,0.0,Bundesliga,2014-2015
+27512,Cedrick Makiadi,Werder Bremen,0.0,1.0,0.0,0.0,1.0,0.0,Bundesliga,2014-2015
+28081,Constant Djakpa,Eintracht Frankfurt,0.0,1.0,0.0,0.0,1.0,0.0,Bundesliga,2014-2015
+174634,Dani Schahin,Freiburg,0.0,1.0,0.0,0.0,1.0,0.0,Bundesliga,2014-2015
+553597,David Kinsombi,Eintracht Frankfurt,0.0,1.0,0.0,0.0,1.0,0.0,Bundesliga,2014-2015
+242308,Dong-Won Ji,Augsburg,0.0,1.0,0.0,0.0,1.0,0.0,Bundesliga,2014-2015
+114963,Fabian Giefer,Schalke 04,0.0,1.0,0.0,0.0,1.0,0.0,Bundesliga,2014-2015
+129462,Felipe,Hannover 96,0.0,1.0,0.0,0.0,1.0,0.0,Bundesliga,2014-2015
+94289,Idir Ouali,Paderborn,0.0,1.0,0.0,0.0,1.0,0.0,Bundesliga,2014-2015
+39847,Ivo Iličević,Hamburger SV,0.0,1.0,0.0,0.0,1.0,0.0,Bundesliga,2014-2015
+461356,Julian Green,Hamburger SV,0.0,1.0,0.0,0.0,1.0,0.0,Bundesliga,2014-2015
+145550,Kevin Trapp,Eintracht Frankfurt,0.0,1.0,0.0,0.0,1.0,0.0,Bundesliga,2014-2015
+343748,Leon Goretzka,Schalke 04,0.0,1.0,0.0,0.0,1.0,0.0,Bundesliga,2014-2015
+26195,Ludovic Obraniak,Werder Bremen,0.0,1.0,0.0,0.0,1.0,0.0,Bundesliga,2014-2015
+27299,Manuel Neuer,Bayern Munich,0.0,1.0,0.0,0.0,1.0,0.0,Bundesliga,2014-2015
+38188,Martin Lanig,Eintracht Frankfurt,0.0,1.0,0.0,0.0,1.0,0.0,Bundesliga,2014-2015
+9079,Mensur Mujdža,Freiburg,0.0,1.0,0.0,0.0,1.0,0.0,Bundesliga,2014-2015
+28435,Mërgim Mavraj,FC Koeln,0.0,1.0,0.0,0.0,1.0,0.0,Bundesliga,2014-2015
+601592,Mohamed Gouaida,Hamburger SV,0.0,1.0,0.0,0.0,1.0,0.0,Bundesliga,2014-2015
+135247,Philipp Zulechner,Freiburg,0.0,1.0,0.0,0.0,1.0,0.0,Bundesliga,2014-2015
+94139,Raphael Wolf,Hamburger SV,0.0,1.0,0.0,0.0,1.0,0.0,Bundesliga,2014-2015
+27424,René Adler,Hamburger SV,0.0,1.0,0.0,0.0,1.0,0.0,Bundesliga,2014-2015
+36181,Sascha Burchert,Hertha Berlin,0.0,1.0,0.0,0.0,1.0,0.0,Bundesliga,2014-2015
+37389,Sebastian Freis,Freiburg,0.0,1.0,0.0,0.0,1.0,0.0,Bundesliga,2014-2015
+121093,Sercan Sararer,VfB Stuttgart,0.0,1.0,0.0,0.0,1.0,0.0,Bundesliga,2014-2015
+38849,Thomas Bröker,FC Koeln,0.0,1.0,0.0,0.0,1.0,0.0,Bundesliga,2014-2015
+36479,Thorsten Kirschbaum,VfB Stuttgart,0.0,1.0,0.0,0.0,1.0,0.0,Bundesliga,2014-2015
+514301,Timo Baumgartl,VfB Stuttgart,0.0,1.0,0.0,0.0,1.0,0.0,Bundesliga,2014-2015
+30703,Timo Hildebrand,Eintracht Frankfurt,0.0,1.0,0.0,0.0,1.0,0.0,Bundesliga,2014-2015
+41618,Yann Sommer,Borussia Moenchengladbach,0.0,1.0,0.0,0.0,1.0,0.0,Bundesliga,2014-2015
+29543,Christoph Janker,Augsburg,0.0,1.0,0.0,0.0,0.0,1.0,Bundesliga,2014-2015
+30660,Pepe Reina,Bayern Munich,0.0,1.0,0.0,0.0,0.0,1.0,Bundesliga,2014-2015
+169193,Alexandre Lacazette,Lyon,0.0,19.0,27.0,6.0,6.0,0.0,Ligue 1,2014-2015
+38098,André-Pierre Gignac,Marseille,0.0,16.0,21.0,2.0,3.0,0.0,Ligue 1,2014-2015
+35724,Zlatan Ibrahimović,Paris Saint-Germain,0.0,11.0,19.0,6.0,3.0,0.0,Ligue 1,2014-2015
+49677,Édinson Cavani,Paris Saint-Germain,0.0,14.0,18.0,1.0,3.0,1.0,Ligue 1,2014-2015
+46349,Max-Alain Gradel,Saint-Etienne,0.0,14.0,17.0,3.0,6.0,0.0,Ligue 1,2014-2015
+71602,Claudio Beauvue,Guingamp,0.0,15.0,17.0,3.0,1.0,0.0,Ligue 1,2014-2015
+297579,Diego Rolán,Bordeaux,0.0,11.0,15.0,2.0,2.0,0.0,Ligue 1,2014-2015
+210184,Wissam Ben Yedder,Toulouse,0.0,14.0,14.0,3.0,1.0,0.0,Ligue 1,2014-2015
+469852,Nabil Fekir,Lyon,0.0,10.0,13.0,9.0,7.0,0.0,Ligue 1,2014-2015
+154280,Jordan Ayew,Lorient,0.0,11.0,12.0,6.0,8.0,0.0,Ligue 1,2014-2015
+46884,Christophe Mandanne,Guingamp,0.0,9.0,11.0,2.0,2.0,0.0,Ligue 1,2014-2015
+18576,Lucas Barrios,Montpellier,0.0,8.0,11.0,3.0,0.0,0.0,Ligue 1,2014-2015
+95955,André Ayew,Marseille,0.0,9.0,10.0,3.0,7.0,1.0,Ligue 1,2014-2015
+174062,Carlos Eduardo,Nice,0.0,6.0,10.0,4.0,2.0,1.0,Ligue 1,2014-2015
+210466,Mathieu Duhamel,Thonon Evian Grand Geneve,0.0,8.0,10.0,0.0,1.0,0.0,Ligue 1,2014-2015
+488139,Bernardo Silva,Monaco,0.0,8.0,9.0,3.0,1.0,0.0,Ligue 1,2014-2015
+248689,Michy Batshuayi,Marseille,0.0,6.0,9.0,0.0,1.0,0.0,Ligue 1,2014-2015
+231199,Paul-Georges Ntep,Rennes,0.0,7.0,9.0,5.0,5.0,0.0,Ligue 1,2014-2015
+413557,Anthony Martial,Monaco,0.0,8.0,9.0,3.0,1.0,0.0,Ligue 1,2014-2015
+40659,Anthony Mounier,Montpellier,0.0,9.0,9.0,7.0,1.0,0.0,Ligue 1,2014-2015
+134232,Nolan Roux,Lille,0.0,8.0,9.0,3.0,2.0,0.0,Ligue 1,2014-2015
+91560,Modibo Maïga,Metz,0.0,5.0,9.0,0.0,5.0,0.0,Ligue 1,2014-2015
+166019,Wahbi Khazri,Bordeaux,0.0,9.0,9.0,5.0,8.0,0.0,Ligue 1,2014-2015
+18925,Ezequiel Lavezzi,Paris Saint-Germain,0.0,6.0,8.0,3.0,2.0,0.0,Ligue 1,2014-2015
+131995,Benjamin Moukandjo,Reims,0.0,8.0,8.0,1.0,3.0,0.0,Ligue 1,2014-2015
+74169,Daniel Wass,Thonon Evian Grand Geneve,0.0,7.0,8.0,5.0,2.0,1.0,Ligue 1,2014-2015
+26374,Mevlüt Erdinç,Saint-Etienne,0.0,7.0,8.0,1.0,1.0,0.0,Ligue 1,2014-2015
+40707,Cheick Diabaté,Bordeaux,0.0,7.0,8.0,2.0,1.0,1.0,Ligue 1,2014-2015
+426202,Divock Origi,Lille,0.0,6.0,8.0,3.0,0.0,0.0,Ligue 1,2014-2015
+210406,Éric Bauthéac,Nice,0.0,11.0,8.0,4.0,11.0,0.0,Ligue 1,2014-2015
+277341,Yoann Touzghar,Lens,0.0,7.0,8.0,1.0,1.0,0.0,Ligue 1,2014-2015
+409161,Clinton N'Jie,Lyon,0.0,7.0,7.0,7.0,1.0,0.0,Ligue 1,2014-2015
+473852,Corentin Tolisso,Lyon,0.0,7.0,7.0,2.0,1.0,0.0,Ligue 1,2014-2015
+41175,David Ngog,Reims,0.0,6.0,7.0,1.0,3.0,0.0,Ligue 1,2014-2015
+25496,Dimitri Payet,Marseille,0.0,16.0,7.0,17.0,3.0,0.0,Ligue 1,2014-2015
+103714,Hervé Bazile,Caen,0.0,6.0,7.0,3.0,4.0,0.0,Ligue 1,2014-2015
+208672,Pablo Chavarría,Lens,0.0,7.0,7.0,0.0,4.0,0.0,Ligue 1,2014-2015
+352994,Raphaël Guerreiro,Lorient,0.0,7.0,7.0,3.0,1.0,0.0,Ligue 1,2014-2015
+210146,Benjamin Jeannot,Lorient,0.0,7.0,7.0,3.0,0.0,0.0,Ligue 1,2014-2015
+39139,Ola Toivonen,Rennes,0.0,6.0,7.0,1.0,1.0,0.0,Ligue 1,2014-2015
+27430,Dimitar Berbatov,Monaco,0.0,6.0,7.0,0.0,4.0,0.0,Ligue 1,2014-2015
+215299,Lucas Moura,Paris Saint-Germain,0.0,6.0,7.0,5.0,2.0,0.0,Ligue 1,2014-2015
+261313,Jordan Veretout,Nantes,0.0,7.0,7.0,6.0,6.0,0.0,Ligue 1,2014-2015
+210683,Aïssa Mandi,Reims,0.0,6.0,6.0,2.0,3.0,0.0,Ligue 1,2014-2015
+164519,Aleksandar Pešić,Toulouse,0.0,6.0,6.0,5.0,5.0,0.0,Ligue 1,2014-2015
+131991,Floyd Ayité,SC Bastia,0.0,6.0,6.0,2.0,3.0,0.0,Ligue 1,2014-2015
+169865,Martin Braithwaite,Toulouse,0.0,6.0,6.0,2.0,0.0,0.0,Ligue 1,2014-2015
+355901,Morgan Sanson,Montpellier,0.0,6.0,6.0,3.0,3.0,0.0,Ligue 1,2014-2015
+109280,Sloan Privat,Caen,0.0,6.0,6.0,1.0,1.0,0.0,Ligue 1,2014-2015
+354467,Yannick Carrasco,Monaco,0.0,8.0,6.0,10.0,6.0,0.0,Ligue 1,2014-2015
+279172,Emiliano Sala,Caen,0.0,5.0,6.0,1.0,2.0,0.0,Ligue 1,2014-2015
+159839,Gaëtan Charbonnier,Reims,0.0,9.0,6.0,5.0,9.0,0.0,Ligue 1,2014-2015
+46757,Julien Féret,Caen,0.0,6.0,6.0,5.0,3.0,0.0,Ligue 1,2014-2015
+303089,Alexy Bosetti,Nice,0.0,5.0,5.0,1.0,3.0,0.0,Ligue 1,2014-2015
+400962,Clarck Nsikulu,Thonon Evian Grand Geneve,0.0,5.0,5.0,1.0,2.0,0.0,Ligue 1,2014-2015
+89476,Diego,Reims,0.0,7.0,5.0,8.0,3.0,0.0,Ligue 1,2014-2015
+254308,Florian Thauvin,Marseille,0.0,5.0,5.0,4.0,3.0,0.0,Ligue 1,2014-2015
+79246,Giovanni Sio,SC Bastia,0.0,5.0,5.0,0.0,2.0,1.0,Ligue 1,2014-2015
+129391,Javier Pastore,Paris Saint-Germain,0.0,8.0,5.0,12.0,4.0,0.0,Ligue 1,2014-2015
+116750,Ricky van Wolfswinkel,Saint-Etienne,0.0,5.0,5.0,4.0,2.0,0.0,Ligue 1,2014-2015
+155623,Ryad Boudebouz,SC Bastia,0.0,5.0,5.0,3.0,3.0,0.0,Ligue 1,2014-2015
+179866,Yeni N'Gbakoto,Metz,0.0,5.0,5.0,1.0,3.0,1.0,Ligue 1,2014-2015
+352879,Adrien Rabiot,Paris Saint-Germain,0.0,3.0,4.0,1.0,1.0,0.0,Ligue 1,2014-2015
+26419,Blaise Matuidi,Paris Saint-Germain,0.0,4.0,4.0,2.0,2.0,0.0,Ligue 1,2014-2015
+41194,Cédric Barbosa,Thonon Evian Grand Geneve,0.0,3.0,4.0,2.0,2.0,0.0,Ligue 1,2014-2015
+564856,François Kamano,SC Bastia,0.0,4.0,4.0,3.0,4.0,1.0,Ligue 1,2014-2015
+187669,Gilles Sunu,Thonon Evian Grand Geneve,0.0,4.0,4.0,2.0,3.0,0.0,Ligue 1,2014-2015
+179410,Idrissa Gana Gueye,Lille,0.0,4.0,4.0,2.0,4.0,0.0,Ligue 1,2014-2015
+473853,Jordan Amavi,Nice,0.0,11.0,4.0,1.0,11.0,0.0,Ligue 1,2014-2015
+116253,Juan Falcón,Metz,0.0,3.0,4.0,0.0,1.0,0.0,Ligue 1,2014-2015
+210692,Kévin Bérigaud,Montpellier,0.0,4.0,4.0,4.0,3.0,0.0,Ligue 1,2014-2015
+289155,Lenny Nangis,Caen,0.0,4.0,4.0,2.0,3.0,1.0,Ligue 1,2014-2015
+191788,Mexer,Rennes,0.0,3.0,4.0,0.0,3.0,0.0,Ligue 1,2014-2015
+230900,Nicolas Benezet,Caen,0.0,3.0,4.0,1.0,0.0,0.0,Ligue 1,2014-2015
+21414,Óscar Trejo,Toulouse,0.0,4.0,4.0,2.0,4.0,0.0,Ligue 1,2014-2015
+239259,Valère Germain,Monaco,0.0,4.0,4.0,1.0,0.0,0.0,Ligue 1,2014-2015
+562697,Yacine Bammou,Nantes,0.0,4.0,4.0,3.0,3.0,0.0,Ligue 1,2014-2015
+157859,Yohan Mollo,Saint-Etienne,0.0,4.0,4.0,1.0,4.0,0.0,Ligue 1,2014-2015
+103866,Adamo Coulibaly,Lens,0.0,4.0,4.0,1.0,4.0,0.0,Ligue 1,2014-2015
+37549,João Moutinho,Monaco,0.0,6.0,4.0,6.0,6.0,0.0,Ligue 1,2014-2015
+213319,Junior Tallo,SC Bastia,0.0,4.0,4.0,0.0,4.0,0.0,Ligue 1,2014-2015
+352887,Abdoulaye Doucouré,Rennes,0.0,5.0,3.0,5.0,5.0,0.0,Ligue 1,2014-2015
+294859,Alassane Pléa,Nice,0.0,7.0,3.0,7.0,7.0,0.0,Ligue 1,2014-2015
+169217,Alejandro Bedoya,Nantes,0.0,3.0,3.0,1.0,3.0,0.0,Ligue 1,2014-2015
+46412,Alharbi El Jadeyaoui,Lens,0.0,5.0,3.0,0.0,5.0,0.0,Ligue 1,2014-2015
+192711,Christopher Maboulou,SC Bastia,0.0,2.0,3.0,0.0,1.0,0.0,Ligue 1,2014-2015
+18734,Darío Cvitanich,Nice,0.0,2.0,3.0,0.0,0.0,0.0,Ligue 1,2014-2015
+26138,Hilton,Montpellier,0.0,3.0,3.0,0.0,3.0,1.0,Ligue 1,2014-2015
+37756,Johan Audel,Nantes,0.0,3.0,3.0,1.0,0.0,0.0,Ligue 1,2014-2015
+357080,Lucas Ocampos,Marseille,0.0,3.0,3.0,1.0,3.0,0.0,Ligue 1,2014-2015
+38419,Mahamadou Habib Habibou,Rennes,0.0,3.0,3.0,1.0,2.0,0.0,Ligue 1,2014-2015
+34304,Maxwell,Paris Saint-Germain,0.0,3.0,3.0,3.0,1.0,0.0,Ligue 1,2014-2015
+181197,Nicolas de Préville,Reims,0.0,3.0,3.0,3.0,2.0,0.0,Ligue 1,2014-2015
+94321,Prince Oniangué,Reims,0.0,6.0,3.0,1.0,6.0,1.0,Ligue 1,2014-2015
+210398,Romain Alessandrini,Marseille,0.0,4.0,3.0,4.0,1.0,0.0,Ligue 1,2014-2015
+179845,Romain Hamouma,Saint-Etienne,0.0,5.0,3.0,8.0,5.0,0.0,Ligue 1,2014-2015
+435669,Rony Lopes,Lille,0.0,4.0,3.0,3.0,4.0,1.0,Ligue 1,2014-2015
+26221,Serge Gakpé,Nantes,0.0,5.0,3.0,2.0,5.0,0.0,Ligue 1,2014-2015
+41124,Souleymane Camara,Montpellier,0.0,3.0,3.0,2.0,0.0,0.0,Ligue 1,2014-2015
+38802,Steed Malbranque,Lyon,0.0,3.0,3.0,1.0,3.0,0.0,Ligue 1,2014-2015
+166020,Tongo Doumbia,Toulouse,0.0,4.0,3.0,1.0,4.0,0.0,Ligue 1,2014-2015
+562694,Valentin Lavigne,Lorient,0.0,2.0,3.0,1.0,1.0,0.0,Ligue 1,2014-2015
+33744,Yoann Gourcuff,Lyon,0.0,3.0,3.0,4.0,0.0,0.0,Ligue 1,2014-2015
+188413,Adrien Regattin,Toulouse,0.0,4.0,3.0,5.0,3.0,0.0,Ligue 1,2014-2015
+30679,Florent Malouda,Metz,0.0,5.0,3.0,5.0,5.0,0.0,Ligue 1,2014-2015
+163160,Fodé Koita,Caen,0.0,3.0,3.0,2.0,1.0,0.0,Ligue 1,2014-2015
+365672,Sofiane Boufal,Lille,0.0,3.0,3.0,6.0,1.0,0.0,Ligue 1,2014-2015
+533212,Adama Traoré,Lille,0.0,3.0,2.0,0.0,3.0,0.0,Ligue 1,2014-2015
+317062,Adrien Thomasson,Thonon Evian Grand Geneve,0.0,5.0,2.0,5.0,3.0,0.0,Ligue 1,2014-2015
+33451,Alaeddine Yahia,Caen,0.0,3.0,2.0,0.0,3.0,1.0,Ligue 1,2014-2015
+31037,Alaixys Romao,Marseille,0.0,7.0,2.0,2.0,7.0,1.0,Ligue 1,2014-2015
+70074,Anders Konradsen,Rennes,0.0,2.0,2.0,0.0,2.0,0.0,Ligue 1,2014-2015
+438167,Baptiste Guillaume,Lens,0.0,2.0,2.0,1.0,1.0,0.0,Ligue 1,2014-2015
+441871,Benjamin Bourigeaud,Lens,0.0,3.0,2.0,1.0,3.0,0.0,Ligue 1,2014-2015
+202633,Bryan Dabo,Montpellier,0.0,5.0,2.0,2.0,5.0,0.0,Ligue 1,2014-2015
+52133,David Luiz,Paris Saint-Germain,0.0,5.0,2.0,0.0,5.0,0.0,Ligue 1,2014-2015
+242156,Djibril Sidibé,Lille,0.0,6.0,2.0,2.0,6.0,1.0,Ligue 1,2014-2015
+94323,Fabien Lemoine,Saint-Etienne,0.0,7.0,2.0,3.0,7.0,0.0,Ligue 1,2014-2015
+46712,François Bellugou,Lorient,0.0,4.0,2.0,0.0,4.0,0.0,Ligue 1,2014-2015
+26216,François Modesto,SC Bastia,0.0,4.0,2.0,0.0,4.0,0.0,Ligue 1,2014-2015
+426873,Gaëtan Bussmann,Metz,0.0,3.0,2.0,4.0,2.0,0.0,Ligue 1,2014-2015
+245287,Gaëtan Courtet,Reims,0.0,2.0,2.0,0.0,1.0,0.0,Ligue 1,2014-2015
+473855,Georges-Kévin N'Koudou,Nantes,0.0,2.0,2.0,1.0,2.0,0.0,Ligue 1,2014-2015
+186831,Giannelli Imbula,Marseille,0.0,6.0,2.0,2.0,6.0,1.0,Ligue 1,2014-2015
+196805,Gianni Bruno,Lorient,0.0,2.0,2.0,1.0,0.0,0.0,Ligue 1,2014-2015
+38253,Guillaume Gillet,SC Bastia,0.0,6.0,2.0,2.0,6.0,0.0,Ligue 1,2014-2015
+40676,Jean Calvé,Caen,0.0,2.0,2.0,1.0,0.0,0.0,Ligue 1,2014-2015
+242958,Jean-Christophe Bahebeck,Paris Saint-Germain,0.0,3.0,2.0,3.0,2.0,0.0,Ligue 1,2014-2015
+279879,Jean-Daniel Akpa Akpro,Toulouse,0.0,5.0,2.0,3.0,5.0,0.0,Ligue 1,2014-2015
+40537,Jérémy Pied,Guingamp,0.0,6.0,2.0,6.0,6.0,0.0,Ligue 1,2014-2015
+208984,Jonathan Delaplace,Lille,0.0,2.0,2.0,0.0,2.0,0.0,Ligue 1,2014-2015
+42693,Julien Palmieri,SC Bastia,0.0,9.0,2.0,1.0,9.0,0.0,Ligue 1,2014-2015
+40018,Kévin Monnet-Paquet,Saint-Etienne,0.0,2.0,2.0,1.0,0.0,0.0,Ligue 1,2014-2015
+190972,Marco Verratti,Paris Saint-Germain,0.0,12.0,2.0,8.0,12.0,0.0,Ligue 1,2014-2015
+421786,Mario Lemina,Marseille,0.0,2.0,2.0,0.0,2.0,1.0,Ligue 1,2014-2015
+267365,Marquinhos,Paris Saint-Germain,0.0,2.0,2.0,0.0,2.0,0.0,Ligue 1,2014-2015
+26155,Mathieu Bodmer,Nice,0.0,5.0,2.0,0.0,5.0,0.0,Ligue 1,2014-2015
+304860,Michael Frey,Lille,0.0,2.0,2.0,1.0,2.0,0.0,Ligue 1,2014-2015
+40558,Modou Sougou,Thonon Evian Grand Geneve,0.0,4.0,2.0,3.0,4.0,0.0,Ligue 1,2014-2015
+319300,N'Golo Kanté,Caen,0.0,5.0,2.0,5.0,4.0,1.0,Ligue 1,2014-2015
+38336,Nabil Dirar,Monaco,0.0,3.0,2.0,2.0,3.0,1.0,Ligue 1,2014-2015
+41238,Nicolas Maurice-Belay,Bordeaux,0.0,4.0,2.0,4.0,0.0,0.0,Ligue 1,2014-2015
+149962,Nicolas N'Koulou,Marseille,0.0,5.0,2.0,0.0,5.0,0.0,Ligue 1,2014-2015
+52265,Oswaldo Vizcarrondo,Nantes,0.0,6.0,2.0,0.0,6.0,1.0,Ligue 1,2014-2015
+154233,Paul Lasne,Montpellier,0.0,2.0,2.0,1.0,1.0,0.0,Ligue 1,2014-2015
+304856,Pedro Henrique,Rennes,0.0,7.0,2.0,4.0,7.0,0.0,Ligue 1,2014-2015
+26307,Rod Fanni,Marseille,0.0,2.0,2.0,2.0,2.0,1.0,Ligue 1,2014-2015
+420867,Romain Philippoteaux,Lorient,0.0,2.0,2.0,1.0,0.0,0.0,Ligue 1,2014-2015
+45400,Ronnie Schwartz,Guingamp,0.0,2.0,2.0,1.0,1.0,0.0,Ligue 1,2014-2015
+172615,Ryan Mendes,Lille,0.0,2.0,2.0,1.0,0.0,0.0,Ligue 1,2014-2015
+25525,Siaka Tiéné,Montpellier,0.0,4.0,2.0,1.0,4.0,0.0,Ligue 1,2014-2015
+41364,Thibault Giresse,Guingamp,0.0,2.0,2.0,1.0,1.0,0.0,Ligue 1,2014-2015
+512740,Thomas Touré,Bordeaux,0.0,4.0,2.0,4.0,4.0,0.0,Ligue 1,2014-2015
+423058,Wylan Cyprien,Lens,0.0,9.0,2.0,2.0,9.0,0.0,Ligue 1,2014-2015
+319822,Yassine Benzia,Lyon,0.0,2.0,2.0,0.0,0.0,0.0,Ligue 1,2014-2015
+278341,Bouna Sarr,Metz,0.0,6.0,2.0,2.0,6.0,0.0,Ligue 1,2014-2015
+22543,Radamel Falcao,Monaco,0.0,2.0,2.0,0.0,0.0,0.0,Ligue 1,2014-2015
+237631,Valentin Eysseric,Nice,0.0,5.0,2.0,5.0,5.0,0.0,Ligue 1,2014-2015
+167027,Abdelaziz Barrada,Marseille,0.0,1.0,1.0,0.0,0.0,0.0,Ligue 1,2014-2015
+120917,Ahmed Kashi,Metz,0.0,2.0,1.0,0.0,2.0,0.0,Ligue 1,2014-2015
+277443,Alexi Peuget,Reims,0.0,1.0,1.0,0.0,1.0,0.0,Ligue 1,2014-2015
+563216,Almamy Touré,Monaco,0.0,1.0,1.0,0.0,0.0,0.0,Ligue 1,2014-2015
+46653,Antoine Devaux,Reims,0.0,4.0,1.0,0.0,4.0,0.0,Ligue 1,2014-2015
+604374,Aristote Madiani,Lens,0.0,1.0,1.0,1.0,1.0,0.0,Ligue 1,2014-2015
+93488,Bakary Koné,Lyon,0.0,3.0,1.0,0.0,3.0,0.0,Ligue 1,2014-2015
+317932,Baptiste Aloé,Marseille,0.0,2.0,1.0,0.0,2.0,0.0,Ligue 1,2014-2015
+148830,Benjamin André,Rennes,0.0,4.0,1.0,0.0,4.0,0.0,Ligue 1,2014-2015
+279189,Billel Omrani,Marseille,0.0,1.0,1.0,0.0,1.0,0.0,Ligue 1,2014-2015
+46708,Cédric Cambon,Thonon Evian Grand Geneve,0.0,6.0,1.0,0.0,6.0,1.0,Ligue 1,2014-2015
+466308,Cédric Yambéré,Bordeaux,0.0,2.0,1.0,0.0,2.0,0.0,Ligue 1,2014-2015
+40730,Christophe Jallet,Lyon,0.0,6.0,1.0,3.0,6.0,0.0,Ligue 1,2014-2015
+182925,Clément Grenier,Lyon,0.0,2.0,1.0,2.0,0.0,0.0,Ligue 1,2014-2015
+46726,Damien Da Silva,Caen,0.0,5.0,1.0,1.0,5.0,1.0,Ligue 1,2014-2015
+179522,Dany Nounkeu,Thonon Evian Grand Geneve,0.0,4.0,1.0,0.0,4.0,0.0,Ligue 1,2014-2015
+33128,Didier Digard,Nice,0.0,1.0,1.0,1.0,1.0,0.0,Ligue 1,2014-2015
+185000,Djakaridja Koné,Thonon Evian Grand Geneve,0.0,5.0,1.0,0.0,5.0,0.0,Ligue 1,2014-2015
+74838,Djamel Bakar,Montpellier,0.0,1.0,1.0,1.0,0.0,0.0,Ligue 1,2014-2015
+186805,Dorian Lévêque,Guingamp,0.0,3.0,1.0,0.0,3.0,0.0,Ligue 1,2014-2015
+108075,Elderson,Monaco,0.0,1.0,1.0,0.0,1.0,0.0,Ligue 1,2014-2015
+519575,Enzo Crivelli,Bordeaux,0.0,1.0,1.0,1.0,1.0,0.0,Ligue 1,2014-2015
+359188,Fabinho,Monaco,0.0,4.0,1.0,0.0,4.0,0.0,Ligue 1,2014-2015
+505866,Ferjani Sassi,Metz,0.0,2.0,1.0,1.0,2.0,0.0,Ligue 1,2014-2015
+26291,Florent Balmont,Lille,0.0,8.0,1.0,4.0,8.0,0.0,Ligue 1,2014-2015
+188465,Florentin Pogba,Saint-Etienne,0.0,1.0,1.0,0.0,0.0,0.0,Ligue 1,2014-2015
+277439,Florian Raspentino,Caen,0.0,2.0,1.0,2.0,1.0,0.0,Ligue 1,2014-2015
+145070,Franck Tabanou,Saint-Etienne,0.0,6.0,1.0,5.0,6.0,0.0,Ligue 1,2014-2015
+40758,Gaël Danic,SC Bastia,0.0,3.0,1.0,4.0,2.0,0.0,Ligue 1,2014-2015
+214972,Geoffrey Kondogbia,Monaco,0.0,3.0,1.0,1.0,3.0,0.0,Ligue 1,2014-2015
+210122,Grégoire Puel,Nice,0.0,3.0,1.0,2.0,3.0,1.0,Ligue 1,2014-2015
+26327,Grégory Bourillon,Reims,0.0,5.0,1.0,0.0,5.0,0.0,Ligue 1,2014-2015
+154230,Grégory Sertic,Bordeaux,0.0,6.0,1.0,0.0,6.0,0.0,Ligue 1,2014-2015
+109651,Gregory van der Wiel,Paris Saint-Germain,0.0,3.0,1.0,3.0,3.0,1.0,Ligue 1,2014-2015
+562695,Grejohn Kyei,Reims,0.0,1.0,1.0,0.0,1.0,0.0,Ligue 1,2014-2015
+426878,Guido Milán,Metz,0.0,5.0,1.0,0.0,5.0,2.0,Ligue 1,2014-2015
+289140,Isaac Kiese Thelin,Bordeaux,0.0,3.0,1.0,3.0,2.0,0.0,Ligue 1,2014-2015
+25657,Ismaël Bangoura,Nantes,0.0,1.0,1.0,0.0,1.0,0.0,Ligue 1,2014-2015
+409193,Issiaga Sylla,Toulouse,0.0,1.0,1.0,1.0,1.0,0.0,Ligue 1,2014-2015
+157369,Itay Shechter,Nantes,0.0,1.0,1.0,0.0,1.0,0.0,Ligue 1,2014-2015
+103470,Jean-Armel Kana-Biyik,Toulouse,0.0,1.0,1.0,0.0,0.0,1.0,Ligue 1,2014-2015
+35499,Jérémy Clément,Saint-Etienne,0.0,7.0,1.0,1.0,7.0,0.0,Ligue 1,2014-2015
+40740,Jérémy Morel,Marseille,0.0,6.0,1.0,0.0,6.0,1.0,Ligue 1,2014-2015
+210142,Jonas Martin,Montpellier,0.0,5.0,1.0,4.0,5.0,0.0,Ligue 1,2014-2015
+26236,Jonathan Brison,Saint-Etienne,0.0,5.0,1.0,0.0,5.0,0.0,Ligue 1,2014-2015
+192319,Jonathan Mensah,Thonon Evian Grand Geneve,0.0,3.0,1.0,0.0,3.0,0.0,Ligue 1,2014-2015
+210119,Jordan Ferri,Lyon,0.0,7.0,1.0,6.0,7.0,0.0,Ligue 1,2014-2015
+185625,José Luis Palomino,Metz,0.0,5.0,1.0,1.0,5.0,0.0,Ligue 1,2014-2015
+39999,Kévin Lejeune,Metz,0.0,5.0,1.0,3.0,5.0,0.0,Ligue 1,2014-2015
+150297,Lacina Traoré,Monaco,0.0,1.0,1.0,1.0,0.0,0.0,Ligue 1,2014-2015
+179412,Ladislas Douniama,Guingamp,0.0,1.0,1.0,0.0,0.0,0.0,Ligue 1,2014-2015
+308088,Lalaina Nomenjanahary,Lens,0.0,3.0,1.0,2.0,3.0,0.0,Ligue 1,2014-2015
+149031,Lamine Gassama,Lorient,0.0,6.0,1.0,1.0,6.0,0.0,Ligue 1,2014-2015
+93457,Lamine Koné,Lorient,0.0,4.0,1.0,1.0,4.0,0.0,Ligue 1,2014-2015
+26238,Landry N'Guémo,Saint-Etienne,0.0,1.0,1.0,0.0,0.0,0.0,Ligue 1,2014-2015
+26256,Lars Jacobsen,Guingamp,0.0,3.0,1.0,1.0,3.0,0.0,Ligue 1,2014-2015
+251243,Lloyd Palun,Nice,0.0,6.0,1.0,0.0,6.0,1.0,Ligue 1,2014-2015
+26353,Loïc Perrin,Saint-Etienne,0.0,1.0,1.0,0.0,1.0,0.0,Ligue 1,2014-2015
+179393,Ludovic Lamine Sané,Bordeaux,0.0,1.0,1.0,1.0,1.0,1.0,Ligue 1,2014-2015
+26119,Marc Planus,Bordeaux,0.0,1.0,1.0,0.0,1.0,0.0,Ligue 1,2014-2015
+122047,Mariano,Bordeaux,0.0,5.0,1.0,3.0,5.0,0.0,Ligue 1,2014-2015
+30563,Marko Baša,Lille,0.0,2.0,1.0,0.0,2.0,0.0,Ligue 1,2014-2015
+267008,Matheus Carvalho,Monaco,0.0,1.0,1.0,1.0,0.0,0.0,Ligue 1,2014-2015
+192316,Mathias Autret,Lorient,0.0,1.0,1.0,1.0,0.0,0.0,Ligue 1,2014-2015
+352833,Maxime Poundjé,Bordeaux,0.0,1.0,1.0,1.0,1.0,0.0,Ligue 1,2014-2015
+143757,Mehdi Mostefa,Lorient,0.0,5.0,1.0,1.0,5.0,0.0,Ligue 1,2014-2015
+303334,Mohamed Yattara,Lyon,0.0,1.0,1.0,2.0,0.0,0.0,Ligue 1,2014-2015
+41198,Moustapha Bayal Sall,Saint-Etienne,0.0,8.0,1.0,0.0,8.0,0.0,Ligue 1,2014-2015
+37986,Mustapha Diallo,Guingamp,0.0,7.0,1.0,1.0,7.0,1.0,Ligue 1,2014-2015
+391064,Neal Maupay,Nice,0.0,1.0,1.0,0.0,1.0,1.0,Ligue 1,2014-2015
+38907,Nicki Bille Nielsen,Thonon Evian Grand Geneve,0.0,2.0,1.0,0.0,2.0,0.0,Ligue 1,2014-2015
+212697,Nicolás Blandi,Thonon Evian Grand Geneve,0.0,1.0,1.0,0.0,1.0,0.0,Ligue 1,2014-2015
+11324,Nicolas Seube,Caen,0.0,3.0,1.0,2.0,3.0,0.0,Ligue 1,2014-2015
+169015,Niklas Hult,Nice,0.0,4.0,1.0,0.0,4.0,0.0,Ligue 1,2014-2015
+140982,Odaïr Fortes,Reims,0.0,2.0,1.0,3.0,1.0,0.0,Ligue 1,2014-2015
+26333,Olivier Sorlin,Thonon Evian Grand Geneve,0.0,5.0,1.0,1.0,5.0,0.0,Ligue 1,2014-2015
+26406,Pantxi Sirieix,Toulouse,0.0,2.0,1.0,0.0,2.0,0.0,Ligue 1,2014-2015
+39965,Paul Baysse,Saint-Etienne,0.0,1.0,1.0,0.0,1.0,0.0,Ligue 1,2014-2015
+16493,Pavle Ninkov,Toulouse,0.0,3.0,1.0,0.0,3.0,1.0,Ligue 1,2014-2015
+179893,Pierrick Valdivia,Lens,0.0,11.0,1.0,1.0,11.0,0.0,Ligue 1,2014-2015
+26051,Renaud Cohade,Saint-Etienne,0.0,2.0,1.0,0.0,2.0,0.0,Ligue 1,2014-2015
+32575,Rio Mavuba,Lille,0.0,4.0,1.0,0.0,4.0,0.0,Ligue 1,2014-2015
+93485,Romain Genevois,Nice,0.0,3.0,1.0,1.0,3.0,0.0,Ligue 1,2014-2015
+491883,Saïd Benrahma,Nice,0.0,2.0,1.0,2.0,0.0,0.0,Ligue 1,2014-2015
+166917,Sambou Yatabaré,Guingamp,0.0,7.0,1.0,2.0,7.0,1.0,Ligue 1,2014-2015
+210117,Samuel Umtiti,Lyon,0.0,5.0,1.0,2.0,5.0,0.0,Ligue 1,2014-2015
+290022,Sanjin Prcić,Rennes,0.0,3.0,1.0,1.0,3.0,0.0,Ligue 1,2014-2015
+165583,Sébastien Corchia,Lille,0.0,5.0,1.0,1.0,5.0,2.0,Ligue 1,2014-2015
+79747,Sergey Krivets,Metz,0.0,1.0,1.0,1.0,0.0,0.0,Ligue 1,2014-2015
+35112,Simon Kjær,Lille,0.0,6.0,1.0,0.0,6.0,0.0,Ligue 1,2014-2015
+30457,Sylvain Armand,Rennes,0.0,4.0,1.0,0.0,4.0,0.0,Ligue 1,2014-2015
+41191,Sylvain Marveaux,Guingamp,0.0,2.0,1.0,2.0,0.0,0.0,Ligue 1,2014-2015
+80562,Thiago Silva,Paris Saint-Germain,0.0,1.0,1.0,0.0,1.0,0.0,Ligue 1,2014-2015
+468931,Thomas Lemar,Caen,0.0,4.0,1.0,4.0,1.0,0.0,Ligue 1,2014-2015
+280977,Tiago Ilori,Bordeaux,0.0,2.0,1.0,0.0,2.0,0.0,Ligue 1,2014-2015
+26014,Víctor Montaño,Montpellier,0.0,2.0,1.0,0.0,2.0,0.0,Ligue 1,2014-2015
+188467,Vincent Le Goff,Lorient,0.0,2.0,1.0,1.0,2.0,0.0,Ligue 1,2014-2015
+46243,Yannick Cahuzac,SC Bastia,0.0,7.0,1.0,2.0,7.0,2.0,Ligue 1,2014-2015
+288783,Yeltsin Tejeda,Thonon Evian Grand Geneve,0.0,6.0,1.0,2.0,6.0,0.0,Ligue 1,2014-2015
+26160,Yohan Cabaye,Paris Saint-Germain,0.0,7.0,1.0,1.0,7.0,1.0,Ligue 1,2014-2015
+354472,Yrondu Musavu-King,Caen,0.0,1.0,1.0,0.0,0.0,0.0,Ligue 1,2014-2015
+26357,Zoumana Camara,Paris Saint-Germain,0.0,1.0,1.0,0.0,0.0,0.0,Ligue 1,2014-2015
+41182,Ahmed Kantari,Lens,0.0,6.0,1.0,0.0,6.0,0.0,Ligue 1,2014-2015
+182923,Maxime Gonalons,Lyon,0.0,7.0,1.0,2.0,7.0,0.0,Ligue 1,2014-2015
+202443,Vincent Aboubakar,Lorient,0.0,1.0,1.0,0.0,1.0,0.0,Ligue 1,2014-2015
+195299,Sèrge Aurier,Paris Saint-Germain,0.0,5.0,0.0,5.0,2.0,0.0,Ligue 1,2014-2015
+103869,Younousse Sankharé,Guingamp,0.0,9.0,0.0,5.0,9.0,1.0,Ligue 1,2014-2015
+280965,Benjamin Mendy,Marseille,0.0,8.0,0.0,4.0,8.0,0.0,Ligue 1,2014-2015
+210691,Brice Dja Djédjé,Marseille,0.0,6.0,0.0,4.0,6.0,0.0,Ligue 1,2014-2015
+26264,Franck Signorino,Reims,0.0,8.0,0.0,4.0,8.0,0.0,Ligue 1,2014-2015
+41360,Henri Bedimo,Lyon,0.0,4.0,0.0,4.0,3.0,0.0,Ligue 1,2014-2015
+215798,Layvin Kurzawa,Monaco,0.0,4.0,0.0,4.0,1.0,0.0,Ligue 1,2014-2015
+40683,Ludovic Baal,Lens,0.0,4.0,0.0,4.0,2.0,1.0,Ligue 1,2014-2015
+210404,Benjamin Corgnet,Saint-Etienne,0.0,3.0,0.0,3.0,3.0,0.0,Ligue 1,2014-2015
+67890,Christian Brüls,Rennes,0.0,3.0,0.0,3.0,1.0,0.0,Ligue 1,2014-2015
+161396,Diego Contento,Bordeaux,0.0,8.0,0.0,3.0,8.0,0.0,Ligue 1,2014-2015
+30907,Jaroslav Plašil,Bordeaux,0.0,3.0,0.0,3.0,3.0,1.0,Ligue 1,2014-2015
+69541,Kamil Grosicki,Rennes,0.0,3.0,0.0,3.0,0.0,0.0,Ligue 1,2014-2015
+179891,Kassim Abdallah,Thonon Evian Grand Geneve,0.0,5.0,0.0,3.0,5.0,1.0,Ligue 1,2014-2015
+179828,Walid Mesloub,Lorient,0.0,3.0,0.0,3.0,1.0,1.0,Ligue 1,2014-2015
+466482,Allan Saint-Maximin,Saint-Etienne,0.0,2.0,0.0,2.0,0.0,0.0,Ligue 1,2014-2015
+41174,Clément Chantôme,Bordeaux,0.0,5.0,0.0,2.0,5.0,0.0,Ligue 1,2014-2015
+210126,Dennis Appiah,Caen,0.0,3.0,0.0,2.0,3.0,1.0,Ligue 1,2014-2015
+26107,Franck Béria,Lille,0.0,3.0,0.0,2.0,3.0,0.0,Ligue 1,2014-2015
+195706,François Moubandje,Toulouse,0.0,4.0,0.0,2.0,4.0,1.0,Ligue 1,2014-2015
+410160,Julien Vercauteren,Nice,0.0,2.0,0.0,2.0,1.0,0.0,Ligue 1,2014-2015
+156716,Mathieu Peybernes,SC Bastia,0.0,3.0,0.0,2.0,3.0,0.0,Ligue 1,2014-2015
+210120,Rachid Ghezzal,Lyon,0.0,2.0,0.0,2.0,0.0,0.0,Ligue 1,2014-2015
+41189,Romain Danzé,Rennes,0.0,3.0,0.0,2.0,3.0,0.0,Ligue 1,2014-2015
+26852,Thiago Motta,Paris Saint-Germain,0.0,9.0,0.0,2.0,9.0,0.0,Ligue 1,2014-2015
+128456,Abdelhamid El Kaoutari,Montpellier,0.0,3.0,0.0,1.0,3.0,0.0,Ligue 1,2014-2015
+409003,Abdoulaye Keita,SC Bastia,0.0,1.0,0.0,1.0,0.0,0.0,Ligue 1,2014-2015
+24385,Abel Aguilar,Toulouse,0.0,5.0,0.0,1.0,5.0,0.0,Ligue 1,2014-2015
+416042,Adama Niane,Nantes,0.0,1.0,0.0,1.0,0.0,0.0,Ligue 1,2014-2015
+24493,Andrea Raggi,Monaco,0.0,8.0,0.0,1.0,8.0,0.0,Ligue 1,2014-2015
+167035,Anthony Lopes,Lyon,0.0,1.0,0.0,1.0,1.0,0.0,Ligue 1,2014-2015
+46892,Anthony Weber,Reims,0.0,2.0,0.0,1.0,2.0,0.0,Ligue 1,2014-2015
+26324,Arnold Mvuemba,Lyon,0.0,1.0,0.0,1.0,1.0,0.0,Ligue 1,2014-2015
+40197,Brandão,SC Bastia,0.0,2.0,0.0,1.0,2.0,0.0,Ligue 1,2014-2015
+94549,Cheikh M'Bengue,Rennes,0.0,3.0,0.0,1.0,3.0,0.0,Ligue 1,2014-2015
+243248,Chris Mavinga,Reims,0.0,3.0,0.0,1.0,3.0,1.0,Ligue 1,2014-2015
+27573,Deme N'Diaye,Lens,0.0,1.0,0.0,1.0,0.0,0.0,Ligue 1,2014-2015
+478345,Dimitri Cavaré,Lens,0.0,1.0,0.0,1.0,1.0,0.0,Ligue 1,2014-2015
+173484,Dragoș Grigore,Toulouse,0.0,9.0,0.0,1.0,9.0,0.0,Ligue 1,2014-2015
+574642,Ellyes Skhiri,Montpellier,0.0,1.0,0.0,1.0,0.0,0.0,Ligue 1,2014-2015
+128666,Emmanuel Imorou,Caen,0.0,3.0,0.0,1.0,3.0,0.0,Ligue 1,2014-2015
+26326,Étienne Didot,Toulouse,0.0,4.0,0.0,1.0,4.0,0.0,Ligue 1,2014-2015
+26162,François Clerc,Saint-Etienne,0.0,1.0,0.0,1.0,0.0,0.0,Ligue 1,2014-2015
+543358,Ibrahim Didier Ndong,Lorient,0.0,4.0,0.0,1.0,4.0,1.0,Ligue 1,2014-2015
+26279,Jean-Jacques Pierre,Caen,0.0,1.0,0.0,1.0,0.0,1.0,Ligue 1,2014-2015
+39990,Jérémy Toulalan,Monaco,0.0,6.0,0.0,1.0,6.0,0.0,Ligue 1,2014-2015
+41236,Jerome Le Moigne,Lens,0.0,8.0,0.0,1.0,8.0,1.0,Ligue 1,2014-2015
+352943,Jordan Adéoti,Caen,0.0,5.0,0.0,1.0,5.0,0.0,Ligue 1,2014-2015
+93466,Joris Steve Marveaux,Montpellier,0.0,3.0,0.0,1.0,3.0,0.0,Ligue 1,2014-2015
+307224,Kévin Koubemba,Lille,0.0,1.0,0.0,1.0,1.0,0.0,Ligue 1,2014-2015
+79264,Kian Hansen,Nantes,0.0,3.0,0.0,1.0,3.0,0.0,Ligue 1,2014-2015
+491167,Laurent Dos Santos,Guingamp,0.0,1.0,0.0,1.0,1.0,0.0,Ligue 1,2014-2015
+210111,Lucas Digne,Paris Saint-Germain,0.0,1.0,0.0,1.0,1.0,0.0,Ligue 1,2014-2015
+466357,Marcel Tisserand,Toulouse,0.0,4.0,0.0,1.0,4.0,1.0,Ligue 1,2014-2015
+229855,Mathieu Deplagne,Montpellier,0.0,7.0,0.0,1.0,7.0,0.0,Ligue 1,2014-2015
+179415,Maxime Barthelmé,Lorient,0.0,1.0,0.0,1.0,0.0,0.0,Ligue 1,2014-2015
+40016,Milan Biševac,Lyon,0.0,4.0,0.0,1.0,4.0,0.0,Ligue 1,2014-2015
+519173,Omenuke Mfulu,Reims,0.0,1.0,0.0,1.0,1.0,0.0,Ligue 1,2014-2015
+177941,Philipp Hosiner,Rennes,0.0,1.0,0.0,1.0,1.0,0.0,Ligue 1,2014-2015
+308843,Rafidine Abdullah,Lorient,0.0,6.0,0.0,1.0,6.0,0.0,Ligue 1,2014-2015
+11329,Reynald Lemaître,Guingamp,0.0,3.0,0.0,1.0,3.0,0.0,Ligue 1,2014-2015
+30911,Ricardo Carvalho,Monaco,0.0,3.0,0.0,1.0,3.0,1.0,Ligue 1,2014-2015
+609841,Taylor Moore,Lens,0.0,1.0,0.0,1.0,1.0,0.0,Ligue 1,2014-2015
+562719,Valentin Rongier,Nantes,0.0,1.0,0.0,1.0,1.0,0.0,Ligue 1,2014-2015
+210390,Vincent Pajot,Rennes,0.0,1.0,0.0,1.0,1.0,0.0,Ligue 1,2014-2015
+129393,William Matheus,Toulouse,0.0,1.0,0.0,1.0,0.0,0.0,Ligue 1,2014-2015
+563069,Yann Bodiger,Toulouse,0.0,3.0,0.0,1.0,3.0,0.0,Ligue 1,2014-2015
+5610,Yann Jouffre,Lorient,0.0,1.0,0.0,1.0,1.0,0.0,Ligue 1,2014-2015
+467689,Youssouf Sabaly,Thonon Evian Grand Geneve,0.0,3.0,0.0,1.0,3.0,0.0,Ligue 1,2014-2015
+25560,Guirane N'Daw,Metz,0.0,11.0,0.0,0.0,11.0,0.0,Ligue 1,2014-2015
+193866,Papy Djilobodji,Lorient,0.0,11.0,0.0,0.0,11.0,0.0,Ligue 1,2014-2015
+42119,Gélson Fernandes,Rennes,0.0,9.0,0.0,0.0,9.0,0.0,Ligue 1,2014-2015
+5202,Rémi Gomis,Nantes,0.0,8.0,0.0,0.0,8.0,0.0,Ligue 1,2014-2015
+33812,Sébastien Squillaci,SC Bastia,0.0,7.0,0.0,0.0,7.0,0.0,Ligue 1,2014-2015
+264085,Ismaël Diomandé,Saint-Etienne,0.0,6.0,0.0,0.0,6.0,2.0,Ligue 1,2014-2015
+424918,Antoine Conté,Reims,0.0,6.0,0.0,0.0,6.0,1.0,Ligue 1,2014-2015
+41122,Drissa Diakité,SC Bastia,0.0,6.0,0.0,0.0,6.0,1.0,Ligue 1,2014-2015
+46755,Lucas Deaux,Nantes,0.0,6.0,0.0,0.0,6.0,0.0,Ligue 1,2014-2015
+210429,Romain Métanire,Metz,0.0,6.0,0.0,0.0,6.0,0.0,Ligue 1,2014-2015
+240477,Loïck Landre,Lens,0.0,5.0,0.0,0.0,5.0,2.0,Ligue 1,2014-2015
+89475,Benjamin Angoua,Guingamp,0.0,5.0,0.0,0.0,5.0,1.0,Ligue 1,2014-2015
+258873,Issa Cissokho,Nantes,0.0,5.0,0.0,0.0,5.0,0.0,Ligue 1,2014-2015
+26114,Lionel Mathis,Guingamp,0.0,5.0,0.0,0.0,5.0,0.0,Ligue 1,2014-2015
+26354,Mouhamadou Dabo,Lyon,0.0,5.0,0.0,0.0,5.0,0.0,Ligue 1,2014-2015
+210128,Nampalys Mendy,Nice,0.0,5.0,0.0,0.0,5.0,0.0,Ligue 1,2014-2015
+183519,Pape N'Diaye Souaré,Lille,0.0,5.0,0.0,0.0,5.0,0.0,Ligue 1,2014-2015
+445226,Jean-Philippe Gbamin,Lens,0.0,4.0,0.0,0.0,4.0,1.0,Ligue 1,2014-2015
+155548,Kevin Gomis,Thonon Evian Grand Geneve,0.0,4.0,0.0,0.0,4.0,1.0,Ligue 1,2014-2015
+199810,Lindsay Rose,Lyon,0.0,4.0,0.0,0.0,4.0,1.0,Ligue 1,2014-2015
+38703,Souleymane Diawara,Nice,0.0,4.0,0.0,0.0,4.0,1.0,Ligue 1,2014-2015
+478393,Tiémoué Bakayoko,Monaco,0.0,4.0,0.0,0.0,4.0,1.0,Ligue 1,2014-2015
+265591,Boubacar Sylla,Lens,0.0,4.0,0.0,0.0,4.0,0.0,Ligue 1,2014-2015
+71603,Cedric Mongongu,Thonon Evian Grand Geneve,0.0,4.0,0.0,0.0,4.0,0.0,Ligue 1,2014-2015
+26399,Daniel Congré,Montpellier,0.0,4.0,0.0,0.0,4.0,0.0,Ligue 1,2014-2015
+115184,Danijel Subašić,Monaco,0.0,4.0,0.0,0.0,4.0,0.0,Ligue 1,2014-2015
+26402,Mohamed Fofana,Reims,0.0,4.0,0.0,0.0,4.0,0.0,Ligue 1,2014-2015
+31014,Romaric,SC Bastia,0.0,4.0,0.0,0.0,4.0,0.0,Ligue 1,2014-2015
+210451,Wesley Lautoa,Lorient,0.0,4.0,0.0,0.0,4.0,0.0,Ligue 1,2014-2015
+248169,Chaker Alhadhur,Nantes,0.0,3.0,0.0,0.0,3.0,1.0,Ligue 1,2014-2015
+198277,Nicolas Pallois,Bordeaux,0.0,3.0,0.0,0.0,3.0,1.0,Ligue 1,2014-2015
+396912,Albert Rafetraniaina,Nice,0.0,3.0,0.0,0.0,3.0,0.0,Ligue 1,2014-2015
+210114,Benjamin Lecomte,Lorient,0.0,3.0,0.0,0.0,3.0,0.0,Ligue 1,2014-2015
+38435,Fabien Camus,Thonon Evian Grand Geneve,0.0,3.0,0.0,0.0,3.0,0.0,Ligue 1,2014-2015
+93984,Jamel Saihi,Montpellier,0.0,3.0,0.0,0.0,3.0,0.0,Ligue 1,2014-2015
+103468,Johny Placide,Reims,0.0,3.0,0.0,0.0,3.0,0.0,Ligue 1,2014-2015
+46448,Mickaël Tacalfred,Lyon,0.0,3.0,0.0,0.0,3.0,0.0,Ligue 1,2014-2015
+33122,Sylvain Marchal,Metz,0.0,3.0,0.0,0.0,3.0,0.0,Ligue 1,2014-2015
+150833,Valentin Roberge,Reims,0.0,3.0,0.0,0.0,3.0,0.0,Ligue 1,2014-2015
+94307,Vincent Bessat,Nantes,0.0,3.0,0.0,0.0,3.0,0.0,Ligue 1,2014-2015
+574633,Vincent Koziello,Nice,0.0,3.0,0.0,0.0,3.0,0.0,Ligue 1,2014-2015
+277412,Christophe Kerbrat,Guingamp,0.0,2.0,0.0,0.0,2.0,2.0,Ligue 1,2014-2015
+93343,Aldo Angoula,Thonon Evian Grand Geneve,0.0,2.0,0.0,0.0,2.0,1.0,Ligue 1,2014-2015
+292772,André Poko,Bordeaux,0.0,2.0,0.0,0.0,2.0,1.0,Ligue 1,2014-2015
+192770,Aymen Abdennour,Monaco,0.0,2.0,0.0,0.0,2.0,1.0,Ligue 1,2014-2015
+112935,Mads Albæk,Reims,0.0,2.0,0.0,0.0,2.0,1.0,Ligue 1,2014-2015
+610533,Alioun Fall,Thonon Evian Grand Geneve,0.0,2.0,0.0,0.0,2.0,0.0,Ligue 1,2014-2015
+611223,Benjamin Pavard,Lille,0.0,2.0,0.0,0.0,2.0,0.0,Ligue 1,2014-2015
+26168,Cédric Carrasso,Bordeaux,0.0,2.0,0.0,0.0,2.0,0.0,Ligue 1,2014-2015
+186153,Cheick Doukouré,Metz,0.0,2.0,0.0,0.0,2.0,0.0,Ligue 1,2014-2015
+388025,Chris Philipps,Metz,0.0,2.0,0.0,0.0,2.0,0.0,Ligue 1,2014-2015
+307226,El-Hadji Ba,SC Bastia,0.0,2.0,0.0,0.0,2.0,0.0,Ligue 1,2014-2015
+103691,Felipe Saad,Caen,0.0,2.0,0.0,0.0,2.0,0.0,Ligue 1,2014-2015
+26118,Florian Marange,SC Bastia,0.0,2.0,0.0,0.0,2.0,0.0,Ligue 1,2014-2015
+501543,Franck Honorat,Nice,0.0,2.0,0.0,0.0,2.0,0.0,Ligue 1,2014-2015
+46705,Geoffrey Jourdren,Montpellier,0.0,2.0,0.0,0.0,2.0,0.0,Ligue 1,2014-2015
+46244,Gilles Cioni,SC Bastia,0.0,2.0,0.0,0.0,2.0,0.0,Ligue 1,2014-2015
+94010,Henri Saivet,Bordeaux,0.0,2.0,0.0,0.0,2.0,0.0,Ligue 1,2014-2015
+94019,Jérémy Choplin,Metz,0.0,2.0,0.0,0.0,2.0,0.0,Ligue 1,2014-2015
+35121,Jesper Juelsgård,Thonon Evian Grand Geneve,0.0,2.0,0.0,0.0,2.0,0.0,Ligue 1,2014-2015
+193807,Jonathan Riviérez,Metz,0.0,2.0,0.0,0.0,2.0,0.0,Ligue 1,2014-2015
+159882,Kévin Théophile-Catherine,Saint-Etienne,0.0,2.0,0.0,0.0,2.0,0.0,Ligue 1,2014-2015
+606491,Marcus Regis Coco,Guingamp,0.0,2.0,0.0,0.0,2.0,0.0,Ligue 1,2014-2015
+92263,Miloš Ninković,Thonon Evian Grand Geneve,0.0,2.0,0.0,0.0,2.0,0.0,Ligue 1,2014-2015
+352860,Mouez Hassen,Nice,0.0,2.0,0.0,0.0,2.0,0.0,Ligue 1,2014-2015
+41103,Olivier Veigneau,Nantes,0.0,2.0,0.0,0.0,2.0,0.0,Ligue 1,2014-2015
+40714,Rémy Riou,Nantes,0.0,2.0,0.0,0.0,2.0,0.0,Ligue 1,2014-2015
+27659,Salvatore Sirigu,Paris Saint-Germain,0.0,2.0,0.0,0.0,2.0,0.0,Ligue 1,2014-2015
+303360,Steeve Yago,Toulouse,0.0,2.0,0.0,0.0,2.0,0.0,Ligue 1,2014-2015
+31293,Steve Mandanda,Marseille,0.0,2.0,0.0,0.0,2.0,0.0,Ligue 1,2014-2015
+25540,Vincent Enyeama,Lille,0.0,2.0,0.0,0.0,2.0,0.0,Ligue 1,2014-2015
+147614,Fallou Diagne,Rennes,0.0,1.0,0.0,0.0,1.0,1.0,Ligue 1,2014-2015
+450002,Wallace,Monaco,0.0,1.0,0.0,0.0,1.0,1.0,Ligue 1,2014-2015
+41093,Abdou Traoré,Bordeaux,0.0,1.0,0.0,0.0,1.0,0.0,Ligue 1,2014-2015
+605848,Alexis Blin,Toulouse,0.0,1.0,0.0,0.0,1.0,0.0,Ligue 1,2014-2015
+210164,Alphonse Areola,SC Bastia,0.0,1.0,0.0,0.0,1.0,0.0,Ligue 1,2014-2015
+187563,Anthony Mfa Mezui,Metz,0.0,1.0,0.0,0.0,1.0,0.0,Ligue 1,2014-2015
+357220,Ben Karamoko,Saint-Etienne,0.0,1.0,0.0,0.0,1.0,0.0,Ligue 1,2014-2015
+16254,Dušan Veškovac,Toulouse,0.0,1.0,0.0,0.0,1.0,0.0,Ligue 1,2014-2015
+139635,Dylan Gissi,Montpellier,0.0,1.0,0.0,0.0,1.0,0.0,Ligue 1,2014-2015
+409001,Famoussa Kone,SC Bastia,0.0,1.0,0.0,0.0,1.0,0.0,Ligue 1,2014-2015
+612747,Frédéric Guilbert,Bordeaux,0.0,1.0,0.0,0.0,1.0,0.0,Ligue 1,2014-2015
+435960,Hervin Ongenda,SC Bastia,0.0,1.0,0.0,0.0,1.0,0.0,Ligue 1,2014-2015
+463803,Jānis Ikaunieks,Metz,0.0,1.0,0.0,0.0,1.0,0.0,Ligue 1,2014-2015
+11316,Jean-Louis Leca,SC Bastia,0.0,1.0,0.0,0.0,1.0,0.0,Ligue 1,2014-2015
+46338,Jérémy Sorbon,Guingamp,0.0,1.0,0.0,0.0,1.0,0.0,Ligue 1,2014-2015
+425426,Joao Rodríguez,SC Bastia,0.0,1.0,0.0,0.0,1.0,0.0,Ligue 1,2014-2015
+46704,Johann Carrasso,Thonon Evian Grand Geneve,0.0,1.0,0.0,0.0,1.0,0.0,Ligue 1,2014-2015
+215307,Jonathan Ligali,Montpellier,0.0,1.0,0.0,0.0,1.0,0.0,Ligue 1,2014-2015
+51371,Juan Pablo Pino,SC Bastia,0.0,1.0,0.0,0.0,1.0,0.0,Ligue 1,2014-2015
+41361,Julien Cardy,Guingamp,0.0,1.0,0.0,0.0,1.0,0.0,Ligue 1,2014-2015
+303155,Koffi Djidji,Nantes,0.0,1.0,0.0,0.0,1.0,0.0,Ligue 1,2014-2015
+147958,Marvin Martin,Lille,0.0,1.0,0.0,0.0,1.0,0.0,Ligue 1,2014-2015
+40685,Mathieu Coutadeur,Lorient,0.0,1.0,0.0,0.0,1.0,0.0,Ligue 1,2014-2015
+114724,Pedrinho,Lorient,0.0,1.0,0.0,0.0,1.0,0.0,Ligue 1,2014-2015
+26028,Romain Rocchi,Metz,0.0,1.0,0.0,0.0,1.0,0.0,Ligue 1,2014-2015
+26335,Simon Pouplin,Nice,0.0,1.0,0.0,0.0,1.0,0.0,Ligue 1,2014-2015
+41097,Stéphane Ruffier,Saint-Etienne,0.0,1.0,0.0,0.0,1.0,0.0,Ligue 1,2014-2015
+444000,Steven Moreira,Rennes,0.0,1.0,0.0,0.0,1.0,0.0,Ligue 1,2014-2015
+304022,Thibaut Vion,Metz,0.0,1.0,0.0,0.0,1.0,0.0,Ligue 1,2014-2015
+435214,Uroš Spajić,Toulouse,0.0,1.0,0.0,0.0,1.0,0.0,Ligue 1,2014-2015
+211146,Fernando Aristeguieta,Nantes,0.0,1.0,0.0,0.0,0.0,1.0,Ligue 1,2014-2015
+156664,Mamadou Samassa,Guingamp,0.0,1.0,0.0,0.0,0.0,1.0,Ligue 1,2014-2015
+562685,Maxime Spano,Toulouse,0.0,1.0,0.0,0.0,0.0,1.0,Ligue 1,2014-2015

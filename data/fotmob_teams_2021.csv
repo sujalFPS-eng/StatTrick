@@ -1,0 +1,99 @@
+team,position,played,points,ppg,league,season
+Manchester City,1,38,86,2.2632,Premier League,2020-2021
+Manchester United,2,38,74,1.9474,Premier League,2020-2021
+Liverpool,3,38,69,1.8158,Premier League,2020-2021
+Chelsea,4,38,67,1.7632,Premier League,2020-2021
+Leicester City,5,38,66,1.7368,Premier League,2020-2021
+West Ham United,6,38,65,1.7105,Premier League,2020-2021
+Tottenham Hotspur,7,38,62,1.6316,Premier League,2020-2021
+Arsenal,8,38,61,1.6053,Premier League,2020-2021
+Leeds United,9,38,59,1.5526,Premier League,2020-2021
+Everton,10,38,59,1.5526,Premier League,2020-2021
+Aston Villa,11,38,55,1.4474,Premier League,2020-2021
+Newcastle United,12,38,45,1.1842,Premier League,2020-2021
+Wolverhampton Wanderers,13,38,45,1.1842,Premier League,2020-2021
+Crystal Palace,14,38,44,1.1579,Premier League,2020-2021
+Southampton,15,38,43,1.1316,Premier League,2020-2021
+Brighton & Hove Albion,16,38,41,1.0789,Premier League,2020-2021
+Burnley,17,38,39,1.0263,Premier League,2020-2021
+Fulham,18,38,28,0.7368,Premier League,2020-2021
+West Bromwich Albion,19,38,26,0.6842,Premier League,2020-2021
+Sheffield United,20,38,23,0.6053,Premier League,2020-2021
+Atlético Madrid,1,38,86,2.2632,La Liga,2020-2021
+Real Madrid,2,38,84,2.2105,La Liga,2020-2021
+Barcelona,3,38,79,2.0789,La Liga,2020-2021
+Sevilla,4,38,77,2.0263,La Liga,2020-2021
+Real Sociedad,5,38,62,1.6316,La Liga,2020-2021
+Real Betis,6,38,61,1.6053,La Liga,2020-2021
+Villarreal,7,38,58,1.5263,La Liga,2020-2021
+Celta Vigo,8,38,53,1.3947,La Liga,2020-2021
+Granada,9,38,46,1.2105,La Liga,2020-2021
+Athletic Club,10,38,46,1.2105,La Liga,2020-2021
+Osasuna,11,38,44,1.1579,La Liga,2020-2021
+Cádiz,12,38,44,1.1579,La Liga,2020-2021
+Valencia,13,38,43,1.1316,La Liga,2020-2021
+Levante,14,38,41,1.0789,La Liga,2020-2021
+Getafe,15,38,38,1.0,La Liga,2020-2021
+Deportivo Alavés,16,38,38,1.0,La Liga,2020-2021
+Elche,17,38,36,0.9474,La Liga,2020-2021
+SD Huesca,18,38,34,0.8947,La Liga,2020-2021
+Real Valladolid,19,38,31,0.8158,La Liga,2020-2021
+Eibar,20,38,30,0.7895,La Liga,2020-2021
+Inter,1,38,91,2.3947,Serie A,2020-2021
+Milan,2,38,79,2.0789,Serie A,2020-2021
+Atalanta,3,38,78,2.0526,Serie A,2020-2021
+Juventus,4,38,78,2.0526,Serie A,2020-2021
+Napoli,5,38,77,2.0263,Serie A,2020-2021
+Lazio,6,38,68,1.7895,Serie A,2020-2021
+Roma,7,38,62,1.6316,Serie A,2020-2021
+Sassuolo,8,38,62,1.6316,Serie A,2020-2021
+Sampdoria,9,38,52,1.3684,Serie A,2020-2021
+Hellas Verona,10,38,45,1.1842,Serie A,2020-2021
+Genoa,11,38,42,1.1053,Serie A,2020-2021
+Bologna,12,38,41,1.0789,Serie A,2020-2021
+Fiorentina,13,38,40,1.0526,Serie A,2020-2021
+Udinese,14,38,40,1.0526,Serie A,2020-2021
+Spezia,15,38,39,1.0263,Serie A,2020-2021
+Cagliari,16,38,37,0.9737,Serie A,2020-2021
+Torino,17,38,37,0.9737,Serie A,2020-2021
+Benevento,18,38,33,0.8684,Serie A,2020-2021
+Crotone,19,38,23,0.6053,Serie A,2020-2021
+Parma,20,38,20,0.5263,Serie A,2020-2021
+Bayern München,1,34,78,2.2941,Bundesliga,2020-2021
+RB Leipzig,2,34,65,1.9118,Bundesliga,2020-2021
+Borussia Dortmund,3,34,64,1.8824,Bundesliga,2020-2021
+Wolfsburg,4,34,61,1.7941,Bundesliga,2020-2021
+Eintracht Frankfurt,5,34,60,1.7647,Bundesliga,2020-2021
+Bayer Leverkusen,6,34,52,1.5294,Bundesliga,2020-2021
+Union Berlin,7,34,50,1.4706,Bundesliga,2020-2021
+Borussia Mönchengladbach,8,34,49,1.4412,Bundesliga,2020-2021
+VfB Stuttgart,9,34,45,1.3235,Bundesliga,2020-2021
+Freiburg,10,34,45,1.3235,Bundesliga,2020-2021
+Hoffenheim,11,34,43,1.2647,Bundesliga,2020-2021
+Mainz 05,12,34,39,1.1471,Bundesliga,2020-2021
+Augsburg,13,34,36,1.0588,Bundesliga,2020-2021
+Hertha BSC,14,34,35,1.0294,Bundesliga,2020-2021
+Arminia Bielefeld,15,34,35,1.0294,Bundesliga,2020-2021
+1. FC Köln,16,34,33,0.9706,Bundesliga,2020-2021
+Werder Bremen,17,34,31,0.9118,Bundesliga,2020-2021
+Schalke 04,18,34,16,0.4706,Bundesliga,2020-2021
+Lille,1,38,83,2.1842,Ligue 1,2020-2021
+Paris Saint-Germain,2,38,82,2.1579,Ligue 1,2020-2021
+Monaco,3,38,78,2.0526,Ligue 1,2020-2021
+Lyon,4,38,76,2.0,Ligue 1,2020-2021
+Marseille,5,38,60,1.5789,Ligue 1,2020-2021
+Rennes,6,38,58,1.5263,Ligue 1,2020-2021
+Lens,7,38,57,1.5,Ligue 1,2020-2021
+Montpellier,8,38,54,1.4211,Ligue 1,2020-2021
+Nice,9,38,52,1.3684,Ligue 1,2020-2021
+Metz,10,38,47,1.2368,Ligue 1,2020-2021
+Saint-Étienne,11,38,46,1.2105,Ligue 1,2020-2021
+Bordeaux,12,38,45,1.1842,Ligue 1,2020-2021
+Angers,13,38,44,1.1579,Ligue 1,2020-2021
+Reims,14,38,42,1.1053,Ligue 1,2020-2021
+Strasbourg,15,38,42,1.1053,Ligue 1,2020-2021
+Lorient,16,38,42,1.1053,Ligue 1,2020-2021
+Brest,17,38,41,1.0789,Ligue 1,2020-2021
+Nantes,18,38,40,1.0526,Ligue 1,2020-2021
+Nîmes,19,38,35,0.9211,Ligue 1,2020-2021
+Dijon,20,38,21,0.5526,Ligue 1,2020-2021

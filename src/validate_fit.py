@@ -23,6 +23,7 @@ from src.common import DATA_DIR, POS_GROUP, current_season_start, season_label, 
 
 MIN_MINUTES = 900               # before the move, to have a profile at all
 TEST_SUMMERS = 3
+FIRST_SUMMER = 2022             # older moves are known since the 2016-17 backfill, but learning from them changed nothing
 OLD_STATS = ["prgp_per90", "prgc_per90", "xg_per90", "xag_per90", "sh_per90", "tkl_per90", "int_per90", "clr_per90",
              "blk_per90", "aer_won_per90"]
 
@@ -36,7 +37,7 @@ def prices_before(year: int) -> pd.Series:
 def moves(ps: pd.DataFrame, positions: pd.Series, year: int) -> pd.DataFrame:
     """One row per (player who moved in the summer of `year`, club he could have joined); joined = 1 for the real one."""
     from src.valuation_model import aggregate_players, classify_role, nationalities
-    pool = aggregate_players(ps[ps["season_start"] < year])
+    pool = aggregate_players(ps[ps["season_start"] < year], year - 1)
     pool = pool[(pool["min"] >= MIN_MINUTES) & (pool["last_season_start"] == year - 1)].reset_index(drop=True)
     pool["pos_clean"] = pool["pkey"].map(positions).fillna(pool.apply(classify_role, axis=1))
     pool = pool[pool["pos_clean"].map(POS_GROUP) != "GK"].reset_index(drop=True)
@@ -91,7 +92,7 @@ def main() -> None:
     from src.validate_clones import _positions
     from src.valuation_model import build_player_seasons
     ps, positions = build_player_seasons(), _positions()
-    cur, first = current_season_start(), int(ps["season_start"].min()) + 1
+    cur, first = current_season_start(), max(FIRST_SUMMER, int(ps["season_start"].min()) + 1)
     d = pd.concat([moves(ps, positions, y) for y in range(first, cur + 1)], ignore_index=True)
 
     tests = range(cur - TEST_SUMMERS + 1, cur + 1)

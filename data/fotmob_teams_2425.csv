@@ -1,0 +1,133 @@
+team,position,played,points,ppg,league,season
+Liverpool,1,38,84,2.2105,Premier League,2024-2025
+Arsenal,2,38,74,1.9474,Premier League,2024-2025
+Manchester City,3,38,71,1.8684,Premier League,2024-2025
+Chelsea,4,38,69,1.8158,Premier League,2024-2025
+Newcastle United,5,38,66,1.7368,Premier League,2024-2025
+Aston Villa,6,38,66,1.7368,Premier League,2024-2025
+Nottingham Forest,7,38,65,1.7105,Premier League,2024-2025
+Brighton & Hove Albion,8,38,61,1.6053,Premier League,2024-2025
+AFC Bournemouth,9,38,56,1.4737,Premier League,2024-2025
+Brentford,10,38,56,1.4737,Premier League,2024-2025
+Fulham,11,38,54,1.4211,Premier League,2024-2025
+Crystal Palace,12,38,53,1.3947,Premier League,2024-2025
+Everton,13,38,48,1.2632,Premier League,2024-2025
+West Ham United,14,38,43,1.1316,Premier League,2024-2025
+Manchester United,15,38,42,1.1053,Premier League,2024-2025
+Wolverhampton Wanderers,16,38,42,1.1053,Premier League,2024-2025
+Tottenham Hotspur,17,38,38,1.0,Premier League,2024-2025
+Leicester City,18,38,25,0.6579,Premier League,2024-2025
+Ipswich Town,19,38,22,0.5789,Premier League,2024-2025
+Southampton,20,38,12,0.3158,Premier League,2024-2025
+Barcelona,1,38,88,2.3158,La Liga,2024-2025
+Real Madrid,2,38,84,2.2105,La Liga,2024-2025
+Atlético Madrid,3,38,76,2.0,La Liga,2024-2025
+Athletic Club,4,38,70,1.8421,La Liga,2024-2025
+Villarreal,5,38,70,1.8421,La Liga,2024-2025
+Real Betis,6,38,60,1.5789,La Liga,2024-2025
+Celta Vigo,7,38,55,1.4474,La Liga,2024-2025
+Rayo Vallecano,8,38,52,1.3684,La Liga,2024-2025
+Osasuna,9,38,52,1.3684,La Liga,2024-2025
+Mallorca,10,38,48,1.2632,La Liga,2024-2025
+Real Sociedad,11,38,46,1.2105,La Liga,2024-2025
+Valencia,12,38,46,1.2105,La Liga,2024-2025
+Getafe,13,38,42,1.1053,La Liga,2024-2025
+Espanyol,14,38,42,1.1053,La Liga,2024-2025
+Deportivo Alavés,15,38,42,1.1053,La Liga,2024-2025
+Girona,16,38,41,1.0789,La Liga,2024-2025
+Sevilla,17,38,41,1.0789,La Liga,2024-2025
+Leganés,18,38,40,1.0526,La Liga,2024-2025
+Las Palmas,19,38,32,0.8421,La Liga,2024-2025
+Real Valladolid,20,38,16,0.4211,La Liga,2024-2025
+Napoli,1,38,82,2.1579,Serie A,2024-2025
+Inter,2,38,81,2.1316,Serie A,2024-2025
+Atalanta,3,38,74,1.9474,Serie A,2024-2025
+Juventus,4,38,70,1.8421,Serie A,2024-2025
+Roma,5,38,69,1.8158,Serie A,2024-2025
+Fiorentina,6,38,65,1.7105,Serie A,2024-2025
+Lazio,7,38,65,1.7105,Serie A,2024-2025
+Milan,8,38,63,1.6579,Serie A,2024-2025
+Bologna,9,38,62,1.6316,Serie A,2024-2025
+Como,10,38,49,1.2895,Serie A,2024-2025
+Torino,11,38,44,1.1579,Serie A,2024-2025
+Udinese,12,38,44,1.1579,Serie A,2024-2025
+Genoa,13,38,43,1.1316,Serie A,2024-2025
+Hellas Verona,14,38,37,0.9737,Serie A,2024-2025
+Cagliari,15,38,36,0.9474,Serie A,2024-2025
+Parma,16,38,36,0.9474,Serie A,2024-2025
+Lecce,17,38,34,0.8947,Serie A,2024-2025
+Empoli,18,38,31,0.8158,Serie A,2024-2025
+Venezia,19,38,29,0.7632,Serie A,2024-2025
+Monza,20,38,18,0.4737,Serie A,2024-2025
+Bayern München,1,34,82,2.4118,Bundesliga,2024-2025
+Bayer Leverkusen,2,34,69,2.0294,Bundesliga,2024-2025
+Eintracht Frankfurt,3,34,60,1.7647,Bundesliga,2024-2025
+Borussia Dortmund,4,34,57,1.6765,Bundesliga,2024-2025
+Freiburg,5,34,55,1.6176,Bundesliga,2024-2025
+Mainz 05,6,34,52,1.5294,Bundesliga,2024-2025
+RB Leipzig,7,34,51,1.5,Bundesliga,2024-2025
+Werder Bremen,8,34,51,1.5,Bundesliga,2024-2025
+VfB Stuttgart,9,34,50,1.4706,Bundesliga,2024-2025
+Borussia Mönchengladbach,10,34,45,1.3235,Bundesliga,2024-2025
+Wolfsburg,11,34,43,1.2647,Bundesliga,2024-2025
+Augsburg,12,34,43,1.2647,Bundesliga,2024-2025
+Union Berlin,13,34,40,1.1765,Bundesliga,2024-2025
+St. Pauli,14,34,32,0.9412,Bundesliga,2024-2025
+Hoffenheim,15,34,32,0.9412,Bundesliga,2024-2025
+FC Heidenheim,16,34,29,0.8529,Bundesliga,2024-2025
+Holstein Kiel,17,34,25,0.7353,Bundesliga,2024-2025
+Bochum,18,34,25,0.7353,Bundesliga,2024-2025
+Paris Saint-Germain,1,34,84,2.4706,Ligue 1,2024-2025
+Marseille,2,34,65,1.9118,Ligue 1,2024-2025
+Monaco,3,34,61,1.7941,Ligue 1,2024-2025
+Nice,4,34,60,1.7647,Ligue 1,2024-2025
+Lille,5,34,60,1.7647,Ligue 1,2024-2025
+Lyon,6,34,57,1.6765,Ligue 1,2024-2025
+Strasbourg,7,34,57,1.6765,Ligue 1,2024-2025
+Lens,8,34,52,1.5294,Ligue 1,2024-2025
+Brest,9,34,50,1.4706,Ligue 1,2024-2025
+Toulouse,10,34,42,1.2353,Ligue 1,2024-2025
+Auxerre,11,34,42,1.2353,Ligue 1,2024-2025
+Rennes,12,34,41,1.2059,Ligue 1,2024-2025
+Nantes,13,34,36,1.0588,Ligue 1,2024-2025
+Angers,14,34,36,1.0588,Ligue 1,2024-2025
+Le Havre,15,34,34,1.0,Ligue 1,2024-2025
+Reims,16,34,33,0.9706,Ligue 1,2024-2025
+Saint-Étienne,17,34,30,0.8824,Ligue 1,2024-2025
+Montpellier,18,34,16,0.4706,Ligue 1,2024-2025
+Liverpool,1,8,21,2.625,Champions League,2024-2025
+Barcelona,2,8,19,2.375,Champions League,2024-2025
+Arsenal,3,8,19,2.375,Champions League,2024-2025
+Inter,4,8,19,2.375,Champions League,2024-2025
+Atlético Madrid,5,8,18,2.25,Champions League,2024-2025
+Bayer Leverkusen,6,8,16,2.0,Champions League,2024-2025
+Lille,7,8,16,2.0,Champions League,2024-2025
+Aston Villa,8,8,16,2.0,Champions League,2024-2025
+Atalanta,9,8,15,1.875,Champions League,2024-2025
+Borussia Dortmund,10,8,15,1.875,Champions League,2024-2025
+Real Madrid,11,8,15,1.875,Champions League,2024-2025
+Bayern München,12,8,15,1.875,Champions League,2024-2025
+Milan,13,8,15,1.875,Champions League,2024-2025
+PSV Eindhoven,14,8,14,1.75,Champions League,2024-2025
+Paris Saint-Germain,15,8,13,1.625,Champions League,2024-2025
+Benfica,16,8,13,1.625,Champions League,2024-2025
+Monaco,17,8,13,1.625,Champions League,2024-2025
+Brest,18,8,13,1.625,Champions League,2024-2025
+Feyenoord,19,8,13,1.625,Champions League,2024-2025
+Juventus,20,8,12,1.5,Champions League,2024-2025
+Celtic,21,8,12,1.5,Champions League,2024-2025
+Manchester City,22,8,11,1.375,Champions League,2024-2025
+Sporting CP,23,8,11,1.375,Champions League,2024-2025
+Club Brugge,24,8,11,1.375,Champions League,2024-2025
+Dinamo Zagreb,25,8,11,1.375,Champions League,2024-2025
+VfB Stuttgart,26,8,10,1.25,Champions League,2024-2025
+Shakhtar Donetsk,27,8,7,0.875,Champions League,2024-2025
+Bologna,28,8,6,0.75,Champions League,2024-2025
+FK Crvena Zvezda,29,8,6,0.75,Champions League,2024-2025
+Sturm Graz,30,8,6,0.75,Champions League,2024-2025
+Sparta Prague,31,8,4,0.5,Champions League,2024-2025
+RB Leipzig,32,8,3,0.375,Champions League,2024-2025
+Girona,33,8,3,0.375,Champions League,2024-2025
+Salzburg,34,8,3,0.375,Champions League,2024-2025
+Slovan Bratislava,35,8,0,0.0,Champions League,2024-2025
+Young Boys,36,8,0,0.0,Champions League,2024-2025

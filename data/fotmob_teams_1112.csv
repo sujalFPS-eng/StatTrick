@@ -1,0 +1,99 @@
+team,position,played,points,ppg,league,season
+Manchester City,1,38,89,2.3421,Premier League,2011-2012
+Manchester United,2,38,89,2.3421,Premier League,2011-2012
+Arsenal,3,38,70,1.8421,Premier League,2011-2012
+Tottenham Hotspur,4,38,69,1.8158,Premier League,2011-2012
+Newcastle United,5,38,65,1.7105,Premier League,2011-2012
+Chelsea,6,38,64,1.6842,Premier League,2011-2012
+Everton,7,38,56,1.4737,Premier League,2011-2012
+Liverpool,8,38,52,1.3684,Premier League,2011-2012
+Fulham,9,38,52,1.3684,Premier League,2011-2012
+West Bromwich Albion,10,38,47,1.2368,Premier League,2011-2012
+Swansea City,11,38,47,1.2368,Premier League,2011-2012
+Norwich City,12,38,47,1.2368,Premier League,2011-2012
+Sunderland,13,38,45,1.1842,Premier League,2011-2012
+Stoke City,14,38,45,1.1842,Premier League,2011-2012
+Wigan Athletic,15,38,43,1.1316,Premier League,2011-2012
+Aston Villa,16,38,38,1.0,Premier League,2011-2012
+Queens Park Rangers,17,38,37,0.9737,Premier League,2011-2012
+Bolton Wanderers,18,38,36,0.9474,Premier League,2011-2012
+Blackburn Rovers,19,38,31,0.8158,Premier League,2011-2012
+Wolverhampton Wanderers,20,38,25,0.6579,Premier League,2011-2012
+Real Madrid,1,38,100,2.6316,La Liga,2011-2012
+Barcelona,2,38,91,2.3947,La Liga,2011-2012
+Valencia,3,38,61,1.6053,La Liga,2011-2012
+Málaga,4,38,58,1.5263,La Liga,2011-2012
+Atlético Madrid,5,38,56,1.4737,La Liga,2011-2012
+Levante,6,38,55,1.4474,La Liga,2011-2012
+Osasuna,7,38,54,1.4211,La Liga,2011-2012
+Mallorca,8,38,52,1.3684,La Liga,2011-2012
+Sevilla,9,38,50,1.3158,La Liga,2011-2012
+Athletic Club,10,38,49,1.2895,La Liga,2011-2012
+Getafe,11,38,47,1.2368,La Liga,2011-2012
+Real Sociedad,12,38,47,1.2368,La Liga,2011-2012
+Real Betis,13,38,47,1.2368,La Liga,2011-2012
+Espanyol,14,38,46,1.2105,La Liga,2011-2012
+Rayo Vallecano,15,38,43,1.1316,La Liga,2011-2012
+Real Zaragoza,16,38,43,1.1316,La Liga,2011-2012
+Granada,17,38,42,1.1053,La Liga,2011-2012
+Villarreal,18,38,41,1.0789,La Liga,2011-2012
+Sporting Gijón,19,38,37,0.9737,La Liga,2011-2012
+Racing Santander,20,38,27,0.7105,La Liga,2011-2012
+Juventus,1,38,84,2.2105,Serie A,2011-2012
+Milan,2,38,80,2.1053,Serie A,2011-2012
+Udinese,3,38,64,1.6842,Serie A,2011-2012
+Lazio,4,38,62,1.6316,Serie A,2011-2012
+Napoli,5,38,61,1.6053,Serie A,2011-2012
+Inter,6,38,58,1.5263,Serie A,2011-2012
+Roma,7,38,56,1.4737,Serie A,2011-2012
+Parma,8,38,56,1.4737,Serie A,2011-2012
+Bologna,9,38,51,1.3421,Serie A,2011-2012
+Chievo Verona,10,38,49,1.2895,Serie A,2011-2012
+Catania,11,38,48,1.2632,Serie A,2011-2012
+Atalanta,12,38,46,1.2105,Serie A,2011-2012
+Fiorentina,13,38,46,1.2105,Serie A,2011-2012
+Siena,14,38,44,1.1579,Serie A,2011-2012
+Cagliari,15,38,43,1.1316,Serie A,2011-2012
+Palermo,16,38,43,1.1316,Serie A,2011-2012
+Genoa,17,38,42,1.1053,Serie A,2011-2012
+Lecce,18,38,36,0.9474,Serie A,2011-2012
+Novara,19,38,32,0.8421,Serie A,2011-2012
+Cesena,20,38,22,0.5789,Serie A,2011-2012
+Borussia Dortmund,1,34,81,2.3824,Bundesliga,2011-2012
+Bayern München,2,34,73,2.1471,Bundesliga,2011-2012
+Schalke 04,3,34,64,1.8824,Bundesliga,2011-2012
+Borussia Mönchengladbach,4,34,60,1.7647,Bundesliga,2011-2012
+Bayer Leverkusen,5,34,54,1.5882,Bundesliga,2011-2012
+VfB Stuttgart,6,34,53,1.5588,Bundesliga,2011-2012
+Hannover 96,7,34,48,1.4118,Bundesliga,2011-2012
+Wolfsburg,8,34,44,1.2941,Bundesliga,2011-2012
+Werder Bremen,9,34,42,1.2353,Bundesliga,2011-2012
+1. FC Nürnberg,10,34,42,1.2353,Bundesliga,2011-2012
+Hoffenheim,11,34,41,1.2059,Bundesliga,2011-2012
+Freiburg,12,34,40,1.1765,Bundesliga,2011-2012
+Mainz 05,13,34,39,1.1471,Bundesliga,2011-2012
+Augsburg,14,34,38,1.1176,Bundesliga,2011-2012
+Hamburger SV,15,34,36,1.0588,Bundesliga,2011-2012
+Hertha BSC,16,34,31,0.9118,Bundesliga,2011-2012
+1. FC Köln,17,34,30,0.8824,Bundesliga,2011-2012
+Kaiserslautern,18,34,23,0.6765,Bundesliga,2011-2012
+Montpellier,1,38,82,2.1579,Ligue 1,2011-2012
+Paris Saint-Germain,2,38,79,2.0789,Ligue 1,2011-2012
+Lille,3,38,74,1.9474,Ligue 1,2011-2012
+Lyon,4,38,64,1.6842,Ligue 1,2011-2012
+Bordeaux,5,38,61,1.6053,Ligue 1,2011-2012
+Rennes,6,38,60,1.5789,Ligue 1,2011-2012
+Saint-Étienne,7,38,57,1.5,Ligue 1,2011-2012
+Toulouse,8,38,56,1.4737,Ligue 1,2011-2012
+Thonon Évian Grand Geneve,9,38,50,1.3158,Ligue 1,2011-2012
+Marseille,10,38,48,1.2632,Ligue 1,2011-2012
+Nancy,11,38,45,1.1842,Ligue 1,2011-2012
+Valenciennes,12,38,43,1.1316,Ligue 1,2011-2012
+Nice,13,38,42,1.1053,Ligue 1,2011-2012
+Sochaux,14,38,42,1.1053,Ligue 1,2011-2012
+Brest,15,38,41,1.0789,Ligue 1,2011-2012
+AC Ajaccio,16,38,41,1.0789,Ligue 1,2011-2012
+Lorient,17,38,39,1.0263,Ligue 1,2011-2012
+Caen,18,38,38,1.0,Ligue 1,2011-2012
+Dijon,19,38,36,0.9474,Ligue 1,2011-2012
+Auxerre,20,38,34,0.8947,Ligue 1,2011-2012
