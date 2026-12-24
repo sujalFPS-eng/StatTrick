@@ -48,7 +48,7 @@ export default function Compare() {
             <button type="button" className="icon-btn" aria-label={`Remove ${names[i]}`} onClick={() => setPlayers(players.filter((_, k) => k !== i))}>✕</button>
             <h2 className={names.length > 2 ? "tight" : ""}><Link to={`/player/${enc(names[i])}`}>{names[i]}</Link></h2>
             <div className="muted">{sOf(p, "squad")} · {posName(p.pos_clean)}, {ageOf(p.age_clean)}</div>
-            <div className="vs-price"><b>{eur(p.actual_value_m)}</b> <span className="muted">market price{p.priced_at && `, from their time at ${p.priced_at}`}</span></div>
+            <div className="vs-price">{p.actual_value_m != null && <b>{eur(p.actual_value_m)}</b>} <span className="muted">{p.actual_value_m != null ? "market price" : "No market price yet"}{p.priced_at && `, from their time at ${p.priced_at}`}</span></div>
           </li>
         ))}</ul>}
         {!players.length && <div className="chips">{EXAMPLES.map((e) => <Link key={e[0]} className="btn ghost" to={link(e)}>{e.map(surname).join(" v ")}</Link>)}</div>}

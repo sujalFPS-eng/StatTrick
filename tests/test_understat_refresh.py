@@ -45,9 +45,10 @@ def test_stale_row_takes_understat_totals_and_keeps_other_rates(tmp_path):
     assert out["tkl"] / 720 == pytest.approx(5 / 450)
 
 
-def test_up_to_date_row_is_left_alone(tmp_path):
+@pytest.mark.parametrize("theirs", [700, 690])
+def test_up_to_date_row_is_left_alone(tmp_path, theirs):
     df = frame([fbref_row("Bukayo Saka", 2001, "Arsenal", CUR, 700, gls=3, sh=15)])
-    files = understat_file(tmp_path, [["Bukayo Saka", "Arsenal", 720, 4, 2, 18, 3.1, 1.9, "EPL"]])
+    files = understat_file(tmp_path, [["Bukayo Saka", "Arsenal", theirs, 4, 2, 18, 3.1, 1.9, "EPL"]])
     out = refresh_from_understat(df, files).iloc[0]
     assert out["min"] == 700 and out["gls"] == 3 and out["min_src"] == "fbref"
 

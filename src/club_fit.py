@@ -89,7 +89,12 @@ class ClubFit:
         push, n = f * self.w, max(len(f), 1)
         pct = lambda s: (100 * (s.rank() - 0.5) / n).clip(1, 99)                               # noqa: E731
         return pd.DataFrame({"score": pct(push.sum(axis=1)), "style": pct(push[PARTS["style"]].sum(axis=1)),
-                             "level": pct(push[PARTS["level"]].sum(axis=1)), **{c: f[c] for c in ("price_gap", "league", "been_there", "compatriots")}})
+                             "level": pct(push[PARTS["level"]].sum(axis=1)), **{c: f[c] for c in ("price_gap", "league", "been_there", "compatriots")},
+                             "priced": bool(np.isfinite(self.price[i]))})
+
+    def played_in(self, i: int, league: str) -> bool:
+        """Has player i been at a club that is in this league now?"""
+        return any(self.league[self.squads[c][0]] == league for c in self.past[i] if c in self.squads)
 
 
 def tier(score: float) -> str:
@@ -97,14 +102,14 @@ def tier(score: float) -> str:
             "Could work" if score >= 40 else "Unlikely fit")
 
 
-def reasons(row: pd.Series, club: str, group: str, league: str) -> list[str]:
+def reasons(row: pd.Series, club: str, group: str, league: str, knows_league: bool = False) -> list[str]:
     """The parts in plain words."""
     who = UNIT_PLAYERS.get(group, "players")
     style = "Plays a lot like" if row["style"] >= 70 else "Plays differently from" if row["style"] < 30 else "Plays a bit like"
     price = ("Costs more than most of" if row["price_gap"] > 0.5 else
              "Costs less than most of" if row["price_gap"] < -0.5 else "Costs about as much as")
     the_league = f"the {league}" if league in ("Premier League", "Bundesliga") else league
-    return [f"{style} {club}'s {who}", f"{price} them",
-            f"Already plays in {the_league}" if row["league"] else f"Would be new to {the_league}",
+    return [f"{style} {club}'s {who}", *([f"{price} them"] if row.get("priced", True) else []),
+            f"Already plays in {the_league}" if row["league"] else f"Has played in {the_league} before" if knows_league else f"Would be new to {the_league}",
             *(["Has played there before"] if row.get("been_there") else []),
             *(["Would join several players from the same country"] if row.get("compatriots", 0) >= 0.15 else [])]

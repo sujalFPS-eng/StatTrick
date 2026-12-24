@@ -217,7 +217,7 @@ class SystemFitEngine:
         league = self.club_fit.league[self.club_fit.squads[club][0]]
         return {**out, "fit_score": round(float(row["score"]), 1), "tier": tier(row["score"]),
                 "archetype": s.iloc[0].get("tactical_archetype", "Unknown") if len(s) else "No profile",
-                "reasons": reasons(row, club, group, league)}
+                "reasons": reasons(row, club, group, league, self.club_fit.played_in(int(p.index[0]), league))}
 
 
 if __name__ == "__main__":

@@ -33,7 +33,7 @@ export interface Profile {
   forecast_value_m: Num; forecast_change_pct: Num; forecast_low_m: Num; forecast_high_m: Num;
   forecast_base_value_m: Num; forecast_base_date: string | null; forecast_for?: string | null;
   /** The club the price was set at, for a player who has moved since; null for everyone else. Compare, club, gap, screener and replace rows carry it too. */
-  priced_at?: string | null;
+  priced_at?: string | null; left_club?: string | null;
 }
 export type Why = Record<"base" | "age" | "output" | "experience" | "league" | "position" | "coverage", number>;
 export interface PlayerDetail {
@@ -78,7 +78,7 @@ export interface Team {
   club: string;
   thin?: boolean;
   summary: { players: number; players_in_db: number; market_value_m: number; performance_value_m: number; median_age: Num;
-    contracts_ending_within_year: number; contracts_unknown: number; above_band: number; below_band: number };
+    contracts_ending_within_year: number; contracts_unknown: number; above_band: number; below_band: number; unpriced?: number };
   rows: Row[];
 }
 
