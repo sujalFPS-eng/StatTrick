@@ -37,6 +37,20 @@ Newer stats (Dec 2026):
     2025-26 season among 1,170 went from 22% to 29%.
   - Keepers are compared with keepers only, on what keepers do (KEEPER_COLS) and on a keeper's scale. Their shots and
     goals are all 0.00, which used to make every two of them "alike in shots".
+
+How teams play, and a learned distance (25 Dec 2026):
+  - New stats from FotMob: passes and how many arrive, long passes, balls won back, fouls.
+  - A player's numbers are partly his team's: in a side that has the ball, everyone passes more and clears less. How much,
+    is measured per position and stat on past seasons (src/team_style.py), and 30% of it is taken out. Over three
+    seasons that found a few more of the players who changed clubs (45.1% against 44.3%) and a few less overall (56.2% against
+    56.5%): close to no difference. More than 30% hurt, as much of a team's style is the players themselves.
+  - Which stats count, how they overlap, and what matters in each position are learned (src/train_similarity.py) from
+    1,700 players a season: a player's profile should lie closest to his own next season. Learned on 2023-24 to 2025-26,
+    checked once on 2026-27: his own season is in the first ten for 58% (36% before), for those who changed clubs 54% (30%).
+  - The score reads: 100% the same numbers, 0% no closer to him than the middle player of his position. In between it is the
+    share of that (squared) difference that is gone.
+  - Another position counts as a difference too (_job), so a full-back who plays high gets full-backs first. The test
+    above leaves that out: there it would give the answer away.
 """
 from __future__ import annotations
 
@@ -49,7 +63,8 @@ import numpy as np
 import pandas as pd
 
 # Place your new imports DOWN HERE, after the future annotations and standard library imports
-from src.common import DATA_DIR, POS_GROUP
+from src.common import DATA_DIR, POS_GROUP, read_json
+from src.team_style import TS_COLS
 
 # Per-position feature emphasis. Any per90 column not listed gets WEIGHT_DEFAULT.
 # Keys are matched by substring against the column name so both 'xg_per90' and any
@@ -66,7 +81,26 @@ POSITION_WEIGHTS: dict[str, dict[str, float]] = {
 }
 WEIGHT_DEFAULT = 0.7
 # Style stats the app doesn't list elsewhere: "_p90" columns written by src/valuation_model.py
-STYLE_COLS = ["npxg_p90", "kp_p90", "xgc_p90", "xgb_p90", "fm_drb_p90", "fm_poss_p90"]
+STYLE_COLS = ["npxg_p90", "kp_p90", "xgc_p90", "xgb_p90", "fm_drb_p90", "fm_poss_p90",
+              "fm_pass_p90", "fm_pass_pct", "fm_long_p90", "fm_long_share", "fm_rec_p90", "fm_foul_p90"]
+# The ones the app shows, and the name it knows them by
+SHOWN = {"fm_drb_p90": "drb_per90", "fm_poss_p90": "press_per90", "fm_pass_p90": "pass_per90", "fm_long_p90": "long_per90",
+         "fm_rec_p90": "rec_per90"}
+# What each position is about: only these explain why two players are alike
+KEY_STATS = {
+    "GK": ["saves_per90", "psxg_net_per90", "clr_per90"],
+    "CB": ["clr_per90", "blk_per90", "int_per90", "tkl_per90", "fm_pass_p90", "fm_long_p90", "fm_rec_p90"],
+    "FULLBACK": ["tkl_per90", "int_per90", "xag_per90", "fm_drb_p90", "fm_pass_p90", "clr_per90", "fm_rec_p90"],
+    "CDM": ["tkl_per90", "int_per90", "fm_rec_p90", "fm_pass_p90", "fm_long_p90", "blk_per90", "xag_per90"],
+    "CM": ["fm_pass_p90", "tkl_per90", "fm_rec_p90", "xag_per90", "int_per90", "fm_drb_p90", "xg_per90"],
+    "CAM": ["xag_per90", "ast_per90", "sh_per90", "xg_per90", "fm_drb_p90", "fm_pass_p90", "fm_poss_p90"],
+    "WINGER": ["fm_drb_p90", "xag_per90", "xg_per90", "sh_per90", "fm_poss_p90", "ast_per90", "gls_per90"],
+    "ST": ["gls_per90", "xg_per90", "sh_per90", "sot_per90", "xag_per90", "fm_drb_p90", "fm_poss_p90"],
+}
+MODEL_FILE = "similarity_model.json"             # written by src/train_similarity.py
+NEAR_JOB, OTHER_JOB = 1.15, 1.9                  # squared difference: a position next door, and one with another job
+NEAR_POSITIONS = {"CB": ("CDM",), "FULLBACK": (), "CDM": ("CM", "CB"), "CM": ("CDM", "CAM"), "CAM": ("CM", "WINGER", "ST"),
+                  "WINGER": ("CAM", "ST"), "ST": ("WINGER", "CAM")}
 # Nobody publishes these after 2024-25
 DEAD_STATS = ("prgc", "prgp", "aer_won")
 # How much each stat tells one player from another, on top of the position weights; 1 where not listed. Found by
@@ -94,7 +128,7 @@ STABILITY_TOP = 10       # stability = share of resamples in which a clone stays
 # evidence is the recency-weighted 90s times adv_minutes_share, not the whole career.
 EVENT_FEED_STATS = {"prgc", "prgp", "tkl", "int", "clr", "blk", "aer_won", "psxg_net"}
 # Not counts, so Poisson noise does not apply and k cannot be estimated from the data.
-NON_COUNT_STATS = {"psxg_net", "min_per_app"}
+NON_COUNT_STATS = {"psxg_net", "min_per_app", "fm_pass_pct", "fm_long_share"}
 K_FALLBACK_90S = 10.0             # prior strength in 90s when k cannot be estimated (= 900 minutes)
 K_BOUNDS_90S = (1.0, 60.0)
 
@@ -164,11 +198,52 @@ def _weight_vector(pos: str, feature_cols: list[str], emphasis: float = POSITION
     return w
 
 
+class LearnedDistance:
+    """What src/train_similarity.py found. cols: the stats; mix: how they combine; weight: position -> what each combination
+    counts for; team: position group -> stat -> what a team's style (TS_COLS) adds to it; share: how much of that is taken out."""
+
+    def __init__(self, spec: dict):
+        self.cols, self.share = list(spec["cols"]), float(spec["share"])
+        self.mix = np.asarray(spec["mix"], dtype=float)
+        self.weight = {p: np.asarray(w, dtype=float) for p, w in spec["weight"].items()}
+        self.team = {g: {c: np.asarray(b, dtype=float) for c, b in by.items()} for g, by in spec["team"].items()}
+        self.even = np.mean(list(self.weight.values()), axis=0)              # for a player without a position
+
+    @classmethod
+    def load(cls, path: Path | None = None) -> "LearnedDistance | None":
+        spec = read_json(path or DATA_DIR / MODEL_FILE, default=None)
+        return cls(spec) if spec else None
+
+    def of(self, pos: str) -> np.ndarray:
+        return self.weight.get(str(pos).upper(), self.even)
+
+    def importance(self, pos: str) -> np.ndarray:
+        """How much each stat counts for a position, 1 on average."""
+        w = (self.mix ** 2) @ self.of(pos)
+        return w / w.mean()
+
+    def without_team(self, raw: pd.DataFrame, df: pd.DataFrame, share: float | None = None) -> pd.DataFrame:
+        """The stats with a share of what the player's teams add to them taken out."""
+        share = self.share if share is None else share
+        if not set(TS_COLS) <= set(df.columns):
+            return raw
+        style = df[TS_COLS].apply(pd.to_numeric, errors="coerce").fillna(0.0).to_numpy()
+        group, out = df["pos_clean"].astype(str).str.upper().map(POS_GROUP).fillna("MID").to_numpy(), raw.copy()
+        for g, by in self.team.items():
+            here = group == g
+            for c, b in by.items():
+                if c in out.columns and here.any():
+                    out.loc[here, c] = out.loc[here, c] - share * (style[here] @ b)
+        return out
+
+
 class PlayerSimilarityEngine:
     def __init__(self, data_path=None, df: pd.DataFrame | None = None, shrink: bool = True,
                  blend: float = MAGNITUDE_BLEND, emphasis: float = POSITION_EMPHASIS,
                  role_weight: float = ROLE_WEIGHT, stat_weights: dict | None = None,
-                 skip: tuple = DEAD_STATS):
+                 skip: tuple = DEAD_STATS, learned: LearnedDistance | None | bool = True):
+        """learned: the distance to use, True for the one in data/. Without it, or when the table lacks its stats (built before
+        they existed), the hand-tuned weights below do the job."""
         self.stat_weights = STAT_WEIGHTS if stat_weights is None else stat_weights
         self.blend, self.emphasis, self.role_weight = blend, emphasis, role_weight
         if df is None:
@@ -181,7 +256,14 @@ class PlayerSimilarityEngine:
         self.feature_cols = ([c for c in self.df.columns if c.endswith("per90") and c.replace("_per90", "") not in skip]
                              + [c for c in STYLE_COLS if c in self.df.columns]
                              + [c for c in ROLE_COLS if c in self.df.columns])
+        learned = LearnedDistance.load() if learned is True else learned or None
+        self.learned = learned if learned and "pos_clean" in self.df.columns and set(learned.cols) <= set(self.feature_cols) else None
+        if self.learned:
+            self.feature_cols = self.learned.cols
+        elif learned is not None:
+            self.feature_cols = [c for c in self.feature_cols if c not in STYLE_COLS[6:]]      # the old weights never saw them
         self.raw = self.df[self.feature_cols].apply(pd.to_numeric, errors="coerce")
+        own = self.learned.without_team(self.raw, self.df) if self.learned else self.raw
         self.observed = self.raw.notna().to_numpy()                       # True = real data, not imputed
         pos = self.df["pos_clean"] if "pos_clean" in self.df.columns else pd.Series("", index=self.df.index)
         pos = pos.fillna("").astype(str)
@@ -198,10 +280,10 @@ class PlayerSimilarityEngine:
                                  for c in self.feature_cols})
 
         if shrink and has_minutes:
-            self.rates, rel, self.prior_strength = shrink_rates(self.raw, self.n90, pos)
+            self.rates, rel, self.prior_strength = shrink_rates(own, self.n90, pos)
             self.reliability = rel.fillna(0.0).to_numpy()
         else:                                             # no minutes to judge sample size by
-            self.rates, self.prior_strength = self.raw, {}
+            self.rates, self.prior_strength = own, {}
             self.reliability = self.observed.astype(float)
 
         # Impute by POSITION-GROUP median (falls back to global median for tiny/empty groups),
@@ -219,6 +301,7 @@ class PlayerSimilarityEngine:
         # resampling noise for the stability score, in z units: a stat known from few minutes (low
         # reliability) or not recorded at all can move by up to a full standard deviation
         self.noise_sd = np.sqrt(1.0 - np.clip(self.reliability, 0.0, 1.0)).astype("float32")
+        self._apart: dict[int, float] = {}
         self._name_to_row = {name: i for i, name in enumerate(self.df["player"])}
 
     # -- internals -----------------------------------------------------------------
@@ -227,12 +310,17 @@ class PlayerSimilarityEngine:
 
     def _weights(self, i: int) -> np.ndarray:
         pos = self.df.at[i, "pos_clean"] if "pos_clean" in self.df.columns else ""
+        if self.learned:
+            return self.learned.importance(pos)
         own = np.array([self.stat_weights.get(c.replace("_per90", ""), 1.0) for c in self.feature_cols])
         w = own * _weight_vector(pos, self.feature_cols, self.emphasis, self.role_weight)
         return np.where([c in KEEPER_COLS for c in self.feature_cols], w, 0.0) if self.keeper[i] else w
 
     def _similarity(self, Z: np.ndarray, i: int, w: np.ndarray) -> np.ndarray:
-        """Blend of profile shape (cosine) and level (distance) of row i against every row of Z."""
+        """Row i against every row of Z: the learned distance, or a blend of profile shape (cosine) and level (distance)."""
+        if self.learned:
+            pos = str(self.df.at[i, "pos_clean"]).upper()
+            return 1.0 - (self._distance(Z @ self.learned.mix, i, pos) / self._usual_distance(i, pos)) ** 2
         sw = np.sqrt(w)
         zi = Z[i] * sw
         Zw = Z * sw
@@ -243,6 +331,24 @@ class PlayerSimilarityEngine:
         dist = np.linalg.norm(Zw - zi, axis=1)
         dist_sim = 1.0 / (1.0 + dist / max(np.sqrt(w.sum()), 1e-6))     # in (0, 1], scale-free
         return (1 - self.blend) * ((cosine + 1) / 2) + self.blend * dist_sim
+
+    def _distance(self, mixed: np.ndarray, i, pos: str) -> np.ndarray:
+        return np.sqrt(((mixed - mixed[i]) ** 2 @ self.learned.of(pos)).clip(min=0))
+
+    def _usual_distance(self, i: int, pos: str) -> float:
+        """How far this player is from the middle player of his position: the 0% of the score. Measured from him, as a star
+        is far from everybody and his closest match would read 0% on a scale made for average players."""
+        if i not in self._apart:
+            at = np.flatnonzero((self.df["pos_clean"].astype(str).str.upper() == pos).to_numpy())
+            at = at if len(at) >= 10 else np.flatnonzero(self.keeper == self.keeper[i])
+            d = self._distance(self.Z @ self.learned.mix, i, pos)[at[at != i]]
+            self._apart[i] = max(float(np.median(d)), 1e-6) if len(d) else 1.0
+        return self._apart[i]
+
+    def _job(self, i: int) -> np.ndarray:
+        """What to multiply the difference by for another position: the stats don't show where on the pitch they were made."""
+        mine, theirs = str(self.df.at[i, "pos_clean"]).upper(), self.df["pos_clean"].astype(str).str.upper()
+        return np.where(theirs == mine, 1.0, np.where(theirs.isin(NEAR_POSITIONS.get(mine, ())), NEAR_JOB, OTHER_JOB))
 
     def _scored(self, i: int) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
         """Position-weighted similarity of row i against every other row, plus per pair:
@@ -285,17 +391,19 @@ class PlayerSimilarityEngine:
         w = self._weights(i)
         both = self.observed[i] & self.observed[j]
         gap = np.abs(self.Z[i] - self.Z[j])
-        hidden = set(STYLE_COLS)
+        hidden = set(STYLE_COLS) - set(SHOWN)
+        about = KEY_STATS.get(str(self.df.at[i, "pos_clean"]).upper()) if self.learned else None
         if str(self.df.at[i, "pos_clean"]) != "GK":                      # two wingers with no saves say nothing
             hidden |= {"saves_per90", "psxg_net_per90"}
         rows = [(k, gap[k], w[k]) for k in range(len(self.feature_cols))
-                if both[k] and w[k] > 0 and self.feature_cols[k] not in hidden]
+                if both[k] and w[k] > 0 and self.feature_cols[k] not in hidden and (about is None or self.feature_cols[k] in about)]
         if not rows:
             return {"alike": [], "differ": []}
-        val = lambda k: (self.feature_cols[k], float(self.raw.iat[i, k]), float(self.raw.iat[j, k]))   # noqa: E731
+        name = lambda k: SHOWN.get(self.feature_cols[k], self.feature_cols[k])                              # noqa: E731
+        val = lambda k: (name(k), float(self.raw.iat[i, k]), float(self.raw.iat[j, k]))   # noqa: E731
         # alike: closest among the stats that matter most for this position. A keeper has so few that the three
         # would always be the same three, so his must be close as well.
-        key = [r for r in rows if r[1] < 0.5] if self.keeper[i] else [r for r in rows if r[2] >= 1.0]
+        key = [r for r in rows if r[1] < 0.5] if self.keeper[i] or about else [r for r in rows if r[2] >= 1.0]
         key = key or sorted(rows, key=lambda r: r[1])[:1 if self.keeper[i] else None]
         alike = [val(k) for k, _, _ in sorted(key, key=lambda r: r[1])[:n]]
         differ = [val(k) for k, g, _ in sorted(rows, key=lambda r: -r[1] * r[2])[:n] if g >= 0.5]
@@ -314,11 +422,13 @@ class PlayerSimilarityEngine:
         mask = self.keeper == self.keeper[i]
         if same_position and "pos_clean" in self.df.columns:
             mask &= (self.df["pos_clean"] == self.df.at[i, "pos_clean"]).to_numpy()
+        if self.learned:
+            score = 1.0 - (1.0 - score) * self._job(i)
         order = np.argsort(-np.where(mask, score, -np.inf), kind="stable")[:min(top_n, max(int(mask.sum()) - 1, 0))]
 
         cols = [c for c in ["player", "squad", "pos_clean", "age_clean"] if c in self.df.columns]
         out = self.df.loc[order, cols].copy()
-        out["Similarity Score"] = [f"{score[j] * 100:.1f}%" for j in order]
+        out["Similarity Score"] = [f"{max(score[j], 0) * 100:.1f}%" for j in order]
         out["Confidence"] = [f"{confidence[j] * 100:.0f}%" for j in order]
         out["Data Coverage"] = [f"{coverage[j] * 100:.0f}%" for j in order]
         if with_stability:

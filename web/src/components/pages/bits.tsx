@@ -65,12 +65,14 @@ export function score(rows: ButterflyRow[]) {
   return { left: both.filter((r) => r.l! > r.r!).length, right: both.filter((r) => r.r! > r.l!).length, of: both.length };
 }
 
-export const GK_STATS = ["saves_per90", "psxg_net_per90", "prgp_per90", "clr_per90", "aer_won_per90"];
+export const GK_STATS = ["saves_per90", "psxg_net_per90", "clr_per90", "pass_per90", "long_per90"];
 export const pizzaSlices = (d: PlayerDetail): PizzaSlice[] => {
   const pos = d.profile.pos_clean, gk = pos === "GK";
   return d.stats.filter((s) => (gk ? GK_STATS.includes(s.stat) : STAT_GROUP[s.stat] && STAT_GROUP[s.stat] !== "Shot-stopping"))
     .map((s) => ({ stat: s.stat, label: short(s.stat), group: statGroup(s.stat, pos), pct: s.percentile, value: s.value }));
 };
+/** What can be called a weak spot: the stats the position is about, unless the team explains the low number. */
+export const weakSpots = (d: PlayerDetail) => new Set(d.stats.filter((s) => s.key !== false && !s.team).map((s) => s.stat));
 
 export function SaveButton({ player, className = "btn-sm" }: { player: string; className?: string }) {
   const sl = useShortlist(), on = sl.has(player);
@@ -118,7 +120,7 @@ export const READ = "Every number is a score out of 100: how many of 100 players
 
 /** Stats as they read in a sentence. */
 export const NOUN: Record<string, string> = {
-  gls_per90: "goals", ast_per90: "assists", xg_per90: "expected goals", xag_per90: "expected assists", sh_per90: "shots", sot_per90: "shots on target", prgc_per90: "forward runs", prgp_per90: "forward passes",
+  gls_per90: "goals", ast_per90: "assists", xg_per90: "expected goals", xag_per90: "expected assists", sh_per90: "shots", sot_per90: "shots on target", prgc_per90: "forward runs", prgp_per90: "forward passes", pass_per90: "passes completed", long_per90: "long passes", drb_per90: "dribbles", rec_per90: "balls won back", press_per90: "balls won high up",
   tkl_per90: "tackles", int_per90: "interceptions", clr_per90: "clearances", blk_per90: "shots blocked", aer_won_per90: "headers won", saves_per90: "saves", psxg_net_per90: "goals prevented",
 };
 

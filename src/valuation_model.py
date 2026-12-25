@@ -38,9 +38,11 @@ from src.common import (
 )
 from src.common import FORECASTS_ON, PROFILE_SEASONS, infer_live_season_start, read_json, season_label
 from src.identity import SUB_POSITION_GROUP, link_fotmob_ids, load_bios
-from src.similarity_engine import STYLE_COLS
+from src.positions import settle_pairs
+from src.similarity_engine import SHOWN, STYLE_COLS
 from src.market_forecast import build_market_forecast
 from src.price_net import PriceModel
+from src.team_style import TS_COLS, attach as attach_team_style
 
 MIN_CAREER_MINUTES = 1500      # deduplicated minutes across all seasons
 NEWCOMER_MINUTES = 450         # enough for a player seen this season: below it the price model is close to guessing
@@ -72,10 +74,13 @@ FILL_RATES = {"xg": "xG", "xag": "xA", "sot": "shots_on_target", "tkl": "tackles
 UNDERSTAT_EXTRA = {"npxg_p90": "npxG", "kp_p90": "key_passes", "xgc_p90": "xGChain", "xgb_p90": "xGBuildup"}
 FOTMOB_EXTRA = {"fm_kp_p90": "key_passes", "fm_bcc_p90": "big_chances_created", "fm_drb_p90": "dribbles_won",
                 "fm_poss_p90": "poss_won_final_third", "fm_cs_p90": "clean_sheets"}
-EXTRA_COLS = [*UNDERSTAT_EXTRA, *FOTMOB_EXTRA, "fm_rating"]
+# How a player plays rather than how much he produces: for similar players and club fit, the price model doesn't see them
+FOTMOB_STYLE = {"fm_pass_p90": "passes", "fm_long_p90": "long_passes", "fm_rec_p90": "recoveries", "fm_foul_p90": "fouls"}
+FOTMOB_AS_IS = {"fm_rating": "rating", "fm_pass_pct": "pass_success"}               # not counts
+EXTRA_COLS = [*UNDERSTAT_EXTRA, *FOTMOB_EXTRA, *FOTMOB_STYLE, *FOTMOB_AS_IS, "fm_long_share"]
 # FotMob columns that leave out players below its minutes cutoff (see _load_understat)
 CUTOFF_STATS = {"shots", "shots_on_target", "tackles", "interceptions", "clearances", "blocks", "saves", "goals_prevented",
-                "key_passes", "big_chances_created", "dribbles_won", "poss_won_final_third"}
+                "key_passes", "big_chances_created", "dribbles_won", "poss_won_final_third", *FOTMOB_STYLE.values()}
 
 # ---------------------------------------------------------------------------- sources
 # Column maps are applied AFTER lower-casing + stripping. One explicit map per source.
@@ -470,7 +475,7 @@ def attach_understat(df: pd.DataFrame, files: list[Path] | None = None) -> pd.Da
         idx = df.index[df["season"] == season]
         pending = _match_understat(df, idx, u, lambda ut, mins: abs(ut - mins) <= max(120, 0.2 * mins))
         matched = 0
-        extra = FOTMOB_EXTRA if path.stem.startswith("fotmob") else UNDERSTAT_EXTRA
+        extra = {**FOTMOB_EXTRA, **FOTMOB_STYLE} if path.stem.startswith("fotmob") else UNDERSTAT_EXTRA
         for rows, hit in pending:
             if hit is None:
                 continue
@@ -478,8 +483,9 @@ def attach_understat(df: pd.DataFrame, files: list[Path] | None = None) -> pd.Da
             for col, ucol in extra.items():
                 if ucol in u.columns:
                     df.loc[rows, col] = u.at[hit, ucol] / u.at[hit, "time"] * 90
-            if "rating" in u.columns:
-                df.loc[rows, "fm_rating"] = u.at[hit, "rating"]
+            for col, ucol in FOTMOB_AS_IS.items():
+                if ucol in u.columns:
+                    df.loc[rows, col] = u.at[hit, ucol]
             if "fotmob_id" in u.columns and pd.notna(u.at[hit, "fotmob_id"]):
                 df.loc[rows, "fotmob_id"] = df.loc[rows, "fotmob_id"].fillna(u.at[hit, "fotmob_id"])
             for col, ucol in FILL_RATES.items():
@@ -550,10 +556,11 @@ def add_past_seasons(df: pd.DataFrame, bios: pd.DataFrame | None = None) -> pd.D
         for col, ucol in UNDERSTAT_TOTALS.items():
             if ucol in u.columns:
                 new[col] = u[ucol].astype(float)
-        for col, ucol in FOTMOB_EXTRA.items():
+        for col, ucol in {**FOTMOB_EXTRA, **FOTMOB_STYLE}.items():
             if ucol in u.columns:
                 new[col] = u[ucol] / u["time"] * 90
-        new["fm_rating"] = u["rating"] if "rating" in u.columns else np.nan
+        for col, ucol in FOTMOB_AS_IS.items():
+            new[col] = u[ucol] if ucol in u.columns else np.nan
         rows.append(new)
         print(f"  + {season}: {len(new):,} past player-seasons from FotMob")
     past = pd.concat(rows, ignore_index=True)
@@ -601,7 +608,9 @@ def build_player_seasons() -> pd.DataFrame:
     for s in RAW_STATS:
         df[f"{s}_per90"] = df[s] / m90            # NaN stays NaN
     df["season_start"] = df["season"].map(season_start)
-    return df
+    passes = df["fm_pass_p90"].where(df["fm_pass_p90"] >= 5)
+    df["fm_long_share"] = (df["fm_long_p90"] / passes).clip(upper=1.0)
+    return attach_team_style(df)
 
 
 # ---------------------------------------------------------------------------- aggregate
@@ -619,7 +628,7 @@ def aggregate_players(ps: pd.DataFrame, now: int | None = None) -> pd.DataFrame:
     ps["_eff_min"] = ps["w90"] * 90.0
     agg = {"min": ("min", "sum"), "eff_min": ("_eff_min", "sum"), "n_seasons": ("season", "nunique"),
            "last_season_start": ("season_start", "max")}
-    for c in PER90_COLS + [c for c in STYLE_COLS if c in ps.columns]:
+    for c in PER90_COLS + [c for c in (*STYLE_COLS, *TS_COLS) if c in ps.columns]:
         valid = ps[c].notna()
         ps[f"{c}__num"] = np.where(valid, ps[c] * ps["w90"], 0.0)
         ps[f"{c}__den"] = np.where(valid, ps["w90"], 0.0)
@@ -643,7 +652,7 @@ def aggregate_players(ps: pd.DataFrame, now: int | None = None) -> pd.DataFrame:
     agg["_xg_min"] = ("_xg_min", "sum")
 
     out = ps.groupby("pkey").agg(**agg).reset_index()
-    for c in PER90_COLS + [c for c in STYLE_COLS if c in ps.columns]:
+    for c in PER90_COLS + [c for c in (*STYLE_COLS, *TS_COLS) if c in ps.columns]:
         den = out.pop(f"{c}__den")
         num = out.pop(f"{c}__num")
         out[c] = np.where(den > 0, num / den.replace(0, np.nan), np.nan)   # NaN, not 0
@@ -1139,7 +1148,7 @@ def build_valuation_model():
     ps = build_player_seasons()
 
     # ---- timeline export (per-season, NaNs intact, slim schema)
-    tl_cols = ["pkey", "player", "born", "pos", "squad", "league", "season", "min", "age"] + RAW_STATS + PER90_COLS
+    tl_cols = ["pkey", "player", "born", "pos", "squad", "league", "season", "min", "age"] + RAW_STATS + PER90_COLS + list(SHOWN)
     
     # (uploaded once, together with players_master, at the end of the run)
 
@@ -1189,6 +1198,7 @@ def build_valuation_model():
     df["tm_club_mismatch"] = [int(not _club_ok([sq], tc)) for sq, tc in zip(df["squad"], df["tm_club"])]
     df.loc[df["tm_club_mismatch"] == 1, "contract_years_left"] = np.nan
 
+    df["tm_sub_position"] = settle_pairs(df)
     df["pos_clean"] = df.apply(assign_role, axis=1)
     df["pos_source"] = np.where(df["tm_sub_position"].isin(list(TM_ROLE)), "transfermarkt", "heuristic")
     df["raw_pos"] = df["pos_full"]

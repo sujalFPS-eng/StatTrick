@@ -18,6 +18,8 @@ import time
 import numpy as np
 import pandas as pd
 
+from src import team_style
+from src.similarity_engine import SHOWN
 from src.common import DATA_DIR, FORECASTS_ON, PROFILE_SEASONS, SURE_MATCHES, bare_club, canon_club, canon_label, name_key, read_json
 
 log = logging.getLogger("stattrick.api")
@@ -27,6 +29,7 @@ STAMP_CHECK = 5 * 60            # how often to ask Neon whether a pipeline run h
 
 # Stats from the event feed, which covers only some seasons (aerials and goals prevented: 2024-25 alone).
 DETAILED_STATS = [f"{s}_per90" for s in ("prgc", "prgp", "tkl", "int", "clr", "blk", "aer_won", "psxg_net")]
+DEFENDING = ["tkl_per90", "int_per90", "clr_per90", "blk_per90"]
 DETAIL_MIN = 450               # five full games: one clearance in a minute on the pitch is 90 per 90
 MAX_GOALS_PREVENTED = 0.6      # per 90; a real season rarely passes 0.4, so anything beyond is a data error
 
@@ -131,6 +134,15 @@ def settle_clubs(df: pd.DataFrame) -> pd.DataFrame:
         df.at[i, "tm_club_mismatch"] = 0
         if "past_clubs" in df.columns:
             df.at[i, "past_clubs"] = "|".join(dict.fromkeys(c for c in (*past, old) if c != new))
+    return df
+
+
+def with_shown_stats(df: pd.DataFrame) -> pd.DataFrame:
+    """The playing-style stats under the names the app shows. The engines read the raw table, so they don't count them twice."""
+    df = df.copy()
+    for raw, name in SHOWN.items():
+        if raw in df.columns:
+            df[name] = pd.to_numeric(df[raw], errors="coerce")
     return df
 
 
@@ -263,7 +275,8 @@ class DataStore:
                  race_history: pd.DataFrame | None = None):
         timeline = timeline if timeline is not None else pd.DataFrame()
         values = value_history if value_history is not None else pd.DataFrame(columns=["pkey", "date", "value_m"])
-        merged, self.timeline, self.value_history, self.merged_names = merge_twins(settle_clubs(clean_players(players_raw)), timeline, values)
+        merged, self.timeline, self.value_history, self.merged_names = merge_twins(
+            with_shown_stats(settle_clubs(clean_players(players_raw))), with_shown_stats(timeline), values)
         self.players = date_forecasts(blank_thin_stats(merged, profile_seasons(self.timeline)))
         self.current_season = (str(self.players["last_season"].max())
                                if "last_season" in self.players.columns and len(self.players) else None)
@@ -275,7 +288,9 @@ class DataStore:
         self.race_backtest = read_json(DATA_DIR / "ballon_dor_backtest.json")
         self.loaded_at = self.checked_at = time.time()
         self.published_at = None          # the pipeline run this store reflects (api/live_data.py)
+        self.fair_defending = self._fair_defending()
         self._units: dict[bool, pd.DataFrame] = {}
+        self._styles: pd.DataFrame | None = None
         self._by_name = {p: i for i, p in enumerate(self.players["player"])}
         self.names = self._known_names()
         self._by_key: dict[str, list[str]] = {}
@@ -292,6 +307,14 @@ class DataStore:
         # changed clubs since the price or the stats, so the two don't belong together: never call these a bargain
         self.players["moved"] = self.players["left_club"].notna() | (
             self.players["tm_club_mismatch"] == 1 if "tm_club_mismatch" in self.players.columns else False)
+
+    def _fair_defending(self) -> pd.DataFrame:
+        """The defending stats with all of what a player's teams add to them taken out (see LearnedDistance), and his minutes."""
+        model, df = getattr(self.sim_engine, "learned", None), self.players
+        cols = [c for c in DEFENDING if c in df.columns]
+        if not model or "pos_clean" not in df.columns or not cols:
+            return pd.DataFrame(index=df.index)
+        return model.without_team(df[cols].astype(float), df, share=1.0).assign(min=df["min"])
 
     def _priced_at(self) -> pd.Series:
         """The club a player had when their price was set, for those who have moved since; None for everyone else,
@@ -396,6 +419,14 @@ class DataStore:
             from src.gap_analysis import unit_profiles
             self._units[active_only] = unit_profiles(self.players[self.players["active_now"].astype(bool)] if active_only else self.players)
         return self._units[active_only]
+
+    def styles(self) -> pd.DataFrame:
+        """How the clubs play this season against each other (src/team_style.py), read once."""
+        if self._styles is None:
+            z = team_style.now(team_style.scores(team_style.load()))
+            z.index = [self._short_club(c) for c in z.index]
+            self._styles = z
+        return self._styles
 
     def recruitable(self, active_only: bool = True) -> set:
         df = self.players

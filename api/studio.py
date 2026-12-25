@@ -32,8 +32,8 @@ TOP_DETAIL_MINUTES = 900       # a leaderboard finds the flukes, so it asks for 
 
 # "All recorded stats", in the order the pizza and butterfly group them. Keepers get their own list:
 # attacking stats are zero for nearly all of them, and a zero would rank as a high percentile.
-OUTFIELD_STATS = ["gls_per90", "xg_per90", "sh_per90", "sot_per90", "ast_per90", "xag_per90", "prgp_per90", "prgc_per90",
-                  "tkl_per90", "int_per90", "blk_per90", "clr_per90", "aer_won_per90"]
+OUTFIELD_STATS = ["gls_per90", "xg_per90", "sh_per90", "sot_per90", "ast_per90", "xag_per90", "pass_per90", "long_per90", "drb_per90",
+                  "press_per90", "rec_per90", "tkl_per90", "int_per90", "blk_per90", "clr_per90"]
 
 # words people type -> column. Longest aliases are tried first ("xg chain" before "xg").
 STAT_ALIASES = {
@@ -43,8 +43,14 @@ STAT_ALIASES = {
     "xag_per90": ["xa", "xag", "expected assists", "chance creation", "chances created", "key passes", "creativity", "creators", "playmaking"],
     "sh_per90": ["shots", "shooting", "shot volume"],
     "sot_per90": ["shots on target", "on target"],
+    # of two columns with the same word the first the table has gets it: tables from before 25 Dec 2026 lack these three
+    "pass_per90": ["passes", "passing", "passers", "passer", "passes completed"],
+    "long_per90": ["long passes", "long balls", "long passers"],
+    "drb_per90": ["dribbles", "dribbling", "dribblers", "dribbler", "take ons"],
     "prgc_per90": ["forward runs", "carries", "progressive carries", "carrying", "dribbles", "dribbling", "dribblers", "dribbler", "ball carrying", "ball carriers"],
     "prgp_per90": ["forward passes", "progressive passes", "passes", "passing", "passers", "passer", "progression"],
+    "rec_per90": ["balls won back", "ball recoveries", "recoveries"],
+    "press_per90": ["balls won high up", "pressing", "possession won"],
     "tkl_per90": ["tackles", "tackling", "tacklers", "tackler"],
     "int_per90": ["interceptions", "interception"],
     "clr_per90": ["clearances", "clearance"],
@@ -93,7 +99,7 @@ STOP |= {w for words in (*CHART_WORDS.values(), *STAT_ALIASES.values()) for phra
 # Asked for often, never recorded here: say so instead of drawing something else in silence.
 MISSING_STATS = ["pass accuracy", "pass completion", "possession",
                  "touches", "highest paid", "best paid", "top paid", "distance covered", "distance", "runs the most", "run the most", "ran the most", "runs most", "covers the most ground", "most ground covered", "kilometres", "kilometers", "top speed", "sprints", "fouls", "offsides", "corners",
-                 "big chances", "penalties", "penalty takers", "penalty", "free kicks", "free kick takers", "free kick", "duels won", "duels", "crosses", "long balls", "motm", "trophies", "wages", "salary",
+                 "big chances", "penalties", "penalty takers", "penalty", "free kicks", "free kick takers", "free kick", "duels won", "duels", "crosses", "motm", "trophies", "wages", "salary",
                  "fastest", "quickest", "how fast", "pace", "speed", "sprint speed", "tallest", "height", "how tall",
                  "match rating", "ratings", "rating", "heatmap", "heat map", "shot map", "nutmegs", "own goals"]
 SAID_AS = {"highest paid": "wages", "best paid": "wages", "top paid": "wages", "salary": "wages", "fastest": "speed", "quickest": "speed", "how fast": "speed",
@@ -159,11 +165,13 @@ POSITION_NAMES = {"GK": "goalkeepers", "CB": "centre-backs", "FULLBACK": "full-b
 SEASON_STATS = lists.TOTALS
 SEASON_OF = {"gls_per90": "goals", "ast_per90": "assists", "xg_per90": "xg", "xag_per90": "xa", "sh_per90": "shots", "sot_per90": "shots_on_target",
              "tkl_per90": "tackles", "int_per90": "interceptions", "clr_per90": "clearances", "blk_per90": "blocks", "saves_per90": "saves",
-             "psxg_net_per90": "goals_prevented"}
+             "psxg_net_per90": "goals_prevented", "pass_per90": "passes", "long_per90": "long_passes", "rec_per90": "recoveries", "press_per90": "high_wins",
+             "drb_per90": "dribbles"}
 # Which positions Understat's letters can stand for ("F M S": forward, midfield, substitute)
 LETTERS = {"GK": {"GK"}, "D": {"CB", "FULLBACK"}, "M": {"CDM", "CM", "CAM", "WINGER"}, "F": {"ST", "WINGER"}}
 STAT_NAMES = {"gls_per90": "goals", "ast_per90": "assists", "xg_per90": "expected goals", "xag_per90": "expected assists", "sh_per90": "shots",
-              "sot_per90": "shots on target", "prgc_per90": "forward runs", "prgp_per90": "forward passes", "tkl_per90": "tackles",
+              "sot_per90": "shots on target", "prgc_per90": "forward runs", "prgp_per90": "forward passes", "pass_per90": "passes completed",
+              "long_per90": "long passes", "drb_per90": "dribbles", "rec_per90": "balls won back", "press_per90": "balls won high up", "tkl_per90": "tackles",
               "int_per90": "interceptions", "clr_per90": "clearances", "blk_per90": "shots blocked", "aer_won_per90": "headers won",
               "saves_per90": "saves", "psxg_net_per90": "goals prevented", "actual_value_m": "market value"}
 TOP_STATS = {**STAT_NAMES, "age_clean": "age", "edge_z": "bargain score"}

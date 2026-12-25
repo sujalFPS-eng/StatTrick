@@ -14,7 +14,7 @@ import { Busy, EmptyState, ErrorBox, Skeleton } from "../components/Status";
 
 const COLS = live(["player", "squad", "pos_clean", "age_clean", "similarity", "fit", "actual_value_m", "predicted_value_m", "edge_z", "forecast_change_pct", "contract_years_left"]);
 /** budget 0 = let the API suggest one; vs = the candidate shown face to face. */
-const START = { club: "", budget: 0, age: 28, same: true, rank: "blend", vs: "" };
+const START = { club: "", budget: 0, age: 28, same: false, rank: "blend", vs: "" };
 const RANKS = [["blend", "Best overall"], ["similarity", "Most alike"], ["edge", "Best value"], ["fit", "Best club fit"]];
 
 export default function Replace() {

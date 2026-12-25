@@ -29,10 +29,12 @@ export default function Team() {
   const d = res.data?.club === club ? res.data : null, s = d?.summary, rows = d?.rows ?? [];
   const open = (p: string) => nav(`/player/${enc(p)}`), path = `/team/${enc(club)}${active ? "" : "?active=0"}`;
   const thin = d ? d.thin ?? rows.length < 11 : false, few = plural(s?.players ?? 0, `${club} player`);
-  const gap = s ? s.market_value_m - s.performance_value_m : 0;
+  // against clubs at the same price level: our estimates run low for expensive players, so alone every big club looks overpriced
+  const level = s?.price_level, gap = level ? -level.difference_m : s ? s.market_value_m - s.performance_value_m : 0;
   const moved = rows.length - settled(rows).length;
   const movedNote = moved > 0 && `${plural(moved, "player")} ${moved === 1 ? "was" : "were"} priced at another club, before joining ${club}.`;
-  const finding = res.error ? undefined : !s ? null : !s.players ? "Nobody here has played this season." : thin ? `We only have ${few}, too few to judge the squad.` : 2 * moved >= rows.length ? `${moved} of the ${rows.length} players were priced at another club, so the squad's price says little yet.` : Math.abs(gap) < 0.05 * s.market_value_m ? "The squad is priced about right: the market price and our estimate nearly agree."
+  const finding = res.error ? undefined : !s ? null : !s.players ? "Nobody here has played this season." : thin ? `We only have ${few}, too few to judge the squad.` : 2 * moved >= rows.length ? `${moved} of the ${rows.length} players were priced at another club, so the squad's price says little yet.` : Math.abs(gap) < 0.05 * s.market_value_m ? level ? `The squad performs about as well as others that cost as much.` : "The squad is priced about right: the market price and our estimate nearly agree."
+    : level ? `Our estimate is ${eur(Math.abs(gap))} ${gap > 0 ? "lower" : "higher"} than usual for a squad at this price.`
     : gap > 0 ? `The market price is ${eur(gap)} more than the squad's performances suggest.` : `The squad's performances are worth ${eur(-gap)} more than the market price.`;
 
   const priced = rows.filter((r) => nOf(r, "actual_value_m") !== null && nOf(r, "predicted_value_m") !== null);
@@ -54,7 +56,7 @@ export default function Team() {
         </>}>
         {s && <HeadStats items={[
           { label: thin ? "Their price together" : "Market price", value: eur(s.market_value_m), note: thin ? `${few} in our data, not the full squad` : `${s.players} of the ${s.players_in_db} in our data` },
-          { label: "Our estimate", value: eur(s.performance_value_m), note: s.market_value_m > 0 ? `${pct((s.performance_value_m / s.market_value_m - 1) * 100)} against the market price` : undefined },
+          { label: "Our estimate", value: eur(s.performance_value_m), note: s.market_value_m > 0 ? `${pct((s.performance_value_m / s.market_value_m - 1) * 100)} against the market price${level ? `, ${pct((level.usual_share - 1) * 100)} is usual for ${level.clubs} clubs that cost about as much` : ""}` : undefined },
           { label: "Typical age", value: s.median_age?.toFixed(1) ?? "—", note: old && `Oldest: ${surname(sOf(old, "player"))}, ${ageOf(old.age_clean)}` },
           { label: "Look overpriced", value: s.above_band, note: `${s.below_band} look cheap, ${s.players - s.above_band - s.below_band - (s.unpriced ?? 0)} about right` },
         ]} />}

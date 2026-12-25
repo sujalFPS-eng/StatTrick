@@ -102,7 +102,7 @@ export default function Gaps() {
                       <p className="gap-say">{who} average <b>{f2(g.club_value)}</b> {noun} per full match. The average club gets {f2(g.peer_mean)}{styled ? `, and the way ${club} play needs ${f2(t!)}` : ""}.{g.archetype && <span className="small muted" style={{ display: "block", marginTop: 6, fontFamily: "Inter, sans-serif", fontWeight: 400 }}>{STYLE[g.archetype] ?? `Style: ${g.archetype}`}</span>}</p>
                       {dots}
                     </div>
-                    {g.candidates.length ? <><h3>Who could fix it</h3><div className="p-tiles">{g.candidates.map((r) => <PlayerTile key={String(r.player)} r={r} stat={{ value: cell(g.metric, r[g.metric]), label: noun }} />)}</div></>
+                    {g.candidates.length ? <><h3>Who could fix it</h3><div className="p-tiles">{g.candidates.map((r) => <PlayerTile key={String(r.player)} r={r} stat={{ value: cell(g.metric, r[g.metric]), label: `${noun}${nOf(r, "fit") !== null ? `, club fit ${Math.round(nOf(r, "fit")!)}` : ""}` }} />)}</div></>
                       : <p className="muted">Nobody with these filters is both good at this and cheaper than our estimate. Raise the age{onlyBand ? " or include players with a fair price" : ""}.</p>}
                   </div>);
               }} />

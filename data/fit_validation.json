@@ -1,74 +1,74 @@
 {
-  "run_on": "2026-12-24",
+  "run_on": "2026-12-25",
   "tested_on": [
     "2024-2025",
     "2025-2026",
     "2026-2027"
   ],
-  "moves_learned_from": 1735,
+  "moves_learned_from": 1727,
   "clubs": 95,
   "results": {
     "old score": {
-      "moves": 1000,
-      "beats": 0.565,
-      "margin": 0.019,
-      "top10pct": 0.178
+      "moves": 997,
+      "beats": 0.57,
+      "margin": 0.018,
+      "top10pct": 0.177
     },
     "new score": {
-      "moves": 1000,
-      "beats": 0.807,
-      "margin": 0.014,
+      "moves": 997,
+      "beats": 0.809,
+      "margin": 0.013,
       "top10pct": 0.481
     },
     "style only": {
-      "moves": 1000,
-      "beats": 0.591,
+      "moves": 997,
+      "beats": 0.598,
       "margin": 0.018,
-      "top10pct": 0.182
+      "top10pct": 0.199
     },
     "level only": {
-      "moves": 1000,
-      "beats": 0.682,
+      "moves": 997,
+      "beats": 0.684,
       "margin": 0.015,
-      "top10pct": 0.208
+      "top10pct": 0.211
     },
     "before nationality and past clubs": {
-      "moves": 1000,
-      "beats": 0.774,
+      "moves": 997,
+      "beats": 0.776,
       "margin": 0.014,
-      "top10pct": 0.41
+      "top10pct": 0.406
     }
   },
   "by_summer": {
     "2024": {
-      "moves": 349,
-      "beats": 0.793,
+      "moves": 347,
+      "beats": 0.798,
       "margin": 0.024,
-      "top10pct": 0.424
+      "top10pct": 0.444
     },
     "2025": {
-      "moves": 347,
-      "beats": 0.817,
-      "margin": 0.022,
-      "top10pct": 0.493
+      "moves": 345,
+      "beats": 0.821,
+      "margin": 0.021,
+      "top10pct": 0.496
     },
     "2026": {
-      "moves": 304,
-      "beats": 0.811,
+      "moves": 305,
+      "beats": 0.81,
       "margin": 0.025,
-      "top10pct": 0.533
+      "top10pct": 0.508
     }
   },
   "weights": {
-    "style": 0.1704,
-    "near": 0.7174,
-    "dist": 0.0456,
-    "price_gap": -0.1429,
-    "price_gap2": -0.5645,
-    "club_gap": 0.2966,
-    "club_gap2": -0.2848,
-    "league": 1.0656,
-    "been_there": 2.3725,
-    "compatriots": 2.4928
+    "style": 0.2296,
+    "near": 0.5936,
+    "dist": 0.12,
+    "price_gap": -0.1678,
+    "price_gap2": -0.5781,
+    "club_gap": 0.2736,
+    "club_gap2": -0.2691,
+    "league": 1.0523,
+    "been_there": 2.3621,
+    "compatriots": 2.49
   }
 }

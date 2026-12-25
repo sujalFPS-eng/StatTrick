@@ -7,26 +7,31 @@ the same players while both are live.
 from __future__ import annotations
 
 from difflib import get_close_matches
+from functools import lru_cache
 from html import unescape
 
 import numpy as np
 import pandas as pd
 
 from src.common import DATA_DIR, FORECASTS_ON, SURE_MATCHES, canon_club, club_aliases, read_json
+from src import team_style
+from src.similarity_engine import DEAD_STATS, KEY_STATS, SHOWN
 from api.llm import available as llm_available
 from api.store import DETAIL_MIN, DataStore, search_key, to_records
 
 RADAR_TEMPLATES = {
-    "ST": ["gls_per90", "xg_per90", "sot_per90", "sh_per90", "aer_won_per90"],
-    "WINGER": ["xg_per90", "xag_per90", "prgc_per90", "prgp_per90", "sh_per90"],
-    "CAM": ["ast_per90", "xag_per90", "prgp_per90", "prgc_per90", "sh_per90"],
-    "CM": ["prgp_per90", "prgc_per90", "tkl_per90", "int_per90", "xag_per90"],
-    "CDM": ["tkl_per90", "int_per90", "blk_per90", "clr_per90", "prgp_per90"],
-    "FULLBACK": ["tkl_per90", "int_per90", "prgc_per90", "prgp_per90", "clr_per90"],
-    "CB": ["clr_per90", "blk_per90", "aer_won_per90", "int_per90", "tkl_per90"],
-    "GK": ["saves_per90", "psxg_net_per90", "prgp_per90", "clr_per90", "aer_won_per90"],
+    "ST": ["gls_per90", "xg_per90", "sot_per90", "sh_per90", "xag_per90"],
+    "WINGER": ["xg_per90", "xag_per90", "drb_per90", "press_per90", "sh_per90"],
+    "CAM": ["ast_per90", "xag_per90", "pass_per90", "drb_per90", "sh_per90"],
+    "CM": ["pass_per90", "rec_per90", "tkl_per90", "int_per90", "xag_per90"],
+    "CDM": ["tkl_per90", "int_per90", "rec_per90", "pass_per90", "blk_per90"],
+    "FULLBACK": ["tkl_per90", "int_per90", "drb_per90", "pass_per90", "xag_per90"],
+    "CB": ["clr_per90", "blk_per90", "int_per90", "tkl_per90", "pass_per90"],
+    "GK": ["saves_per90", "psxg_net_per90", "clr_per90", "pass_per90", "long_per90"],
 }
-RADAR_FALLBACKS = ["xg_per90", "xag_per90", "tkl_per90", "int_per90", "prgc_per90", "prgp_per90", "gls_per90"]
+RADAR_FALLBACKS = ["xg_per90", "xag_per90", "tkl_per90", "int_per90", "clr_per90", "sh_per90", "gls_per90"]
+# Nobody has recorded these since 2024-25: they stay in the seasons they belong to, and out of what a player is judged on
+STOPPED = {f"{s}_per90" for s in DEAD_STATS}
 
 # Only keepers record these; an outfielder's 0.00 would otherwise rank as "100th percentile".
 KEEPER_STATS = {"saves_per90", "psxg_net_per90"}
@@ -157,6 +162,17 @@ def stat_percentile(df: pd.DataFrame, stat: str, row: pd.Series, basis: str | No
     return percentile(df, stat, row.get(stat), basis)
 
 
+def team_explains(store: DataStore, stat: str, row: pd.Series) -> bool:
+    """Is a low number for a defending stat his team's doing? A centre-back whose side has the ball all day has little to tackle.
+    True when he does clearly better against players in teams that play the same way."""
+    fair = store.fair_defending
+    low = stat_percentile(store.players, stat, row)
+    if stat not in fair.columns or low is None or low >= 35:
+        return False
+    here = store.players["pos_clean"] == row.get("pos_clean")
+    return percentile(fair[here], stat, fair.at[row.name, stat]) - low >= 10
+
+
 def why_price(row: pd.Series) -> dict | None:
     """The model's log contributions; expm1 of their sum is predicted_value_m. None unless all are there."""
     parts = ["base", "age", "output", "experience", "league", "position", "coverage"]
@@ -192,11 +208,12 @@ def player_detail(store: DataStore, player: str) -> dict:
     row = _require(store, player)
     df = store.players
     pos = str(row.get("pos_clean", "CM"))
-    stats = sorted(c for c in df.columns if c.endswith("_per90"))
+    key = {SHOWN.get(s, s) for s in KEY_STATS.get(pos, [])}
+    stats = sorted(c for c in df.columns if c.endswith("_per90") and c not in STOPPED)
     return {
         "profile": to_records(pd.DataFrame([row[_cols(df, PROFILE_COLS)]]))[0],
         "stats": [{"stat": s, "value": None if pd.isna(row.get(s)) else float(row.get(s)),
-                   "percentile": stat_percentile(df, s, row)} for s in stats],
+                   "percentile": stat_percentile(df, s, row), "key": s in key, "team": team_explains(store, s, row)} for s in stats],
         "radar": [{"stat": s, "percentile": stat_percentile(df, s, row)} for s in radar_metrics(pos, df.columns)],
         "why": why_price(row),
         "range_share": range_share(df, row.get("actual_value_m")),
@@ -206,7 +223,28 @@ def player_detail(store: DataStore, player: str) -> dict:
         "contracts_as_of": values_as_of(store),
         "current_season": store.current_season,
         "this_season": this_season(store, row),
+        "last_transfer": last_transfer(row),
     }
+
+
+@lru_cache(maxsize=2)
+def _transfers(stamp: float) -> pd.DataFrame:
+    df = pd.read_csv(DATA_DIR / "fotmob_transfers.csv")
+    return df.assign(date=pd.to_datetime(df["date"], errors="coerce")).dropna(subset=["fotmob_id", "date"]).sort_values("date")
+
+
+def last_transfer(row: pd.Series) -> dict | None:
+    """The newest move we know of and what was paid for it: about the last 12 months, longer as the file grows."""
+    path = DATA_DIR / "fotmob_transfers.csv"
+    if pd.isna(row.get("fotmob_id")) or not path.exists():
+        return None
+    df = _transfers(path.stat().st_mtime)
+    mine = df[(df["fotmob_id"] == float(row["fotmob_id"])) & (df["date"] <= pd.Timestamp.now())]
+    if mine.empty:
+        return None
+    m = mine.iloc[-1]
+    return {"date": m["date"].strftime("%Y-%m-%d"), "from_club": m["from_club"], "to_club": m["to_club"], "kind": m["kind"],
+            "fee_m": float(m["fee_eur"]) / 1e6 if m["kind"] == "fee" and pd.notna(m["fee_eur"]) else None}
 
 
 def this_season(store: DataStore, row: pd.Series) -> dict | None:
@@ -277,7 +315,19 @@ def clones(store: DataStore, player: str, top_k: int = 5, same_position: bool = 
 
 def fit(store: DataStore, player: str, club: str) -> dict:
     player = _require(store, player)["player"]
-    return to_records(pd.DataFrame([store.fit_engine.calculate_system_fit(player, club)]))[0]
+    out = to_records(pd.DataFrame([store.fit_engine.calculate_system_fit(player, club)]))[0]
+    return {**out, "play": how_they_play(store, str(store.row(player)["squad"]), store.club(club) or club)}
+
+
+def how_they_play(store: DataStore, home: str, club: str) -> dict | None:
+    """Two teams' ways of playing side by side, and how close they are: 80 means closer to `home` than 80 of 100 clubs. It is told
+    next to club fit and not added to it: on 1,371 past moves it said next to nothing about who signs whom (src/validate_fit.py)."""
+    z = store.styles()
+    if home == club or home not in z.index or club not in z.index:
+        return None
+    return {"home": home, "club": club, "close": round(float(team_style.closeness(z, home)[club])),
+            "home_words": team_style.words(z.loc[home]), "club_words": team_style.words(z.loc[club]),
+            "facts": [{"key": c, "home": float(z.at[home, c]), "club": float(z.at[club, c])} for c in team_style.HOW]}
 
 
 def season_rollup(history: pd.DataFrame) -> pd.DataFrame:
@@ -427,7 +477,7 @@ def compare(store: DataStore, players: list[str]) -> dict:
     stats = radar_metrics(pos, df.columns)
     pcts = {p: [stat_percentile(df, s, r, pos) for s in stats] for p, r in zip(players, rows)}
     keep = [i for i in range(len(stats)) if all(v[i] is not None for v in pcts.values())]
-    per90 = sorted(c for c in df.columns if c.endswith("_per90"))
+    per90 = sorted(c for c in df.columns if c.endswith("_per90") and c not in STOPPED)
     return {
         "basis_position": pos,
         "comparable": comparable(rows),
@@ -471,12 +521,32 @@ def gaps(store: DataStore, club: str, unit: str | None = None, max_age: float = 
     recruitable = store.recruitable(active_only)
     for _, g in shown.iterrows():
         cands = rank_candidates(store.players, g["metric"], g["pos_group"], club, max_age=max_age,
-                                only_below_band=only_below_band, recruitable=recruitable, n=5)
-        cols = ["player", "squad", "pos_clean", "age_clean", g["metric"], "actual_value_m", "pred_value_low_m",
+                                only_below_band=only_below_band, recruitable=recruitable, n=5,
+                                fit=lambda names: store.fit_engine.fit_scores(names, club))
+        cols = ["player", "squad", "pos_clean", "age_clean", g["metric"], "fit", "actual_value_m", "pred_value_low_m",
                 "predicted_value_m", "edge_z", "surplus_pct", "outside_band", "priced_at"]
         out.append({**to_records(pd.DataFrame([g]))[0], "unit": GROUP_NAMES.get(g["pos_group"], g["pos_group"]),
                     "candidates": to_records(cands[_cols(cands, cols)]) if not cands.empty else []})
-    return {**base, "status": "ok", "gaps": out, "metrics": metrics}
+    return {**base, "status": "ok", "gaps": out, "metrics": metrics, "plays": team_style.words(store.styles().loc[club]) if club in store.styles().index else []}
+
+
+PRICE_LEVEL_CLUBS = 10
+
+
+def usual_estimate(df: pd.DataFrame, club: str) -> dict | None:
+    """What our estimates add up to, as a share of the market price, at the clubs that cost about as much.
+
+    Estimates run low for expensive players, so nearly every big club looks overpriced against its own
+    price. Against clubs at its own price level the difference says something about the club."""
+    d = df.assign(a=_num(df["actual_value_m"]), p=_num(df["predicted_value_m"])).dropna(subset=["a", "p"])
+    g = d.groupby("squad").agg(a=("a", "sum"), p=("p", "sum"), n=("a", "size"))
+    g = g[(g["n"] >= MIN_SQUAD) & (g["a"] > 0)]
+    if club not in g.index or len(g) <= PRICE_LEVEL_CLUBS:
+        return None
+    level = np.log(g["a"])
+    near = g.loc[(level.drop(club) - level[club]).abs().nsmallest(PRICE_LEVEL_CLUBS).index]
+    usual, own = float((near["p"] / near["a"]).median()), float(g.at[club, "p"] / g.at[club, "a"])
+    return {"clubs": PRICE_LEVEL_CLUBS, "usual_share": usual, "share": own, "difference_m": float((own - usual) * g.at[club, "a"])}
 
 
 def team(store: DataStore, club: str, active_only: bool = True) -> dict:
@@ -502,6 +572,7 @@ def team(store: DataStore, club: str, active_only: bool = True) -> dict:
             "contracts_ending_within_year": int((cyl <= 1.0).sum()), "contracts_unknown": int(cyl.isna().sum()),
             "above_band": int((band == -1).sum()), "below_band": int((band == 1).sum()),
             "unpriced": int(pv.isna().sum()),
+            "price_level": usual_estimate(df[df["active_now"].astype(bool)] if active_only else df, club),
         },
         "rows": to_records(tv.sort_values("actual_value_m", ascending=False)[_cols(tv, cols)]),
     }

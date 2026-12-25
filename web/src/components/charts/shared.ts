@@ -88,7 +88,8 @@ export function fitRows(c: Chart, n: number, rowH: number, other: number, max: n
 /* ---------- football facts the charts share ---------- */
 export const STAT_GROUP: Record<string, string> = {
   gls_per90: "Finishing", xg_per90: "Finishing", sh_per90: "Finishing", sot_per90: "Finishing",
-  ast_per90: "Creating", xag_per90: "Creating", prgp_per90: "Creating", prgc_per90: "Creating",
+  ast_per90: "Creating", xag_per90: "Creating", prgp_per90: "Creating", prgc_per90: "Creating", pass_per90: "Creating", long_per90: "Creating", drb_per90: "Creating",
+  press_per90: "Defending", rec_per90: "Defending",
   tkl_per90: "Defending", int_per90: "Defending", blk_per90: "Defending", clr_per90: "Defending", aer_won_per90: "Defending",
   saves_per90: "Shot-stopping", psxg_net_per90: "Shot-stopping",
 };

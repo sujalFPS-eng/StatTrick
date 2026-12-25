@@ -214,7 +214,8 @@ TOTALS = {"goals": ("goals", "goals"), "assists": ("assists", "assists"), "g_plu
           "shots_on_target": ("shots_on_target", "shots on target"), "tackles": ("tackles", "tackles"), "interceptions": ("interceptions", "interceptions"),
           "clearances": ("clearances", "clearances"), "blocks": ("blocks", "shots blocked"), "saves": ("saves", "saves"),
           "clean_sheets": ("clean_sheets", "clean sheets"), "dribbles": ("dribbles_won", "dribbles completed"), "chances": ("key_passes", "chances created"),
-          "over_xg": ("over_xg", "goals above expected"), "goals_prevented": ("goals_prevented", "goals prevented")}
+          "passes": ("passes", "passes completed"), "long_passes": ("long_passes", "long passes"), "recoveries": ("recoveries", "balls won back"),
+          "high_wins": ("poss_won_final_third", "balls won high up"), "over_xg": ("over_xg", "goals above expected"), "goals_prevented": ("goals_prevented", "goals prevented")}
 DECIMAL_TOTALS = {"xg", "xa", "goals_prevented", "over_xg"}
 KEEPER_TOTALS = {"saves", "clean_sheets", "goals_prevented"}
 

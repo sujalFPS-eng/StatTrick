@@ -19,6 +19,8 @@ Outputs (one row per player and club):
   data/fotmob_ucl_YYZZ.csv   Champions League, same columns, for the Ballon d'Or race.
   data/fotmob_teams_YYZZ.csv One row per club and competition (league, or "Champions League"): position,
                              played, points, ppg. For the club part of the Ballon d'Or race.
+  data/fotmob_styles_YYZZ.csv One row per club: how the team plays, per match (possession, passes, long passes, balls won
+                             high up, crosses, defending, chances), for src/team_style.py.
   data/fotmob_national_YYZZ.csv National team tournaments of this season (data/national_tournaments.csv), from the
                              day each one starts. team_title is the country.
   data/fotmob_health.json    per competition and season: players, newest matchday, stats found.
@@ -27,7 +29,7 @@ A competition that fails or looks incomplete keeps its rows from the previous fi
 week never replaces good data with less.
 
 Volume: one page per competition-season (to look up FotMob's season id) plus one small JSON file
-per stat, with a pause between requests: about 110 requests for the default run.
+per stat, with a pause between requests: about 200 requests for the default run.
 
 Usage:
     python src/ingest_fotmob.py               # season in progress (+ last season if its file is missing)
@@ -51,6 +53,7 @@ import pandas as pd
 import requests
 
 from src.common import DATA_DIR, current_season_start, name_key, read_json, today, write_json
+from src.team_style import SEASON_TOTALS, TEAM_STATS
 
 LEAGUES = {47: "Premier League", 87: "La Liga", 55: "Serie A", 54: "Bundesliga", 53: "Ligue 1"}
 UCL = {42: "Champions League"}
@@ -73,6 +76,7 @@ STATS = {
     "effective_clearance": "clearances", "outfielder_block": "blocks",
     "poss_won_att_3rd": "poss_won_final_third",
     "saves": "saves", "_goals_prevented": "goals_prevented", "clean_sheet": "clean_sheets",
+    "accurate_pass": "passes", "accurate_long_balls": "long_passes", "ball_recovery": "recoveries", "fouls": "fouls",
     "rating": "rating", "yellow_card": "yellow_cards", "red_card": "red_cards",
 }
 # When a file above is missing, look for a file linked from the league's stats page whose name
@@ -80,6 +84,7 @@ STATS = {
 FALLBACK_WORD = {"total_tackle": "tackle", "interception": "interception",
                  "effective_clearance": "clearance", "outfielder_block": "block", "saves": "save"}
 NOT_TOTALS = {"rating"}                  # averages: never multiplied by minutes
+SECOND_VALUE = {"accurate_pass": "pass_success"}      # a file's second number, kept as it is: % of passes that arrive
 CORE = {"goals", "expected_goals"}       # without these a competition's file is not saved
 MIN_PLAYERS = {**{k: 150 for k in LEAGUES}, **{k: 60 for k in UCL}}
 XG_SINCE = 2020                          # first season whose files must include xG
@@ -182,16 +187,17 @@ def stat_rows(payload: dict) -> tuple[str, list]:
     return str(top.get("Title") or ""), list(top.get("StatList") or [])
 
 
-def to_totals(stat: str, title: str, rows: list) -> dict:
-    """{fotmob player id: (name, team, minutes, matches, value as a season total)}."""
-    per90 = "per 90" in title.lower() and stat not in NOT_TOTALS
+def to_totals(stat: str, title: str, rows: list, field: str = "StatValue") -> dict:
+    """{fotmob player id: (name, team, minutes, matches, value as a season total)}. field="SubStatValue": the file's
+    second number, as it is."""
+    per90 = "per 90" in title.lower() and stat not in NOT_TOTALS and field == "StatValue"
     out = {}
     for row in rows:
         pid = row.get("ParticiantId") or row.get("ParticipantId")     # sic: FotMob's spelling
         if not pid:
             continue
         mins = float(row.get("MinutesPlayed") or 0)
-        value = row.get("StatValue")
+        value = row.get(field)
         if value is None:
             continue
         value = float(value)
@@ -217,7 +223,7 @@ def build_frame(per_stat: dict, label: str, start: int) -> pd.DataFrame:
     for col in per_stat:
         if col not in df.columns:
             df[col] = 0.0
-        if col != "rating":
+        if col not in ("rating", *SECOND_VALUE.values()):
             df[col] = df[col].fillna(0.0)
     df["league"] = label
     df["season"] = f"{start}-{start + 1}"
@@ -287,6 +293,8 @@ def fetch_competition(session: requests.Session, comp_id: int, label: str, start
             missing.append(stat)
             continue
         per_stat[col] = to_totals(stat, title, rows)
+        if stat in SECOND_VALUE:
+            per_stat[SECOND_VALUE[stat]] = to_totals(stat, title, rows, "SubStatValue")
         found.append(stat)
     if any(st in FALLBACK_WORD for st in missing):
         missing = _fill_renamed(session, comp_id, start, path, missing, per_stat, found, edition)
@@ -304,6 +312,29 @@ def fetch_competition(session: requests.Session, comp_id: int, label: str, start
         return None, health
     health["saved"] = True
     return df, health
+
+
+def styles_frame(per_stat: dict, label: str, start: int) -> pd.DataFrame | None:
+    """One row per club from {FotMob team file: its StatList}. None unless every stat covers every club."""
+    clubs = {stat: {r["ParticipantName"]: float(r["StatValue"]) / (max(float(r.get("MatchesPlayed") or 0), 1.0) if stat in SEASON_TOTALS else 1.0)
+                    for r in rows if r.get("ParticipantName") and r.get("StatValue") is not None} for stat, rows in per_stat.items()}
+    if set(clubs) != set(TEAM_STATS) or len({frozenset(c) for c in clubs.values()}) != 1 or len(next(iter(clubs.values()))) < 10:
+        return None
+    df = pd.DataFrame({TEAM_STATS[s]: c for s, c in clubs.items()}).round(4).rename_axis("team").reset_index()
+    df["league"], df["season"] = label, f"{start}-{start + 1}"
+    return df
+
+
+def fetch_styles(session: requests.Session, comp_id: int, label: str, start: int, path: str) -> pd.DataFrame | None:
+    per_stat = {}
+    for stat in TEAM_STATS:
+        try:
+            r = _get(session, f"{DATA}/{comp_id}/season/{path}/{stat}.json")
+            if r.status_code == 200:
+                per_stat[stat] = stat_rows(r.json())[1]
+        except Exception as exc:                                       # noqa: BLE001  last week's file stays
+            print(f"    {stat}: {type(exc).__name__}: {str(exc)[:100]}")
+    return styles_frame(per_stat, label, start)
 
 
 def _label(start: int) -> str:
@@ -369,7 +400,7 @@ def ingest(seasons: list[int]) -> dict:
     now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ")
     with requests.Session() as session:
         for start in seasons:
-            team_frames = {}
+            team_frames, style_frames = {}, {}
             for comps, prefix in ((LEAGUES, "fotmob"), (UCL, "fotmob_ucl")):
                 frames = {}
                 for comp_id, label in comps.items():
@@ -379,6 +410,9 @@ def ingest(seasons: list[int]) -> dict:
                     team_frames[label] = teams_frame(tables.get(comp_id) or [], label, start)
                     health["table_clubs"] = 0 if team_frames[label] is None else int(len(team_frames[label]))
                     frames[label] = df
+                    if comp_id in LEAGUES:
+                        style_frames[label] = fetch_styles(session, comp_id, label, start, health["season_id"]) if "season_id" in health else None
+                        health["styles"] = style_frames[label] is not None
                     print(f"    {'OK' if df is not None else 'FAILED'}: {health}")
                     entry = report.setdefault(label, {}).setdefault(str(start), {})
                     entry.update(health, checked_at=now)
@@ -393,6 +427,11 @@ def ingest(seasons: list[int]) -> dict:
             if teams is not None:
                 teams.to_csv(teams_path, index=False)
                 print(f"  saved {len(teams):,} clubs -> {teams_path.name}")
+            styles_path = DATA_DIR / f"fotmob_styles_{_label(start)}.csv"
+            styles = merge_with_previous(style_frames, styles_path)
+            if styles is not None:
+                styles.to_csv(styles_path, index=False)
+                print(f"  saved {len(styles):,} clubs' playing styles -> {styles_path.name}")
     write_json(DATA_DIR / "fotmob_health.json", report)
     with requests.Session() as session:
         for start in sorted({current_season_start() - 1, *seasons}):    # July finals belong to the season before

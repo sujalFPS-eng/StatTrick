@@ -24,6 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import numpy as np
 import pandas as pd
 
+from src import team_style
 from src.club_fit import ClubFit, reasons, tier
 from src.common import DATA_DIR, POS_GROUP, canon_club
 from src.database import read_table, replace_tables
@@ -34,24 +35,43 @@ STYLE_FEATURES = [
     "blk_per90", "aer_won_per90",
 ]
 
+# What each style asks of a unit, in standard deviations from the average club. pass / drb / rec / press: the names the app
+# gives FotMob's passes, dribbles, balls won back and balls won high up. prgp, prgc and aer_won stop in 2024-25; they only
+# still count in the k-means below, which names a style where there are no team stats.
 ARCHETYPE_PROFILES = {
     "Positional Dominance & High Tilt": {
+        "pass_per90": 1.4, "drb_per90": 0.6, "press_per90": 0.8,
         "prgp_per90": 1.6, "prgc_per90": 1.6, "xg_per90": 1.2, "xag_per90": 1.2,
         "sh_per90": 1.0, "tkl_per90": -0.6, "int_per90": -0.6, "clr_per90": -1.4,
         "blk_per90": -1.2, "aer_won_per90": -0.4,
     },
     "Compact Low-Block & Resiliency": {
+        "pass_per90": -1.2, "drb_per90": -0.4, "press_per90": -0.8, "rec_per90": 0.4,
         "prgp_per90": -1.4, "prgc_per90": -1.4, "xg_per90": -1.0, "xag_per90": -1.0,
         "sh_per90": -1.0, "tkl_per90": 1.0, "int_per90": 1.0, "clr_per90": 1.6,
         "blk_per90": 1.6, "aer_won_per90": 1.2,
     },
     "Vertical Transition & Direct Counter": {
+        "pass_per90": -0.4, "drb_per90": 0.6, "press_per90": 0.4, "rec_per90": 0.4,
         "prgp_per90": -0.4, "prgc_per90": 0.8, "xg_per90": 0.6, "xag_per90": 0.2,
         "sh_per90": 1.2, "tkl_per90": 0.4, "int_per90": 0.4, "clr_per90": 0.2,
         "blk_per90": 0.0, "aer_won_per90": 0.6,
     },
     "Balanced Mid-Block & Pragmatic": {f: 0.0 for f in STYLE_FEATURES},
 }
+CLEAR = 0.6                    # standard deviations from the average club for a trait to count as the club's style
+
+
+def archetype_of(z: pd.Series) -> str:
+    """A club's style from its own team stats this season (src/team_style.py): who has the ball, where it is won back, how long
+    the passes are. The same for the whole club, as it is the team that has a style and not its three midfielders."""
+    if z["possession"] >= CLEAR:
+        return "Positional Dominance & High Tilt"
+    if z["long_share"] >= 0 and (z["high_wins"] >= CLEAR or (z["possession"] < 0 and z["xg_for"] >= CLEAR / 2)):
+        return "Vertical Transition & Direct Counter"
+    if z["possession"] <= -CLEAR:
+        return "Compact Low-Block & Resiliency"
+    return "Balanced Mid-Block & Pragmatic"
 
 MIN_STINT_MINUTES = 400
 MIN_GROUP_PLAYERS = 3          # a position group needs at least this many players to profile
@@ -181,7 +201,10 @@ class SystemFitEngine:
             out_parts.append(g)
 
         club_agg = pd.concat(out_parts, ignore_index=True)
-        
+        styles = team_style.now(team_style.scores(team_style.load()))
+        known = club_agg["squad"].map(canon_club).isin(styles.index)
+        club_agg.loc[known, "tactical_archetype"] = [archetype_of(styles.loc[canon_club(s)]) for s in club_agg.loc[known, "squad"]]
+
         print("Uploading club_profiles to Neon Postgres...")
         replace_tables({"club_profiles": club_agg})
         return club_agg
