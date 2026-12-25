@@ -36,8 +36,8 @@
   },
   {
    "id": "ask",
-   "text": "Who else does both? Tell me in the comments. And follow StatTrick. You will be able to check them yourself, very soon.",
-   "say": "Who else does both? Tell me in the comments. And follow Stat Trick. You will be able to check them yourself, very soon."
+   "text": "Who else does both? Tell me in the comments. StatTrick is live. Check them yourself at stattrick.vercel.app.",
+   "say": "Who else does both? Tell me in the comments. Stat Trick is live. Check them yourself, at stat trick dot ver-sell dot app."
   }
  ]
 }

@@ -8,7 +8,7 @@ function trail(curve, color, r = .13) { const g = new THREE.TubeGeometry(curve, 
 export function make(T) {
   const s = arena({ fog: [45, 130] }), cam = camera(40), him = shirt(KITS.barca, "PEDRI", "8"), halo = flare(13, C.orange, .5), b = ball("white", 1.1); s.add(him, halo, b);
   const G = {}; for (const k of ["hook", "rank", "queue", "race", "pass", "two", "ask"]) s.add((G[k] = new THREE.Group()));
-  const tr = T("recov"), tn = T("names"), tw = T("twist"), rd = T("read"), ps = T("pass"), mn = T("mean"), ak = T("ask"), miss = T("hook", "missing"), end = T("ask", "follow"), top = T("names", "Pedri");
+  const tr = T("recov"), tn = T("names"), tw = T("twist"), rd = T("read"), ps = T("pass"), mn = T("mean"), ak = T("ask"), miss = T("hook", "missing"), end = T("ask", "StatTrick"), top = T("names", "Pedri");
   // passes fanning out
   const fan = [...Array(9)].map((_, i) => { const a = -2.75 + i * .295, d = 15 + rnd(i) * 9, m = trail(arc([0, 1.2, 0], [Math.cos(a) * d, .4, Math.sin(a) * d], 5 + rnd(i, 2) * 4), i % 3 ? C.sky : C.white, .1); G.hook.add(m); return m; });
   // who recovered most
@@ -50,7 +50,7 @@ export function make(T) {
       const kl = back(seg(t, T("mean", "destroyer") - .1, T("mean", "destroyer") + .4)), kr = back(seg(t, T("mean", "10") - .1, T("mean", "10") + .4)), hop = t > T("mean", "two") ? Math.abs(Math.sin((t - T("mean", "two")) * 7)) * .7 * (1 - seg(t, T("mean", "two"), T("mean", "two") + 1)) : 0; b.visible = false;
       him.position.set(0, 3.6, 0); him.scale.setScalar(2.5 * (1 - .999 * Math.min(1, seg(t, T("mean", "10") - .1, T("mean", "10") + .25)))); halo.position.set(0, 3.4, -4); for (const [m, g, k, d] of [[l, sl, kl, -1], [r, sr, kr, 1]]) { m.visible = g.visible = k > 0; m.position.set(d * 2.2 * k, 3.6 + hop, .3); m.scale.setScalar(1.95 * Math.max(k, .01)); m.rotation.y = -d * .16 + Math.sin(t * 1.5) * .08; g.position.set(d * 2.2, 6.2 + hop, .6); }
       fly(cam, t, [[mn, [2, 4.5, 20], [0, 4.2, 0]], [ak, [-1.5, 4.8, 22], [0, 4.4, 0]]]);
-    } else { who.forEach((m, i) => { const a = (i / 7) * 6.283 + t * .55; m.position.set(Math.sin(a) * 6.2, 3.2, Math.cos(a) * 6.2 - 2); m.rotation.y = a * .15; m.scale.setScalar(1.9); }); him.position.set(0, 3.8, -2); him.scale.setScalar(1.6); b.visible = false; halo.position.set(0, 3.5, -5); cam.position.set(0, 7.5, 21); cam.lookAt(0, 4.4, 0); }
+    } else { who.forEach((m, i) => { const a = (i / 7) * 6.283 + t * .55; m.position.set(Math.sin(a) * 6.2, 3.2, Math.cos(a) * 6.2 - 2); m.rotation.y = Math.sin(a) * .4; m.scale.setScalar(1.9); }); him.position.set(0, 3.8, -2); him.scale.setScalar(1.6); b.visible = false; halo.position.set(0, 3.5, -5); cam.position.set(0, 7.5, 21); cam.lookAt(0, 4.4, 0); }
     s.focus(cam.position.x * .4, 2, on.queue ? cam.position.z - 14 : 0);
   }
   function flat(f, t) {
