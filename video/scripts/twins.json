@@ -1,0 +1,49 @@
+{
+ "id": "twins",
+ "title": "Barcelona, rebuilt with statistical twins",
+ "beats": [
+  {
+   "id": "hook",
+   "text": "This Barcelona team is worth 898 million euros. We rebuilt it for 131.",
+   "say": "This Barcelona team is worth nearly nine hundred million euros. We rebuilt it for a hundred and thirty-one."
+  },
+  {
+   "id": "rule",
+   "text": "Every player swapped for his statistical twin. Same position, same style, under 20 million.",
+   "say": "Every player, swapped for his statistical twin. Same position, same style, under twenty million."
+  },
+  {
+   "id": "cub",
+   "text": "Pau Cubarsí, 144 million. His twin is Manuel Akanji. 12.",
+   "say": "Pau Coobarsee, a hundred and forty-four million. His twin is Manuel Akanji. Twelve."
+  },
+  {
+   "id": "fer",
+   "text": "Fermín López, 96 million. Florian Thauvin. Under 4.",
+   "say": "Fermin Lopez, ninety-six million. Florian Tovan. Under four."
+  },
+  {
+   "id": "ped",
+   "text": "And Pedri's twin? He plays for Real Madrid. Bernardo Silva."
+  },
+  {
+   "id": "twist",
+   "text": "But one player broke the machine. Lamine Yamal.",
+   "say": "But one player broke the machine. Lameen Yamal."
+  },
+  {
+   "id": "yam",
+   "text": "The closest we got was 76 out of 100. The worst match in the whole team. You can copy Barcelona. You cannot copy him.",
+   "say": "The closest we got was seventy-six out of a hundred. The worst match in the whole team. You can copy Barcelona. You cannot copy him."
+  },
+  {
+   "id": "ask",
+   "text": "So where does this team finish? Top four, or bottom half? Tell me in the comments."
+  },
+  {
+   "id": "cta",
+   "text": "Building your own is coming soon, on StatTrick.",
+   "say": "Building your own is coming soon, on Stat Trick."
+  }
+ ]
+}
