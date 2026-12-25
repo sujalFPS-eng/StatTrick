@@ -42,7 +42,7 @@
       "check": "Market values",
       "source": "FotMob",
       "status": "ok",
-      "detail": "3,187 players valued; newest fetch 1.3 days ago, oldest 1.3"
+      "detail": "3,187 players valued; newest fetch 0 days ago, oldest 1.8"
     },
     {
       "check": "FBref scrape",

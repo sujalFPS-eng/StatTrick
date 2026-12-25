@@ -5,7 +5,7 @@
   "players_without_price": 48,
   "unmatched_players": 25,
   "oof_r2_eur": 0.792,
-  "oof_r2_log": 0.822,
+  "oof_r2_log": 0.821,
   "market_profile_r2_log": 0.885,
   "oof_mae_eur_m": 5.38,
   "band_coverage_15_85": 0.701,
@@ -18,19 +18,19 @@
     "regulars": {
       "players": 2053,
       "oof_r2_log": 0.846,
-      "oof_mae_eur_m": 5.53,
-      "band_coverage_15_85": 0.701
+      "oof_mae_eur_m": 5.52,
+      "band_coverage_15_85": 0.7
     },
     "newcomers": {
       "players": 379,
-      "oof_r2_log": 0.599,
+      "oof_r2_log": 0.601,
       "oof_mae_eur_m": 4.6,
       "band_coverage_15_85": 0.702
     }
   },
   "model_parts_r2_log": {
-    "trees": 0.812,
-    "network": 0.82
+    "trees": 0.811,
+    "network": 0.819
   },
   "forecast": {
     "available": false,

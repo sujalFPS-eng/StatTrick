@@ -385,6 +385,10 @@
         "saves",
         "_goals_prevented",
         "clean_sheet",
+        "accurate_pass",
+        "accurate_long_balls",
+        "ball_recovery",
+        "fouls",
         "rating",
         "yellow_card",
         "red_card"
@@ -392,10 +396,11 @@
       "stats_missing": [],
       "players": 466,
       "max_games": 16,
-      "checked_at": "2026-12-25T12:04Z",
-      "saved_at": "2026-12-25T12:04Z",
+      "checked_at": "2026-12-25T23:17Z",
+      "saved_at": "2026-12-25T23:17Z",
       "table_clubs": 20,
-      "detailed": true
+      "detailed": true,
+      "styles": true
     }
   },
   "La Liga": {
@@ -785,6 +790,10 @@
         "saves",
         "_goals_prevented",
         "clean_sheet",
+        "accurate_pass",
+        "accurate_long_balls",
+        "ball_recovery",
+        "fouls",
         "rating",
         "yellow_card",
         "red_card"
@@ -792,10 +801,11 @@
       "stats_missing": [],
       "players": 508,
       "max_games": 18,
-      "checked_at": "2026-12-25T12:04Z",
-      "saved_at": "2026-12-25T12:04Z",
+      "checked_at": "2026-12-25T23:17Z",
+      "saved_at": "2026-12-25T23:17Z",
       "table_clubs": 20,
-      "detailed": true
+      "detailed": true,
+      "styles": true
     }
   },
   "Serie A": {
@@ -1185,6 +1195,10 @@
         "saves",
         "_goals_prevented",
         "clean_sheet",
+        "accurate_pass",
+        "accurate_long_balls",
+        "ball_recovery",
+        "fouls",
         "rating",
         "yellow_card",
         "red_card"
@@ -1192,10 +1206,11 @@
       "stats_missing": [],
       "players": 512,
       "max_games": 16,
-      "checked_at": "2026-12-25T12:04Z",
-      "saved_at": "2026-12-25T12:04Z",
+      "checked_at": "2026-12-25T23:17Z",
+      "saved_at": "2026-12-25T23:17Z",
       "table_clubs": 20,
-      "detailed": true
+      "detailed": true,
+      "styles": true
     }
   },
   "Bundesliga": {
@@ -1753,6 +1768,10 @@
         "saves",
         "_goals_prevented",
         "clean_sheet",
+        "accurate_pass",
+        "accurate_long_balls",
+        "ball_recovery",
+        "fouls",
         "rating",
         "yellow_card",
         "red_card"
@@ -1760,10 +1779,11 @@
       "stats_missing": [],
       "players": 435,
       "max_games": 14,
-      "checked_at": "2026-12-25T12:04Z",
-      "saved_at": "2026-12-25T12:04Z",
+      "checked_at": "2026-12-25T23:17Z",
+      "saved_at": "2026-12-25T23:17Z",
       "table_clubs": 18,
-      "detailed": true
+      "detailed": true,
+      "styles": true
     }
   },
   "Ligue 1": {
@@ -2264,6 +2284,10 @@
         "saves",
         "_goals_prevented",
         "clean_sheet",
+        "accurate_pass",
+        "accurate_long_balls",
+        "ball_recovery",
+        "fouls",
         "rating",
         "yellow_card",
         "red_card"
@@ -2271,10 +2295,11 @@
       "stats_missing": [],
       "players": 444,
       "max_games": 14,
-      "checked_at": "2026-12-25T12:04Z",
-      "saved_at": "2026-12-25T12:04Z",
+      "checked_at": "2026-12-25T23:17Z",
+      "saved_at": "2026-12-25T23:17Z",
       "table_clubs": 18,
-      "detailed": true
+      "detailed": true,
+      "styles": true
     }
   },
   "Champions League": {
@@ -2665,6 +2690,10 @@
         "saves",
         "_goals_prevented",
         "clean_sheet",
+        "accurate_pass",
+        "accurate_long_balls",
+        "ball_recovery",
+        "fouls",
         "rating",
         "yellow_card",
         "red_card"
@@ -2672,8 +2701,8 @@
       "stats_missing": [],
       "players": 790,
       "max_games": 6,
-      "checked_at": "2026-12-25T12:04Z",
-      "saved_at": "2026-12-25T12:04Z",
+      "checked_at": "2026-12-25T23:17Z",
+      "saved_at": "2026-12-25T23:17Z",
       "table_clubs": 36,
       "detailed": true
     }
