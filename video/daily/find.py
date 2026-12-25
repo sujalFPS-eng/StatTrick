@@ -311,6 +311,7 @@ def twin(src: Sources, rng) -> list[dict]:
 
 
 NO_THE = {"LaLiga", "Serie A", "Ligue 1"}
+THE = {c: f"the {c}" for c in ("Netherlands", "United States", "Czech Republic", "Democratic Republic of the Congo", "Republic of the Congo", "Dominican Republic", "Central African Republic", "Philippines", "Faroe Islands")} | {"Gambia": "The Gambia"}
 HAS_NUMBER = re.compile(r"Ligue 1|Mainz 05|Schalke 04|1\. FC")
 
 
@@ -337,7 +338,7 @@ def guess(src: Sources, rng) -> list[dict]:
         out.append(story("guess", key, [p["name"]], "Name him before the 90th minute", [
             beat("hook", rng.choice(["Bet you can't name this footballer in thirty seconds.", "Five clues, one footballer. Shout when you've got him."])),
             beat("c1", f"This line is his price, year by year. He's a {group}, and he peaked at {pk} million."),
-            beat("c2", f"30 minutes. He's from {p['country']}, and he's won {' and '.join(w if w in NO_THE else 'the ' + w for w in won)}."),
+            beat("c2", f"30 minutes. He's from {THE.get(p['country'], p['country'])}, and he's won {' and '.join(w if w in NO_THE else 'the ' + w for w in won)}."),
             beat("c3", f"Half-time. He's played for {first} and {last}. There's a club I'm not telling you."),
             beat("c4", f"60 minutes. He's shared a dressing room with {mates[0]}, {mates[1]} and {mates[2]}."),
             beat("c5", f"Last chance. His initials are {' '.join(ini)}. Three, two, one."),
