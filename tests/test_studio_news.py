@@ -208,7 +208,7 @@ def test_leaderboard_data(famous):
 
 @pytest.mark.parametrize("text,position", [
     ("top 5 centre-backs for clearances", ["CB"]), ("top 5 centre backs under 25 for clearances", ["CB"]), ("best center-backs for blocks", ["CB"]), ("best full-backs for tackles", ["FULLBACK"]),
-    ("best left wing-backs", ["FULLBACK"]), ("top wingers for xA", ["WINGER"]), ("best centre-forwards", ["ST"]), ("best number 10s", ["CAM"]), ("top defensive midfielders for tackles", ["CDM"]),
+    ("best left wing-backs for tackles", ["FULLBACK"]), ("top wingers for xA", ["WINGER"]), ("best centre-forwards", ["ST"]), ("best number 10s", ["CAM"]), ("top defensive midfielders for tackles", ["CDM"]),
     ("best goalkeepers", ["GK"]), ("best wingers and strikers", ["ST", "WINGER"]), ("top 5 passers in midfield", ["CM", "CDM", "CAM"])])
 def test_position_words_are_never_names(famous, text, position):
     r = studio.parse(famous, text)
@@ -610,3 +610,43 @@ def test_roundup_leaves_out_teasers(monkeypatch):
     assert "Tottenham decide" not in seen[0] and "Player 3" in seen[0]
     news.build_roundup([teaser, *said[:2]])                # a quiet day: better something than nothing
     assert "Tottenham decide" in seen[1]
+
+
+@pytest.mark.parametrize("text, to, says", [
+    ("who will win the ballon d'or", "/ballon-dor", "own page"), ("Ballon d’Or favourites", "/ballon-dor", "own page"), ("who should Arsenal sign", "/gaps?club=Arsenal", "needs"),
+    ("which team scores the most goals", "/team", "not clubs"), ("youngest squad in the Premier League", "/stories", "not clubs"), ("Arsenal squad value", "/team/Arsenal", "not clubs"),
+    ("most expensive transfers", "/news", "transfer fees"), ("most goals in the last 5 games", "/stories", "whole seasons"), ("Saka at 18 vs Isak at 18", "/studio?player=", "same age"),
+    ("best defenders in the Premier League", "/studio?ask=best%20defenders%20in%20the%20Premier%20League%20by%20tackles", "Best at what"), ("Arsenal worst players", "/studio?ask=Arsenal%20best%20players%20by%20goals", "worst")])
+def test_a_question_another_page_answers_leads_there(famous, text, to, says):
+    r = studio.parse(famous, text)
+    assert r["top"] is None and r["players"] == [] and r["suggestions"] == [] and len(r["notes"]) == 1 and says in r["notes"][0]
+    assert r["go"][0]["to"].startswith(to)
+
+
+@pytest.mark.parametrize("text, want", [
+    ("best left backs by assists", {"side": "Left", "position": ["FULLBACK"]}), ("top right wingers", {"side": "Right", "position": ["WINGER"]}), ("best wingers by goals", {"side": None}),
+    ("players out of contract in 2027", {"contract": 2027, "stat": "actual_value_m"}), ("best dribblers", {"stat": "dribbles", "basis": "season"}), ("most chances created", {"stat": "chances"}),
+    ("luckiest strikers", {"stat": "over_xg", "order": "desc"}), ("unluckiest strikers", {"stat": "over_xg", "order": "asc"})])
+def test_lists_by_side_contract_and_counted_stats(famous, text, want):
+    r = studio.parse(famous, text)
+    assert {k: r["top"][k] for k in want} == want and not any("can't follow" in n for n in r["notes"])
+
+
+def test_side_and_contract_keep_only_who_fits(famous, monkeypatch):
+    from api import lists
+    know = lists.facts
+    side = {"Bukayo Saka": "Right", "Vinicius Júnior": "Left"}
+    monkeypatch.setattr(lists, "facts", lambda ids, names: know(ids, names).assign(side=names.map(side), contract=names.map({"Bukayo Saka": 2027.0, "Vinicius Júnior": 2030.0})))
+    wingers = {x["player"] for x in studio.top(famous, "gls_per90", position=["WINGER"])["rows"]}
+    left = studio.top(famous, "gls_per90", position=["WINGER"], side="Left")
+    assert "Bukayo Saka" in wingers and [x["player"] for x in left["rows"]] == ["Vinicius Júnior"] and "left wingers" in left["title"]
+    assert [x["player"] for x in studio.top(famous, "actual_value_m", contract=2027)["rows"]] == ["Bukayo Saka"]
+
+
+def test_the_unlucky_list_reads_as_below_expected(famous, monkeypatch):
+    from api import lists
+    season = pd.DataFrame({"fotmob_id": [1, 2], "player_name": ["Bukayo Saka", "Alexander Isak"], "team_title": ["Arsenal", "X"], "time": [1500, 1500], "games": [17, 17], "league": "Premier League", "over_xg": [-3.8, 2.0]})
+    monkeypatch.setattr(lists, "season_files", lambda ucl=False: {"2026-2027": "x.csv"})
+    monkeypatch.setattr(lists, "season_totals", lambda s, ucl=False: season.copy())
+    d = studio.top(famous, "over_xg", "season", order="asc")
+    assert d["title"].endswith("is the furthest below expected goals in the top five leagues this season: −3.8") and "Saka" in d["title"]

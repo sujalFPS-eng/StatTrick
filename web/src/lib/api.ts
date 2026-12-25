@@ -181,6 +181,8 @@ export interface TopSpec { stat: string; basis: "season" | "per90"; limit: numbe
   country?: string | null; born_from?: number | null; born_to?: number | null; over_age?: number | null;
   /** Market price in millions of euros. */
   max_value?: number | null; min_value?: number | null;
+  /** The year the contract ends. */
+  contract?: number | null; /** Full-backs and wingers. */ side?: "Left" | "Right" | null;
   /** "asc" ranks from the lowest up: cheapest, youngest, fewest. */
   order?: "asc" | "desc" }
 export interface StudioData {

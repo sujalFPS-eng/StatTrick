@@ -213,8 +213,9 @@ TOTALS = {"goals": ("goals", "goals"), "assists": ("assists", "assists"), "g_plu
           "red_cards": ("red_cards", "red cards"), "cards": ("cards", "yellow and red cards"), "shots": ("shots", "shots"),
           "shots_on_target": ("shots_on_target", "shots on target"), "tackles": ("tackles", "tackles"), "interceptions": ("interceptions", "interceptions"),
           "clearances": ("clearances", "clearances"), "blocks": ("blocks", "shots blocked"), "saves": ("saves", "saves"),
-          "clean_sheets": ("clean_sheets", "clean sheets"), "goals_prevented": ("goals_prevented", "goals prevented")}
-DECIMAL_TOTALS = {"xg", "xa", "goals_prevented"}
+          "clean_sheets": ("clean_sheets", "clean sheets"), "dribbles": ("dribbles_won", "dribbles completed"), "chances": ("key_passes", "chances created"),
+          "over_xg": ("over_xg", "goals above expected"), "goals_prevented": ("goals_prevented", "goals prevented")}
+DECIMAL_TOTALS = {"xg", "xa", "goals_prevented", "over_xg"}
 KEEPER_TOTALS = {"saves", "clean_sheets", "goals_prevented"}
 
 
@@ -224,6 +225,8 @@ def _file(name: str, mtime: float) -> pd.DataFrame:
     num = lambda c: pd.to_numeric(df[c], errors="coerce")      # noqa: E731
     if {"goals", "assists"} <= set(df):
         df["g_plus_a"] = num("goals").fillna(0) + num("assists").fillna(0)
+    if {"goals", "xG"} <= set(df):
+        df["over_xg"] = num("goals") - num("xG")
     if {"yellow_cards", "red_cards"} <= set(df):
         df["cards"] = num("yellow_cards").fillna(0) + num("red_cards").fillna(0)
     return df
@@ -254,14 +257,17 @@ def _facts(stamp: tuple) -> tuple[pd.DataFrame, dict]:
         with gzip.open(path, "rt", encoding="utf-8") as f:
             for i, p in json.load(f).items():
                 rows[float(i)] = {"name": p.get("name"), "born": p.get("dob"), "country": COUNTRY_SPELLINGS.get(p.get("country"), p.get("country")),
-                                  "position": None, "letter": {"GK": "GK", "DEF": "D", "MID": "M", "FWD": "F"}.get(p.get("group"))}
+                                  "position": None, "side": None, "contract": None, "letter": {"GK": "GK", "DEF": "D", "MID": "M", "FWD": "F"}.get(p.get("group"))}
     path = DATA_DIR / "fotmob_values.csv"
     if path.exists():
         for r in pd.read_csv(path).drop_duplicates("fotmob_id").itertuples():
-            had = rows.setdefault(float(r.fotmob_id), {"name": r.name, "born": None, "country": None, "letter": None})
+            had = rows.setdefault(float(r.fotmob_id), {"name": r.name, "born": None, "country": None, "letter": None, "side": None, "contract": None})
             had["born"] = had["born"] or (r.date_of_birth if isinstance(r.date_of_birth, str) else None)
             had["position"] = FOTMOB_POSITIONS.get(r.sub_position)
-    df = pd.DataFrame.from_dict(rows, orient="index", columns=["name", "born", "country", "position", "letter"])
+            had["side"] = str(r.sub_position).split("-")[0].split()[0] if re.match("(Left|Right)[- ]", str(r.sub_position)) else None
+            ends = getattr(r, "contract_expiration_date", None)
+            had["contract"] = float(ends[:4]) if isinstance(ends, str) and ends[:4].isdigit() else None
+    df = pd.DataFrame.from_dict(rows, orient="index", columns=["name", "born", "country", "position", "letter", "side", "contract"])
     df["born"] = pd.to_datetime(df["born"], errors="coerce")
     keys = df["name"].map(search_key)
     once = ~keys.duplicated(keep=False)
@@ -269,7 +275,7 @@ def _facts(stamp: tuple) -> tuple[pd.DataFrame, dict]:
 
 
 def facts(ids: pd.Series, names: pd.Series) -> pd.DataFrame:
-    """Birth date, nationality and position for FotMob ids, or for a name only one player has."""
+    """Birth date, nationality, position, side and the year the contract ends, for FotMob ids, or for a name only one player has."""
     stamp = tuple((DATA_DIR / f).stat().st_mtime if (DATA_DIR / f).exists() else 0 for f in ("game_players.json.gz", "fotmob_values.csv"))
     df, by_name = _facts(stamp)
     ids = pd.to_numeric(ids, errors="coerce")
