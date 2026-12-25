@@ -89,7 +89,7 @@ def stops(group: list[dict], heard) -> list[tuple[int, float]]:
         lines = [x for x in re.split(r"(?<=[.?!])\s+", b.get("say", b["text"])) if tokens(x)]
         for i, x in enumerate(lines):
             want += tokens(x)
-            ends.append((len(want), .55 if b["id"] == "hook" and i == len(lines) - 1 else .5 if NUMBERS & set(tokens(x)) else .45 if i == len(lines) - 1 else .32))
+            ends.append((len(want), .5 if b["id"] == "hook" and i == len(lines) - 1 else .4 if NUMBERS & set(tokens(x)) else .35 if i == len(lines) - 1 else .25))
     got = [(t, k) for k, w in enumerate(heard) for t in tokens(w.word)]
     sm = SequenceMatcher(None, want, [t for t, _ in got], autojunk=False)
     pair = {a + n: got[b + n][1] for a, b, size in sm.get_matching_blocks() for n in range(size)}

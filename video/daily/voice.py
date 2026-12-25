@@ -29,8 +29,8 @@ ROOT = Path(__file__).resolve().parents[1]
 MODELS = Path(os.environ.get("MODELS", "models"))
 HOST = json.loads((ROOT / "voice/host.json").read_text())          # {"file", "style", "tone"}: who speaks, how, and what changes from part to part
 TAKES, GOOD, FLOOR, STEPS = 4, .89, .85, 10
-LEAD, GAP, BREATH = .12, .5, 105                      # seconds before the first word and between breaths; letters in one breath
-PACE, SLOWEST = 14.5, .8                              # letters a second while speaking, about 150 words a minute with the pauses; how far a take may be slowed down
+LEAD, GAP, BREATH = .12, .2, 105                      # seconds before the first word and between breaths; letters in one breath
+PACE, SLOWEST = 17.5, .85                            # letters a second while speaking: about 140 spoken words a minute once the pauses are in; how far a take may be slowed down
 PART = {"hook": "hook", "ask": "end", "cta": "end"}
 
 
