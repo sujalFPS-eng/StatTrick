@@ -1,0 +1,511 @@
+"""Finds the day's video stories: checked numbers in, scripts out. No model writes a number here.
+
+    python -m video.daily.find --day 2026-12-26 --out video/build/day.json [--log log.json]
+
+Every story is one of six formats (FORMATS). A story carries its words (`beats`), what the pictures need (`data`)
+and `numbers`: every number it is allowed to say. `check` refuses a script that says any other.
+Season totals: data/fotmob_*.csv and FotMob's league tables. Prices and similar players: the live StatTrick API, so a
+video says what the app says. What performs on our accounts and who is in the news only change the order.
+"""
+from __future__ import annotations
+
+import argparse
+import gzip
+import json
+import logging
+import random
+import re
+import sys
+from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
+from urllib.parse import quote
+
+import pandas as pd
+import requests
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+from src.common import name_key                                    # noqa: E402
+from src.ingest_fotmob import LEAGUES, SITE, _get, page_props, table_rows   # noqa: E402
+
+log = logging.getLogger("video")
+API = "https://stattrick-api.onrender.com"
+LINK = "stattrick.vercel.app"
+PER_DAY = 4
+SPARE = 1                              # one more is filmed, for the day a video fails its checks
+REST_DAYS = 6                          # a player's name leads one video, then rests this long
+FRESH_HOURS = 36                       # season numbers older than this are not used
+SEASON_FORMATS = {"towers", "settle", "ranking"}         # out of date after the next match: posted first
+SHORT = {"Manchester City": "Man City", "Manchester United": "Man United", "Brighton and Hove Albion": "Brighton", "Brighton & Hove Albion": "Brighton",
+         "Newcastle United": "Newcastle", "Tottenham Hotspur": "Spurs", "AFC Bournemouth": "Bournemouth", "Leeds United": "Leeds", "Hull City": "Hull",
+         "Crystal Palace": "Palace", "Ipswich Town": "Ipswich", "Nottingham Forest": "Forest", "Coventry City": "Coventry", "Paris Saint-Germain": "PSG",
+         "Bayern München": "Bayern Munich", "Bayer Leverkusen": "Leverkusen", "Borussia Dortmund": "Dortmund", "Borussia Mönchengladbach": "Gladbach"}
+short = lambda c: SHORT.get(c, c)
+FULL = {"Pedro", "Júnior", "Junior", "Jr.", "Jesus", "Henrique", "Paulo", "Lucas", "Gabriel", "García", "Silva", "Santos", "Williams", "Martínez", "Hernández", "Fernández"}
+
+
+def surname(n: str) -> str:
+    """What a fan calls him. A last name that is a first name, shared by many, or Korean order stays whole."""
+    if n in ("Vinícius Júnior", "Fermín López"):
+        return n.split()[0]
+    w = n.split()
+    if len(w) < 2 or w[-1] in FULL or "-" in w[-1]:
+        return n
+    i = len(w) - 1
+    while i > 1 and w[i - 1].lower() in ("de", "van", "der", "den", "di", "el", "ter", "dos", "da", "le"):
+        i -= 1
+    return " ".join(w[i:]) if i > 0 else n
+
+
+
+
+# ---------- sources ----------
+class Sources:
+    def __init__(self, day: date):
+        self.day = day
+        start = day.year if day.month >= 7 else day.year - 1
+        self.tag = f"{start % 100:02d}{(start + 1) % 100:02d}"
+        s = pd.read_csv(ROOT / f"data/fotmob_{self.tag}.csv")
+        # a player who moved in the season has a row per club: his total counts, his last club shows
+        self.season = s[s.league.isin(LEAGUES.values())].copy()
+        report = json.loads((ROOT / "data/coverage_report.json").read_text())
+        checks = [c for c in report["checks"] if c["check"].endswith("match stats") and c["check"].split(" match")[0] in LEAGUES.values()]
+        self.fresh = bool(checks) and all(c["status"] == "ok" for c in checks) and (day - date.fromisoformat(report["checked_on"])).days <= 1
+        self.players = json.load(gzip.open(ROOT / "data/game_players.json.gz"))
+        self.facts = json.load(gzip.open(ROOT / "data/game_facts.json.gz"))
+        self.extra = json.load(gzip.open(ROOT / "data/game_extra.json.gz"))
+        v = pd.read_csv(ROOT / "data/fotmob_values.csv")
+        self.values = v[v.market_value_in_eur.notna()].drop_duplicates("fotmob_id").set_index("fotmob_id")
+        self.http = requests.Session()
+
+    def api(self, path: str):
+        r = self.http.get(API + path, timeout=90)
+        r.raise_for_status()
+        return r.json()
+
+    def table(self, comp: int) -> dict[str, tuple[int, int]]:
+        """club -> (goals scored, matches played), own goals included: a sum over players would miss those."""
+        rows = table_rows(page_props(_get(self.http, f"{SITE}/leagues/{comp}/table").text))
+        return {r["name"]: (int(r["scoresStr"].split("-")[0]), int(r["played"])) for r in rows}
+
+    def shirt(self, pid) -> str:
+        n = (self.facts.get(str(int(pid))) or {}).get("shirt")
+        return str(n) if n else ""
+
+    def shirt_of(self, name: str) -> str:
+        return next((self.shirt(i) for i, p in self.players.items() if p["name"] == name), "")
+
+    def value(self, pid) -> float | None:
+        v = self.values.market_value_in_eur.get(int(pid))
+        return None if v is None or pd.isna(v) else round(float(v) / 1e6, 1)
+
+
+def money(v: float) -> str:
+    return f"{v:.1f} million" if v < 10 and round(v, 1) % 1 else f"{v:.0f} million"
+
+
+def tag(v: float) -> str:
+    return "€" + (f"{v:.1f}M" if v < 10 and round(v, 1) % 1 else f"{v:.0f}M")
+
+
+def beat(i: str, text: str, say: str | None = None) -> dict:
+    return {"id": i, "text": text} | ({"say": say} if say else {})
+
+
+def cta(line: str) -> dict:
+    return beat("cta", f"{line} StatTrick is live at {LINK}.", f"{line} Stat Trick is live, at stat trick dot ver-sell dot app.")
+
+
+def numbers(*xs) -> list[str]:
+    return sorted({t for x in xs for t in ({f"{x:g}", f"{x:.1f}"} if isinstance(x, float) else {str(x)})})
+
+
+def names_in(beats) -> set[str]:
+    """Words with a capital in the middle of a sentence: names, which no one can check by ear from a transcript."""
+    return {w for b in beats for w in re.findall(r"(?<![.?!] )(?<!^)\b[^\W\d_a-z][\w'-]+", b["text"])} | {w for b in beats for w in re.findall(r"[^\W\d_]*[À-ž][\w'-]*", b["text"])}
+
+
+def named(x, key: str = "") -> set[str]:
+    """The player and club names a story shows."""
+    if isinstance(x, dict):
+        return set().union(*(named(v, k) for k, v in x.items()))
+    if isinstance(x, (list, tuple)):
+        return set().union(set(), *(named(v, key) for v in x))
+    return set(x.split()) if isinstance(x, str) and key in ("name", "full", "club", "clubs", "rival", "three", "rows") else set()
+
+
+def story(fmt, key, players, title, beats, data, nums, post, tags, strength) -> dict:
+    return {"format": fmt, "key": f"{fmt}:{key}", "players": players, "names": sorted(names_in(beats) | named(data) | {w for p in players for w in p.split()}), "title": title, "beats": beats, "data": data, "numbers": nums,
+            "post": post, "tags": tags, "strength": strength}
+
+
+# ---------- the six formats ----------
+def towers(src: Sources, rng) -> list[dict]:
+    """One man against twenty clubs: he alone has outscored several of them."""
+    clubs = sorted(((short(c), g) for c, (g, _) in src.table(47).items()), key=lambda x: x[1])
+    out = []
+    if len(clubs) != 20 or min(p for _, p in src.table(47).values()) < 8:
+        return out
+    for _, p in src.season.sort_values("goals", ascending=False).head(5).iterrows():
+        g, xg, n = int(p.goals), round(p.xG), surname(p.player_name)
+        beaten = [c for c in clubs if c[1] < g]
+        if p.league == "Premier League" or len(beaten) < 3 or p.xG <= 0:
+            continue
+        rival = beaten[-1]
+        three = [beaten[0], beaten[len(beaten) // 2], beaten[-2] if len(beaten) > 3 else beaten[-1]]
+        three = list(dict.fromkeys(three))
+        diff = g - xg
+        if diff >= 3:
+            twist = [beat("twist", f"Now here's the weird bit. The chances he got were worth about {xg} goals. He scored {g}."),
+                     beat("mean", "So is he just that good, or does it catch up with him?")]
+        else:
+            twist = [beat("twist", f"And no, it's not luck. The chances he got were worth about {xg} goals. He scored {g}."),
+                     beat("mean", "He just keeps getting on the end of them.")]
+        marks = [m for m in range(5 * (g // 5 + 1), 60, 5) if m - g >= 4][:3]
+        out.append(story("towers", f"{name_key(p.player_name)}:{g}", [p.player_name], f"{p.player_name} vs the whole Premier League", [
+            beat("hook", rng.choice([f"{rival[0]}, the whole team, have {rival[1]} league goals. {n} has {g}. On his own.",
+                                     f"{n} has {g} league goals. {rival[0]}, the entire club, have {rival[1]}."])),
+            beat("oneman", "So I put him up against every club in the Premier League."),
+            beat("line", " ".join(f"{c}, {x}." for c, x in three)),
+            beat("count", f"He's outscored {len(beaten)} of the 20 clubs. One guy."),
+            *twist,
+            beat("ask", f"Where does he finish? {marks[0]}, {marks[1]}, {marks[2]}? Go on, give me a number."),
+            cta("Put any player against any club yourself.")],
+            {"name": n, "goals": g, "chances": xg, "clubs": clubs, "rival": rival[0], "three": [c for c, _ in three], "marks": marks},
+            numbers(g, xg, len(beaten), 20, *marks, *[x for _, x in [*three, rival]]),
+            f"{p.player_name} has {g} league goals. {len(beaten)} of the 20 Premier League clubs have fewer. The strange part: his chances were worth about {xg}.\n\nWhere does he finish?",
+            [n, short(p.team_title), "premierleague"], 60 + 4 * len(beaten)))
+    return out
+
+
+PER_GAME = {"shots_on_target", "dribbles_won", "tackles", "interceptions"}     # FotMob gives these per 90 minutes, rounded: a season total made from them can be off
+SIDE = {"FWD": [("goals", "Goals"), ("assists", "Assists"), ("key_passes", "Chances created"), ("shots_on_target", "Shots on target, per game"), ("dribbles_won", "Dribbles, per game")],
+        "MID": [("goals", "Goals"), ("assists", "Assists"), ("key_passes", "Chances created"), ("dribbles_won", "Dribbles, per game"), ("tackles", "Tackles, per game")],
+        "DEF": [("goals", "Goals"), ("key_passes", "Chances created"), ("tackles", "Tackles, per game"), ("interceptions", "Interceptions, per game"), ("dribbles_won", "Dribbles, per game")]}
+
+
+def settle(src: Sources, rng) -> list[dict]:
+    """Two names people argue about, five rounds, this season's league numbers."""
+    s, out = src.season.set_index("fotmob_id"), []
+    s = s[~s.index.duplicated(keep=False)]
+    names = [(int(i), p) for i, p in src.players.items() if int(i) in s.index and (src.value(i) or 0) >= 45 and s.time[int(i)] >= 700]
+    for a, pa in names:
+        for b, pb in names:
+            if a >= b or pa["group"] != pb["group"] or pa["club"] == pb["club"] or pa["group"] not in SIDE:
+                continue
+            va, vb = src.value(a), src.value(b)
+            if max(va, vb) / min(va, vb) > 1.5 or max(s.time[a], s.time[b]) / min(s.time[a], s.time[b]) > 1.3:
+                continue
+            stat = lambda i, k: round(s.at[i, k] / s.time[i] * 90, 1) if k in PER_GAME else int(round(s.at[i, k]))
+            rounds = [(label, stat(a, k), stat(b, k)) for k, label in SIDE[pa["group"]]]
+            # a 0 in shots, dribbles or tackles means "not recorded", and a draw settles nothing
+            if any(x == y for _, x, y in rounds) or any(min(x, y) == 0 for l, x, y in rounds if l not in ("Goals", "Assists")):
+                continue
+            wins = sum(x > y for _, x, y in rounds)
+            if wins not in (2, 3):
+                continue
+            na, nb = surname(pa["name"]), surname(pb["name"])
+            if wins == 2:
+                rounds, na, nb, a_, b_, pa_, pb_ = [(l, y, x) for l, x, y in rounds], nb, na, b, a, pb, pa
+            else:
+                a_, b_, pa_, pb_ = a, b, pa, pb
+            # keep it open: 2-2 before the last round
+            won, lost = [r for r in rounds if r[1] > r[2]], [r for r in rounds if r[1] < r[2]]
+            order = [won[0], lost[0], lost[1], won[1], won[2]]
+            r = [beat(f"r{i + 1}", t) for i, t in enumerate([
+                f"{order[0][0]}. {order[0][1]} against {order[0][2]}. {na} takes the first.",
+                f"{order[1][0]}? {order[1][1]} plays {order[1][2]}. {nb} levels it.",
+                f"{order[2][0]}. {order[2][1]}, {order[2][2]}. And now {nb} is ahead.",
+                f"{order[3][0]}. {order[3][1]} to {order[3][2]}. Two all.",
+                f"Last one. {order[4][0]}. {order[4][1]} against {order[4][2]}. {na} wins it."])]
+            out.append(story("settle", f"{min(a, b)}-{max(a, b)}", [pa_["name"], pb_["name"]], f"{na} or {nb}? Five rounds", [
+                beat("hook", rng.choice([f"{na} or {nb}? Pick one now, before I show you the numbers.", f"Everyone's got an opinion on {na} and {nb}. So let's actually settle it."])),
+                beat("rule", "Five rounds, this season, league games only."), *r,
+                beat("ask", rng.choice([f"So three two to {na}. Are you buying that?", f"{na}, three two. Tell me I'm wrong."])),
+                cta("Compare any two players yourself.")],
+                {"a": {"name": na, "club": pa_["club"], "shirt": src.shirt(a_)}, "b": {"name": nb, "club": pb_["club"], "shirt": src.shirt(b_)}, "rounds": order},
+                numbers(5, 3, 2, *[x for q in order for x in q[1:]]),
+                f"{pa_['name']} or {pb_['name']}? Five rounds, this season's league numbers, and it went to the last one.\n\nWho are you taking?",
+                [na, nb, short(pa_["club"])], 42 + (va + vb) / 8 + (10 if {pa["club"], pb["club"]} & {"Barcelona", "Real Madrid", "Arsenal", "Liverpool", "Manchester City"} else 0)))
+    return out
+
+
+LISTS = [("big_chances_created", "big chances created", "Who sets up the most big chances in Europe?", "Nobody in Europe sets up more big chances than the guy at number one, and it's not close to who you'd expect.", None),
+         ("dribbles_won", "dribbles completed per game", "Who beats the most players in Europe?", "One player in Europe goes past more defenders every game than anyone else.", None),
+         ("unlucky", "goals short of his chances", "The unluckiest strikers in Europe", "These five should have way more goals than they do.", None),
+         ("lucky", "goals above his chances", "The most lethal finishers in Europe", "These five keep scoring chances they have no business scoring.", None),
+         ("u21", "league goals, aged 21 or under", "The best young scorers in Europe", "None of these five are older than twenty-one. Look at these numbers.", 21)]
+
+
+def ranking(src: Sources, rng) -> list[dict]:
+    """A top five counted down, number one hidden until the end."""
+    out = []
+    born = {int(i): p["dob"] for i, p in src.players.items() if p.get("dob")}
+    for key, label, title, hook, _ in LISTS:
+        s = src.season[src.season.time >= 600].copy()
+        if key == "unlucky":
+            s = s[s.xG >= 5]; s["v"] = (s.xG - s.goals).round(1)
+        elif key == "lucky":
+            s["v"] = (s.goals - s.xG).round(1); s = s[s.xG > 0]
+        elif key == "u21":
+            s["dob"] = s.fotmob_id.map(born).fillna(s.fotmob_id.map(src.values.date_of_birth))
+            s = s[s.dob.notna()]
+            cut = (src.day.replace(year=src.day.year - 22)).isoformat()
+            s = s[s.dob > cut]; s["v"] = s.goals.astype(int)
+        else:
+            s = s[s.time >= 900]; s["v"] = (s[key] / s.time * 90).round(1) if key in PER_GAME else s[key].round().astype(int)
+        top = s.sort_values(["v", "time"], ascending=[False, True]).head(6)
+        v = list(top.v)
+        if len(v) < 6 or v[0] == v[1] or v[4] == v[5]:           # no clear winner, or an unfair cut
+            continue
+        rows = [[surname(p.player_name), short(p.team_title), float(p.v) if isinstance(p.v, float) else int(p.v)] for _, p in top.head(5).iterrows()]
+        num = lambda x: f"{x:.1f}".removesuffix(".0") if isinstance(x, float) else str(x)
+        gap = {"dribbles_won": "a game", "unlucky": "goals short", "lucky": "goals more than expected"}.get(key, "")
+        unit = f" {gap}" if gap else ""
+        out.append(story("ranking", f"{key}:{name_key(rows[0][0])}:{num(rows[0][2])}", list(top.head(5).player_name)[:1], title, [
+            beat("hook", hook),
+            beat("p5", f"Number five, {rows[4][0]}, {rows[4][1]}. {num(rows[4][2])}{unit}."),
+            beat("p4", f"Four is {rows[3][0]}, with {num(rows[3][2])}."),
+            beat("p3", f"Then {rows[2][0]}. {num(rows[2][2])}."),
+            beat("p2", f"{rows[1][0]} is second, on {num(rows[1][2])}."),
+            beat("guess", f"So who's number one? He plays for {rows[0][1]}. Last chance to guess."),
+            beat("p1", f"It's {rows[0][0]}. {num(rows[0][2])}{unit}."),
+            beat("ask", "Did you get him? Be honest."),
+            cta("Make your own list in ten seconds.")],
+            {"title": title, "label": label, "rows": [[n, c, num(x)] for n, c, x in rows], "clubs": list(top.head(5).team_title), "shirts": [src.shirt(i) for i in top.head(5).fotmob_id], "size": [float(r[2]) for r in rows]},
+            numbers(1, 5, *[num(r[2]) for r in rows], 21, 10, 4),
+            f"{title}\n\nTop five leagues, this season, league games only. Did you get number one?",
+            ["footballstats", rows[0][0], short(rows[0][1])], 62 if key in ("lucky", "u21", "dribbles_won") else 56))
+    return out
+
+
+def twin(src: Sources, rng) -> list[dict]:
+    """A star and the cheap player who plays most like him."""
+    out = []
+    stars = [x for x in src.api("/players?limit=60") if (x["actual_value_m"] or 0) >= 60 and x["active_now"] and x["pos_clean"] != "GK"]
+    for st in rng.sample(stars, min(14, len(stars))):
+        for c in src.api(f"/players/{quote(st['player'], safe='')}/clones?top_k=25&same_position=true"):
+            v, w = st["actual_value_m"], c["actual_value_m"]
+            if not w or w > min(v * .25, 25) or c["similarity"] < 80 or c["confidence"] < 50 or c["priced_at"] or c["squad"] == st["squad"] or c["age_clean"] > 31:
+                continue
+            a, b = re.sub(r" \(.*\)", "", st["player"]), re.sub(r" \(.*\)", "", c["player"])
+            na, nb, sim, v, w = surname(a), surname(b), int(round(c["similarity"])), float(tag(v)[1:-1]), float(tag(w)[1:-1])
+            times = int(v // w)
+            out.append(story("twin", f"{name_key(a)}:{name_key(b)}", [a, b], f"{a}'s €{w:g}M twin", [
+                beat("hook", rng.choice([f"{na} costs {money(v)} euros. This guy plays just like him, for {money(w)}.",
+                                         f"What if you could get {na} for {money(w)} euros?"])),
+                beat("rule", "I compared him with every player in his position. Not on goals. On how he actually plays."),
+                beat("reveal", f"And the closest cheap match is {b}, at {short(c['squad'])}."),
+                beat("score", f"Style match, {sim} out of 100."),
+                beat("price", f"You could buy {times} of him for one {na}." if times > 3 else f"He's less than a quarter of the price."),
+                beat("but", "Now, same style doesn't mean he's as good. But if you can't afford the real thing?"),
+                beat("ask", f"Would you take him at your club?"),
+                cta("Find any player's twin.")],
+                {"a": {"name": na, "club": st["squad"], "shirt": src.shirt_of(a), "price": tag(v)}, "b": {"name": nb, "full": b, "club": c["squad"], "shirt": src.shirt_of(b), "price": tag(w)}, "match": sim, "times": times if times > 3 else 0},
+                numbers(v, w, sim, 100, times),
+                f"{a}: {tag(v)}. {b}: {tag(w)}. The style match is {sim} out of 100.\n\nSame style, not same quality. Prices are estimates. Would you take him?",
+                [na, nb, short(st["squad"])], 44 + (sim - 80) + min(v, 200) / 5))
+            break
+    return out
+
+
+NO_THE = {"LaLiga", "Serie A", "Ligue 1"}
+HAS_NUMBER = re.compile(r"Ligue 1|Mainz 05|Schalke 04|1\. FC")
+
+
+def guess(src: Sources, rng) -> list[dict]:
+    """Curler as a video: five clues, one footballer. Only extra puzzles, so no day of the game is spoiled."""
+    out = []
+    for key, p in src.extra.items():
+        t = [x[0] for x in (p.get("trophies") or [])]
+        path = [s["club"] for s in p["stints"]]
+        mates = (p.get("teammates") or [])[:3]
+        if p.get("legend") or len(p["points"]) < 12 or not 3 <= len(path) <= 6 or len(mates) < 3 or not t or not 2 <= len(p["name"].split()) <= 3:
+            continue
+        peak = max(v for _, v in p["points"])
+        if peak < 25:
+            continue
+        hidden = p["hidden"]
+        clubs = [c for c in path if c != hidden]
+        won = [w for w in dict.fromkeys(t) if w in ("World Cup", "Champions League", "EURO", "Copa America", "Europa League", "Premier League", "LaLiga", "Serie A", "Bundesliga", "Ligue 1", "FA Cup", "Copa del Rey")][:2]
+        if not won or len(clubs) < 2 or len(set(path)) != len(path):
+            continue
+        pk, first, last = round(peak), clubs[0], clubs[-1]
+        group = {"FWD": "forward", "MID": "midfielder", "DEF": "defender", "GK": "goalkeeper"}[p["group"]]
+        ini = "".join(w[0].upper() for w in p["name"].split())
+        out.append(story("guess", key, [p["name"]], "Name him before the 90th minute", [
+            beat("hook", rng.choice(["Bet you can't name this footballer in thirty seconds.", "Five clues, one footballer. Shout when you've got him."])),
+            beat("c1", f"This line is his price, year by year. He's a {group}, and he peaked at {pk} million."),
+            beat("c2", f"30 minutes. He's from {p['country']}, and he's won {' and '.join(w if w in NO_THE else 'the ' + w for w in won)}."),
+            beat("c3", f"Half-time. He's played for {first} and {last}. There's a club I'm not telling you."),
+            beat("c4", f"An hour gone. He's shared a dressing room with {mates[0]}, {mates[1]} and {mates[2]}."),
+            beat("c5", f"Last chance. His initials are {' '.join(ini)}. Three, two, one."),
+            beat("reveal", f"{p['name']}."),
+            beat("ask", "What minute did you get him? Tell me in the comments."),
+            beat("cta", f"This is Curler, and there's a new player every day. Play today's at {LINK}.", "This is Curler, and there's a new player every day. Play today's at stat trick dot ver-sell dot app.")],
+            {"points": p["points"], "peak": tag(pk), "name": surname(p["name"]), "club": p["stints"][-1]["club"], "shirt": str(p.get("shirt") or ""),
+             "clues": [[group.capitalize(), f"Peak price: {tag(pk)}"], [p["country"], ", ".join(won)], [f"{first} → ? →", last], [f"Played with {mates[0]},", f"{mates[1]} and {mates[2]}"], ["Initials", ". ".join(ini) + "."]]},
+            numbers(pk, 5, 30), "Can you name him before half-time? 15 minutes is 100 points, 90 is 10.\n\nNo spoilers, just your minute.",
+            ["guesstheplayer", "footballquiz", "footballtrivia"], 55 + min(peak, 120) / 10))
+    return out
+
+
+def higher(src: Sources, rng) -> list[dict]:
+    """Higher or lower on price: three questions, each with a beat of silence to answer in."""
+    pool = [(p["name"], p["club"], src.value(i), src.shirt(i)) for i, p in src.players.items() if not p["legend"] and p.get("club") and (src.value(i) or 0) >= 20][:140]
+    out = []
+    for n in range(8):
+        for _ in range(200):
+            four = rng.sample(pool, 4)
+            v = [x[2] for x in four]
+            ups = [v[i + 1] > v[i] for i in range(3)]
+            ratio = [max(v[i], v[i + 1]) / min(v[i], v[i + 1]) for i in range(3)]
+            if len({surname(x[0]) for x in four}) == 4 and len({x[1] for x in four}) == 4 and 1 <= sum(ups) <= 2 and all(1.15 <= r <= 2.2 for r in ratio) and ratio[2] == min(ratio):
+                break
+        else:
+            continue
+        s = [surname(x[0]) for x in four]
+        w = ["Higher" if u else "Lower" for u in ups]
+        m = [money(float(tag(x)[1:-1])) for x in v]
+        out.append(story("higher", ":".join(sorted(map(name_key, s))), [x[0] for x in four][:2], "Higher or lower? Nobody gets the last one", [
+            beat("hook", rng.choice(["Higher or lower. Three players. The last one gets everybody.", "I bet you don't get all three of these."])),
+            beat("q0", f"{s[0]} is worth {m[0]} euros."),
+            beat("q1", f"So is {s[1]} higher, or lower?") | {"gap": 1.5},
+            beat("a1", f"{w[0]}. {m[1]}."),
+            beat("q2", f"Okay. {s[2]}. Higher or lower?") | {"gap": 1.5},
+            beat("a2", f"{w[1]}. {m[2]}."),
+            beat("q3", f"Last one, and this is the hard one. {s[3]}.") | {"gap": 1.7},
+            beat("a3", f"{w[2]}! {m[3]}."),
+            beat("ask", "How many did you get? And no cheating."),
+            beat("cta", f"Play the full game free at {LINK}.", "Play the full game, free, at stat trick dot ver-sell dot app.")],
+            {"cards": [{"name": s[i], "full": four[i][0], "club": four[i][1], "shirt": four[i][3], "price": tag(v[i])} for i in range(4)], "up": ups},
+            numbers(*[float(tag(x)[1:-1]) for x in v], 3), "Three players, higher or lower. Prices are estimates.\n\nHow many did you get? 3 out of 3 and I don't believe you.",
+            ["higherorlower", "footballquiz", *s[:1]], 52 + sum(v) / 40 + (2.2 - ratio[2]) * 6))
+    return out
+
+
+FORMATS = {"towers": towers, "settle": settle, "ranking": ranking, "twin": twin, "guess": guess, "higher": higher}
+
+
+# ---------- checks and choice ----------
+WORDS = {w: i for i, w in enumerate("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty".split())}
+
+
+def check(s: dict) -> list[str]:
+    """What is wrong with a script. Empty means every number it says is one the data gave us."""
+    bad, allowed = [], set(s["numbers"])
+    for b in s["beats"]:
+        for n in re.findall(r"\d+(?:[.,]\d+)?", HAS_NUMBER.sub("", b["text"])):
+            if n.replace(",", ".") not in allowed:
+                bad.append(f"{b['id']}: {n} is not in the data")
+    text = " ".join(b["text"] for b in s["beats"])
+    if LINK not in text:
+        bad.append("does not say where the app is")
+    if re.search(r"\b(bet on|odds|nan|None)\b", text):
+        bad.append("words that should not be there")
+    if not 45 <= len(text.split()) <= 150:
+        bad.append(f"{len(text.split())} words")
+    return bad
+
+
+def buzz(src: Sources, watch: list[str]) -> dict[str, float]:
+    """How much a player is talked about today: headlines on StatTrick's news page and titles that do well on similar channels."""
+    heat: dict[str, float] = {}
+    try:
+        for it in src.api("/news")["items"]:
+            for p in it.get("players") or []:
+                heat[name_key(p)] = heat.get(name_key(p), 0) + 1
+    except Exception as e:                                                       # noqa: BLE001  the order is a nicety
+        log.warning("no news today: %s", e)
+    for title, times in watch_titles(src, watch):
+        t = f" {name_key(title)} "
+        for p in src.players.values():
+            if len(k := name_key(surname(p["name"]))) > 4 and f" {k} " in t:
+                heat[name_key(p["name"])] = heat.get(name_key(p["name"]), 0) + min(times, 4)
+    return heat
+
+
+def watch_titles(src: Sources, channels: list[str]):
+    """(title, views compared with that channel's usual) for the last week, from YouTube's public feeds."""
+    out = []
+    for c in channels:
+        try:
+            x = src.http.get(f"https://www.youtube.com/feeds/videos.xml?channel_id={c}", timeout=30).text
+            rows = [(m[1], m[2], int(m[3])) for m in re.finditer(r"<entry>.*?<title>(.*?)</title>.*?<published>(.*?)</published>.*?views=\"(\d+)\".*?</entry>", x, re.S)]
+            usual = sorted(r[2] for r in rows)[len(rows) // 2] or 1
+            week = (datetime.now(timezone.utc) - timedelta(days=7)).isoformat()
+            out += [(t, v / usual) for t, d, v in rows if d > week and v > usual]
+        except Exception as e:                                                   # noqa: BLE001
+            log.warning("channel %s: %s", c, e)
+    return out
+
+
+def results(done: list[dict]) -> dict[str, float]:
+    """Format -> how its videos did against our average (1 = average), pulled towards 1 while there are few."""
+    seen = [(d["format"], d["views"]) for d in done if d.get("views") is not None]
+    if len(seen) < 6:
+        return {}
+    mean = sum(v for _, v in seen) / len(seen) or 1
+    fmt: dict[str, list] = {}
+    for f, v in seen:
+        fmt.setdefault(f, []).append(min(v / mean, 4))
+    return {f: (sum(v) + 4) / (len(v) + 4) for f, v in fmt.items()}
+
+
+def choose(src: Sources, stories: list[dict], done: list[dict], heat: dict[str, float], rng) -> tuple[list[dict], list[dict]]:
+    """Four stories in four different formats, then the runners-up as suggestions."""
+    used = {d["key"] for d in done}
+    since = (src.day - timedelta(days=REST_DAYS)).isoformat()
+    resting = {name_key(p) for d in done if d["day"] > since for p in d["players"]}
+    yesterday = {d["format"] for d in done if d["day"] == (src.day - timedelta(days=1)).isoformat()}
+    works = results(done)
+    good = []
+    for s in stories:
+        if s["key"] in used or {name_key(p) for p in s["players"]} & resting or (s["format"] in SEASON_FORMATS and not src.fresh):
+            continue
+        if bad := check(s):
+            log.warning("%s left out: %s", s["key"], "; ".join(bad))
+            continue
+        hot = 0 if s["format"] == "guess" else max((heat.get(name_key(p), 0) for p in s["players"]), default=0)       # a name in the news would give the game away
+        s["score"] = round((s["strength"] + 5 * min(hot, 5)) * works.get(s["format"], 1) * (.85 if s["format"] in yesterday else 1) * rng.uniform(.94, 1.06), 1)
+        s["why"] = ", ".join(filter(None, [f"in the news ({hot:.0f})" if hot else "", f"this format does {works[s['format']]:.1f}x our average" if s["format"] in works else ""])) or "strong numbers"
+        good.append(s)
+    good.sort(key=lambda s: -s["score"])
+    picks, names = [], set()
+    for s in good:
+        who = {name_key(p) for p in s["players"]}
+        if len(picks) < PER_DAY + SPARE and s["format"] not in {p["format"] for p in picks} and not who & names:
+            picks.append(s); names |= who
+    rest, seen = [], {p["key"] for p in picks}
+    for s in good:
+        if s["key"] not in seen and [r["format"] for r in rest].count(s["format"]) < 1:
+            rest.append(s)
+    return picks, rest[:4]
+
+
+def main() -> None:
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
+    a = argparse.ArgumentParser(); a.add_argument("--day", default=date.today().isoformat()); a.add_argument("--out", required=True); a.add_argument("--log")
+    a = a.parse_args()
+    day, rng = date.fromisoformat(a.day), random.Random(a.day)
+    done = json.loads(Path(a.log).read_text()) if a.log and Path(a.log).exists() else []
+    src, stories, notes = Sources(day), [], []
+    for name, make in FORMATS.items():
+        try:
+            got = make(src, rng); stories += got; log.info("%s: %d stories", name, len(got))
+        except Exception as e:                                                   # noqa: BLE001  one broken source must not cost the day
+            log.warning("%s: %s: %s", name, type(e).__name__, e); notes.append(f"{name} found nothing: {type(e).__name__}")
+    watch = json.loads((Path(__file__).parent / "watch.json").read_text())
+    picks, ideas = choose(src, stories, done, buzz(src, list(watch.values())), rng)
+    if not src.fresh:
+        notes.append("season stats were not fresh, so only prices and games were used")
+    for i, p in enumerate(picks):
+        p["id"] = f"{a.day}-{i + 1}-{p['format']}"
+    Path(a.out).parent.mkdir(parents=True, exist_ok=True)
+    Path(a.out).write_text(json.dumps({"day": a.day, "videos": picks, "ideas": [{k: s[k] for k in ("format", "title", "players", "why", "score")} for s in ideas], "notes": notes}, ensure_ascii=False, indent=1))
+    for p in picks:
+        log.info("%s  %s  %s (%s)", p["id"], p["score"], p["title"], p["why"])
+
+
+if __name__ == "__main__":
+    main()

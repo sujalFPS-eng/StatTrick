@@ -1,0 +1,166 @@
+name: StatTrick Daily Videos
+
+# After the data update has finished: pick the day's stories, film them next to each other, hand them to Buffer.
+# Needs the secret BUFFER_API_KEY. Without it the videos are still made and kept here for a week.
+on:
+  workflow_run:
+    workflows: ["StatTrick MLOps Engine"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      send:
+        description: "What to do with the finished videos"
+        type: choice
+        options: [nothing, draft, post]
+        default: nothing
+
+concurrency:
+  group: daily-videos
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  SEND: ${{ github.event_name == 'workflow_run' && 'post' || inputs.send }}
+
+jobs:
+  pick:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion != 'cancelled'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      videos: ${{ steps.pick.outputs.videos }}
+    steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      with:
+        # the branch as it is now: the data update has just committed to it
+        ref: ${{ github.event_name == 'workflow_run' && 'main' || github.ref_name }}
+        persist-credentials: false
+    - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+      with:
+        python-version: '3.11'
+    - run: pip install -q pandas requests -c constraints.txt
+    - name: Fetch the log of earlier videos
+      run: |
+        mkdir -p work
+        git fetch -q origin video-log && git show FETCH_HEAD:log.json > work/log.json || echo '[]' > work/log.json
+    - name: See how earlier videos did
+      continue-on-error: true
+      run: '[ -z "$BUFFER_API_KEY" ] || python -m video.daily.post results --log work/log.json'
+      env:
+        BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+    - name: Pick today's stories
+      id: pick
+      run: |
+        DAY=$(TZ=America/New_York date +%F)
+        if [ "$SEND" = post ] && python -c "import json,sys; sys.exit(not any(e['day'] == sys.argv[1] for e in json.load(open('work/log.json'))))" "$DAY"; then
+          echo "Today's videos are already out."; echo 'videos=[]' >> "$GITHUB_OUTPUT"; exit 0
+        fi
+        python -m video.daily.find --day "$DAY" --log work/log.json --out work/day.json
+        python -c "import json; print('videos=' + json.dumps([v['id'] for v in json.load(open('work/day.json'))['videos']]))" >> "$GITHUB_OUTPUT"
+    - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      with:
+        name: day
+        path: work/
+        retention-days: 7
+
+  film:
+    needs: pick
+    if: needs.pick.outputs.videos != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    permissions:
+      contents: read
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        id: ${{ fromJSON(needs.pick.outputs.videos) }}
+    env:
+      ID: ${{ matrix.id }}
+      MODELS: ${{ github.workspace }}/models
+    steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      with:
+        ref: ${{ github.event_name == 'workflow_run' && 'main' || github.ref_name }}
+        persist-credentials: false
+    - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+      with:
+        python-version: '3.11'
+    - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      with:
+        node-version: '22'
+    - name: Install the voice and the camera
+      run: |
+        sudo apt-get update -q && sudo apt-get install -yq ffmpeg
+        pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+        pip install -q -r video/requirements.txt
+        cd video && npm ci --silent && npm install --no-save --silent playwright && npx playwright install --with-deps chromium
+        python - <<'PY'
+        import os
+        from huggingface_hub import snapshot_download as get
+        get("openbmb/VoxCPM2", local_dir=os.environ["MODELS"] + "/VoxCPM2")
+        get("Systran/faster-whisper-small.en", local_dir=os.environ["MODELS"] + "/whisper")
+        PY
+    - name: Fetch this video's story
+      run: |
+        gh run download "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" -n day -D work
+        python - <<'PY'
+        import json, os, pathlib
+        story = next(v for v in json.load(open("work/day.json"))["videos"] if v["id"] == os.environ["ID"])
+        d = pathlib.Path("video/build") / story["id"]; d.mkdir(parents=True); (d / "story.json").write_text(json.dumps(story))
+        PY
+      env:
+        GH_TOKEN: ${{ github.token }}
+    - name: Record the voice
+      run: python video/daily/voice.py "$ID"
+    - name: Film it
+      run: cd video && PAGES=4 node lib/film.mjs "$ID"
+    - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      with:
+        name: video-${{ matrix.id }}
+        path: |
+          video/out/
+          video/build/${{ matrix.id }}/timeline.json
+        retention-days: 7
+
+  send:
+    needs: [pick, film]
+    # one failed video doesn't hold back the others
+    if: ${{ !cancelled() && needs.pick.result == 'success' && needs.pick.outputs.videos != '[]' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+      actions: read
+    steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      with:
+        ref: ${{ github.event_name == 'workflow_run' && 'main' || github.ref_name }}
+    - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+      with:
+        python-version: '3.11'
+    - run: pip install -q pandas requests -c constraints.txt
+    - run: gh run download "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" -D all
+      env:
+        GH_TOKEN: ${{ github.token }}
+    - name: Hand the videos to Buffer
+      if: env.SEND != 'nothing'
+      run: |
+        [ -n "$BUFFER_API_KEY" ] || { echo "::error::The secret BUFFER_API_KEY is missing, so nothing was posted."; exit 1; }
+        python -m video.daily.post send --day all/day/day.json --videos all --log all/day/log.json $([ "$SEND" = draft ] && echo --draft)
+      env:
+        BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+    # its own branch, so the site and the API don't redeploy for it
+    - name: Keep the log
+      if: ${{ !cancelled() && env.SEND == 'post' }}
+      run: |
+        [ -f all/day/today.json ] || exit 0
+        git config user.name "github-actions[bot]"
+        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+        git fetch -q origin video-log && git checkout -q -B video-log FETCH_HEAD || { git checkout -q --orphan video-log; git rm -rfq .; }
+        cp all/day/log.json all/day/today.json .
+        git add log.json today.json
+        git diff --staged --quiet || { git commit -qm "Videos of $(TZ=America/New_York date +%F)"; git push -q origin video-log; }

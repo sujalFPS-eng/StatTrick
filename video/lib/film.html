@@ -1,10 +1,10 @@
 <!doctype html><meta charset="utf-8"><style>@font-face{font-family:Grotesk;font-weight:500;src:url(/node_modules/@fontsource/space-grotesk/files/space-grotesk-latin-500-normal.woff2),url(/node_modules/@fontsource/space-grotesk/files/space-grotesk-latin-ext-500-normal.woff2)}@font-face{font-family:Grotesk;font-weight:700;src:url(/node_modules/@fontsource/space-grotesk/files/space-grotesk-latin-700-normal.woff2)}@font-face{font-family:Grotesk;font-weight:700;unicode-range:U+0100-02FF;src:url(/node_modules/@fontsource/space-grotesk/files/space-grotesk-latin-ext-700-normal.woff2)}body{margin:0;background:#000}</style>
 <script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script><canvas id="c" width="1080" height="1920"></canvas>
 <script type="module">
-const id = new URLSearchParams(location.search).get("v");
+const q = new URLSearchParams(location.search), id = q.get("v"), format = q.get("f");
 await Promise.all([document.fonts.load("700 40px Grotesk", "aéČ1"), document.fonts.load("500 40px Grotesk", "a")]);
 const { THREE, W, H, Flat, clock } = await import("/lib/stage.js"), timeline = await (await fetch(`/build/${id}/timeline.json`)).json(), T = clock(timeline);
-const video = (await import(`/videos/${id}.js`)).make(T), g = c.getContext("2d"), f = new Flat(g, timeline);
+const story = format && (await (await fetch(`/build/${id}/story.json`)).json()).data, video = (await import(format ? `/formats/${format}.js` : `/videos/${id}.js`)).make(T, story), g = c.getContext("2d"), f = new Flat(g, timeline);
 const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(W, H, false); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.15;
 window.draw = (t) => { const st = video.update(t) ?? {}; r.render(video.scene, video.cam); g.drawImage(r.domElement, 0, 0); video.flat(f, t, st); };
 window.shot = (t, q = .93) => { draw(t); return c.toDataURL("image/jpeg", q).slice(23); };
