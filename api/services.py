@@ -208,14 +208,16 @@ def player_detail(store: DataStore, player: str) -> dict:
     }
 
 
-def similar(store: DataStore, player: str, top_n: int, same_position: bool = False, active_only: bool = False) -> pd.DataFrame:
+def similar(store: DataStore, player: str, top_n: int, same_position: bool = False, active_only: bool = False,
+            stability: bool = True) -> pd.DataFrame:
     """The engine's closest matches as player, similarity, confidence, coverage, stability (numbers), without the
     ones that rest on too little shared data. The engine still lists merged duplicates as two people: each
     person is looked up, and returned, under the spelling with the better-supported match."""
     eng, kept = store.sim_engine, store.merged_names
     found = []
     for name in [player, *(d for d, k in kept.items() if k == player)]:
-        res = eng.find_similar_players(name, top_n=len(store.players) if active_only else top_n + len(kept), same_position=same_position)
+        res = eng.find_similar_players(name, top_n=len(store.players) if active_only else top_n + len(kept), same_position=same_position,
+                                       with_stability=stability)
         if isinstance(res, pd.DataFrame) and not res.empty:
             found.append(res.assign(_as=name, _match=res["Player"]))
     if not found:
@@ -356,7 +358,7 @@ def replace(store: DataStore, player: str, club: str | None = None, max_value: f
         v = _num(pd.Series([row.get("actual_value_m")])).iloc[0]
         max_value = float(min(200, max(1, round(v)))) if pd.notna(v) else 20.0
 
-    pool = similar(store, player, 400, same_position, active_only)
+    pool = similar(store, player, 400, same_position, active_only, stability=False)
     empty = {"club": club, "max_value": max_value, "thin": pool.empty, "rows": []}
     if pool.empty:
         return empty
@@ -373,7 +375,7 @@ def replace(store: DataStore, player: str, club: str | None = None, max_value: f
     if cand.empty:
         return empty
 
-    cand["fit"] = [store.fit_engine.calculate_system_fit(p, club).get("fit_score") for p in cand["player"]]
+    cand["fit"] = store.fit_engine.fit_scores(cand["player"], club)
     z = lambda s: (s - s.mean()) / (s.std() if s.std() and s.std() > 0 else 1.0)      # noqa: E731
     fit_num = _num(cand["fit"])
     edge = _num(cand["edge_z"]) if "edge_z" in cand.columns else pd.Series(0.0, index=cand.index)
@@ -431,7 +433,7 @@ def gaps(store: DataStore, club: str, unit: str | None = None, max_age: float = 
         return {**base, "status": "thin", "gaps": [], "metrics": []}
     groups = [UNIT_TO_GROUP[unit]] if unit in UNIT_TO_GROUP else None
     all_gaps = find_gaps(pool, club, groups, club_profiles=store.fit_engine.club_profiles,
-                         archetype_profiles=ARCHETYPE_PROFILES)
+                         archetype_profiles=ARCHETYPE_PROFILES, units=store.club_units(active_only))
     if all_gaps.empty:
         return {**base, "status": "no_profile", "gaps": [], "metrics": []}
     metrics = to_records(all_gaps.drop(columns="archetype"))

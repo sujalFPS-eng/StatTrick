@@ -88,3 +88,18 @@ def test_no_price_means_no_word_on_price_and_an_old_league_is_not_new():
     elsewhere["league"] = 0.0
     assert "Has played in La Liga before" in reasons(elsewhere, "X", "MID", "La Liga", knows_league=True)
     assert "Would be new to La Liga" in reasons(elsewhere, "X", "MID", "La Liga")
+
+
+def test_a_club_is_judged_without_the_player_only_where_he_plays():
+    df = players()
+    f, z = ClubFit(df).features(0), ClubFit(df).price
+    own, other = df.index[(df["squad"] == "Club0") & (df.index != 0)], df.index[df["squad"] == "Club1"]
+    assert f.loc["Club0", "price_gap"] == pytest.approx(z[0] - z[own].mean())
+    assert f.loc["Club1", "price_gap"] == pytest.approx(z[0] - z[other].mean())
+    assert f.loc["Club1", "club_gap"] == pytest.approx(z[other].mean() - z[own].mean())
+
+
+def test_the_quick_score_is_the_same_as_the_full_ranking():
+    fit = ClubFit(players())
+    for i in (0, 20, 35):
+        pd.testing.assert_series_equal(fit.score(i), fit.rank(i)["score"], check_names=False)

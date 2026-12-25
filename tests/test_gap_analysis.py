@@ -96,3 +96,17 @@ def test_only_below_band_filter():
     df = make_league()
     out = rank_candidates(df, "xg_per90", "ATT", "Club0", max_age=40, only_below_band=True, n=50)
     assert (out["outside_band"] == 1).all()
+
+
+def test_kept_units_give_the_same_gaps():
+    df = make_league()
+    pd.testing.assert_frame_equal(find_gaps(df, "Club0", units=unit_profiles(df)), find_gaps(df, "Club0"))
+
+
+def test_unit_average_is_weighted_by_minutes_and_skips_missing_stats():
+    df = make_league()
+    df.loc[df.index[1], "tkl_per90"] = np.nan
+    d = df[(df["squad"] == "Club0") & df["pos_clean"].isin(["CB", "FULLBACK"])].dropna(subset=["tkl_per90"])
+    u = unit_profiles(df).set_index(["squad", "pos_group"])
+    assert np.isclose(u.loc[("Club0", "DEF"), "tkl_per90"], np.average(d["tkl_per90"], weights=d["min"]))
+    assert np.isnan(u.loc[("Club0", "GK"), "tkl_per90"])
