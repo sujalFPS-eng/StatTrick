@@ -42,9 +42,11 @@ def tokens(s: str) -> list[str]:
 
 
 def joined(heard) -> list[Word]:
-    """Whisper cuts "0.4" and "vercel.app" in two: put them back together."""
+    """Whisper cuts "0.4" and "vercel.app" in two: put them back together. And a score of two all is not "to all"."""
     out: list[Word] = []
     for w in heard:
+        if out and re.match(r"all\b", w.word.strip()) and out[-1].word.strip().lower() == "to":
+            out[-1] = out[-1]._replace(word=" two")   # "two all"
         if out and re.match(r"[.,'-]\w", w.word.strip()):
             out[-1] = Word(out[-1].word + w.word.strip(), out[-1].start, w.end)
         else:
@@ -78,3 +80,22 @@ def judge(group: list[dict], heard, names: set[str]) -> tuple[float, list[tuple[
     near = [1 if n in pair else max((SequenceMatcher(None, t, g).ratio() for g in free), default=0) for n, (t, _) in enumerate(want) if t in names and t not in ADDRESS]
     share -= .1 * (1 - sum(near) / len(near)) if near else 0          # of two good takes, the one whose names sound closer wins
     return (0 if lost or extra else share), cuts, f"numbers lost {lost}, added {extra}" if lost or extra else ""
+
+
+def stops(group: list[dict], heard) -> list[tuple[int, float]]:
+    """Where the voice has to rest, and for how long: (the heard word before it, seconds). A number gets time to sink in."""
+    want, ends = [], []
+    for b in group:
+        lines = [x for x in re.split(r"(?<=[.?!])\s+", b.get("say", b["text"])) if tokens(x)]
+        for i, x in enumerate(lines):
+            want += tokens(x)
+            ends.append((len(want), .55 if b["id"] == "hook" and i == len(lines) - 1 else .5 if NUMBERS & set(tokens(x)) else .45 if i == len(lines) - 1 else .32))
+    got = [(t, k) for k, w in enumerate(heard) for t in tokens(w.word)]
+    sm = SequenceMatcher(None, want, [t for t, _ in got], autojunk=False)
+    pair = {a + n: got[b + n][1] for a, b, size in sm.get_matching_blocks() for n in range(size)}
+    out = {}
+    for end, rest in ends[:-1]:                       # the gap after the last one belongs to the next breath
+        k = pair.get(end - 1, pair[end] - 1 if end in pair else None)
+        if k is not None and 0 <= k < len(heard) - 1 and k != pair.get(end):
+            out[k] = max(rest, out.get(k, 0))
+    return sorted(out.items())

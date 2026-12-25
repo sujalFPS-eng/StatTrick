@@ -5,7 +5,7 @@ from datetime import date, datetime, timedelta
 import pytest
 
 from video.daily import find, post
-from video.daily.words import Word, joined, judge
+from video.daily.words import Word, joined, judge, stops
 
 DAY = date(2026, 12, 26)
 at = lambda h, m=0, day=DAY: datetime(day.year, day.month, day.day, h, m, tzinfo=post.NY)
@@ -96,3 +96,12 @@ def test_the_voice_check():
     last = [{"id": "c5", "text": "Last chance. His initials are E F. Three, two, one."}, {"id": "reveal", "text": "Enzo Fernández."}]
     assert judge(last, heard("Last chance. His initials are EF321. Enzo Fernandez."), {"enzo", "fernandez"})[0] > .7
     assert judge(last, heard("Last chance. His initials are E.F. 3, 2, 1. Enzo Fernandez."), {"enzo", "fernandez"})[0] > .8
+
+
+def test_the_voice_rests_where_it_should():
+    group = [{"id": "hook", "text": "Saka or Doku? Pick one now."}, {"id": "r1", "text": "Goals. 2 against 1. Saka wins it."}]
+    heard = [Word(w, i * .3, i * .3 + .3) for i, w in enumerate("Saka or Doku? Pick one now. Goals. Two against one. Saka wins it.".split())]
+    rests = dict(stops(group, heard))
+    assert list(rests) == [2, 5, 6, 9]                               # Doku, now, Goals, one: every full stop but the last
+    assert rests[5] > rests[9] > rests[2]                            # the hook sinks in longest, then a number
+    assert [w.word.strip() for w in joined(Word(w, 0, 0) for w in "6 to 3. To all.".split())] == ["6", "to", "3.", "two", "all."]

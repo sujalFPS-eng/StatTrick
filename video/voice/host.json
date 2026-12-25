@@ -1,1 +1,9 @@
-{"file": "american.wav", "style": "a man in his late twenties talking to a friend about football, relaxed American accent, amused, quick and uneven conversational rhythm, not an announcer"}
+{
+ "file": "american.wav",
+ "style": "a man in his late twenties, relaxed American accent, warm deep chest voice close to a studio microphone, speaking slowly and clearly",
+ "tone": {
+  "hook": "leaning in, curious, as if sharing a secret, stressing the names",
+  "middle": "storyteller, pausing between sentences, voice rising before a number and falling on it",
+  "end": "friendly and playful, asking a friend a real question"
+ }
+}

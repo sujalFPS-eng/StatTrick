@@ -5,7 +5,7 @@ from pathlib import Path
 
 import numpy as np
 from scipy.io import wavfile
-from scipy.signal import butter, sosfilt
+from scipy.signal import butter, firwin2, oaconvolve, sosfilt, welch
 
 SR, ROOT = 48000, Path(__file__).resolve().parents[1]
 rng = np.random.default_rng(7)
@@ -54,16 +54,33 @@ def beat(d, seed):
     return out[: round(d * SR)]
 
 
+# How loud speech is from 80 Hz up, in thirds of an octave (Byrne 1994), with the lift at 3 to 6 kHz a close studio microphone gives
+STUDIO = dict(zip((80, 100, 125, 160, 200, 250, 315, 400, 500, 630, 800, 1000, 1250, 1600, 2000, 2500, 3150, 4000, 5000, 6300, 8000, 10000, 12500, 16000),
+                  (43.5, 54.4, 57.7, 56.8, 60.2, 60.3, 59, 60.5, 60.5, 59.5, 56.8, 53.7, 53, 52.5, 52, 53, 53, 51.5, 49, 46.5, 44.5, 42.5, 39, 35)))
+
+
+def studio(x):
+    """Bends the voice towards the balance of a studio recording: less boxy, clearer, some air. A quiet or missing band is only helped so far."""
+    loud = np.sqrt(np.convolve(x ** 2, np.ones(2400) / 2400, "same")); f, p = welch(x[loud > .25 * np.percentile(loud, 95)], SR, nperseg=8192)
+    fs = np.array(list(STUDIO)); has = np.array([10 * np.log10(p[(f >= c / 2 ** (1 / 6)) & (f < c * 2 ** (1 / 6))].sum() + 1e-15) for c in fs]); gain = np.array(list(STUDIO.values())) - has
+    gain -= np.average(gain, weights=(fs > 200) & (fs < 3000)); gain = np.convolve(np.pad(gain, 1, "edge"), (.25, .5, .25), "valid"); gain = np.clip(gain * .85, -6, np.select([fs < 1500, fs < 7000], [2, 8], 12))
+    print("studio", " ".join(f"{c}:{g:+.0f}" for c, g in zip(fs[::3], gain[::3])))
+    grid = np.linspace(0, SR / 2, 1025); curve = np.interp(np.log(np.maximum(grid, 20)), np.log(fs), gain, right=gain[-1] - 6)
+    return oaconvolve(x, firwin2(2049, grid, 10 ** (curve / 20), fs=SR), "same")
+
+
 def main(vid):
     b = ROOT / "build" / vid; plan = json.loads((b / "sfx.json").read_text()); n = int(plan["end"] * SR)
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(b / "voice.wav"), "-af", "highpass=f=75,equalizer=f=220:t=q:w=1:g=-1.5,equalizer=f=3400:t=q:w=1:g=2,acompressor=threshold=-20dB:ratio=2.5:attack=8:release=120:makeup=2,loudnorm=I=-15:TP=-2:LRA=7", "-ar", str(SR), "-ac", "1", "-c:a", "pcm_f32le", str(b / "v48.wav")], check=True)
+    run = lambda src, chain, to: subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(b / src), "-af", chain, "-ar", str(SR), "-ac", "1", "-c:a", "pcm_f32le", str(b / to)], check=True)
+    run("voice.wav", "highpass=f=70", "clean.wav"); wavfile.write(b / "even.wav", SR, studio(wavfile.read(b / "clean.wav")[1].astype(float)).astype(np.float32))
+    run("even.wav", "aexciter=amount=1:drive=4:freq=6500:ceil=14000,deesser=i=0.3:m=0.5:f=0.5,acompressor=threshold=-22dB:ratio=3:attack=8:release=110:knee=5:makeup=2,loudnorm=I=-15:TP=-2:LRA=7", "v48.wav")
     voice = wavfile.read(b / "v48.wav")[1].astype(float); voice = np.pad(voice, (0, max(0, n - len(voice))))[:n]
     fx = np.zeros(n + SR * 5)
     for at, name, *i in plan["sfx"]:
         x = globals()[name](*(i or [0])); a = max(0, int(at * SR)); x = x[: max(0, len(fx) - a)]; fx[a:a + len(x)] += x
     env = np.sqrt(np.convolve(np.pad(voice[::48] ** 2, 0), np.ones(180) / 180, "same")); duck = np.interp(np.arange(n), np.arange(len(env)) * 48, 1 / (1 + 9 * env))
     music = beat(n / SR, sum(map(ord, vid))); end = np.minimum(1, np.arange(n)[::-1] / (.6 * SR))
-    mix = voice + fx[:n] * .36 * (.55 + .45 * duck) + music * 1.15 * duck * end; mix = np.tanh(mix * .95)
+    mix = voice + fx[:n] * .36 * (.55 + .45 * duck) + music * .85 * duck * end; mix = np.tanh(mix * .95)
     left, right = mix + np.roll(music, 380) * .12, mix + np.roll(music, 90) * .12; wavfile.write(b / "raw.wav", SR, np.stack([left, right], 1).astype(np.float32))
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(b / "raw.wav"), "-af", "loudnorm=I=-14:TP=-1.2:LRA=9", "-ar", str(SR), str(b / "mix.wav")], check=True)
 
