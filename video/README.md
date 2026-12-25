@@ -17,3 +17,19 @@ Everything on screen is drawn in code: no match footage, no photos, no club badg
 Every video and post says that the app is live at stattrick.vercel.app, never "coming soon". The end card does this by itself.
 
 Recheck every number on the day a video is posted. League totals go out of date with the next round of games.
+
+
+## Daily videos
+
+`.github/workflows/daily_videos.yml` starts when the data update has finished and needs no one:
+
+1. `daily/find.py` looks for stories in the day's data in six formats (`formats/`), checks every number in the script against the data, and picks five in five different formats. Players in the news, players in titles that do well on the channels in `daily/watch.json`, and formats that do well on our own accounts go first. A player rests for six days.
+2. Each video is made on its own machine: `daily/voice.py` records it (VoxCPM2, a few sentences in one breath), Whisper checks that every number was said, `lib/film.mjs` films it. A video that fails a check is dropped, and the fifth takes its place.
+3. `daily/post.py` hands four to Buffer for Instagram and TikTok (11:30, 14:30, 17:30 and 20:30 New York time) and the best one to YouTube.
+
+The branch `video-log` keeps what was posted and how it did (`log.json`), and the day's posts and next ideas (`today.json`).
+
+- Try it: run the workflow by hand with "nothing" (videos are kept as artifacts for a week) or "draft" (drafts in Buffer).
+- Secret: `BUFFER_API_KEY`.
+- Change the voice: `voice/host.json`. A name said wrong: add how it sounds to `voice/sounds.json`.
+- Stop it: disable the workflow on GitHub's Actions page.

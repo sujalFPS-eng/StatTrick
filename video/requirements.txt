@@ -1,0 +1,6 @@
+# What the daily video workflow needs on top of Python 3.11 (torch comes from PyTorch's CPU index)
+voxcpm==2.0.3
+faster-whisper
+librosa
+scipy
+soundfile

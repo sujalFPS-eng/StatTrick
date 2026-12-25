@@ -32,6 +32,7 @@ log = logging.getLogger("video")
 API = "https://stattrick-api.onrender.com"
 LINK = "stattrick.vercel.app"
 PER_DAY = 4
+SPARE = 1                              # one more is filmed, for the day a video fails its checks
 REST_DAYS = 6                          # a player's name leads one video, then rests this long
 FRESH_HOURS = 36                       # season numbers older than this are not used
 SEASON_FORMATS = {"towers", "settle", "ranking"}         # out of date after the next match: posted first
@@ -473,7 +474,7 @@ def choose(src: Sources, stories: list[dict], done: list[dict], heat: dict[str, 
     picks, names = [], set()
     for s in good:
         who = {name_key(p) for p in s["players"]}
-        if len(picks) < PER_DAY and s["format"] not in {p["format"] for p in picks} and not who & names:
+        if len(picks) < PER_DAY + SPARE and s["format"] not in {p["format"] for p in picks} and not who & names:
             picks.append(s); names |= who
     rest, seen = [], {p["key"] for p in picks}
     for s in good:
