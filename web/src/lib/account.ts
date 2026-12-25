@@ -7,7 +7,7 @@ export interface Account { token: string; name: string; /** What a friend types 
 export interface FriendRow { name: string; me: boolean; /** Points today, and how many of today's games are finished. */ today: number; games: number; week: number; total: number;
   /** Longest run in Higher or Lower without an end. */ run: number;
   /** Per game: points today (null = not played), this week, ever. Games never played are missing. */ by: Partial<Record<GameKey, [today: number | null, week: number, all: number]>> }
-export interface FriendTable { rows: FriendRow[]; /** Which ways into the account exist. */ password: boolean; google: boolean }
+export interface FriendTable { rows: FriendRow[]; /** Which ways into the account exist. */ password: boolean; google: boolean; /** The invite in this link is from someone who is already a friend. */ invited: boolean }
 
 const KEY = "stattrick.curler.account";
 export function loadAccount(): Account | null {

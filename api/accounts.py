@@ -267,9 +267,10 @@ def new_code(token: str | None) -> dict:
         return {"code": code}
 
 
-def table(token: str | None, today: str) -> dict:
+def table(token: str | None, today: str, invite: str | None = None) -> dict:
     """Me and my friends: today's games, this week (Monday to Sunday, daily puzzles) and all points. Most this week first.
-    by: the same for each game, as [today, or None if not played; this week; all]. run: the longest Higher or Lower run."""
+    by: the same for each game, as [today, or None if not played; this week; all]. run: the longest Higher or Lower run.
+    invited: whether the friend code in `invite` belongs to someone already here."""
     d = date.fromisoformat(today)
     monday, sunday = (d - timedelta(days=d.weekday())).isoformat(), (d + timedelta(days=6 - d.weekday())).isoformat()
     with _begin() as c:
@@ -292,5 +293,6 @@ def table(token: str | None, today: str) -> dict:
                     r["today"] += points
                     r["games"] += 1
                     one[0] = points
+        invited = bool(invite) and c.execute(select(users.c.id).where(users.c.code == invite)).scalar() in people
         has_google = c.execute(select(google.c.person).where(google.c.user_id == me.id)).first() is not None
-    return {"code": me.code, "password": bool(me.password), "google": has_google, "rows": sorted(rows.values(), key=lambda r: (-r["week"], -r["total"], r["name"].lower()))}
+    return {"code": me.code, "password": bool(me.password), "google": has_google, "invited": invited, "rows": sorted(rows.values(), key=lambda r: (-r["week"], -r["total"], r["name"].lower()))}

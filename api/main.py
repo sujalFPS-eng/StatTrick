@@ -399,8 +399,8 @@ def game_results(body: Results, token: Token = None):
 
 
 @app.get("/game/friends")
-def game_friends(today: Annotated[date, Query(ge=date(2026, 1, 1), le=date(2100, 1, 1))], token: Token = None):
-    return _account(accounts.table, token, today.isoformat())
+def game_friends(today: Annotated[date, Query(ge=date(2026, 1, 1), le=date(2100, 1, 1))], token: Token = None, invite: Annotated[str | None, Query(max_length=40)] = None):
+    return _account(accounts.table, token, today.isoformat(), invite)
 
 
 @app.post("/game/friends")

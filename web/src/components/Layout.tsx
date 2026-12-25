@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate, useNavigationType } from "react-router-dom";
+import PageGuard from "./PageGuard";
 import PlayerSearch from "./PlayerSearch";
 import { Freshness } from "./PageHeader";
 import ShareProvider from "./share/ShareProvider";
@@ -89,7 +90,7 @@ export default function Layout() {
         {menu && <PhoneMenu close={() => { setMenu(false); menuBtn.current?.focus(); }} />}
       </header>
       <main>
-        <ShareProvider><Outlet /></ShareProvider>
+        <PageGuard at={pathname}><ShareProvider><Outlet /></ShareProvider></PageGuard>
       </main>
       <footer>
         <Freshness /> <Link to="/methodology">How it works</Link> · <Link to="/methodology#words">Every word explained</Link> · <Link to="/privacy">Privacy and terms</Link><br />

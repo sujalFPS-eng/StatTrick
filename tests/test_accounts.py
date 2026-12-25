@@ -91,6 +91,8 @@ def test_friends_see_each_other_until_one_leaves(c):
     table = lambda who, day=TODAY: c.get("/game/friends", headers=who, params={"today": day.isoformat()}).json()["rows"]
     assert table(kim) == [{"name": "Sam", "me": False, "today": 80, "games": 1, "week": 80, "total": 180, "run": 0, "by": {"curler": [80, 80, 180]}},
                           {"name": "Kim", "me": True, "today": 0, "games": 0, "week": 0, "total": 0, "run": 0, "by": {}}]
+    known = lambda who, invite: c.get("/game/friends", headers=who, params={"today": TODAY.isoformat(), "invite": invite}).json()["invited"]
+    assert known(kim, code) is True and known(lee, code) is False and known(kim, "WRONG") is False
     assert [r["name"] for r in table(sam)] == ["Sam", "Kim"] and [r["name"] for r in table(lee)] == ["Lee"]
     assert table(sam, monday + timedelta(days=7))[0]["week"] == 0                                                 # a new week starts at nought
     new = c.post("/game/friends/code", headers=sam).json()["code"]

@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { call, CallError, type Account, type FriendRow, type FriendTable } from "../lib/account";
 import { ORDER } from "../lib/games";
 import { GAMES } from "../lib/nav";
@@ -31,12 +31,13 @@ interface Props {
 export default function Friends({ account, today, synced, invite, onInviteDone, onLogin, onAccount, onExpired, onDeleted }: Props) {
   const [rows, setRows] = useState<FriendRow[] | null>(null), [ways, setWays] = useState({ password: true, google: true }), [opened, setOpened] = useState<string | null>(null), [err, setErr] = useState(""), [said, setSaid] = useState(""), [code, setCode] = useState("");
   const [busy, setBusy] = useState(false), [closing, setClosing] = useState(false), [password, setPassword] = useState(""), [leaving, setLeaving] = useState<string | null>(null);
-  const token = account?.token;
+  const token = account?.token, done = useRef(onInviteDone);
+  done.current = onInviteDone;
   const fail = useCallback((e: unknown) => { if (e instanceof CallError && e.status === 401) onExpired(); else setErr((e as Error).message); }, [onExpired]);
   const read = useCallback(async () => {
     if (!token) return;
-    try { const t = await call<FriendTable>(`/game/friends?today=${today}`, token); setRows(t.rows); setWays(t); setErr(""); } catch (e) { fail(e); }
-  }, [token, today, fail]);
+    try { const t = await call<FriendTable>(`/game/friends?today=${today}${invite ? `&invite=${encodeURIComponent(invite)}` : ""}`, token); setRows(t.rows); setWays(t); if (t.invited) done.current(); setErr(""); } catch (e) { fail(e); }
+  }, [token, today, invite, fail]);
   useEffect(() => {
     void read();
     const back = () => { if (document.visibilityState === "visible") void read(); };                                   // someone may have played meanwhile
@@ -64,7 +65,7 @@ export default function Friends({ account, today, synced, invite, onInviteDone, 
   return (
     <section className="card curl-friends" aria-label="Friends">
       <h2>Friends</h2>
-      {invite && invite !== account.code && <div className="notice good">A friend sent you this link. <button type="button" className="link-btn" disabled={busy} onClick={() => add(invite)}>Add them as a friend</button></div>}
+      {rows && invite && invite !== account.code && <div className="notice good">A friend sent you this link. <button type="button" className="link-btn" disabled={busy} onClick={() => add(invite)}>Add them as a friend</button></div>}
       {rows && (
         <table>
           <thead><tr><th scope="col">Player</th><th scope="col">Today</th><th scope="col" className="num">This week</th><th scope="col" className="num">All points</th></tr></thead>
