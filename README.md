@@ -227,7 +227,7 @@ Deploy on Render's free plan with `render.yaml` (New > Blueprint), setting `DATA
 `ALLOWED_ORIGINS`. Render stops a free service after 15 minutes
 without a request, and starting it again takes about a minute, so three things keep it running: the API visits
 its own public address every 10 minutes, Vercel visits it every 15 (`web/api/keep-awake.js`), and
-`.github/workflows/keep_api_awake.yml` does too once the repository variable `API_URL` is set. One service running all
+`.github/workflows/keep_api_awake.yml` does too. One service running all
 month uses nearly all of Render's 750 free hours, so don't add a second free one to the same workspace.
 New data loads in the background, and Vercel keeps copies of the public answers, so visitors don't wait for either.
 
