@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import os
 import re
+from functools import lru_cache
 import unicodedata
 from datetime import date, datetime
 from pathlib import Path
@@ -101,6 +102,13 @@ SURE_MATCHES = ("fotmob_id", "exact")
 
 def name_key(text) -> str:
     """Accent-stripped, lower-case, punctuation-free key used for matching people."""
+    if text is None or (isinstance(text, float) and np.isnan(text)):
+        return ""
+    return _name_key(str(text))
+
+
+@lru_cache(maxsize=32768)                      # loading asks for the same names many times over
+def _name_key(text: str) -> str:
     s = strip_accents(text).lower().replace("-", " ").replace("'", "")
     s = re.sub(r"[^a-z0-9 ]", " ", s)
     return re.sub(r"\s+", " ", s).strip()

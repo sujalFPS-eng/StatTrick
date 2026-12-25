@@ -98,11 +98,24 @@ def test_health_does_not_need_data():
     assert TestClient(app).get("/health").json() == {"status": "ok"}
 
 
+def test_public_answers_may_be_kept_by_the_cdn_but_games_and_errors_may_not(client):
+    assert "stale-while-revalidate" in client.get("/meta").headers["cdn-cache-control"]
+    for path in ("/health", "/players/Nobody%20At%20All", "/game/daily/calendar"):
+        assert "cdn-cache-control" not in client.get(path).headers
+    assert "cdn-cache-control" not in client.get("/meta", headers={"X-Curler-Token": "x"}).headers
+
+
 def test_meta(client):
     m = client.get("/meta").json()
     assert m["players"] == len(CLUBS) * len(POS)
     assert m["current_season"] == "2026-27"
     assert "Club0" in m["profiled_clubs"] and "xg_per90" in m["stat_columns"]
+
+
+def test_names_lists_everyone_for_the_site_map(client):
+    n = client.get("/names").json()
+    assert len(n["players"]) == client.get("/meta").json()["players"] and "Club1 CB1" in n["players"]
+    assert n["clubs"] == client.get("/meta").json()["clubs"]
 
 
 def test_search_ignores_accents_and_case(client):

@@ -2,7 +2,8 @@
 
 The pipeline rewrites the tables (daily stats, weekly values). Every STAMP_CHECK seconds the API
 asks Neon when the pipeline last published; after a new run it pulls the newer data files
-(api/live_data.py) and reloads everything, so every tab moves to the new stats without a restart.
+(api/live_data.py) and reloads everything in the background, so every tab moves to the new stats without a restart
+and nobody waits for it.
 It also reloads after CACHE_TTL seconds regardless. Everything here is
 plain pandas with no Streamlit, so tests can build a store from synthetic frames
 (DataStore(players_raw=...)) without a database.
@@ -411,21 +412,49 @@ def _reload() -> DataStore:
     return store
 
 
-def get_store() -> DataStore:
-    """The shared store: (re)loaded when missing, older than CACHE_TTL, or when the pipeline has
-    published a run since it was loaded (checked every STAMP_CHECK seconds)."""
+def warm(store: DataStore) -> None:
+    """Work out the stories ahead of time: they are the slowest answer, and the home page asks for them."""
+    try:
+        from api import stories
+        stories.stories(store)
+    except Exception:                                                     # noqa: BLE001
+        log.exception("Preparing the stories failed")
+
+
+_refresher: threading.Thread | None = None
+
+
+def _refresh(old: DataStore) -> None:
+    """Swap in new data if there is any. Visitors keep getting the old store until the new one is ready."""
     global _store
-    with _lock:
-        now = time.time()
-        if _store is None or now - _store.loaded_at > CACHE_TTL:
-            _store = _reload()
-        elif now - getattr(_store, "checked_at", 0) > STAMP_CHECK:
-            from api import live_data
-            _store.checked_at = now
+    from api import live_data
+    try:
+        if time.time() - old.loaded_at <= CACHE_TTL:
             stamp = live_data.published_stamp()
-            if stamp is not None and stamp != getattr(_store, "published_at", None):
-                log.info("Pipeline published new data; reloading")
-                _store = _reload()
+            if stamp is None or stamp == getattr(old, "published_at", None):
+                return
+            log.info("Pipeline published new data; reloading")
+        new = _reload()
+        warm(new)
+    except Exception:                            # keep serving the old data; the next check tries again
+        log.exception("Reloading data failed")
+        return
+    with _lock:
+        if _store is old:
+            _store = new
+
+
+def get_store() -> DataStore:
+    """The shared store. Only the very first caller waits for it to load. After that a check every STAMP_CHECK
+    seconds reloads it in the background, when it is older than CACHE_TTL or the pipeline has published a run."""
+    global _store, _refresher
+    with _lock:
+        if _store is None:
+            _store = _reload()
+        elif time.time() - getattr(_store, "checked_at", 0) > STAMP_CHECK and not (_refresher and _refresher.is_alive()):
+            _store.checked_at = time.time()
+            _refresher = threading.Thread(target=_refresh, args=(_store,), daemon=True)
+            _refresher.start()
         return _store
 
 

@@ -14,17 +14,20 @@ import hmac
 import re
 import secrets
 import threading
-import time
 from datetime import date, datetime, timedelta, timezone
 
 from sqlalchemy import (BigInteger, Boolean, Column, DateTime, ForeignKey, Integer, MetaData, String, Table, and_, delete, func,
                         insert, or_, select, update)
 from sqlalchemy.exc import IntegrityError
 
-from api import daily, game
+from api import daily, game, guard
 
 NAME = re.compile(r"^[A-Za-z0-9_]{3,20}$")
 MARKS = re.compile(r"^([xs]{0,5}g|[xs]{6})$")
+# the first things anyone tries, of those long enough to be allowed
+EASY = {"password", "password1", "password123", "passw0rd", "12345678", "123456789", "1234567890", "87654321", "11111111", "00000000",
+        "qwertyui", "qwertyuiop", "qwerty123", "1q2w3e4r", "abcd1234", "iloveyou", "football", "football1", "liverpool", "arsenal1",
+        "chelsea1", "barcelona", "realmadrid", "ronaldo7", "stattrick"}
 MIN_PASSWORD, SESSION_DAYS, MAX_FRIENDS = 8, 180, 100
 CODE_LETTERS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"          # nothing that reads as something else
 
@@ -73,8 +76,17 @@ def _now() -> datetime:
 
 
 # ---------------------------------------------------------------------------- passwords and sessions
+_hashing = threading.BoundedSemaphore(2)          # each hash takes 16 MB: forty at once would be more than Render's free server has
+
+
 def _scrypt(password: str, salt: bytes) -> str:
-    return hashlib.scrypt(password.encode(), salt=salt, n=2**14, r=8, p=1).hex()
+    """Slow on purpose, so never call it with a transaction open."""
+    if not _hashing.acquire(timeout=10):
+        raise Refused("We're very busy right now. Try again in a minute.", 503)
+    try:
+        return hashlib.scrypt(password.encode(), salt=salt, n=2**14, r=8, p=1).hex()
+    finally:
+        _hashing.release()
 
 
 def _hash(password: str) -> str:
@@ -91,15 +103,8 @@ _NOBODY = _hash(secrets.token_hex(8))
 _tries: dict[str, list[float]] = {}
 
 
-def _slow_down(key: str, most: int, seconds: int = 300) -> None:
-    now = time.time()
-    with _lock:
-        if len(_tries) > 5000:
-            for k in [k for k, v in _tries.items() if now - v[-1] > seconds]:
-                del _tries[k]
-        recent = [t for t in _tries.get(key, []) if now - t < seconds]
-        _tries[key] = [*recent, now][-most - 1:]
-    if len(recent) >= most:
+def _slow_down(key: str, most: int) -> None:
+    if guard.too_many(_tries, key, most, 300):
         raise Refused("Too many tries. Wait five minutes and try again.", 429)
 
 
@@ -121,6 +126,8 @@ def sign_up(name: str, password: str, visitor: str) -> dict:
         raise Refused(f"A password needs at least {MIN_PASSWORD} characters.")
     if password.lower() == name.lower():
         raise Refused("Your password can't be your name.")
+    if password.lower() in EASY or len(set(password)) < 3:
+        raise Refused("That password is too easy to guess. Pick another one.")
     _slow_down(f"new {visitor}", 10)
     row = {"name": name, "name_key": name.lower(), "password": _hash(password), "created_at": _now()}
     try:
@@ -135,10 +142,15 @@ def sign_up(name: str, password: str, visitor: str) -> dict:
 
 
 def log_in(name: str, password: str, visitor: str) -> dict:
+    _slow_down(f"in {visitor}", 30)                             # one visitor trying many names
     _slow_down(f"in {visitor} {name.lower()}", 10)
+    _slow_down(f"to {name.lower()}", 50)                        # many visitors trying one name
+    find = select(users).where(users.c.name_key == name.lower())
     with _begin() as c:
-        u = c.execute(select(users).where(users.c.name_key == name.lower())).first()
-        if not _matches(password, u.password if u else _NOBODY) or u is None:          # as slow for a name that doesn't exist
+        u = c.execute(find).first()
+    ok = _matches(password, u.password if u else _NOBODY)       # as slow for a name that doesn't exist
+    with _begin() as c:
+        if not ok or u is None or c.execute(find.where(users.c.id == u.id)).first() is None:        # or closed this very moment
             raise Refused("That name and password don't match.", 401)
         return {"token": _open_session(c, u.id), "name": u.name, "code": u.code}
 
@@ -159,9 +171,10 @@ def log_out(token: str | None) -> None:
 def close_account(token: str | None, password: str) -> None:
     with _begin() as c:
         me = _me(c, token)
-        _slow_down(f"close {me.id}", 10)
-        if not _matches(password, me.password):
-            raise Refused("That isn't your password.", 403)
+    _slow_down(f"close {me.id}", 10)
+    if not _matches(password, me.password):
+        raise Refused("That isn't your password.", 403)
+    with _begin() as c:
         c.execute(delete(friends).where(or_(friends.c.a == me.id, friends.c.b == me.id)))        # by hand too: SQLite ignores ON DELETE
         for t in (scores, plays, sessions):
             c.execute(delete(t).where(t.c.user_id == me.id))

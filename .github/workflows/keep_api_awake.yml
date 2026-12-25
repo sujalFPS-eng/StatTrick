@@ -11,6 +11,9 @@ on:
     - cron: '*/10 * * * *'
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   ping:
     if: ${{ vars.API_URL != '' }}
@@ -18,4 +21,6 @@ jobs:
     timeout-minutes: 5
     steps:
     - name: Ping the API
-      run: curl --fail --silent --show-error --max-time 120 --retry 2 --retry-delay 10 "${{ vars.API_URL }}/meta" -o /dev/null -w "HTTP %{http_code} in %{time_total}s\n"
+      env:
+        API_URL: ${{ vars.API_URL }}
+      run: curl --fail --silent --show-error --max-time 120 --retry 2 --retry-delay 10 "${API_URL%/}/meta" -o /dev/null -w "HTTP %{http_code} in %{time_total}s\n"
