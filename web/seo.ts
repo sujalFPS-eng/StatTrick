@@ -42,6 +42,16 @@ export function head(page: PageInfo, site: string, own = true) {
   return tags.join("\n    ");
 }
 
+/** What the page may load and talk to: its own files, Google's fonts and our API. Should someone else's script ever get
+ *  onto a page, it can't run or send a login anywhere. Only in the build: the dev server needs inline scripts. */
+export function policy(api: string | undefined) {
+  const at = api || "http://localhost:8000";
+  if (!URL.canParse(at)) throw new Error(`VITE_API_URL must be a full address such as https://stattrick-api.onrender.com, not "${at}"`);
+  const rules = ["default-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com", "font-src 'self' https://fonts.gstatic.com",
+    "img-src 'self' data: blob:", "media-src 'self' blob:", `connect-src 'self' ${new URL(at).origin}`, "object-src 'none'", "base-uri 'none'", "form-action 'self'"];
+  return `<meta http-equiv="Content-Security-Policy" content="${rules.join("; ")}" />`;
+}
+
 /** Every page worth finding in a search. /team only forwards to a club, and each club is listed itself. */
 export function pages({ players, clubs }: Names): PageInfo[] {
   const at = (kind: string) => (name: string) => `/${kind}/${encodeURIComponent(name)}`;
@@ -75,9 +85,10 @@ export default function seo(site: string, api?: string): Plugin {
       if (!building) return;
       const html = readFileSync(join(out, "index.html"), "utf8");
       if (!html.includes(MARK)) throw new Error(`index.html has lost its ${MARK} line`);
+      const csp = policy(api);
       const write = (file: string, page: PageInfo, own = true) => {
         mkdirSync(dirname(join(out, file)), { recursive: true });
-        writeFileSync(join(out, file), html.replace(MARK, () => head(page, site, own)));
+        writeFileSync(join(out, file), html.replace(MARK, () => `${csp}\n    ${head(page, site, own)}`));
       };
       const list = pages(await names(api, (s) => this.warn(s)));
       write("app.html", pageInfo("/"), false);

@@ -4,4 +4,10 @@ __pycache__/
 *.pyc
 .DS_Store
 .streamlit/
+# keys and passwords, and local databases
+.env
+.env.*
+!.env.example
+*.pem
+*.db
 data/.live/

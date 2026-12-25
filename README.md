@@ -216,6 +216,9 @@ pip install -r api/requirements.txt
 DATABASE_URL=postgresql+psycopg://... uvicorn api.main:app --reload    # docs at http://localhost:8000/docs
 ```
 
+**Limits** (`api/guard.py`): 300 games, logins and other sent requests per visitor per minute (`RATE_PER_MIN`) and five times as many plain reads, 1 MB per request, 300 Gemini calls a day for
+everyone together (`GEMINI_PER_DAY`), and tighter ones for logging in, signing up, Chart Studio and news searches.
+
 Deploy on Render's free plan with `render.yaml` (New > Blueprint), setting `DATABASE_URL` and
 `ALLOWED_ORIGINS`. `.github/workflows/keep_api_awake.yml` pings it every 10 minutes once the
 repository variable `API_URL` is set.
