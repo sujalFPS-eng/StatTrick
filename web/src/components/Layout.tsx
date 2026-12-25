@@ -5,8 +5,10 @@ import { Freshness } from "./PageHeader";
 import ShareProvider from "./share/ShareProvider";
 import { enc, url, useApi, type Meta } from "../lib/api";
 import { monthYear } from "../lib/format";
-import { GROUPS, isAt, MAIN, MORE, pageTitle, type Place } from "../lib/nav";
+import { GROUPS, isAt, MAIN, MORE, pageInfo, type PageInfo, type Place } from "../lib/nav";
 import { useShortlist } from "../lib/shortlist";
+
+const SITE = import.meta.env.VITE_SITE_URL as string;
 
 /** Opens on click; arrow keys move, Esc closes and returns to the button. */
 function Group({ name, items }: { name: string; items: Place[] }) {
@@ -52,6 +54,16 @@ function PhoneMenu({ close }: { close: () => void }) {
   );
 }
 
+/** Keeps the tab title and what search engines read in step with the page on screen. */
+function describe({ path, title, about }: PageInfo) {
+  document.title = title;
+  document.querySelector('meta[name="description"]')?.setAttribute("content", about);
+  if (!SITE) return;                       // no address yet: see web/seo.ts
+  let link = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+  if (!link) { link = document.createElement("link"); link.rel = "canonical"; document.head.append(link); }
+  link.href = SITE + path;
+}
+
 export default function Layout() {
   const nav = useNavigate();
   const meta = useApi<Meta>(url("/meta"));
@@ -60,9 +72,11 @@ export default function Layout() {
   const menuBtn = useRef<HTMLButtonElement>(null);
   const { pathname, hash } = useLocation(), how = useNavigationType();
   useEffect(() => { setMenu(false); if (how !== "POP" && !hash) window.scrollTo(0, 0); }, [pathname]);     // eslint-disable-line react-hooks/exhaustive-deps -- a new page starts at its top; Back keeps its place
-  useEffect(() => { document.title = pageTitle(pathname); }, [pathname]);
+  const page = pageInfo(pathname);
+  useEffect(() => describe(page), [pathname]);     // eslint-disable-line react-hooks/exhaustive-deps -- page comes from pathname
   return (
     <div className="shell">
+      {page.hidden && <meta name="robots" content="noindex" />}
       <header className="topbar">
         <Link to="/" className="brand" aria-label="StatTrick home"><img src="/favicon.svg" alt="" width="32" height="32" />stattrick</Link>
         <nav className="nav" aria-label="Main">

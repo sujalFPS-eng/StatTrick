@@ -49,6 +49,7 @@ function Unknown({ kind, name }: { kind: string; name: string }) {
   const at = (c: string) => (pathname.startsWith("/gaps") ? `/gaps?club=${enc(c)}` : `/team/${enc(c)}`);
   return (
     <section className="card" role="alert">
+      <meta name="robots" content="noindex" />
       <h2>We don't have a {kind} called "{name}"</h2>
       <p className="muted" style={{ margin: 0 }}>{kind === "player" ? "StatTrick covers players from the top five leagues." : "StatTrick covers clubs from the top five leagues."}{hits.length || near.length ? " Did you mean one of these?" : " Check the spelling, or search."}</p>
       <div className="chips">

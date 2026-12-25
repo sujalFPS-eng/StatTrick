@@ -105,6 +105,12 @@ def test_meta(client):
     assert "Club0" in m["profiled_clubs"] and "xg_per90" in m["stat_columns"]
 
 
+def test_names_lists_everyone_for_the_site_map(client):
+    n = client.get("/names").json()
+    assert len(n["players"]) == client.get("/meta").json()["players"] and "Club1 CB1" in n["players"]
+    assert n["clubs"] == client.get("/meta").json()["clubs"]
+
+
 def test_search_ignores_accents_and_case(client):
     names = [r["player"] for r in client.get("/players", params={"q": "fermin"}).json()]
     assert names == ["Fermín López"]

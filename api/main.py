@@ -74,6 +74,12 @@ def meta(store: Store):
     return services.meta(store)
 
 
+@app.get("/names")
+def names(store: Store):
+    """Every player and club, for the site map the web build writes (web/seo.ts)."""
+    return {"players": sorted(store.players["player"].dropna().unique()), "clubs": store.clubs}
+
+
 @app.get("/players")
 def players(store: Store, q: str = "", limit: Annotated[int, Query(ge=1, le=200)] = 20, active_only: bool = False):
     return services.search_players(store, q, limit, active_only)
