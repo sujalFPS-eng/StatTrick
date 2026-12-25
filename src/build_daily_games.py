@@ -9,6 +9,8 @@ Legends play in all three. Who fits where is decided in src/game_people.py, so t
 Output  data/game_daily.json.gz   {"duel": {date: ...}, "four": {date: ...}, "sheet": {date: ...}, "deck": [...]}
         A day is frozen from FREEZE_DAYS before it, so a data refresh never changes a puzzle people are playing.
         deck: well-known players with their price, for Higher or Lower without an end.
+        data/game_match.json.gz   what the 1v1 matches draw from (api/matches.py): the facts to deal pairs from,
+        and Back Four and Clean Sheet puzzles that are never a daily one.
 
 Usage:  python src/build_daily_games.py        # after src/build_game.py's inputs are fresh
 """
@@ -30,6 +32,8 @@ from src.game_people import CAPS_STALE, EVERYONE, TROPHIES, everyone, fits, labe
 from src.common import DATA_DIR, name_key, read_json, today as pipeline_today
 
 DAILY = DATA_DIR / "game_daily.json.gz"
+MATCH = DATA_DIR / "game_match.json.gz"
+MATCH_FOURS, MATCH_SHEETS = 120, 80                    # enough for two friends to play for weeks without seeing one twice
 LAUNCH = date(2026, 12, 24)
 PRESEASON = 14                     # earlier puzzles to play on with
 HORIZON = 60                       # days ahead: enough to outlast a broken pipeline
@@ -214,6 +218,41 @@ def make_duel(rng: random.Random, famous: dict[int, dict], data: dict[str, dict[
     return {"pairs": pairs}
 
 
+# ---------------------------------------------------------------------------- 1v1 matches
+def match_pool(old: dict, people: dict[int, dict], famous: dict[int, dict], by: dict, known: set[int], peak: dict[int, float], tops: tuple, cache: dict, data: dict, season: str) -> dict:
+    """old: the last pool. A puzzle in it that still holds stays, so the file rarely changes.
+    could: for each square of a grid, how many players fit and two well-known ones, to show when time is up."""
+    fame = lambda i: (-peak.get(i, 60), i)                             # legends have no price: beside today's stars    # noqa: E731
+    fours: list[dict] = []
+    for n in range(MATCH_FOURS):
+        was = old.get("four", [])[n:n + 1]
+        if was and sound(was[0]["groups"], famous):
+            four = was[0]
+        else:
+            last = fours[-6:]
+            four = make_four(random.Random(f"match four {n}"), famous, by, {(g["kind"], g["value"]) for p in last for g in p["groups"]}, {i for p in last[-2:] for i, _ in p["players"]})
+        fours.append({**four, "groups": [with_also(g, four["players"], people) for g in four["groups"]]})
+    sheets: list[dict] = []
+    for n in range(MATCH_SHEETS):
+        was = old.get("sheet", [])[n:n + 1]
+        if was and all(len(known & set(answers(people, (r["kind"], r["value"]), (c["kind"], c["value"])))) >= 3 for r in was[0]["rows"] for c in was[0]["cols"]):
+            sheet = was[0]
+        else:
+            sheet = make_sheet(random.Random(f"match sheet {n}"), people, known, tops, {(t["kind"], t["value"]) for p in sheets[-2:] for t in p["rows"] + p["cols"]}, cache)
+        ok = [answers(people, (r["kind"], r["value"]), (c["kind"], c["value"])) for r in sheet["rows"] for c in sheet["cols"]]
+        sheets.append({**sheet, "could": [[len(ids), [people[i]["name"] for i in sorted(known & set(ids), key=fame)[:2]]] for ids in ok]})
+    used = sorted({i for kind in data.values() for i in kind})
+    return {"four": fours, "sheet": sheets, "duel": {"season": season, "data": {k: v for k, v in data.items() if k != "age"},
+            "people": {i: {k: famous[i][k] for k in ("name", "club", "shirt", "legend")} | {"dob": famous[i]["dob"][:10]} for i in used}}}
+
+
+def deal_duel(rng: random.Random, pool: dict) -> dict:
+    """Ten fresh pairs from the pool's facts (as read back from JSON)."""
+    people = {int(i): p for i, p in pool["people"].items()}
+    data = {k: {int(i): v for i, v in d.items()} for k, d in pool["data"].items()} | {"age": {i: date.fromisoformat(p["dob"]).toordinal() for i, p in people.items()}}
+    return make_duel(rng, people, data, pool["season"], set())
+
+
 # ---------------------------------------------------------------------------- the calendar
 def build(players: dict[int, dict], legends: dict[str, dict], seasons: pd.DataFrame, old: dict, today: date, blocked: set[int] = frozenset(), goals: dict[int, int] | None = None) -> dict:
     minutes = seasons.groupby("k")["time"].sum()
@@ -256,6 +295,7 @@ def build(players: dict[int, dict], legends: dict[str, dict], seasons: pd.DataFr
         out["duel"][d] = corrected(keep["duel"], goals, season) if keep.get("duel") else make_duel(rng("duel"), famous, data, season, recent("duel", 3, lambda p: [x[s]["id"] for x in p["pairs"] for s in "ab"]))
     best = sorted(now, key=lambda i: (-value[i], i))[:DECK]
     out["deck"] = [[i, now[i]["name"], now[i]["club"], now[i]["shirt"], value[i]] for i in best]
+    out["match"] = match_pool(old.get("match", {}), people, famous, by, known, peak, tops, cache, data, season)
     return out
 
 
@@ -264,7 +304,8 @@ def main() -> int:
     history = pd.read_csv(DATA_DIR / "fotmob_value_history.csv.gz")
     tm = pd.read_csv(DATA_DIR / "transfermarkt_players.csv", low_memory=False)
     players = bg.build_players(values, history, bg.link_bios(values, tm), bg.read_gz(DATA_DIR / "game_facts.json.gz", {}))
-    out = build(players, bg.read_gz(bg.LEGENDS, {}), bg.load_seasons(), bg.read_gz(DAILY, {}), pipeline_today(), set(read_json(DATA_DIR / "game_blocklist.json") or []))
+    out = build(players, bg.read_gz(bg.LEGENDS, {}), bg.load_seasons(), {**bg.read_gz(DAILY, {}), "match": bg.read_gz(MATCH, {})}, pipeline_today(), set(read_json(DATA_DIR / "game_blocklist.json") or []))
+    bg.write_gz(MATCH, out.pop("match"))
     bg.write_gz(DAILY, out)
     print(f"{len(out['four'])} days of three games, to {max(out['four'])}")
     return 0

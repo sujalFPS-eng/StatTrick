@@ -19,10 +19,10 @@ export function storeAccount(a: Account | null) {
 
 export class CallError extends Error { constructor(message: string, public status: number) { super(message); } }
 /** POST with a body, GET without. Never cached. */
-export async function call<T>(path: string, token?: string | null, body?: unknown): Promise<T> {
+export async function call<T>(path: string, token?: string | null, body?: unknown, signal?: AbortSignal): Promise<T> {
   let r: Response;
   try {
-    r = await fetch(`${API_URL}${path}`, { method: body === undefined ? "GET" : "POST", headers: { ...(body !== undefined && { "Content-Type": "application/json" }), ...(token && { "X-Curler-Token": token }) }, body: body === undefined ? undefined : JSON.stringify(body) });
+    r = await fetch(`${API_URL}${path}`, { signal, method: body === undefined ? "GET" : "POST", headers: { ...(body !== undefined && { "Content-Type": "application/json" }), ...(token && { "X-Curler-Token": token }) }, body: body === undefined ? undefined : JSON.stringify(body) });
   } catch { throw new CallError("We can't reach the server. Try again in a few seconds.", 0); }
   if (!r.ok) {
     const b = (await r.json().catch(() => ({}))) as { detail?: unknown };

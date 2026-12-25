@@ -10,8 +10,8 @@ import GoalDialog from "../components/GoalDialog";
 import GuessBox from "../components/GuessBox";
 
 const BLANK: SheetGame = { squares: Array(SQUARES).fill(null), used: 0, done: false, wrong: [] };
-const short = (t: Topic) => (t.kind === "club" ? String(t.value) : t.label);
-const last = (n: string) => n.split(" ").slice(-1)[0];
+export const short = (t: Topic) => (t.kind === "club" ? String(t.value) : t.label);
+export const last = (n: string) => n.split(" ").slice(-1)[0];
 
 /** Nine squares, nine guesses. A player has to fit the row and the column. */
 export default function CleanSheet() {

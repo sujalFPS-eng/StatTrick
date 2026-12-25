@@ -6,7 +6,7 @@ import { AfterGame, GameHead } from "../components/GameParts";
 import GoalDialog from "../components/GoalDialog";
 
 /** A surname too wide for a phone button at the normal size. */
-const long = (n = "") => n.split(/[\s-]/).some((w) => w.length > 9);
+export const long = (n = "") => n.split(/[\s-]/).some((w) => w.length > 9);
 
 /** Sixteen players, four hidden groups of four. */
 export default function BackFour() {
@@ -57,6 +57,6 @@ export default function BackFour() {
   );
 }
 
-const Found = ({ g, names, tone, missed }: { g: Group; names: Map<number, string>; tone: number; missed?: boolean }) => (
-  <div className={`four-found t${tone}`}><strong>{g.label}</strong><span>{g.ids.map((i) => names.get(i)).join(", ")}</span>{missed && <small>Not found</small>}</div>
+export const Found = ({ g, names, tone, missed, note }: { g: Pick<Group, "label" | "ids">; names: Map<number, string>; tone: number; missed?: boolean; note?: string }) => (
+  <div className={`four-found t${tone}`}><strong>{g.label}</strong><span>{g.ids.map((i) => names.get(i)).join(", ")}</span>{(missed || note) && <small>{note ?? "Not found"}</small>}</div>
 );

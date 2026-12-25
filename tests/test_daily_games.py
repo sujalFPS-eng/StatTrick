@@ -1,4 +1,5 @@
 """Higher or Lower, Back Four and Clean Sheet: puzzles with one answer that never change under a player."""
+import json
 import os
 import random
 from datetime import timedelta
@@ -60,7 +61,22 @@ def world():
                          "height": 180, "stints": [{"club": c, "from": "1990", "to": "1995", "games": 9, "goals": 1} for c in sorted(some(1))], "won": [t for t in gp.EVERYONE if rng.random() < 0.15],
                          "unsure": [], "star": True, "fotmob_id": None} for i in range(1, 101)}
     seasons = pd.DataFrame([{"id": i, "k": bg.name_key(p["name"]), "season": "2025-2026", "time": 9000, "games": 30, "goals": rng.randint(0, 25), "assists": 3} for i, p in today.items()])
-    return today, legends, seasons, bdg.build(today, legends, seasons, {}, bdg.LAUNCH, goals=GOALS(seasons))
+    with pytest.MonkeyPatch.context() as m:
+        m.setattr(bdg, "MATCH_FOURS", 8)
+        m.setattr(bdg, "MATCH_SHEETS", 8)
+        yield today, legends, seasons, bdg.build(today, legends, seasons, {}, bdg.LAUNCH, goals=GOALS(seasons))
+
+
+def test_the_pool_for_matches(world):
+    today, legends, seasons, out = world
+    people, pool = gp.everyone(today, legends), json.loads(json.dumps(out["match"]))              # as the server reads it
+    assert all(bdg.sound(p["groups"], people) for p in pool["four"]) and len(pool["four"]) == len(pool["sheet"]) == 8
+    assert all(len(p["could"]) == 9 and all(n >= 6 and len(names) == 2 for n, names in p["could"]) for p in pool["sheet"])
+    for n in range(20):
+        pairs = bdg.deal_duel(random.Random(n), pool["duel"])["pairs"]
+        assert [p["kind"] for p in pairs] == bdg.ORDER and len({p[s]["id"] for p in pairs for s in "ab"}) == 20
+        assert all(p["a"]["value"] != p["b"]["value"] and p["a"]["name"] for p in pairs)
+    assert bdg.build(today, legends, seasons, out, bdg.LAUNCH, goals=GOALS(seasons))["match"] == out["match"]          # nothing new, nothing changes
 
 
 def test_every_day_has_three_sound_puzzles(world):

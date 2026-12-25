@@ -27,7 +27,7 @@ const find = <K extends Clue["kind"]>(cs: Clue[], kind: K) => cs.find((c) => c.k
 const footText = (f: string) => (f === "both" ? "two-footed" : `${f}-footed`);
 const honoursText = (c: HonoursClue) => (!c.trophies ? "" : c.trophies.length ? trophyText(c.trophies, 4) : "No major trophies yet");
 /** The career as a picture: a price line, or for a legend the spells at clubs. */
-function Career({ line, name, clubs, ghost, ...size }: ChartProps & { line: LineClue; name: string; clubs?: (string | null)[]; ghost?: Guess | null }) {
+export function Career({ line, name, clubs, ghost, ...size }: ChartProps & { line: LineClue; name: string; clubs?: (string | null)[]; ghost?: Guess | null }) {
   return line.spells ? <CareerSpells name={name} spells={line.spells} clubs={clubs} {...size} /> : <CareerLine name={name} points={line.points} moves={line.moves} clubs={clubs} ghost={ghost} {...size} />;
 }
 const pathText = (c: { clubs: (string | null)[]; early?: Early }) => [...(c.early ?? []), ...c.clubs].map((x) => x ?? "?").join(" → ");
@@ -52,7 +52,7 @@ export default function Curler() {
                     <div><b>{sum.toLocaleString("en-GB")}</b><span>points</span></div>
                     <div><b>{form.played}<small>/{SEASON}</small></b><span>season games</span></div>
                   </div>} />
-      <PlayerBar g={g} />
+      <PlayerBar g={g} game="curler" />
       {!game && date === today && save.results[date] && <div className="notice good" role="status">You've already finished today's puzzle. You can play it again, but your first result counts.</div>}
       {run.covered && <div className="notice good" role="status">You missed a day, so your substitute came on. Your {run.now}-day streak is safe.</div>}
       {date !== today && !asked && <div className="notice good" role="status">A new day, a new player. <button type="button" className="link-btn" onClick={() => setOpened(today)}>Play today's puzzle</button></div>}
@@ -147,14 +147,14 @@ function Clock({ turns, done }: { turns: TurnResult[]; done: boolean }) {
   );
 }
 
-function ClueRow({ clue: c, at, fresh }: { clue: Clue; at: number; fresh: boolean }) {
+export function ClueRow({ clue: c, at, fresh, plain }: { clue: Clue; at: number; fresh: boolean; /** In a 1v1: the clue's number instead of the minute. */ plain?: boolean }) {
   const [title, body]: [string, ReactNode] = c.kind === "line" ? ["Position", c.position]
     : c.kind === "honours" ? [c.trophies ? "Country and trophies" : "Country", <>{c.country}{c.trophies && <Trophies won={c.trophies} />}</>]
     : c.kind === "path" ? ["Clubs, with one hidden", <><Before clubs={c.early} /><Path clubs={c.clubs} /></>]
     : c.kind === "season" ? [c.season ? "Best league season, national team and height" : "National team and height", <SeasonText c={c} />]
     : c.kind === "mates" ? [c.teammates.length ? "Famous teammates, and the clubs" : "The clubs", <>{c.teammates.join(", ")}<Before clubs={c.early} /><Path clubs={c.clubs} /></>]
     : [c.shirt ? "Initials and shirt number" : "Initials", <>{c.initials}{c.shirt && <span className="curl-shirt">{c.shirt}</span>}</>];
-  return <li className={fresh ? "fresh" : ""}><span className="at">{minute(at)}'</span><div><small>{title}</small><div className="what">{body}</div></div></li>;
+  return <li className={fresh ? "fresh" : ""}><span className="at">{plain ? at : `${minute(at)}'`}</span><div><small>{title}</small><div className="what">{body}</div></div></li>;
 }
 const Trophies = ({ won }: { won: [string, number][] }) => (won.length === 0 ? <div className="muted small">No major trophies yet</div>
   : <ul className="curl-won">{won.slice(0, 8).map(([n, k]) => <li key={n}><span aria-hidden="true">🏆</span> {n}{k > 1 && <b><span aria-hidden="true">×</span><span className="sr-only">won </span>{k}<span className="sr-only"> times</span></b>}</li>)}{won.length > 8 && <li>and {won.length - 8} more</li>}</ul>);
@@ -163,7 +163,7 @@ const Before = ({ clubs }: { clubs?: Early }) => (clubs === null ? <p className=
 const Path = ({ clubs }: { clubs: (string | null)[] }) => <ol className="curl-path">{clubs.map((c, i) => <li key={i} className={c ? "" : "hidden"}><i>{i + 1}</i>{c ?? "?"}{!c && <span className="sr-only"> hidden</span>}</li>)}</ol>;
 const SeasonText = ({ c }: { c: SeasonClue }) => (c.season === null ? <>{count(c.caps, "game")} for their country, {count(c.intl_goals, "international goal")}<br /><span className="muted small">{c.height} cm</span></> : <>{seasonName(c.season)}: {count(c.games!, "game")}, {c.goals || c.assists ? `${count(c.goals!, "goal")}, ${count(c.assists!, "assist")}` : `${c.minutes!.toLocaleString("en-GB")} minutes`}<br /><span className="muted small">{c.caps ? `${count(c.caps, "game")} for their country, ${count(c.intl_goals, "international goal")}` : "Has not played for their country"} (June 2026) · {c.height} cm, {footText(c.foot!)}</span></>);
 
-function GuessRow({ g }: { g: Guess }) {
+export function GuessRow({ g }: { g: Guess }) {
   const c = g.chips, chip = (ok: boolean | null, text: string) => <span className={`curl-chip ${ok === null ? "" : ok ? "yes" : "no"}`}><span aria-hidden="true">{ok === null ? "–" : ok ? "✓" : "✖"}</span> {text}</span>;
   return (
     <div className="curl-guess">

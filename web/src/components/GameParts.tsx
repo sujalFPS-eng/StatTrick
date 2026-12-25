@@ -13,7 +13,7 @@ export function GameHead({ game, d, how, tone, children }: { game: GameKey; d: P
     <>
       <PageHeader title={GAMES[game].name} eyebrow={d.title || "Daily game"} tone={tone} finding={how} motif={game === "sheet" ? "goal" : game === "four" ? "box" : "swap"}
                   actions={<div className="curl-run">{children}<div><b>{d.g.points.toLocaleString("en-GB")}</b><span>points</span></div></div>} />
-      <PlayerBar g={d.g} />
+      <PlayerBar g={d.g} game={game} />
       {d.stale && <div className="notice good" role="status">A new day, a new puzzle. <button type="button" className="link-btn" onClick={d.refresh}>Play today's</button></div>}
       {!d.puzzle && (d.load.error ? /No puzzle/.test(d.load.error) ? <div className="notice">There's no such puzzle. <Link to={GAMES[game].to}>Play today's</Link></div> : <ErrorBox error={d.load.error} retry={d.load.retry} />
         : <Skeleton shape="chart" height={360} what="Loading the puzzle" />)}
