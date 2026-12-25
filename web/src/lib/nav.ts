@@ -1,7 +1,7 @@
 /** The public address, as people type it. On every shared picture. */
 export const ADDRESS = "stattrick.vercel.app";
 /** Who built it, and where to reach them. An empty CONTACT hides the button on /about. */
-export const MAKER = "Sujal Sharma", CONTACT = "";
+export const MAKER = "Sujal Sharma", CONTACT = "https://www.linkedin.com/in/sujalsharmaa";
 
 export interface Place { to: string; name: string; /** What it answers, as a visitor would ask it. */ ask: string;
   /** For search engines: the page's title (under 50 letters, "| StatTrick" is added) and its description (under 160). */ title: string; about: string }
