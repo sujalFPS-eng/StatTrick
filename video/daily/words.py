@@ -35,6 +35,7 @@ def spoken(s: str, aloud: bool = False) -> str:
 
 
 def tokens(s: str) -> list[str]:
+    s = re.sub(r"321\b", " 3 2 1", s)                 # a countdown, as Whisper writes it
     s = re.sub(r"(\d)\s?m\b", r"\1 million", s.lower().replace("€", " ").replace("$", " ").replace("£", " "))
     s = unicodedata.normalize("NFKD", spoken(s).replace("-", " ")).encode("ascii", "ignore").decode().replace("'", "")
     return [t for w in re.findall(r"[a-z]+", s) if (t := SAME.get(w, w)) and t not in ("euros", "euro", "and")]
