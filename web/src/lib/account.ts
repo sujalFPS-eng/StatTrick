@@ -8,6 +8,9 @@ export interface FriendRow { name: string; me: boolean; /** Points today, and ho
   /** Longest run in Higher or Lower without an end. */ run: number;
   /** Per game: points today (null = not played), this week, ever. Games never played are missing. */ by: Partial<Record<GameKey, [today: number | null, week: number, all: number]>> }
 export interface FriendTable { rows: FriendRow[]; /** Which ways into the account exist. */ password: boolean; google: boolean; /** The invite in this link is from someone who is already a friend. */ invited: boolean }
+/** One line of the public leaderboard. place: equal points share one. country: a code of lib/countries.ts. */
+export interface BoardRow { place: number; name: string; country: string; points: number; me: boolean }
+export interface Board { rows: BoardRow[]; /** Everyone with points, shown or not. */ players: number; /** null for a guest and for someone who hasn't joined. place: null without points on this board. */ me: { country: string; place: number | null; points: number } | null }
 
 const KEY = "stattrick.curler.account";
 export function loadAccount(): Account | null {

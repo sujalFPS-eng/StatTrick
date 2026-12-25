@@ -12,6 +12,7 @@ export default function Privacy() {
         <p>A 1v1 against a friend runs on our server, so that both of you play on the same clock. We keep the name you type, your answers and the score for two weeks, then delete them. Anyone who has the link sees who sent it, and the two players see each other's answers.</p>
         <h2>With an account</h2>
         <p>An account is for keeping your game scores and comparing them with friends. We keep your player name, your friend code, your results in the games, your 1v1 matches and their scores, who your friends are, and when you made the account. Your friends see your player name and your scores.</p>
+        <p>The leaderboard on the Play page is public, and you are on it only if you join. Then everyone can see your player name, the country you picked and your points. We never work out your country ourselves. You can leave at any time, which takes you off at once.</p>
         <p>If you use a password, we keep only a scrambled form of it. We don't ask for your email address or your real name.</p>
         <h2>If you continue with Google</h2>
         <p>Google tells us who signed in and sends the public part of your Google profile. We keep one thing: a scrambled form of the number Google uses for you, so we know you when you come back. We don't keep your name, picture or email address, and we can't see or change anything in your Google account. You can remove StatTrick at any time in your <a href="https://myaccount.google.com/connections">Google account's connections</a>.</p>
@@ -19,9 +20,9 @@ export default function Privacy() {
         <p>The site runs on Vercel and Render, and the database is at Neon. Fonts come from Google. Like any website, these services see your internet address when your browser contacts them. Our server uses that address for a short time to stop abuse, and does not store it with your account.</p>
         <p>What you type in Chart Studio may be sent to Google's Gemini to understand the question. Don't type anything private there.</p>
         <h2>Deleting your account</h2>
-        <p>On the <Link to="/play">Play page</Link>, open "Your code and account" and choose "Delete my account". Your name, results, matches and friends are deleted at once and can't be brought back.</p>
+        <p>On the <Link to="/play">Play page</Link>, open "Your code and account" and choose "Delete my account". Your name, country, results, matches and friends are deleted at once and can't be brought back.</p>
         <h2>Terms</h2>
-        <p>StatTrick is free and comes as it is. Our prices, scores and forecasts are estimates and can be wrong, so don't bet or spend money on them. Pick a player name that insults nobody, and don't try to break the site or the games for others. We may remove accounts that do.</p>
+        <p>StatTrick is free and comes as it is. Our prices, scores and forecasts are estimates and can be wrong, so don't bet or spend money on them. Pick a player name that insults nobody, play your own games for the leaderboard, and don't try to break the site or the games for others. We may remove accounts that do, or take them off the leaderboard.</p>
         <h2>Questions</h2>
         <p>Write to us on <a href="https://www.instagram.com/stattrick.footy/">Instagram</a> or <a href="https://x.com/stattrickfooty">X</a>. Last changed on 25 December 2026.</p>
       </section>

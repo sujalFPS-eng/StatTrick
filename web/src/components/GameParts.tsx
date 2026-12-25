@@ -47,6 +47,7 @@ export function AfterGame({ head, points, text, other, more, moreLabel = "Play a
         {other && <Link className="btn light" to={GAMES[other].to}>Next game: {GAMES[other].name}</Link>}
         {more && <button type="button" className="btn light" onClick={more}>{moreLabel}</button>}
         {children}
+        <Link className="btn light" to="/play#leaderboard">Leaderboard</Link>
       </div>
     </section>
   );

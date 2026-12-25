@@ -202,6 +202,7 @@ function FullTime({ game, answer, today, save, run, more }: { game: Game; answer
           {more && <button type="button" className="btn light" onClick={more}>Play another player</button>}
           {answer.page && <Link className="btn light" to={`/player/${enc(answer.page)}`}>See the player page</Link>}
           {answer.page && <Link className="btn light" to={near?.page ? `/studio?player=${enc(answer.page)}&player=${enc(near.page)}&chart=butterfly&shared=1` : `/studio?player=${enc(answer.page)}&chart=pizza&shared=1`}>{near?.page ? `Compare with ${last(near.name)}` : "Chart their strengths"}</Link>}
+          <Link className="btn light" to="/play#leaderboard">Leaderboard</Link>
         </div>
         <div role="status" className="small">{copied === "yes" ? "Your result is copied, without the name. Paste it in a chat." : copied === "no" ? <>Copy this: <textarea readOnly rows={3} value={text} aria-label="Your result" onFocus={(e) => e.target.select()} /></> : ""}</div>
         {share && <div className="curl-video"><span className="small">Make a video:</span>

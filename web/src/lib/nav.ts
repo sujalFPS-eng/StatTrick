@@ -23,7 +23,7 @@ export const PLACES = {
   news: { to: "/news", name: "News", ask: "What is being reported today?",
     title: "Soccer news and transfer reports today", about: "The latest soccer news and transfer reports from trusted sources, with links to every original story." },
   play: { to: "/play", name: "Play", ask: "Four quick football games, new every day",
-    title: "Daily football games and quizzes", about: "Four free soccer games, new every day: guess the player, higher or lower, sort the squad and fill the grid." },
+    title: "Daily football games and quizzes", about: "Four free soccer games, new every day: guess the player, higher or lower, sort the squad and fill the grid. Climb the leaderboard." },
   versus: { to: "/play/1v1", name: "1v1", ask: "Play a friend. Same questions, same clock",
     title: "Play a friend at football games, 1v1", about: "Challenge a friend to a 1v1 at four football games. Same questions, same clock: points for being right and more for being quick. Free, no account needed." },
   shortlist: { to: "/shortlist", name: "Shortlist", ask: "The players you saved",
