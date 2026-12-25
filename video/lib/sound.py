@@ -51,7 +51,7 @@ def beat(d, seed):
             if s in (0, 3, 6): put(t0 + s * q / 2, fade(tone(hz(key - 12 + ch[0]), .4, 5)), .3)
             put(t0 + s * q / 2, fade(filt(tone(hz(key + 24 + ch[[0, 2, 1, 2, 0, 1, 2, 1][s]]), .3, 14), 2400, "low")), .07 if bar else 0)
         bar += 1
-    return out[: int(d * SR)]
+    return out[: round(d * SR)]
 
 
 def main(vid):
