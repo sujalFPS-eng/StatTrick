@@ -451,6 +451,7 @@ class NewMatch(BaseModel):
     game: Literal["curler", "duel", "four", "sheet"]
     name: str | None = Field(default=None, max_length=40)
     friend: str | None = Field(default=None, max_length=40)
+    rounds: int | None = None          # Curler only: matches.LENGTHS
 
 
 class JoinMatch(BaseModel):
@@ -492,7 +493,7 @@ async def _match(job):
 
 @app.post("/game/match/new")
 async def match_new(body: NewMatch, request: Request, token: Token = None):
-    return await _match(matches.new(token, body.game, body.name, body.friend, _visitor(request)))
+    return await _match(matches.new(token, body.game, body.name, body.friend, _visitor(request), body.rounds))
 
 
 @app.post("/game/match/join")

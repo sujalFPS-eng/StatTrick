@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { call, CallError } from "../lib/account";
 import { ORDER } from "../lib/games";
-import { guestName, keepGuestName, outcome, POINTS_RULE, RULES, seats, yourTurn, type Matches, type MatchRow } from "../lib/match";
+import { guestName, keepGuestName, LENGTHS, outcome, POINTS_RULE, RULES, seats, yourTurn, type Matches, type MatchRow } from "../lib/match";
 import { GAMES, type GameKey } from "../lib/nav";
 import { useGames } from "../lib/useGames";
 import { newMatch } from "../lib/useMatch";
@@ -32,11 +32,11 @@ export function useMatches(token: string | undefined, onExpired: () => void) {
 export default function Versus() {
   const g = useGames(), nav = useNavigate(), [sp, setSp] = useSearchParams(), asked = sp.get("game") as GameKey | null, game = asked && asked in GAMES ? asked : "duel", token = g.account?.token;
   const { data, err: trouble, read } = useMatches(token, () => { g.setAccount(null); g.setNotice("You've been logged out. Log in again to see your matches."); });
-  const [name, setName] = useState(guestName), [busy, setBusy] = useState(false), [err, setErr] = useState("");
+  const [name, setName] = useState(guestName), [length, setLength] = useState(LENGTHS[0]), [busy, setBusy] = useState(false), [err, setErr] = useState("");
   const make = async (friend?: string) => {
     if (busy) return;
     setBusy(true); setErr("");
-    try { const id = await newMatch(game, token, friend ? { friend } : token ? {} : { name }); if (!token) keepGuestName(name.trim()); nav(`/play/1v1/${id}`); } catch (e) { setErr((e as Error).message); setBusy(false); }
+    try { const id = await newMatch(game, token, { ...(friend ? { friend } : token ? {} : { name }), ...(game === "curler" && { rounds: length }) }); if (!token) keepGuestName(name.trim()); nav(`/play/1v1/${id}`); } catch (e) { setErr((e as Error).message); setBusy(false); }
   };
   const turn = data?.open.filter(yourTurn) ?? [], theirs = data?.open.filter((m) => !yourTurn(m)) ?? [], here = token ? [] : seats().slice(0, 5);
   return (
@@ -50,7 +50,11 @@ export default function Versus() {
         <div className="versus-games" role="radiogroup" aria-label="Game">
           {ORDER.map((k) => <label key={k} className={k === game ? "on" : ""}><input type="radio" name="game" value={k} checked={k === game} onChange={() => setSp({ game: k }, { replace: true })} /><strong>{GAMES[k].name}</strong><small>{GAMES[k].ask}</small></label>)}
         </div>
-        <p>{RULES[game]}</p>
+        {game === "curler" && <>
+          <h2>How many rounds?</h2>
+          <div className="seg versus-length" role="group" aria-label="Rounds">{LENGTHS.map((k) => <button key={k} type="button" aria-pressed={k === length} className={k === length ? "on" : ""} onClick={() => setLength(k)}>{k} rounds</button>)}</div>
+        </>}
+        <p>{RULES[game](length)}{game === "curler" && ` That's ${length} minutes at most, plus a few seconds between rounds.`}</p>
         <h2>Pick a friend</h2>
         <form className="versus-link" onSubmit={(e) => { e.preventDefault(); void make(); }}>
           {!token && <label className="field">Your name<input type="text" autoComplete="nickname" autoCapitalize="none" spellCheck={false} maxLength={20} minLength={3} required value={name} onChange={(e) => setName(e.target.value)} /></label>}

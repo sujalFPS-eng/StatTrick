@@ -14,7 +14,7 @@ export interface Answer { kind?: Pair["kind"]; question?: string; a?: Side; b?: 
 export interface Round { n: number; start: number; limit: number; double: boolean; question: Question; mine: Run | null; theirs: Glimpse | null }
 /** theirs: null while the other side still has to be played. */
 export interface Played { n: number; double: boolean; answer: Answer; mine: Run; theirs: Run | null }
-export interface Card { id: string; game: GameKey; phase: "card"; host: string; full: boolean; /** The one friend it is meant for. */ only: string | null; played: boolean; closed: boolean }
+export interface Card { id: string; game: GameKey; of: number; phase: "card"; host: string; full: boolean; /** The one friend it is meant for. */ only: string | null; played: boolean; closed: boolean }
 export interface View {
   id: string; game: GameKey; v: number; now: number; of: number; closed: boolean;
   phase: "lobby" | "countdown" | "round" | "reveal" | "waiting" | "over"; mode: "live" | "apart" | null;
@@ -28,12 +28,14 @@ export interface MatchRow { id: string; game: GameKey; rival: string | null; min
 export interface Matches { rivals: Rival[]; open: MatchRow[]; recent: MatchRow[] }
 
 export const PENALTY = 5;
+/** How many players a Curler match can have. api/matches.py has the same list. */
+export const LENGTHS = [3, 5, 10];
 /** The rules of each game in a match, as short as they get. */
-export const RULES: Record<GameKey, string> = {
-  duel: "Ten pairs, ten seconds each. Tap the right one. The last pair counts double.",
-  curler: "Three mystery players, a minute each. You get a new clue every 10 seconds, and a wrong guess costs you 5. The last player counts double.",
-  four: "The same 16 players for both of you, and three minutes to find the four groups. Four mistakes and you're out.",
-  sheet: "The same grid for both of you, and three minutes to fill it. A wrong player costs you 5 seconds.",
+export const RULES: Record<GameKey, (rounds: number) => string> = {
+  duel: () => "Ten pairs, ten seconds each. Tap the right one. The last pair counts double.",
+  curler: (rounds) => `${{ 3: "Three", 5: "Five", 10: "Ten" }[rounds] ?? rounds} mystery players, a minute each. You get a new clue every 10 seconds, and a wrong guess costs you 5. The last player counts double.`,
+  four: () => "The same 16 players for both of you, and three minutes to find the four groups. Four mistakes and you're out.",
+  sheet: () => "The same grid for both of you, and three minutes to fill it. A wrong player costs you 5 seconds.",
 };
 export const POINTS_RULE = "100 points for a right answer, and up to 50 more for being quick.";
 

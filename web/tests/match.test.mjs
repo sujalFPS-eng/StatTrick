@@ -1,7 +1,7 @@
 // 1v1 matches: the words around a result, whose turn it is and the page a link opens. Run with: npm test
 import assert from "node:assert/strict";
 import test from "node:test";
-import { dareText, outcome, resultText, RULES, yourTurn } from "../src/lib/match.ts";
+import { dareText, LENGTHS, outcome, resultText, RULES, yourTurn } from "../src/lib/match.ts";
 import { CHALLENGE, GAMES, pageInfo } from "../src/lib/nav.ts";
 
 test("who won, in words to send", () => {
@@ -15,6 +15,7 @@ test("your turn: only when someone is there to answer", () => {
 });
 test("every game has rules, and a match link its own preview but no place in search", () => {
   assert.deepEqual(Object.keys(RULES).sort(), Object.keys(GAMES).sort());
+  assert.deepEqual(LENGTHS.map((n) => RULES.curler(n).split(" ")[0]), ["Three", "Five", "Ten"]);
   const p = pageInfo("/play/1v1/ABCD2345");
   assert.equal(p.title, CHALLENGE.title);
   assert.ok(p.hidden && !pageInfo("/play/1v1").hidden && CHALLENGE.about.length < 160);

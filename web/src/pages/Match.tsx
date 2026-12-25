@@ -65,7 +65,7 @@ function Challenge({ card, g, onSeat }: { card: Card; g: G; onSeat: (key: string
   const shut = card.closed ? "This challenge is closed. A challenge stays open for seven days." : card.full && !g.account ? "This match already has its two players. If you're one of them, open it on the device you played on, or log in." : "";
   return (
     <>
-      <PageHeader eyebrow="1v1" tone="night" motif="halfway" title={own ? `Your ${game.name} match` : `${card.host} challenges you`} finding={own ? "Carry on on this device." : `${game.name}. ${RULES[card.game]}`} />
+      <PageHeader eyebrow="1v1" tone="night" motif="halfway" title={own ? `Your ${game.name} match` : `${card.host} challenges you`} finding={own ? "Carry on on this device." : `${game.name}. ${RULES[card.game](card.of)}`} />
       <PlayerBar g={g} />
       <section className="card match-join">
         {shut ? <><p>{shut}</p><Link className="btn" to="/play/1v1">Start your own match</Link></> : !forMe && !own && !card.full ? (
@@ -107,7 +107,7 @@ function Lobby({ v, g, m }: { v: View; g: G; m: M }) {
     : [`Waiting for ${r.name}`, `They don't have the match open right now. It starts by itself as soon as they're back.`];
   return (
     <>
-      <PageHeader eyebrow="1v1" tone="night" motif="halfway" title={game.name} finding={`${RULES[v.game]} ${POINTS_RULE}`} />
+      <PageHeader eyebrow="1v1" tone="night" motif="halfway" title={game.name} finding={`${RULES[v.game](v.of)} ${POINTS_RULE}`} />
       <PlayerBar g={g} />
       <Lost on={m.lost} />
       <section className="card match-lobby">
@@ -165,7 +165,7 @@ function Countdown({ v, at, now }: { v: View; at: number; now: () => number }) {
     <section className="card night match-count" role="status">
       <p>{v.mode === "live" ? <><b>{v.me.name}</b> against <b>{v.rival?.name}</b></> : GAMES[v.game].name}</p>
       <strong key={s} aria-hidden="true">{s || "Go"}</strong>
-      <p>{RULES[v.game]} {POINTS_RULE}</p>
+      <p>{RULES[v.game](v.of)} {POINTS_RULE}</p>
     </section>
   );
 }

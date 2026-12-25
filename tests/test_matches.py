@@ -42,7 +42,7 @@ def c(tmp_path, monkeypatch):
     monkeypatch.setattr(accounts, "_ready", set())
     monkeypatch.setattr(matches, "_live", {})
     monkeypatch.setattr(matches, "_made", {})
-    monkeypatch.setattr(matches, "deal", DEALT.__getitem__)
+    monkeypatch.setattr(matches, "deal", lambda which, n=None, skip=(): DEALT[which] if n in (None, len(DEALT[which])) else [player(50 + i) for i in range(n)])
     monkeypatch.setattr(matches, "PLAYERS", tmp_path / "players.json.gz")
     people = {str(i): {"name": f"Test Player{i}", "dob": "1990-05-05", "group": "FWD", "country": "Country1", "clubs": [f"R{i // 3}", f"K{i % 3}"], "also": [], "points": [], "won": [], "unsure": []} for i in range(9)}
     bg.write_gz(matches.PLAYERS, people)
@@ -71,7 +71,7 @@ move = lambda c, who, n, guess, t, status=200, **kw: post(c, "move", status, **w
 
 def test_live_match_from_link_to_result(c, clock):
     a = post(c, "new", game="duel", name="Sam")
-    assert see(c, {"id": a["id"]}) == {"id": a["id"], "game": "duel", "phase": "card", "host": "Sam", "full": False, "only": None, "played": False, "closed": False}
+    assert see(c, {"id": a["id"]}) == {"id": a["id"], "game": "duel", "of": 10, "phase": "card", "host": "Sam", "full": False, "only": None, "played": False, "closed": False}
     assert see(c, a)["phase"] == "lobby"
     b = post(c, "join", id=a["id"].lower(), name="Alex")
     assert see(c, b)["phase"] == "countdown" and see(c, a)["rival"]["name"] == "Alex"
@@ -325,13 +325,40 @@ def test_a_waiting_request_is_answered_when_something_happens(c):
     assert got["v"]["rival"]["name"] == "Alex" and 0.3 < got["took"] < 2
 
 
+def test_the_length_of_a_curler_match(c, clock):
+    a = post(c, "new", game="curler", name="Sam", rounds=5)
+    assert see(c, {"id": a["id"]})["of"] == 5
+    b = post(c, "join", id=a["id"], name="Alex")
+    see(c, a), see(c, b)
+    clock[0] += 3600
+    v = see(c, a)
+    assert v["phase"] == "over" and v["of"] == len(v["played"]) == 5 and [r["double"] for r in v["played"]] == [False] * 4 + [True]
+    assert see(c, post(c, "again", **a))["of"] == 5                 # a rematch is as long
+    assert see(c, post(c, "new", game="curler", name="Sam"))["of"] == 3
+    post(c, "new", 400, game="curler", name="Sam", rounds=4)
+    post(c, "new", 400, game="duel", name="Sam", rounds=5)
+
+
+def test_curler_deals_people_you_know():
+    seen, legends = [], 0
+    for n in matches.LENGTHS["curler"]:
+        for _ in range(100):
+            got = matches.deal("curler", n)
+            assert len({p["id"] for p in got}) == n and {p["tier"] for p in got} <= set("ABL") and sum(p["tier"] == "L" for p in got) <= 1
+            legends += sum(p["tier"] == "L" for p in got)
+            seen += got
+    assert 0.05 < legends / len(seen) < 0.16 and sum(p["tier"] == "A" for p in seen) > sum(p["tier"] == "B" for p in seen)
+    first = {p["id"] for p in matches.deal("curler", 10)}
+    assert not any(first & {p["id"] for p in matches.deal("curler", 10, first)} for _ in range(50))
+
+
 def test_dealing(monkeypatch):
-    """With the real files: every game can be dealt, and Curler never gives away a player still to come."""
+    """With the real files: every game can be dealt, and Curler never gives away a player of the next weeks."""
     for which, n in matches.ROUNDS.items():
         rounds = matches.deal(which)
         assert len(rounds) == n
         assert matches.question(which, rounds[0], 0) and matches.answer(which, rounds[0])
     days = game._load(matches.PUZZLES)
-    ids = {p["id"] for d, p in days.items() if d >= time.strftime("%Y-%m-%d", time.gmtime())}
-    past = {p["id"] for d, p in days.items() if d < time.strftime("%Y-%m-%d", time.gmtime())}
-    assert not {p["id"] for _ in range(50) for p in matches.deal("curler")} & (ids - past)
+    on = lambda ahead: time.strftime("%Y-%m-%d", time.gmtime(time.time() + ahead * 86400))                      # noqa: E731
+    soon = {p["id"] for d, p in days.items() if on(0) <= d <= on(matches.AWAY - 1)}
+    assert len(soon) > 50 and not {p["id"] for _ in range(50) for p in matches.deal("curler", 10)} & soon
