@@ -127,8 +127,8 @@ const Lost = ({ on }: { on: boolean }) => (on ? <div className="notice" role="st
 function Playing({ v, m }: { v: View; m: M }) {
   const { now } = m;
   useWake(v.ahead?.start, now);
-  // the next question came along with the last answer: it opens on the clock, not when the server says so
-  const round: Round | null = v.round ?? (v.ahead && now() >= v.ahead.start ? { ...v.ahead, mine: null, theirs: null } : null);
+  // the next question gets here just before its round: it opens on the clock, not when the server says so
+  const round: Round | null = v.round ?? (v.ahead?.question && now() >= v.ahead.start ? { ...v.ahead, question: v.ahead.question, mine: null, theirs: null } : null);
   const shown = useRef({ n: -1, at: 0 }), at = round?.n ?? -1;
   if (at >= 0 && shown.current.n !== at) shown.current = { n: at, at: performance.now() - (v.round && shown.current.n === -1 && v.round.n === at ? Math.max(0, now() - v.round.start) * 1000 : 0) };       // opened halfway: the clock was already running
   const since = useCallback(() => (performance.now() - shown.current.at) / 1000, []);
