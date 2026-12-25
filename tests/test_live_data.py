@@ -48,8 +48,25 @@ def test_store_reloads_when_the_pipeline_publishes(monkeypatch):
     first = st.get_store()
     assert st.get_store() is first                       # checked recently: no query, no reload
     first.checked_at -= st.STAMP_CHECK + 1
+    assert st.get_store() is first
+    st._refresher.join()
     assert st.get_store() is first and len(loads) == 1   # same stamp: no reload
     first.checked_at -= st.STAMP_CHECK + 1
     stamps.append(200.0)
-    assert st.get_store() is not first and len(loads) == 2
+    assert st.get_store() is first                       # nobody waits for the reload...
+    st._refresher.join()
+    assert st.get_store() is not first and len(loads) == 2      # ...and then everyone gets the new data
+
+
+def test_a_failed_reload_keeps_the_old_data(monkeypatch):
+    old = st.DataStore(players_raw=pd.DataFrame({"player": ["A"], "squad": ["X"], "league": ["L"], "pos_clean": ["ST"], "last_season": ["2026-2027"]}))
+    st.set_store(old)
+    old.loaded_at = old.checked_at = 0
+
+    def broken():
+        raise RuntimeError("Neon is down")
+    monkeypatch.setattr(st, "_reload", broken)
+    assert st.get_store() is old
+    st._refresher.join()
+    assert st.get_store() is old
     st.set_store(None)

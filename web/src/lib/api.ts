@@ -97,11 +97,21 @@ export function url(path: string, q: Query = {}): string {
 
 export const enc = encodeURIComponent;
 
+/** On Vercel, /data/* is the API behind Vercel's cache (vercel.json), which answers at once even while the API is slow or
+ *  restarting. The API itself is asked when that fails, and always for /game, which is never cached. */
+async function get(u: string): Promise<Response> {
+  if (import.meta.env.VITE_ON_VERCEL && u.startsWith(API_URL) && !u.startsWith(`${API_URL}/game`)) {
+    const r = await fetch(`/data${u.slice(API_URL.length)}`).catch(() => null);
+    if (r?.ok && r.headers.get("content-type")?.includes("json")) return r;
+  }
+  return fetch(u);
+}
+
 const cache = new Map<string, Promise<unknown>>();
 
 export async function getJson<T>(u: string): Promise<T> {
   if (!cache.has(u)) {
-    const p = fetch(u).then(async (r) => {
+    const p = get(u).then(async (r) => {
       if (!r.ok) {
         const body = await r.json().catch(() => ({}));
         throw new Error((body as { detail?: string }).detail || `Request failed (${r.status})`);

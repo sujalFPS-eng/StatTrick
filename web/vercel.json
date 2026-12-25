@@ -1,11 +1,21 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "headers": [{ "source": "/(.*)", "headers": [
-    { "key": "Content-Security-Policy", "value": "frame-ancestors 'none'" },
-    { "key": "X-Frame-Options", "value": "DENY" },
-    { "key": "X-Content-Type-Options", "value": "nosniff" },
-    { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
-    { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=(), payment=()" }
-  ] }],
-  "rewrites": [{ "source": "/(.*)", "destination": "/app.html" }]
+  "headers": [
+    { "source": "/(.*)", "headers": [
+      { "key": "Content-Security-Policy", "value": "frame-ancestors 'none'" },
+      { "key": "X-Frame-Options", "value": "DENY" },
+      { "key": "X-Content-Type-Options", "value": "nosniff" },
+      { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+      { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=(), payment=()" }
+    ] },
+    { "source": "/assets/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }] }
+  ],
+  "rewrites": [
+    { "source": "/data/:path*", "destination": "https://stattrick-api.onrender.com/:path*" },
+    { "source": "/(.*)", "destination": "/app.html" }
+  ],
+  "functions": { "api/keep-awake.js": { "maxDuration": 120 } },
+  "schedules": {
+    "keep-api-awake": { "schedule": "*/15 * * * *", "path": "/api/keep-awake", "requestMethod": "GET" }
+  }
 }

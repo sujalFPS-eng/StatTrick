@@ -98,6 +98,13 @@ def test_health_does_not_need_data():
     assert TestClient(app).get("/health").json() == {"status": "ok"}
 
 
+def test_public_answers_may_be_kept_by_the_cdn_but_games_and_errors_may_not(client):
+    assert "stale-while-revalidate" in client.get("/meta").headers["cdn-cache-control"]
+    for path in ("/health", "/players/Nobody%20At%20All", "/game/daily/calendar"):
+        assert "cdn-cache-control" not in client.get(path).headers
+    assert "cdn-cache-control" not in client.get("/meta", headers={"X-Curler-Token": "x"}).headers
+
+
 def test_meta(client):
     m = client.get("/meta").json()
     assert m["players"] == len(CLUBS) * len(POS)

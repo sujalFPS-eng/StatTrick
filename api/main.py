@@ -10,6 +10,7 @@ from __future__ import annotations
 import logging
 import os
 import threading
+import urllib.request
 from contextlib import asynccontextmanager
 from datetime import date
 from typing import Annotated, Literal
@@ -27,17 +28,30 @@ from fastapi.responses import JSONResponse  # noqa: E402
 from sqlalchemy.exc import SQLAlchemyError  # noqa: E402
 
 from api import accounts, daily, game, guard, news, services, stories, studio  # noqa: E402
-from api.store import DataStore, get_store  # noqa: E402
+from api.store import DataStore, get_store, warm  # noqa: E402
 
 log = logging.getLogger("stattrick.api")
 
 
 def _preload():
     try:
-        get_store()
+        warm(get_store())
         log.info("Data loaded")
     except Exception:                      # the first request will retry and report the error
         log.exception("Preloading data failed")
+
+
+STAY_AWAKE = 10 * 60          # Render's free plan stops a service after 15 minutes without a request
+
+
+def _stay_awake(url: str, stop: threading.Event):
+    """Visit our own public address before Render would stop us. If we are stopped anyway, web/api/keep-awake.js
+    (Vercel, every 15 minutes) and .github/workflows/keep_api_awake.yml start us again."""
+    while not stop.wait(STAY_AWAKE):
+        try:
+            urllib.request.urlopen(f"{url}/health", timeout=60).close()
+        except Exception as e:                                            # noqa: BLE001
+            log.warning("Keep-awake visit failed: %s", e)
 
 
 @asynccontextmanager
@@ -45,7 +59,11 @@ async def lifespan(_app):
     # Load Neon in the background at boot, so the first visitor after a restart doesn't wait for it.
     if os.getenv("STATTRICK_PRELOAD", "1") != "0":
         threading.Thread(target=_preload, daemon=True).start()
+    stop = threading.Event()
+    if url := os.getenv("RENDER_EXTERNAL_URL"):       # set by Render
+        threading.Thread(target=_stay_awake, args=(url.rstrip("/"), stop), daemon=True).start()
     yield
+    stop.set()
 
 
 app = FastAPI(title="StatTrick API", version="0.1.0", lifespan=lifespan,
@@ -63,6 +81,20 @@ async def invalid(_request, e: RequestValidationError):
     return JSONResponse({"detail": [{k: d[k] for k in ("type", "loc", "msg")} for d in e.errors()[:20]]}, status_code=422)
 
 
+# Vercel keeps a copy of each answer (web/vercel.json sends /data/* here). For ten minutes it is served as it is; for a
+# day after that it is still served at once while Vercel fetches a new one, so a slow or restarting API isn't noticed.
+NEVER_SHARED = ("/game", "/health", "/docs", "/redoc", "/openapi.json")
+
+
+@app.middleware("http")
+async def let_copies_be_kept(request: Request, call_next):
+    response = await call_next(request)
+    if request.method == "GET" and response.status_code == 200 and "x-curler-token" not in request.headers and not request.url.path.startswith(NEVER_SHARED):
+        response.headers["Cache-Control"] = "public, max-age=60"
+        response.headers["CDN-Cache-Control"] = "public, max-age=600, stale-while-revalidate=86400"
+    return response
+
+
 Store = Annotated[DataStore, Depends(get_store)]
 
 
@@ -75,7 +107,8 @@ def _guard(fn, *args, **kwargs):
 
 @app.get("/health")
 async def health():
-    """Cheap liveness check for Render and the keep-awake ping: never touches the database."""
+    """Cheap liveness check for Render and the keep-awake pings: never touches the database, and being async it
+    answers even while every worker thread is waiting for the data to load."""
     return {"status": "ok"}
 
 

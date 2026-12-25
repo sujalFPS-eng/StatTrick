@@ -17,6 +17,10 @@ New Project > import the repo > Root Directory `web` (Vite is detected). Set `VI
 Render API URL, then add the Vercel URL to the API's `ALLOWED_ORIGINS` on Render. `vercel.json`
 sends every path to the app so links like `/player/Bukayo%20Saka` load directly.
 
+`vercel.json` also sends `/data/*` to the API and keeps the answers in Vercel's cache: fresh for ten minutes, then served
+at once for up to a day while a new one is fetched. **If the API's address changes, change it in `vercel.json` as well as in
+`VITE_API_URL`.** Games and accounts are never cached; they call the API directly.
+
 ## Being found on Google
 The build writes an HTML file with its own title, description and link preview for every page, club and player, plus
 `sitemap.xml` and `robots.txt` (`seo.ts`). The words are in `src/lib/nav.ts`.

@@ -41,7 +41,7 @@ def seed(repo: Path = REPO_DATA, live: Path = LIVE_DIR) -> int:
     live.mkdir(parents=True, exist_ok=True)
     copied = 0
     for src in repo.iterdir():
-        if not src.is_file():
+        if not src.is_file() or src.suffix == ".html":      # saved FBref pages, for the pipeline only
             continue
         dst = live / src.name
         if not dst.exists() or src.stat().st_mtime > dst.stat().st_mtime:
@@ -50,15 +50,21 @@ def seed(repo: Path = REPO_DATA, live: Path = LIVE_DIR) -> int:
     return copied
 
 
+def stale(name: str, ts: float, live: Path = LIVE_DIR) -> bool:
+    """Whether Neon's copy of a file, last changed at ts, is newer than ours."""
+    if name.startswith("_") or "/" in name or "\\" in name:
+        return False
+    dst = live / name
+    return not dst.exists() or dst.stat().st_mtime < ts
+
+
 def overlay(rows, live: Path = LIVE_DIR) -> int:
     """Write each (name, content, updated_at epoch) newer than the live copy. Returns files written."""
     written = 0
     for name, content, ts in rows:
-        if name.startswith("_") or "/" in name or "\\" in name:
+        if not stale(name, ts, live):
             continue
         dst = live / name
-        if dst.exists() and dst.stat().st_mtime >= ts:
-            continue
         tmp = dst.with_suffix(dst.suffix + ".tmp")
         tmp.write_bytes(bytes(content))
         os.replace(tmp, dst)
@@ -86,10 +92,13 @@ def refresh():
         return None
     seed()
     try:
-        from sqlalchemy import text
+        from sqlalchemy import bindparam, text
         from src.database import engine
         with engine.connect() as conn:
-            rows = conn.execute(text("SELECT name, content, EXTRACT(EPOCH FROM updated_at) FROM app_files")).all()
+            stamps = conn.execute(text("SELECT name, EXTRACT(EPOCH FROM updated_at) FROM app_files")).all()
+            newer = [r[0] for r in stamps if stale(r[0], float(r[1]))]           # only fetch what changed
+            rows = conn.execute(text("SELECT name, content, EXTRACT(EPOCH FROM updated_at) FROM app_files WHERE name IN :n")
+                                .bindparams(bindparam("n", expanding=True)), {"n": newer}).all() if newer else []
         n = overlay([(r[0], r[1], float(r[2])) for r in rows])
         if n:
             log.info("Pulled %d newer data files from Neon", n)

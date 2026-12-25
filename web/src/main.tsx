@@ -6,21 +6,21 @@ import Layout from "./components/Layout";
 import { Skeleton } from "./components/Status";
 import Home from "./pages/Home";
 import NotFound from "./pages/NotFound";
-import Player, { FindPlayer } from "./pages/Player";
-import Replace from "./pages/Replace";
-import Screener from "./pages/Screener";
-import Compare from "./pages/Compare";
-import Gaps from "./pages/Gaps";
-import Team from "./pages/Team";
-import Shortlist from "./pages/Shortlist";
-import Methodology from "./pages/Methodology";
-import BallonDor from "./pages/BallonDor";
-import Studio from "./pages/Studio";
-import News from "./pages/News";
-import Stories from "./pages/Stories";
 
+// Each page is its own download, so the first visit only fetches the page it opens.
+const Player = lazy(() => import("./pages/Player")), FindPlayer = lazy(() => import("./pages/Player").then((m) => ({ default: m.FindPlayer })));
+const Replace = lazy(() => import("./pages/Replace")), Screener = lazy(() => import("./pages/Screener")), Compare = lazy(() => import("./pages/Compare")), Gaps = lazy(() => import("./pages/Gaps")), Team = lazy(() => import("./pages/Team")), Shortlist = lazy(() => import("./pages/Shortlist")), Methodology = lazy(() => import("./pages/Methodology")), BallonDor = lazy(() => import("./pages/BallonDor")), Studio = lazy(() => import("./pages/Studio")), News = lazy(() => import("./pages/News")), Stories = lazy(() => import("./pages/Stories"));
 const Play = lazy(() => import("./pages/Play")), Curler = lazy(() => import("./pages/Curler")), HigherLower = lazy(() => import("./pages/HigherLower")), BackFour = lazy(() => import("./pages/BackFour")), CleanSheet = lazy(() => import("./pages/CleanSheet"));
-const game = (page: ReactNode) => <Suspense fallback={<Skeleton what="Loading the game" />}>{page}</Suspense>;
+const open = (page: ReactNode, what = "Loading the page") => <Suspense fallback={<Skeleton what={what} />}>{page}</Suspense>;
+const game = (page: ReactNode) => open(page, "Loading the game");
+// A tab left open across an update asks for page files that are gone: load the new version, once.
+addEventListener("vite:preloadError", (e) => {
+  const last = Number(sessionStorage.getItem("reloaded") ?? 0);
+  if (Date.now() - last < 60_000) return;
+  e.preventDefault();
+  sessionStorage.setItem("reloaded", String(Date.now()));
+  location.reload();
+});
 // every chart on one page, for building and testing; not in the production bundle
 const Gallery = import.meta.env.DEV ? lazy(() => import("./pages/Gallery")) : null;
 
@@ -30,26 +30,26 @@ createRoot(document.getElementById("root")!).render(
       <Routes>
         <Route element={<Layout />}>
           <Route index element={<Home />} />
-          <Route path="player" element={<FindPlayer />} />
-          <Route path="player/:name" element={<Player />} />
+          <Route path="player" element={open(<FindPlayer />)} />
+          <Route path="player/:name" element={open(<Player />)} />
           <Route path="play" element={game(<Play />)} />
           <Route path="play/curler" element={game(<Curler />)} />
           <Route path="play/higher-or-lower" element={game(<HigherLower />)} />
           <Route path="play/back-four" element={game(<BackFour />)} />
           <Route path="play/clean-sheet" element={game(<CleanSheet />)} />
-          <Route path="replace" element={<Replace />} />
-          <Route path="screener" element={<Screener />} />
-          <Route path="compare" element={<Compare />} />
-          <Route path="gaps" element={<Gaps />} />
-          <Route path="team" element={<Team />} />
-          <Route path="team/:club" element={<Team />} />
-          <Route path="shortlist" element={<Shortlist />} />
-          <Route path="methodology" element={<Methodology />} />
-          <Route path="ballon-dor" element={<BallonDor />} />
-          <Route path="studio" element={<Studio />} />
-          <Route path="stories" element={<Stories />} />
+          <Route path="replace" element={open(<Replace />)} />
+          <Route path="screener" element={open(<Screener />)} />
+          <Route path="compare" element={open(<Compare />)} />
+          <Route path="gaps" element={open(<Gaps />)} />
+          <Route path="team" element={open(<Team />)} />
+          <Route path="team/:club" element={open(<Team />)} />
+          <Route path="shortlist" element={open(<Shortlist />)} />
+          <Route path="methodology" element={open(<Methodology />)} />
+          <Route path="ballon-dor" element={open(<BallonDor />)} />
+          <Route path="studio" element={open(<Studio />)} />
+          <Route path="stories" element={open(<Stories />)} />
           {Gallery && <Route path="__charts" element={<Suspense><Gallery /></Suspense>} />}
-          <Route path="news" element={<News />} />
+          <Route path="news" element={open(<News />)} />
           <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>
