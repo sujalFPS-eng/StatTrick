@@ -141,6 +141,7 @@ class SystemFitEngine:
         named = self.df_players.assign(squad=self.df_players["squad"].astype(str).map(canon_club))
         self.club_fit = ClubFit(named)
         self._ranks: dict[int, pd.DataFrame] = {}
+        self._scores: dict[int, dict[str, float]] = {}
 
         # 2. Check Postgres for club profiles, rebuild if missing or forced
         if not force_rebuild:
@@ -224,8 +225,9 @@ class SystemFitEngine:
         out = []
         for name in player_names:
             i, group = rows.get(name, (None, "GK"))
-            scores = {} if group == "GK" else self._ranks[i]["score"] if i in self._ranks else self.club_fit.score(i)
-            out.append(next((round(float(s), 1) for c, s in scores.items() if c.lower() == club), None))
+            if group != "GK" and i not in self._scores:                 # kept: the next club asks for the same players
+                self._scores[i] = {c.lower(): round(float(s), 1) for c, s in self.club_fit.score(i).items()}
+            out.append(None if group == "GK" else self._scores[i].get(club))
         return out
 
     def calculate_system_fit(self, player_name: str, target_squad: str) -> dict:

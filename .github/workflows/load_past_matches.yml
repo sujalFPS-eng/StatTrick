@@ -1,0 +1,49 @@
+name: Load past matches
+
+# What every player did in every match of whole seasons (src/ingest_matches.py), an hour and a half to two hours a
+# season. Started by hand. Matches already loaded are skipped, so it can be started again to go on.
+on:
+  workflow_dispatch:
+    inputs:
+      seasons:
+        description: "Start years, newest first, e.g. 2025 2024 2023"
+        required: true
+        default: "2025 2024 2023"
+
+concurrency:
+  group: past-matches-${{ inputs.seasons }}
+  cancel-in-progress: false
+
+jobs:
+  load:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    permissions:
+      contents: write
+    steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      with:
+        ref: ${{ github.ref_name }}
+    - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+      with:
+        python-version: '3.11'
+    - run: pip install pandas requests
+    - name: Read the matches
+      env:
+        SEASONS: ${{ inputs.seasons }}
+      run: |
+        read -ra years <<< "$SEASONS"
+        python src/ingest_matches.py "${years[@]}" --minutes 320
+    - name: Save them
+      if: always()
+      run: |
+        git config --local user.name "github-actions[bot]"
+        git config --local user.email "41898282+github-actions[bot]@users.noreply.github.com"
+        git add data/matches
+        git diff --staged --quiet && exit 0
+        git commit -q -m "Load past matches"
+        for i in 1 2 3 4; do
+          git pull -q --rebase origin "$GITHUB_REF_NAME" && git push origin "HEAD:$GITHUB_REF_NAME" && exit 0
+          sleep 10
+        done
+        exit 1
