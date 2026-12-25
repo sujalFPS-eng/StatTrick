@@ -6,7 +6,7 @@ import { Freshness } from "./PageHeader";
 import ShareProvider from "./share/ShareProvider";
 import { enc, url, useApi, type Meta } from "../lib/api";
 import { monthYear } from "../lib/format";
-import { GROUPS, isAt, MAIN, MORE, pageInfo, type PageInfo, type Place } from "../lib/nav";
+import { GROUPS, isAt, MAIN, MAKER, MORE, pageInfo, type PageInfo, type Place } from "../lib/nav";
 import { useShortlist } from "../lib/shortlist";
 
 const SITE = import.meta.env.VITE_SITE_URL as string;
@@ -93,7 +93,7 @@ export default function Layout() {
         <PageGuard at={pathname}><ShareProvider><Outlet /></ShareProvider></PageGuard>
       </main>
       <footer>
-        <Freshness /> <Link to="/methodology">How it works</Link> · <Link to="/methodology#words">Every word explained</Link> · <Link to="/privacy">Privacy and terms</Link><br />
+        <Freshness /> <Link to="/methodology">How it works</Link> · <Link to="/methodology#words">Every word explained</Link> · <Link to="/privacy">Privacy and terms</Link> · <Link to="/about">Built by {MAKER}</Link><br />
         Stats from <a href="https://www.fotmob.com/">FotMob</a>, 2021-22 to 2024-25 mostly from <a href="https://fbref.com/">FBref</a> and <a href="https://understat.com/">Understat</a>,
         market prices from <a href="https://www.fotmob.com/">FotMob</a>.
         {meta.data && <> {meta.data.players.toLocaleString("en-GB")} players{meta.data.built_on && <>, estimates last updated in {monthYear(meta.data.built_on)}</>}.</>}

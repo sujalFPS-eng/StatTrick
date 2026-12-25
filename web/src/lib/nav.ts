@@ -1,5 +1,7 @@
 /** The public address, as people type it. On every shared picture. */
 export const ADDRESS = "stattrick.vercel.app";
+/** Who built it, and where to reach them. An empty CONTACT hides the button on /about. */
+export const MAKER = "Sujal Sharma", CONTACT = "";
 
 export interface Place { to: string; name: string; /** What it answers, as a visitor would ask it. */ ask: string;
   /** For search engines: the page's title (under 50 letters, "| StatTrick" is added) and its description (under 160). */ title: string; about: string }
@@ -33,6 +35,8 @@ export const PLACES = {
     title: "Your shortlist", about: "The players you saved on StatTrick." },
   how: { to: "/methodology", name: "How it works", ask: "What the numbers mean and how far to trust them",
     title: "How our player prices and scores work", about: "What every StatTrick number means, where the soccer stats come from and how far you can trust them, in plain words." },
+  about: { to: "/about", name: "Who built this", ask: "The person, the method and the test results",
+    title: "Built by Sujal Sharma, data scientist", about: "Who built StatTrick, how its soccer price, similar player and club fit models work, and how well they did when tested." },
   privacy: { to: "/privacy", name: "Privacy and terms", ask: "What we keep about you",
     title: "Privacy and terms", about: "What StatTrick keeps when you play or make an account, what it never asks for, and how to delete it all." },
 } satisfies Record<string, Place>;
@@ -56,7 +60,7 @@ export const GROUPS: { name: string; items: Place[] }[] = [
   { name: "Clubs", items: [P.team, P.gaps] },
 ];
 export const MAIN: Place[] = [P.race, P.studio, P.stories, P.news, P.play];
-export const MORE: Place[] = [P.shortlist, P.how];
+export const MORE: Place[] = [P.shortlist, P.how, P.about];
 
 export const isAt = (pathname: string, to: string) => pathname === to || pathname.startsWith(`${to}/`);
 const HOME = { title: "StatTrick | Soccer stats, player prices and games", about: "Football, explained by numbers. See how good any player in Europe's top five leagues is and what they are worth, and make your own charts." };

@@ -419,6 +419,8 @@ dialog.share::backdrop { background: rgba(14, 20, 36, .62); }
 .start-card strong { font: 700 22px/1.1 var(--display); }
 .explain { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
 .explain p { margin: 0; line-height: 1.6; color: var(--ink-2); }
+.results p.figure { color: var(--ink); margin-bottom: 6px; }
+.results .figure b { display: block; font: 700 34px/1.1 var(--display); }
 details > summary { cursor: pointer; font: 700 22px/1.3 var(--display); }
 
 /* News */
