@@ -1,7 +1,7 @@
 """Accounts, saved results and friends for the games. Playing as a guest never touches this module.
 
-An account is a name and a password: no email, so there is nothing personal to keep and no way to reset a
-password. The browser holds a random token and the database only its hash, like the password. Friends are made
+An account is a name with a password, a Google login (api/google.py) or both: no email, so there is nothing personal
+to keep and no way to reset a password. The browser holds a random token and the database only its hash, like the password. Friends are made
 with a code: whoever is given yours can add you, and either side can undo it.
 
 Results are taken as the browser reports them. The answers are in a public repository, so a server-side check
@@ -17,7 +17,7 @@ import threading
 from datetime import date, datetime, timedelta, timezone
 
 from sqlalchemy import (BigInteger, Boolean, Column, DateTime, ForeignKey, Integer, MetaData, String, Table, and_, delete, func,
-                        insert, or_, select, update)
+                        insert, literal, or_, select, update)
 from sqlalchemy.exc import IntegrityError
 
 from api import daily, game, guard
@@ -46,6 +46,10 @@ scores = Table("game_scores", meta, _owner("user_id"), Column("puzzle", String(1
 # the other daily games (api/daily.py); Curler keeps its own table
 plays = Table("game_plays", meta, _owner("user_id"), Column("game", String(12), primary_key=True), Column("day", String(10), primary_key=True),
               Column("marks", String(16), nullable=False), Column("daily", Boolean, nullable=False), Column("points", Integer, nullable=False))
+# the longest run in Higher or Lower without an end; a place for any other record
+records = Table("game_records", meta, _owner("user_id"), Column("game", String(12), primary_key=True), Column("best", Integer, nullable=False))
+# who can log in with Google. person: a scrambled form of Google's number for them
+google = Table("game_google", meta, Column("person", String(64), primary_key=True), Column("user_id", _id, ForeignKey("game_users.id", ondelete="CASCADE"), nullable=False, unique=True))
 # one row per friendship, the lower id first
 friends = Table("game_friends", meta, _owner("a"), _owner("b"))
 
@@ -95,6 +99,8 @@ def _hash(password: str) -> str:
 
 
 def _matches(password: str, stored: str) -> bool:
+    if not stored:                                             # made with Google: no password opens it
+        return _matches(password, _NOBODY) and False
     salt, want = stored.split("$")
     return hmac.compare_digest(_scrypt(password, bytes.fromhex(salt)), want)
 
@@ -129,13 +135,20 @@ def sign_up(name: str, password: str, visitor: str) -> dict:
     if password.lower() in EASY or len(set(password)) < 3:
         raise Refused("That password is too easy to guess. Pick another one.")
     _slow_down(f"new {visitor}", 10)
-    row = {"name": name, "name_key": name.lower(), "password": _hash(password), "created_at": _now()}
+    return _create(name, _hash(password))
+
+
+def _create(name: str, password: str, person: str | None = None) -> dict:
+    """A new account, logged in. password: hashed, or "" for one that opens with Google (person)."""
+    row = {"name": name, "name_key": name.lower(), "password": password, "created_at": _now()}
     try:
         with _begin() as c:
             if c.execute(select(users.c.id).where(users.c.name_key == name.lower())).first():
                 raise Refused("That name is taken.", 409)
             code = "".join(secrets.choice(CODE_LETTERS) for _ in range(8))
             uid = c.execute(insert(users).values(**row, code=code)).inserted_primary_key[0]
+            if person:
+                c.execute(insert(google).values(person=person, user_id=uid))
             return {"token": _open_session(c, uid), "name": name, "code": code}
     except IntegrityError:                                     # the same name, asked for at the same moment
         raise Refused("That name is taken.", 409) from None
@@ -169,22 +182,26 @@ def log_out(token: str | None) -> None:
 
 
 def close_account(token: str | None, password: str) -> None:
+    """password: theirs, or the player name for an account that has none."""
     with _begin() as c:
         me = _me(c, token)
     _slow_down(f"close {me.id}", 10)
-    if not _matches(password, me.password):
+    if not me.password:
+        if password.strip().lower() != me.name_key:
+            raise Refused("That isn't your player name.", 403)
+    elif not _matches(password, me.password):
         raise Refused("That isn't your password.", 403)
     with _begin() as c:
         c.execute(delete(friends).where(or_(friends.c.a == me.id, friends.c.b == me.id)))        # by hand too: SQLite ignores ON DELETE
-        for t in (scores, plays, sessions):
+        for t in (scores, plays, records, google, sessions):
             c.execute(delete(t).where(t.c.user_id == me.id))
         c.execute(delete(users).where(users.c.id == me.id))
 
 
 # ---------------------------------------------------------------------------- results
-def sync(token: str | None, results: dict[str, dict], others: dict[str, dict] | None = None) -> dict:
+def sync(token: str | None, results: dict[str, dict], others: dict[str, dict] | None = None, best: int = 0) -> dict:
     """Adds the results the account doesn't have yet and returns all of them. The first result of a puzzle stays.
-    results: Curler's, by puzzle. others: the other games', by "game:day"."""
+    results: Curler's, by puzzle. others: the other games', by "game:day". best: the longest Higher or Lower run; the longer one stays."""
     last, first = game.last_day(), game.LAUNCH.isoformat()
     with _begin() as c:
         me = _me(c, token)
@@ -199,7 +216,13 @@ def sync(token: str | None, results: dict[str, dict], others: dict[str, dict] | 
                 if k not in done and daily.valid(*k.split(":"), r["marks"])}
         if more:
             c.execute(insert(plays), [{"user_id": me.id, "game": k.split(":")[0], "day": k.split(":")[1], **r, "points": daily.points(k.split(":")[0], r["marks"])} for k, r in more.items()])
-    return {"name": me.name, "code": me.code, "results": have | new, "plays": done | more}
+        duel = and_(records.c.user_id == me.id, records.c.game == "duel")
+        had = c.execute(select(records.c.best).where(duel)).scalar()
+        if had is None and best:
+            c.execute(insert(records).values(user_id=me.id, game="duel", best=best))
+        elif had is not None and best > had:
+            c.execute(update(records).where(duel).values(best=best))
+    return {"name": me.name, "code": me.code, "results": have | new, "plays": done | more, "best": max(best, had or 0)}
 
 
 # ---------------------------------------------------------------------------- friends
@@ -244,22 +267,32 @@ def new_code(token: str | None) -> dict:
         return {"code": code}
 
 
-def table(token: str | None, today: str) -> dict:
-    """Me and my friends: today's games, this week (Monday to Sunday, daily puzzles) and all points. Most this week first."""
+def table(token: str | None, today: str, invite: str | None = None) -> dict:
+    """Me and my friends: today's games, this week (Monday to Sunday, daily puzzles) and all points. Most this week first.
+    by: the same for each game, as [today, or None if not played; this week; all]. run: the longest Higher or Lower run.
+    invited: whether the friend code in `invite` belongs to someone already here."""
     d = date.fromisoformat(today)
     monday, sunday = (d - timedelta(days=d.weekday())).isoformat(), (d + timedelta(days=6 - d.weekday())).isoformat()
     with _begin() as c:
         me = _me(c, token)
         mine = or_(and_(friends.c.a == me.id, friends.c.b == users.c.id), and_(friends.c.b == me.id, friends.c.a == users.c.id))
         people = {me.id: me.name} | {r.id: r.name for r in c.execute(select(users.c.id, users.c.name).join(friends, mine))}
-        rows = {i: {"name": n, "me": i == me.id, "today": 0, "games": 0, "week": 0, "total": 0} for i, n in people.items()}
-        for t, day in ((scores, scores.c.puzzle), (plays, plays.c.day)):
-            for uid, key, is_daily, points in c.execute(select(t.c.user_id, day, t.c.daily, t.c.points).where(t.c.user_id.in_(people))):
+        rows = {i: {"name": n, "me": i == me.id, "today": 0, "games": 0, "week": 0, "total": 0, "run": 0, "by": {}} for i, n in people.items()}
+        for uid, run in c.execute(select(records.c.user_id, records.c.best).where(records.c.user_id.in_(people), records.c.game == "duel")):
+            rows[uid]["run"] = run
+        for t, day, which in ((scores, scores.c.puzzle, literal("curler")), (plays, plays.c.day, plays.c.game)):
+            for uid, key, played, is_daily, points in c.execute(select(t.c.user_id, day, which, t.c.daily, t.c.points).where(t.c.user_id.in_(people))):
                 r = rows[uid]
+                one = r["by"].setdefault(played, [None, 0, 0])
                 r["total"] += points
+                one[2] += points
                 if is_daily and monday <= key <= sunday:
                     r["week"] += points
+                    one[1] += points
                 if is_daily and key == today:
                     r["today"] += points
                     r["games"] += 1
-    return {"code": me.code, "rows": sorted(rows.values(), key=lambda r: (-r["week"], -r["total"], r["name"].lower()))}
+                    one[0] = points
+        invited = bool(invite) and c.execute(select(users.c.id).where(users.c.code == invite)).scalar() in people
+        has_google = c.execute(select(google.c.person).where(google.c.user_id == me.id)).first() is not None
+    return {"code": me.code, "password": bool(me.password), "google": has_google, "invited": invited, "rows": sorted(rows.values(), key=lambda r: (-r["week"], -r["total"], r["name"].lower()))}

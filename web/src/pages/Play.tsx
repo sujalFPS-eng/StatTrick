@@ -19,7 +19,7 @@ const PIC: Record<GameKey, React.ReactNode> = {
 
 /** All games on one page: what's left today, then how friends are doing. */
 export default function Play() {
-  const [sp] = useSearchParams(), date = sp.get("date"), g = useGames(), today = useToday(), [invite, setInvite] = useState(() => sp.get("friend"));
+  const [sp, setSp] = useSearchParams(), date = sp.get("date"), g = useGames(), today = useToday(), [invite, setInvite] = useState(() => sp.get("friend"));
   if (date) return <Navigate to={`${GAMES.curler.to}?date=${encodeURIComponent(date)}`} replace />;           // links from before there were other games
   const done = g.done(today), first = ORDER.find((k) => !done.has(k));
   const score = (k: GameKey) => (k === "curler" ? curlerPoints(g.save.results[today].marks) : points(k, g.plays.results[playKey(k, today)].marks));
@@ -40,7 +40,7 @@ export default function Play() {
           </Link>
         ))}
       </div>
-      <Friends key={g.account?.name ?? ""} account={g.account} today={today} synced={g.synced} invite={invite} onInviteDone={() => setInvite(null)} onLogin={() => g.setLogin(true)} onAccount={g.setAccount}
+      <Friends key={g.account?.name ?? ""} account={g.account} today={today} synced={g.synced} invite={invite} onInviteDone={() => { setInvite(null); setSp({}, { replace: true }); }} onLogin={() => g.setLogin(true)} onAccount={g.setAccount}
                onExpired={() => { g.setAccount(null); g.setNotice("You've been logged out. Log in again to see your friends. Your points are safe."); }}
                onDeleted={() => { g.setAccount(null); g.keep(() => EMPTY); g.keepPlays(() => NO_PLAYS); g.setNotice("Your account is deleted."); }} />
     </>

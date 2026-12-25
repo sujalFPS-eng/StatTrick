@@ -650,6 +650,16 @@ tr.pickable { cursor: pointer; }
 .curl-friends details > * + * { margin-top: 8px; }
 .curl-friends details form { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .curl-friends details form p { flex-basis: 100%; }
+.google-btn { display: inline-flex; align-items: center; justify-content: center; gap: 12px; min-height: 48px; padding: 0 20px; border: 1px solid #747775; border-radius: 999px; background: #fff; color: #1f1f1f; font: inherit; font-weight: 600; cursor: pointer; }
+.google-btn:hover { background: #f5f7fb; }
+.google-btn:disabled { opacity: .6; cursor: default; }
+.curl-friends .by-row > td { padding: 0 6px 12px; white-space: normal; }
+.by-game { width: 100%; font-size: 14px; overflow-wrap: normal; }
+.curl-friends .by-game th { white-space: normal; vertical-align: middle; border-bottom: none; }
+.curl-friends .by-game td { border-bottom: none; }
+.by-game tbody th { font-weight: 500; text-align: left; text-transform: none; letter-spacing: 0; font-size: 14px; color: var(--ink); }
+.prose p { line-height: 1.6; max-width: 68ch; margin: 0; }
+.prose h2 { margin-top: 10px; }
 
 /* the end of a game */
 dialog.goal { width: min(460px, calc(100vw - 24px)); max-width: none; max-height: calc(100dvh - 24px); padding: 0; border: none; border-radius: var(--radius-lg); background: var(--card); color: var(--ink); overflow: hidden auto; }

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate, useNavigationType } from "react-router-dom";
+import PageGuard from "./PageGuard";
 import PlayerSearch from "./PlayerSearch";
 import { Freshness } from "./PageHeader";
 import ShareProvider from "./share/ShareProvider";
@@ -89,10 +90,10 @@ export default function Layout() {
         {menu && <PhoneMenu close={() => { setMenu(false); menuBtn.current?.focus(); }} />}
       </header>
       <main>
-        <ShareProvider><Outlet /></ShareProvider>
+        <PageGuard at={pathname}><ShareProvider><Outlet /></ShareProvider></PageGuard>
       </main>
       <footer>
-        <Freshness /> <Link to="/methodology">How it works</Link> · <Link to="/methodology#words">Every word explained</Link><br />
+        <Freshness /> <Link to="/methodology">How it works</Link> · <Link to="/methodology#words">Every word explained</Link> · <Link to="/privacy">Privacy and terms</Link><br />
         Stats from <a href="https://www.fotmob.com/">FotMob</a>, 2021-22 to 2024-25 mostly from <a href="https://fbref.com/">FBref</a> and <a href="https://understat.com/">Understat</a>,
         market prices from <a href="https://www.fotmob.com/">FotMob</a>.
         {meta.data && <> {meta.data.players.toLocaleString("en-GB")} players{meta.data.built_on && <>, estimates last updated in {monthYear(meta.data.built_on)}</>}.</>}
