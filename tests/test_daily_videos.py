@@ -93,3 +93,6 @@ def test_the_voice_check():
     assert score > .85 and cuts[0][1] == cuts[1][0] and cuts[1][0] in (10, 11)
     assert judge(group, heard("Dribbles per game, 4 .5 against 0 .3. Diomande wins it. Saliba costs 112 million."), names)[0] == 0
     assert judge(group, heard("Dribbles per game, 4 .5 against 0 .8. Diomande wins it. Saliba costs 120 million."), names)[0] == 0
+    last = [{"id": "c5", "text": "Last chance. His initials are E F. Three, two, one."}, {"id": "reveal", "text": "Enzo Fernández."}]
+    assert judge(last, heard("Last chance. His initials are EF321. Enzo Fernandez."), {"enzo", "fernandez"})[0] > .7
+    assert judge(last, heard("Last chance. His initials are E.F. 3, 2, 1. Enzo Fernandez."), {"enzo", "fernandez"})[0] > .8
