@@ -14,4 +14,6 @@ Everything on screen is drawn in code: no match footage, no photos, no club badg
 - `voice/narrator.wav`: the house voice, designed from a written description, not copied from a person.
 - The voice needs `qwen-tts`, `faster-whisper` and `librosa`, and the models Qwen3-TTS Base and Whisper small.en in the folder named by `MODELS`. Each line is transcribed and recorded again if words are missing. The sound mix needs `scipy`; set `PYTHON` to the Python that has it. Filming needs Playwright and ffmpeg.
 
+Every video and post says that the app is live at stattrick.vercel.app, never "coming soon". The end card does this by itself.
+
 Recheck every number on the day a video is posted. League totals go out of date with the next round of games.

@@ -152,7 +152,7 @@ export class Flat {
   }
   /** Small and always there, clear of every app's buttons. */
   label(alpha = .95) { this.logo(SAFE.left, SAFE.top, 54, { alpha }); }
-  endCard(t, at, line, sub = "Coming soon") {
+  endCard(t, at, line, sub = "Live at stattrick.vercel.app") {
     const k = seg(t, at, at + .5); if (!k) return; const g = this.g; g.fillStyle = `rgba(36,72,224,${out(k)})`; const h = lerp(0, 620, back(k)); g.beginPath(); g.roundRect(60, 780 - h / 2, 960, h, 56); g.fill(); if (k < .5) return; const a = seg(k, .5, 1);
     this.font(150 * .62); this.logo(W / 2 - (150 * .96 + g.measureText("stattrick").width) / 2, 540, 150, { alpha: a }); this.text(line, W / 2, 815, { size: 62, alpha: a, max: 860, shadow: false }); this.pill(sub, W / 2, 920, { bg: C.orange, color: C.night, size: 54, k: seg(t, at + .35, at + .7) }); this.text("Follow so you don’t miss it", W / 2, 1035, { size: 42, alpha: a, color: "#DCE4FF", shadow: false });
   }
