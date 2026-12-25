@@ -20,7 +20,7 @@ friends table; friends are added with a code or a link. `api/accounts.py` makes 
 `TEST_ACCOUNTS_URL=postgresql+psycopg://...` runs `tests/test_accounts.py` on an empty Postgres instead of SQLite (it drops those tables).
 
 **1v1 matches** (`/play/1v1`, `api/matches.py`): all four games against a friend, live or each in their own time. The questions, the clock and the points
-stay on the server; the API must run as one process, because matches being played live in its memory (Postgres gets a copy after every round).
+stay on the server. In Curler you pick 3, 5 or 10 players; the API must run as one process, because matches being played live in its memory (Postgres gets a copy after every round).
 `src/build_daily_games.py` writes what they draw from, `data/game_match.json.gz`.
 
 "Continue with Google" (`api/google.py`) appears once the API has `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. They come from an OAuth client of type

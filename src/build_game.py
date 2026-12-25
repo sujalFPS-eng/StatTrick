@@ -6,7 +6,7 @@ already hold: FotMob's value history (its team ids give the clubs), Transfermark
 shirt numbers, and the same value history again for famous teammates (two careers at one club at one time).
 
 A legend's career (src/build_legends.py, from Wikidata) has no market values: it is drawn as spells at clubs with
-games and goals. Every Sunday belongs to one, and so does every third extra puzzle.
+games and goals. The first Sunday of a month belongs to one, and so does every eighth extra puzzle.
 
 Outputs
   data/game_puzzles.json.gz   {date: puzzle}, a year ahead. A puzzle is frozen from FREEZE_DAYS before its
@@ -25,7 +25,8 @@ Hand-kept inputs
   data/game_blocklist.json    FotMob player ids that must never be an answer. Holds players whose clubs
                               differ between FotMob and Transfermarkt; add any mistake a visitor reports.
 
-Usage:  python src/build_game.py        # weekly, after src/ingest_fotmob_values.py
+Usage:  python src/build_game.py            # after src/ingest_fotmob_values.py
+        python src/build_game.py --replan   # once, by hand, after making the rules below easier: days harder than they now ask for get a new player
 """
 from __future__ import annotations
 
@@ -62,8 +63,10 @@ MIN_POINTS = 24                    # value points (half-yearly at first, monthly
 MAX_STINTS = 12
 SPIKE = 1.15                       # a point this far above both neighbours is an estimate glitch
 OPENING_DAYS = 7                   # the first week is all household names
-TIER_OF_WEEKDAY = "AABBCCB"        # Monday to Sunday: household names first, the hard ones at the weekend
-LEGEND_DAY = 6                     # Sunday
+TIER_OF_WEEKDAY = "AABBBCB"        # Monday to Sunday: household names first, one hard day (tier() says who is what)
+LEGEND_DAY = 6                     # the first Sunday of the month
+LEGEND_EXTRA = 8                   # every so many extra puzzles
+KNOWN_SINCE = 2004                 # a legend most people remember won a big title and played until this year or later
 
 TOGETHER_DAYS = 300                # teammates: at the same club for at least this long
 TEAMMATES = 3
@@ -305,9 +308,13 @@ def build_players(values: pd.DataFrame, history: pd.DataFrame, bios: pd.DataFram
 
 
 def tier(peak: float, minutes: float, caps: int) -> str | None:
+    """How well known they are: A household name, B regular viewers know them, C hard, D only when nobody else is left."""
     if not ((peak >= 30 and minutes >= 3000) or (peak >= 20 and minutes >= 5000)):
         return None
-    return "A" if peak >= 50 and minutes >= 5000 and caps >= 10 else "B" if peak >= 30 and caps >= 5 else "C"
+    if peak >= 50 and minutes >= 5000 and caps >= 10:
+        return "A"
+    # 100 caps: Modrić and Giroud were past their highest price when the value line starts
+    return "B" if (peak >= 30 and caps >= 5) or peak >= 40 or caps >= 100 else "C" if peak >= 25 else "D"
 
 
 def build_pool(players: dict[int, dict], seasons: pd.DataFrame, blocked: set[int]) -> dict[int, dict]:
@@ -348,7 +355,7 @@ def moment(when: str) -> float:
 
 
 def legend_pool(legends: dict[str, dict], blocked: set[int]) -> dict[int, dict]:
-    """Legends who can be an answer: the well-known ones whose whole career we have."""
+    """Legends who can be an answer: the well-known ones whose whole career we have. Tier L: most people remember them; M: the rest."""
     full = {}
     for q, p in legends.items():
         spells_: list[dict] = []
@@ -377,7 +384,7 @@ def legend_pool(legends: dict[str, dict], blocked: set[int]) -> dict[int, dict]:
                     if j != i and a["club"] == b["club"] and b["from"] and b["to"]:
                         mates[j] += max(0, min(moment(a["to"]), moment(b["to"])) - max(moment(a["from"]), moment(b["from"])))
         together = sorted((j for j, years in mates.items() if years >= 1), key=lambda j: (-mates[j], j))[:TEAMMATES]
-        pool[i] = {"id": i, "tier": "L", "legend": True, "name": p["name"], "dob": p["dob"], "position": gp.GROUP_NAMES[p["group"]], "group": p["group"], "country": p["country"],
+        pool[i] = {"id": i, "tier": "L" if p["won"] and moment(p["stints"][-1]["to"]) >= KNOWN_SINCE else "M", "legend": True, "name": p["name"], "dob": p["dob"], "position": gp.GROUP_NAMES[p["group"]], "group": p["group"], "country": p["country"],
                    "foot": None, "height": p["height"], "caps": p["caps"], "goals": p["goals"], "season": None, "points": [], "stints": p["stints"],
                    "hidden": max(stay, key=lambda c: (stay[c], c)), "initials": initials(p["name"]), "shirt": None,
                    # only the biggest titles are known for legends: an empty list means "not known", not "none"
@@ -390,12 +397,18 @@ def club_now(p: dict) -> str:
     return p["stints"][-1]["club"]
 
 
-def schedule(pool: dict[int, dict], old: dict[str, dict], today: date, blocked: set[int] = frozenset(), legends: dict[int, dict] | None = None) -> dict[str, dict]:
+def wanted(d: date) -> str:
+    """The hardest tier a day may have."""
+    return "A" if 0 <= (d - LAUNCH).days < OPENING_DAYS else TIER_OF_WEEKDAY[d.weekday()]
+
+
+def schedule(pool: dict[int, dict], old: dict[str, dict], today: date, blocked: set[int] = frozenset(), legends: dict[int, dict] | None = None, replan: bool = False) -> dict[str, dict]:
     """Every day from pre-season to a year ahead. Days up to FREEZE_DAYS from now keep their puzzle as it was
     published; later days keep their player if still in the pool, with fresh data. A player blocked since then
-    is replaced on every day that nobody has played yet. Sundays are for legends."""
-    legends = legends or {}
-    pools = lambda d: legends if legends and d.weekday() == LEGEND_DAY else pool                                 # noqa: E731
+    is replaced on every day that nobody has played yet. The first Sunday of a month is for a legend.
+    replan: later days keep their player only if that player isn't harder than the day asks for."""
+    legends = {i: p for i, p in (legends or {}).items() if p["tier"] == "L"}
+    pools = lambda d: legends if legends and d.weekday() == LEGEND_DAY and d.day <= 7 else pool                                 # noqa: E731
     both = {**pool, **legends}
     first, frozen = LAUNCH - timedelta(days=PRESEASON), today + timedelta(days=FREEZE_DAYS)
     # the calendar grows a month at a time, so a daily run doesn't rewrite the file every day
@@ -406,7 +419,7 @@ def schedule(pool: dict[int, dict], old: dict[str, dict], today: date, blocked: 
         was = old.get(d.isoformat())
         if was and d > today + timedelta(days=1) and was["id"] in blocked:        # tomorrow has already begun in New Zealand
             continue
-        if was and (d <= frozen or was["id"] in pools(d)):
+        if was and (d <= frozen or (was["id"] in pools(d) and not (replan and was["id"] in pool and pool[was["id"]]["tier"] > wanted(d)))):
             # a player who grew out of a tier keeps the day: difficulty is a guide, a calendar that jumps isn't
             # a frozen puzzle keeps every fact it has, and gains only kinds of fact it was built without;
             # trophies and early clubs are plain lists that no other clue depends on, so corrections to them always go in
@@ -424,8 +437,7 @@ def schedule(pool: dict[int, dict], old: dict[str, dict], today: date, blocked: 
         gap = lambda i: min((abs((d - u).days) for u in used.get(i, [])), default=10_000)                       # noqa: E731
         fresh = [i for i in sorted(pool_) if gap(i) > NO_REPEAT]
         varied = [i for i in fresh if all(pool_[i]["country"] != n["country"] and club_now(pool_[i]) != club_now(n) for n in near)]
-        want = "A" if 0 <= (d - LAUNCH).days < OPENING_DAYS else TIER_OF_WEEKDAY[d.weekday()]
-        choice = ([i for i in varied if pool_[i]["tier"] == want] or varied or fresh
+        choice = ([i for i in varied if pool_[i]["tier"] == wanted(d)] or [i for i in varied if pool_[i]["tier"] < wanted(d)] or varied or fresh
                   or sorted(pool_, key=lambda i: (-gap(i), i))[:1])      # a pool too small for a year: the one seen longest ago
         pick = rng.choice(choice)
         out[d.isoformat()] = pool_[pick]
@@ -434,14 +446,15 @@ def schedule(pool: dict[int, dict], old: dict[str, dict], today: date, blocked: 
 
 
 def extras(pool: dict[int, dict], days: dict[str, dict], legends: dict[int, dict] | None = None) -> dict[str, dict]:
-    """Puzzles to play after today's: every possible answer who has no day in the calendar. Every third is a legend."""
+    """Puzzles to play after today's: every possible answer who has no day in the calendar, best known first.
+    Every eighth is a legend, the ones most people remember first."""
     taken = {p["id"] for p in days.values()}
     key = lambda i: "x-" + hashlib.sha1(f"curler extra {i}".encode()).hexdigest()[:8]                           # noqa: E731
     line = lambda who: [(k, p) for _, k, p in sorted((p["tier"], key(i), p) for i, p in who.items() if i not in taken)]          # noqa: E731
     now, then, out = line(pool), line(legends or {}), []
     while now or then:
-        out += [*now[:2], *then[:1]]
-        now, then = now[2:], then[1:]
+        out += [*now[:LEGEND_EXTRA - 1], *then[:1]]
+        now, then = now[LEGEND_EXTRA - 1:], then[1:]
     return dict(out)
 
 
@@ -465,7 +478,7 @@ def main() -> int:
     pool = build_pool(players, load_seasons(), blocked)
     add_teammates(pool, players)
     sizes = Counter(p["tier"] for p in pool.values())
-    print(f"{len(players):,} players to guess, {len(pool)} possible answers: " + ", ".join(f"{t} {sizes[t]}" for t in "ABC"))
+    print(f"{len(players):,} players to guess, {len(pool)} possible answers: " + ", ".join(f"{t} {sizes[t]}" for t in "ABCD"))
     print(f"Trophies known for {sum(p['trophies'] is not None for p in pool.values())}, teammates for {sum(bool(p['teammates']) for p in pool.values())}")
     if gaps := [f"{p['name']} ({i})" for i, p in pool.items() if p["early"] is None]:
         print(f"Left out until their first clubs are in {EARLY.name}: " + ", ".join(gaps))
@@ -475,7 +488,7 @@ def main() -> int:
         return 1
     legends = legend_pool(everyone, blocked)
     old = read_gz(PUZZLES, {})
-    puzzles = schedule(pool, old, pipeline_today(), blocked, legends)
+    puzzles = schedule(pool, old, pipeline_today(), blocked, legends, "--replan" in sys.argv)
     write_gz(PUZZLES, puzzles)
     more = extras(pool, puzzles, legends)
     write_gz(EXTRA, more)

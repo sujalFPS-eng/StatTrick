@@ -38,6 +38,10 @@ from src.build_game import EXTRA, PLAYERS, PUZZLES
 log = logging.getLogger("stattrick.api")
 
 ROUNDS = {"duel": 10, "curler": 3, "four": 1, "sheet": 1}
+LENGTHS = {"curler": (3, 5, 10)}   # where the one who makes the match picks how many rounds
+LEGEND_IN = 10                     # Curler: one legend in about so many rounds, never two in a match
+HOUSEHOLD = 0.7                    # Curler: this share of the others are household names (tier A), the rest tier B
+AWAY = 60                          # Curler: nobody who is the daily player within so many days
 SECONDS = {"duel": 10, "curler": 60, "four": 180, "sheet": 180}        # per round
 RIGHT, FAST = 100, 50
 CLUE_EVERY = 10                    # Curler: a new clue after this many seconds
@@ -65,14 +69,31 @@ def worth(t: float, limit: float, double: bool) -> int:
 
 
 # ---------------------------------------------------------------------------- the questions
-def deal(which: str) -> list[dict]:
+def _curler(rng: random.Random, n: int, skip: set[int]) -> list[dict]:
+    """Players most people know. skip: those of the match before."""
+    now = datetime.now(timezone.utc)
+    before, after = ((now + d).date().isoformat() for d in (timedelta(hours=-12), timedelta(days=AWAY)))     # it is still today somewhere: never today's player
+    days = game._load(PUZZLES)
+    soon = {p["id"] for d, p in days.items() if before <= d <= after}
+    all_ = {p["id"]: p for p in [*game._load(EXTRA).values(), *days.values()] if p["id"] not in soon and p["id"] not in skip}
+    tier = {t: [p for p in all_.values() if p["tier"] == t] for t in "ABL"}
+    stars = rng.sample(tier["L"], int(bool(tier["L"]) and rng.random() < n / LEGEND_IN))
+    others = n - len(stars)
+    top = min(sum(rng.random() < HOUSEHOLD for _ in range(others)), len(tier["A"]))
+    out = [*stars, *rng.sample(tier["A"], top), *rng.sample(tier["B"], min(others - top, len(tier["B"])))]
+    if len(out) < n:                                      # a small file: anyone will do
+        rest = [p for p in all_.values() if p["id"] not in {o["id"] for o in out}]
+        out += rng.sample(rest, n - len(out))
+    rng.shuffle(out)
+    return out
+
+
+def deal(which: str, n: int | None = None, skip: set[int] = frozenset()) -> list[dict]:
     """The rounds of a new match, answers included."""
     rng = random.SystemRandom()
     pool = game._load(bdg.MATCH)
     if which == "curler":
-        before = (datetime.now(timezone.utc) - timedelta(hours=12)).date().isoformat()         # it is still today somewhere: never today's player
-        ps = [*game._load(EXTRA).values(), *(p for d, p in game._load(PUZZLES).items() if d < before)]
-        return rng.sample(ps, ROUNDS["curler"])
+        return _curler(rng, n or ROUNDS["curler"], skip)
     if which == "duel":
         return bdg.deal_duel(rng, pool["duel"])["pairs"]
     return [rng.choice(pool[which])]
@@ -289,7 +310,7 @@ class Match:
     def card(self) -> dict:
         """For someone who isn't in it yet."""
         a, b = self.d["seats"]
-        return {"id": self.d["id"], "game": self.d["game"], "phase": "card", "host": a["name"], "full": bool(b and b["keys"]), "only": b["name"] if b and not b["keys"] else None,
+        return {"id": self.d["id"], "game": self.d["game"], "of": self.of, "phase": "card", "host": a["name"], "full": bool(b and b["keys"]), "only": b["name"] if b and not b["keys"] else None,
                 "played": self.clock(0) is not None, "closed": self.closed()}
 
     def closed(self) -> bool:
@@ -450,14 +471,16 @@ def _put(which: str, rounds: list[dict], seats: list) -> Match:
     return m
 
 
-async def new(token: str | None, which: str, name: str | None, friend: str | None, visitor: str) -> dict:
+async def new(token: str | None, which: str, name: str | None, friend: str | None, visitor: str, length: int | None = None) -> dict:
+    if length is not None and length not in LENGTHS.get(which, ()):
+        raise Refused("This game can't be played with that many rounds.")
     if guard.too_many(_made, visitor, 40, 600):
         raise Refused("That's a lot of matches. Take a breather and try again in ten minutes.", 429)
     me = await run_in_threadpool(_who, token)
     other = await run_in_threadpool(_known, token, friend) if friend else None
     who = me or (None, _guest(name))
     await sweep()
-    rounds, key = await run_in_threadpool(deal, which), secrets.token_urlsafe(18)
+    rounds, key = await run_in_threadpool(deal, which, length), secrets.token_urlsafe(18)
     m = _put(which, rounds, [_seat(who[1], who[0], accounts._token(key), len(rounds)), _seat(other[1], other[0], None, len(rounds)) if other else None])
     await save(m)
     return {"id": m.d["id"], "key": key}
@@ -540,14 +563,15 @@ async def move(mid: str, key: str, n: int, guess, square: int | None, t: float) 
 
 
 async def again(mid: str, key: str, visitor: str) -> dict:
-    """The same two, the same game, new questions. Both keep their key."""
+    """The same two, the same game and length, new questions. Both keep their key."""
     m, _ = await _mine(mid, key)
     if not m.d.get("next"):
         if not m.d["seats"][1] or not all(s["keys"] for s in m.d["seats"]):
             raise Refused("There's nobody to play again yet.")
         if guard.too_many(_made, visitor, 40, 600):
             raise Refused("That's a lot of matches. Take a breather and try again in ten minutes.", 429)
-        rounds = await run_in_threadpool(deal, m.d["game"])
+        curler = m.d["game"] == "curler"
+        rounds = await run_in_threadpool(deal, m.d["game"], m.of if curler else None, {p["id"] for p in m.d["rounds"]} if curler else set())
         if not m.d.get("next"):                            # both may press it at once
             n = _put(m.d["game"], rounds, [{**_seat(s["name"], s["uid"], None, len(rounds)), "keys": list(s["keys"])} for s in m.d["seats"]])
             m.d["next"] = n.d["id"]

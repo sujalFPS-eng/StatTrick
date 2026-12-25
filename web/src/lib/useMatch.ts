@@ -5,7 +5,7 @@ import { keepSeat, keyOf, type Card, type View } from "./match";
 import type { GameKey } from "./nav";
 
 /** A new match. Returns its id. */
-export async function newMatch(game: GameKey, token: string | null | undefined, who: { name?: string; friend?: string }): Promise<string> {
+export async function newMatch(game: GameKey, token: string | null | undefined, who: { name?: string; friend?: string; rounds?: number }): Promise<string> {
   const r = await call<{ id: string; key: string }>("/game/match/new", token, { game, ...who });
   keepSeat(r.id, r.key, game);
   return r.id;

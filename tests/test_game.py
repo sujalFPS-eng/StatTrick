@@ -99,7 +99,7 @@ def test_calendar_repeats_nobody_within_a_year_and_varies(pool):
     assert all(cal[a]["country"] != cal[b]["country"] for a, b in zip(days, days[1:]))
     assert all(cal[(bg.LAUNCH + timedelta(days=i))
                .isoformat()]["tier"] == "A" for i in range(7))
-    late = [p["tier"] for d, p in cal.items() if date.fromisoformat(d).weekday() in (4, 5) and d > "2027-01-01"]
+    late = [p["tier"] for d, p in cal.items() if date.fromisoformat(d).weekday() == 5 and d > "2027-01-01"]
     assert late.count("C") > 0.8 * len(late)
 
 
@@ -120,7 +120,7 @@ def test_a_refresh_never_changes_a_published_day(pool):
 
 def legend(i, name="Star Legend", stints=None, **kw):
     return {f"Q{i}": {"name": name, "dob": "1970-05-05", "group": "MID", "country": f"Country{i}", "also": [], "caps": 50, "goals": 9, "height": 180, "star": True, "fotmob_id": None, "won": ["World Cup"], "unsure": [],
-                      "stints": stints or [{"club": f"A{i}", "from": "1990", "to": "1992", "games": 50, "goals": 5}, {"club": "Big", "from": "1992", "to": "2002-06", "games": 300, "goals": 40}], **kw}}
+                      "stints": stints or [{"club": f"A{i}", "from": "1990", "to": "1992", "games": 50, "goals": 5}, {"club": "Big", "from": "1992", "to": "2005-06", "games": 300, "goals": 40}], **kw}}
 
 
 def test_only_legends_with_a_whole_career_can_be_answers():
@@ -133,7 +133,7 @@ def test_only_legends_with_a_whole_career_can_be_answers():
     assert [(s["club"], s["games"]) for s in got[-3]["stints"]] == [("A", 30), ("B", 5)]    # two contracts, one spell
 
 
-def test_sundays_and_every_third_extra_belong_to_legends(pool):
+def test_the_first_sunday_and_every_eighth_extra_belong_to_legends(pool):
     stars = bg.legend_pool({k: v for i in range(1, 80) for k, v in legend(i, f"Star Legend{i}").items()}, set())
     cal, today = bg.schedule(pool, {}, bg.LAUNCH), bg.LAUNCH + timedelta(days=30)
     new = bg.schedule(pool, cal, today, legends=stars)
@@ -141,9 +141,32 @@ def test_sundays_and_every_third_extra_belong_to_legends(pool):
         if date.fromisoformat(d) <= today + timedelta(days=bg.FREEZE_DAYS):
             assert p == cal[d]
         else:
-            assert (p["id"] < 0) == (date.fromisoformat(d).weekday() == bg.LEGEND_DAY)
+            assert (p["id"] < 0) == (date.fromisoformat(d).weekday() == bg.LEGEND_DAY and int(d[-2:]) <= 7)
     assert bg.schedule(pool, new, today + timedelta(days=1), legends=stars) == new
-    assert [p["id"] < 0 for p in bg.extras(pool, new, stars).values()][:6] == [False, False, True] * 2
+    assert [p["id"] < 0 for p in bg.extras(pool, new, stars).values()][:16] == ([False] * 7 + [True]) * 2
+
+
+def test_replanning_only_replaces_days_that_are_too_hard():
+    pool = {i: player(i, tier="ABC"[i % 3]) for i in range(1, 901)}
+    today = bg.LAUNCH + timedelta(days=30)
+    hard = {i: {**p, "tier": "D" if i % 15 == 0 else p["tier"]} for i, p in pool.items()}
+    cal = bg.schedule(pool, {}, bg.LAUNCH)
+    new = bg.schedule(hard, cal, today, replan=True)
+    for d, p in cal.items():
+        day = date.fromisoformat(d)
+        if day <= today + timedelta(days=bg.FREEZE_DAYS):
+            assert new[d]["id"] == p["id"]
+        elif hard[p["id"]]["tier"] <= bg.wanted(day):
+            assert new[d]["id"] == p["id"]
+        else:
+            assert new[d]["tier"] <= bg.wanted(day)
+    assert bg.schedule(hard, new, today + timedelta(days=1)) == new                         # the daily run leaves it alone
+
+
+def test_how_well_known():
+    assert [bg.tier(*x) for x in ((60, 9000, 40), (60, 9000, 3), (28, 9000, 140), (32, 9000, 20), (27, 9000, 20), (22, 9000, 20), (15, 9000, 90))] == ["A", "B", "B", "B", "C", "D", None]
+    got = bg.legend_pool({**legend(1, stints=[{"club": "A", "from": "1998", "to": "2001", "games": 5, "goals": 1}, {"club": "B", "from": "2001", "to": "2009", "games": 5, "goals": 1}]), **legend(2, "Older One", stints=[{"club": "A", "from": "1980", "to": "1984", "games": 5, "goals": 1}, {"club": "B", "from": "1984", "to": "1995", "games": 5, "goals": 1}]), **legend(3, "No Title", won=[])}, set())
+    assert [got[-i]["tier"] for i in (1, 2, 3)] == ["L", "M", "M"]
 
 
 @pytest.fixture()
@@ -250,7 +273,7 @@ def test_a_legend_is_drawn_from_games_and_goals(client):
     star = bg.legend_pool(legend(9), set())[-9]
     bg.write_gz(game.EXTRA, {"x-0000000b": star})
     clue = client.get("/game/puzzle", params={"date": "x-0000000b"}).json()["clue"]
-    assert clue["points"] == [] and clue["spells"][1] == {"from": "1992", "to": "2002-06", "games": 300, "goals": 40}
+    assert clue["points"] == [] and clue["spells"][1] == {"from": "1992", "to": "2005-06", "games": 300, "goals": 40}
     assert "Big" not in json.dumps(clue)
     end = client.post("/game/turn", json={"date": "x-0000000b", "turn": 1, "guess": -9}).json()
     assert end["correct"] and end["answer"]["page"] is None and end["answer"]["clues"][3]["season"] is None
