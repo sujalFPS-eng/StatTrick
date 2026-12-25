@@ -6,12 +6,16 @@ services:
     name: stattrick-api
     runtime: python
     plan: free
+    region: virginia            # near Vercel's own servers
     buildCommand: pip install -r api/requirements.txt
     startCommand: uvicorn api.main:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /health
     envVars:
       - key: PYTHON_VERSION
         value: 3.12.12          # numpy 2.5 needs 3.12 or newer
+      # Without this, memory grows to 637 MB under load, over the free plan's 512; with it, 347 (measured Dec 2026)
+      - key: MALLOC_ARENA_MAX
+        value: "2"
       - key: DATABASE_URL
         sync: false
       - key: ALLOWED_ORIGINS

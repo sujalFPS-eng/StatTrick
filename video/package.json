@@ -1,0 +1,7 @@
+{
+  "name": "stattrick-video",
+  "private": true,
+  "type": "module",
+  "scripts": { "film": "node lib/film.mjs" },
+  "dependencies": { "@fontsource/space-grotesk": "^5.2.10", "three": "^0.170.0" }
+}
