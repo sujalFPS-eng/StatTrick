@@ -67,7 +67,7 @@ export function shirt(kit, name = "", number = "") {
   const c = canvas(768, 768), g = c.getContext("2d"); cloth(g, 768, 768, kit);
   g.textAlign = "center"; g.fillStyle = kit.ink ?? "#fff"; g.strokeStyle = kit.edge ?? "rgba(0,0,0,.45)"; g.lineJoin = "round";
   if (name) { let s = 78; g.font = `700 ${s}px Grotesk`; while (g.measureText(name).width > 330) g.font = `700 ${--s}px Grotesk`; g.lineWidth = 9; g.strokeText(name, 384, 236); g.fillText(name, 384, 236); }
-  g.font = "700 330px Grotesk"; g.lineWidth = 18; g.strokeText(number, 384, 545); g.fillText(number, 384, 545);
+  let n = 330; g.font = `700 ${n}px Grotesk`; while (g.measureText(number).width > 285) g.font = `700 ${n -= 6}px Grotesk`; g.lineWidth = 18; g.strokeText(number, 384, 545); g.fillText(number, 384, 545);
   const m = new THREE.Mesh(shirtGeo, new THREE.MeshStandardMaterial({ map: texture(c), roughness: .72, side: THREE.DoubleSide })); m.castShadow = true; m.receiveShadow = true; return m;
 }
 export const KITS = {
@@ -158,4 +158,4 @@ export class Flat {
   }
 }
 /** Start time of a line, or of a word in it. */
-export function clock(timeline) { const by = Object.fromEntries(timeline.lines.map((l) => [l.id, l])); const f = (id, word) => { const l = by[id]; if (!l) throw Error(`no line ${id}`); if (!word) return l.start; const w = wordTimes(l).find((x) => x.w.toLowerCase().includes(word.toLowerCase())); if (!w) throw Error(`no word ${word} in ${id}`); return w.s; }; f.end = (id) => (id ? by[id].end : timeline.end); return f; }
+export function clock(timeline) { const by = Object.fromEntries(timeline.lines.map((l) => [l.id, l])); const f = (id, word) => { const l = by[id]; if (!l) throw Error(`no line ${id}`); if (!word) return l.start; const w = wordTimes(l).find((x) => x.w.toLowerCase().includes(word.toLowerCase())); if (!w) throw Error(`no word ${word} in ${id}`); return w.s; }; f.end = (id) => (id ? by[id].end : timeline.end); /** The word if it is in the line, otherwise the start of the line. */ f.or = (id, word) => { try { return f(id, word); } catch { return f(id); } }; return f; }
