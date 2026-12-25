@@ -20,7 +20,7 @@ export interface View {
   phase: "lobby" | "countdown" | "round" | "reveal" | "waiting" | "over"; mode: "live" | "apart" | null;
   me: { name: string; guest: boolean; total: number };
   rival: { name: string; guest: boolean; joined: boolean; here: boolean; started: boolean; /** So far, as far as you may know; null before they start. */ total: number | null; /** Their points once they've finished. */ final: number | null } | null;
-  round: Round | null; /** The next question, sent early so both see it at the same moment. */ ahead: Omit<Round, "mine" | "theirs"> | null;
+  round: Round | null; /** The next round. Its question comes about a second before the start, so both see it at the same moment. */ ahead: (Omit<Round, "mine" | "theirs" | "question"> & { question: Question | null }) | null;
   last: Played | null; played: Played[]; /** The rematch. */ next: string | null;
 }
 export interface Rival { name: string; friend: boolean; won: number; drew: number; lost: number }

@@ -84,7 +84,7 @@ def test_live_match_from_link_to_result(c, clock):
     move(c, a, 0, "b", 1.0, status=409)
     v = move(c, b, 0, "b", 1.0)
     assert v["phase"] == "reveal" and v["me"]["total"] == 0 and v["rival"]["total"] == 145 and v["last"]["answer"]["a"]["value"] == 50
-    assert v["ahead"]["n"] == 1 and "50.0" not in str(v["ahead"])
+    assert v["ahead"]["n"] == 1 and v["ahead"]["question"] is None
     for n in range(1, 10):
         clock[0] += matches.REVEAL
         assert see(c, a)["round"]["double"] is (n == 9)
@@ -94,6 +94,33 @@ def test_live_match_from_link_to_result(c, clock):
     va, vb = see(c, a), see(c, b)
     assert va["phase"] == vb["phase"] == "over" and va["me"]["total"] == 145 + 8 * 150 + 300 == vb["rival"]["final"] and vb["me"]["total"] == 8 * 150 + 300
     assert len(va["played"]) == 10
+
+
+def test_the_question_leaves_just_before_the_round(c, clock):
+    a, b = two(c, "duel")
+    v = see(c, a)
+    assert v["ahead"]["question"] is None and "Ann" not in str(v)
+    clock[0] += matches.COUNTDOWN - matches.EARLY + 0.01
+    v = see(c, a, after=v["v"], at=v["now"])                # answers at once, though nobody did anything
+    assert v["phase"] == "countdown" and v["ahead"]["question"]["a"]["name"] == "Ann" and "50.0" not in str(v)
+
+
+def test_a_closed_page_counts_from_the_last_request(c, clock, monkeypatch):
+    a, b = two(c, "curler")
+    clock[0] += matches.COUNTDOWN + 1
+    m, real = matches._live[a["id"]], matches.asyncio.wait_for
+
+    async def later(news, _):                               # Alex's request waits for as long as it may, and nobody reads the answer
+        news.close()
+        clock[0] += matches.WAIT
+        raise TimeoutError
+    v = see(c, b)
+    monkeypatch.setattr(matches.asyncio, "wait_for", later)
+    see(c, b, after=v["v"], at=v["now"])
+    monkeypatch.setattr(matches.asyncio, "wait_for", real)
+    assert m.here(1, clock[0])
+    clock[0] += matches.HERE - matches.WAIT + 0.01
+    assert see(c, a)["rival"]["here"] is False
 
 
 def test_speed_is_measured_where_you_are_but_not_taken_on_trust(c, clock):

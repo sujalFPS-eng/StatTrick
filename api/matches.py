@@ -44,8 +44,9 @@ CLUE_EVERY = 10                    # Curler: a new clue after this many seconds
 PENALTY = 5                        # seconds without a guess after a wrong one, in Curler and Clean Sheet
 MISTAKES = 4                       # Back Four
 COUNTDOWN, REVEAL = 5, 4           # seconds before the first round, and with the answer on screen
+EARLY = 1.0                        # the next question leaves this long before its round: in time on a slow line, too late to think it over
 GRACE = 1.0                        # what the internet may take: an answer counts from when it was tapped, but at most this much earlier than it got here
-HERE = 15                          # seconds without a word before someone counts as gone
+HERE = 15                          # seconds without a new request before someone counts as gone; must stay well above WAIT
 WAIT = 10                          # longest time a request is kept waiting
 OPEN_DAYS, KEEP_DAYS = 7, 14       # to play the other side; to look back at a match
 IDLE, MOST = 30 * 60, 2000         # matches in memory
@@ -154,7 +155,7 @@ class Match:
         self.d, self.saved, self.gone = d, saved, False
         self.v = int(_now() * 1000)                       # never a number a browser still has from before a restart
         self.news, self.writing = asyncio.Event(), asyncio.Lock()
-        self.seen, self.asked, self.used, self.dirty = [0.0, 0.0], [0, 0], _now(), False
+        self.seen, self.used, self.dirty = [0.0, 0.0], _now(), False
 
     # -- small questions
     @property
@@ -224,6 +225,7 @@ class Match:
         if c:
             at.append(c["start"])
             if c["n"] < self.of:
+                at.append(c["start"] - EARLY)
                 at.append(c["start"] + self.limit + GRACE)
                 if self.d["game"] == "curler":
                     at += [c["start"] + CLUE_EVERY * i for i in range(1, game.TURNS)]
@@ -300,7 +302,7 @@ class Match:
         going = c is not None and n < self.of and t >= 0
         phase = "lobby" if c is None else "round" if going else ("reveal" if n else "countdown") if t < 0 else "over" if rival and rival["points"] is not None else "waiting"
         played = [self._round(seat, i) for i in range(n)] if phase in ("over", "waiting") else []
-        ahead = {"n": n, "start": c["start"], "limit": self.limit, "double": self.double(n), "question": question(which, d["rounds"][n], t)} if c and n < self.of else None
+        ahead = {"n": n, "start": c["start"], "limit": self.limit, "double": self.double(n), "question": question(which, d["rounds"][n], t) if t >= -EARLY else None} if c and n < self.of else None
         now_mine = self._run(seat, n, None, False) if going else None
         if now_mine and which == "duel":                  # right or wrong comes when both have answered
             now_mine = {**now_mine, "moves": [{"t": m["t"], "g": m["g"]} for m in now_mine["moves"]], "points": 0}
@@ -310,7 +312,7 @@ class Match:
                 "me": {"name": d["seats"][seat]["name"], "guest": d["seats"][seat]["uid"] is None, "total": total(seat, now_mine) or 0},
                 "rival": rival and {"name": rival["name"], "guest": rival["uid"] is None, "joined": bool(rival["keys"]), "here": self.here(1 - seat, now), "total": total(1 - seat, now_theirs),
                                     "started": rc is not None, "final": rival["points"]},
-                # `ahead` comes with the answer to the round before, so both see the next question at the same moment however slow their connection
+                # `ahead` tells when the next round starts; its question follows just before that, so both see it at the same moment
                 "round": {**ahead, "mine": now_mine, "theirs": now_theirs} if going else None, "ahead": None if going else ahead,
                 "last": self._round(seat, n - 1) if phase == "reveal" else None, "played": played, "next": d.get("next"), "closed": self.closed()}
 
@@ -505,9 +507,7 @@ async def state(mid: str, key: str | None, after: int = 0, at: float = 0, away: 
     if seat is None:
         return m.card()
     until = _now() + WAIT
-    m.asked[seat] += 1
-    mine = m.asked[seat]
-    m.touch(seat, _now(), away)
+    m.touch(seat, _now(), away)                            # only now, not when the answer leaves: by then they may have closed the page
     while True:
         now = _now()
         m.tick(now)
@@ -518,8 +518,6 @@ async def state(mid: str, key: str | None, after: int = 0, at: float = 0, away: 
             await asyncio.wait_for(m.news.wait(), max(0.01, min(until, due or until) - now + 0.01))
         except TimeoutError:
             pass
-    if mine == m.asked[seat]:                              # a newer request may have said they went away
-        m.touch(seat, _now(), away)
     await save(m)
     return m.view(seat, _now())
 
