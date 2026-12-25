@@ -24,7 +24,7 @@ from email.utils import parsedate_to_datetime
 
 import requests
 
-from api import llm
+from api import guard, llm
 from api.store import search_key
 from src.common import canon_club, club_aliases, name_key
 
@@ -50,6 +50,10 @@ def _player_query(name: str, club: str | None = None) -> str:
     return f'"{name}" ({context}) {NOT_SOCCER}'
 REFRESH_S = 30 * 60
 ROUNDUP_S = 6 * 3600
+ROUNDUP_RETRY_S = 10 * 60      # after a failed one: every try is a paid call
+MAX_FEED = 5_000_000           # bytes
+SEARCHES = 60                  # player searches on Google News a minute, for all visitors together, so it doesn't shut us out
+MAX_FEEDS = 500                # kept in memory; the oldest go first
 TIMEOUT_S = 10
 UA = {"User-Agent": "StatTrick news reader (+https://github.com/sujalFPS-eng/StatTrick)"}
 TRANSFER_WORDS = re.compile(r"\b(transfer|sign|signs|signed|signing|bid|loan|deal|fee|move|moves|talks|target|"
@@ -92,7 +96,7 @@ def parse_feed(xml_text: str, outlet: str | None = None) -> list[dict]:
     for it in root.iter("item"):
         title = _clean(it.findtext("title"))
         link = (it.findtext("link") or "").strip()
-        if not title or not link.startswith("http"):
+        if not title or not link.startswith(("https://", "http://")):
             continue
         src = it.find("source")
         source = _clean(src.text) if src is not None and src.text else outlet or "Unknown"
@@ -219,18 +223,29 @@ def dedupe(items: list[dict]) -> list[dict]:
     return out
 
 
+class Busy(Exception):
+    """Too many searches in the last minute."""
+
+
 class NewsCache:
     def __init__(self, fetch=None):
         self._fetch = fetch or self._http
         self._lock = threading.Lock()
         self._feeds: dict[str, tuple[float, list[dict]]] = {}
+        self._writing = threading.Lock()
+        self._searches: dict[str, list[float]] = {}
         self._roundup: tuple[float, dict] | None = None
 
     @staticmethod
     def _http(url: str) -> str:
-        r = requests.get(url, headers=UA, timeout=TIMEOUT_S)
-        r.raise_for_status()
-        return r.text
+        with requests.get(url, headers=UA, timeout=TIMEOUT_S, stream=True) as r:
+            r.raise_for_status()
+            body = bytearray()
+            for part in r.iter_content(65536):
+                body += part
+                if len(body) > MAX_FEED:
+                    raise ValueError("Feed too long")
+            return body.decode(r.encoding or "utf-8", errors="replace")
 
     def _get(self, key: str, url: str, outlet: str | None) -> list[dict]:
         with self._lock:
@@ -243,7 +258,10 @@ class NewsCache:
         except Exception:                      # one dead feed must not break the page
             items = hit[1] if hit else []
         with self._lock:
+            self._feeds.pop(key, None)                 # so the dict stays in the order of fetching
             self._feeds[key] = (time.time(), items)
+            while len(self._feeds) > MAX_FEEDS:
+                del self._feeds[next(iter(self._feeds))]
         return items
 
     def general(self) -> list[dict]:
@@ -258,20 +276,24 @@ class NewsCache:
         """Stories about one player. spellings: other names they go by; before: the clubs they had in earlier seasons."""
         bare = re.sub(r" \(.*", "", name)        # "Vitinha (Genoa)" and "Vitinha (Paris Saint-Germain)" are both Vitinha in the papers
         q = urllib.parse.quote(_player_query(bare, club))
-        items = [dict(i) for i in self._get(f"google:{name_key(name)}", GOOGLE_NEWS.format(q=q), None)]
+        key = f"google:{name_key(name)}"
+        hit = self._feeds.get(key)
+        if (hit is None or time.time() - hit[0] >= REFRESH_S) and guard.too_many(self._searches, "all", SEARCHES, 60):
+            raise Busy("Too many people are reading the news right now. Try again in a minute.")
+        items = [dict(i) for i in self._get(key, GOOGLE_NEWS.format(q=q), None)]
         names = list(dict.fromkeys([bare, *(s for s in spellings or [] if bare == name or not s.startswith(search_key(bare) + " "))]))
         clubs = [club] if club and bare != name else list(dict.fromkeys([*([club] if club else []), *(before or [])]))
         return dedupe([i for i in items if names_player(i, names, clubs, shared=bare != name) and not is_old_page(i, names, before or [])])
 
     def roundup(self, transfer_items: list[dict]) -> dict:
-        with self._lock:
-            if self._roundup and time.time() - self._roundup[0] < ROUNDUP_S:
+        if not transfer_items or not llm.available():
+            return build_roundup(transfer_items)
+        with self._writing:                            # one at a time: the others wait and get the same one
+            if self._roundup and time.time() - self._roundup[0] < (ROUNDUP_S if self._roundup[1].get("sentences") else ROUNDUP_RETRY_S):
                 return self._roundup[1]
-        out = build_roundup(transfer_items)
-        if out.get("sentences"):
-            with self._lock:
-                self._roundup = (time.time(), out)
-        return out
+            out = build_roundup(transfer_items)
+            self._roundup = (time.time(), out)
+            return out
 
 
 def build_roundup(items: list[dict], max_items: int = 25) -> dict:

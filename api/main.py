@@ -20,11 +20,13 @@ live_data.activate()       # before src.common is imported: data files come from
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request  # noqa: E402
 from pydantic import BaseModel, Field  # noqa: E402
+from fastapi.exceptions import RequestValidationError  # noqa: E402
 from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
 from fastapi.middleware.gzip import GZipMiddleware  # noqa: E402
+from fastapi.responses import JSONResponse  # noqa: E402
 from sqlalchemy.exc import SQLAlchemyError  # noqa: E402
 
-from api import accounts, daily, game, news, services, stories, studio  # noqa: E402
+from api import accounts, daily, game, guard, news, services, stories, studio  # noqa: E402
 from api.store import DataStore, get_store  # noqa: E402
 
 log = logging.getLogger("stattrick.api")
@@ -49,9 +51,17 @@ async def lifespan(_app):
 app = FastAPI(title="StatTrick API", version="0.1.0", lifespan=lifespan,
               description="Valuation, clones, system fit and scouting tools behind StatTrick.")
 
-origins = [o.strip() for o in os.getenv("ALLOWED_ORIGINS", "http://localhost:5173").split(",") if o.strip()]
-app.add_middleware(CORSMiddleware, allow_origins=origins, allow_methods=["GET", "POST"], allow_headers=["*"])
+origins = [o.strip().rstrip("/") for o in os.getenv("ALLOWED_ORIGINS", "http://localhost:5173").split(",") if o.strip()]
+app.add_middleware(guard.Guard)
 app.add_middleware(GZipMiddleware, minimum_size=1000)
+app.add_middleware(CORSMiddleware, allow_origins=origins, allow_methods=["GET", "POST"], allow_headers=["*"])      # last = outermost, so refusals can be read by the site too
+
+
+@app.exception_handler(RequestValidationError)
+async def invalid(_request, e: RequestValidationError):
+    """FastAPI's answer without its copy of what was sent, which could be a password or a megabyte long."""
+    return JSONResponse({"detail": [{k: d[k] for k in ("type", "loc", "msg")} for d in e.errors()[:20]]}, status_code=422)
+
 
 Store = Annotated[DataStore, Depends(get_store)]
 
@@ -64,7 +74,7 @@ def _guard(fn, *args, **kwargs):
 
 
 @app.get("/health")
-def health():
+async def health():
     """Cheap liveness check for Render and the keep-awake ping: never touches the database."""
     return {"status": "ok"}
 
@@ -81,7 +91,7 @@ def names(store: Store):
 
 
 @app.get("/players")
-def players(store: Store, q: str = "", limit: Annotated[int, Query(ge=1, le=200)] = 20, active_only: bool = False):
+def players(store: Store, q: Annotated[str, Query(max_length=100)] = "", limit: Annotated[int, Query(ge=1, le=200)] = 20, active_only: bool = False):
     return services.search_players(store, q, limit, active_only)
 
 
@@ -123,7 +133,7 @@ def screener(store: Store, rank_by: str = "edge_z", max_age: float = 24, min_sco
 
 
 @app.get("/replace")
-def replace(store: Store, player: str, club: str | None = None, max_value: float | None = None,
+def replace(store: Store, player: str, club: str | None = None, max_value: Annotated[float | None, Query(allow_inf_nan=False)] = None,
             max_age: float = 28, same_position: bool = True, rank_by: str = "blend", active_only: bool = True):
     return _guard(services.replace, store, player, club, max_value, max_age, same_position, rank_by, active_only)
 
@@ -158,18 +168,13 @@ _studio_calls: dict[str, list[float]] = {}
 STUDIO_LIMIT = int(os.getenv("STUDIO_RATE_PER_MIN", "10"))
 
 
-def _rate_limited(client_ip: str) -> bool:
-    """At most STUDIO_LIMIT typed requests per visitor per minute (keeps model costs bounded)."""
-    import time
-    now = time.time()
-    calls = [t for t in _studio_calls.get(client_ip, []) if now - t < 60]
-    _studio_calls[client_ip] = calls + [now]
-    return len(calls) >= STUDIO_LIMIT
+def _visitor(request: Request) -> str:
+    return guard.visitor(request.headers, request.client.host if request.client else None)
 
 
 @app.post("/studio/parse")
 def studio_parse(store: Store, body: StudioRequest, request: Request):
-    if _rate_limited(request.client.host if request.client else "?"):
+    if guard.too_many(_studio_calls, _visitor(request), STUDIO_LIMIT, 60):
         raise HTTPException(status_code=429, detail="Too many requests; try again in a minute")
     return studio.parse(store, body.text)
 
@@ -294,10 +299,6 @@ def _account(fn, *args):
         raise HTTPException(status_code=503, detail="We can't reach accounts right now. Your game is saved on this device.") from e
 
 
-def _visitor(request: Request) -> str:
-    return request.client.host if request.client else "?"
-
-
 @app.post("/game/signup")
 def game_signup(body: Login, request: Request):
     return _account(accounts.sign_up, body.name.strip(), body.password, _visitor(request))
@@ -324,7 +325,7 @@ def game_results(body: Results, token: Token = None):
 
 
 @app.get("/game/friends")
-def game_friends(today: Annotated[date, Query()], token: Token = None):
+def game_friends(today: Annotated[date, Query(ge=date(2026, 1, 1), le=date(2100, 1, 1))], token: Token = None):
     return _account(accounts.table, token, today.isoformat())
 
 
@@ -368,7 +369,10 @@ def player_news(store: Store, player: str, limit: Annotated[int, Query(ge=1, le=
     tl = store.timeline
     before = tl[(tl["pkey"] == row.get("pkey")) & (tl["season"].astype(str) < str(store.current_season))]["squad"].dropna().unique().tolist() \
         if {"pkey", "season", "squad"} <= set(tl.columns) else []
-    return {"items": news_cache.player(row["player"], club if isinstance(club, str) else None, store.names.get(row["player"]), before)[:limit]}
+    try:
+        return {"items": news_cache.player(row["player"], club if isinstance(club, str) else None, store.names.get(row["player"]), before)[:limit]}
+    except news.Busy as e:
+        raise HTTPException(status_code=429, detail=str(e)) from e
 
 
 @app.get("/methodology")

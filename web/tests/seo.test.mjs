@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { GAMES, PLACES, pageInfo } from "../src/lib/nav.ts";
-import { head, pages, robots, sitemap, siteUrl } from "../seo.ts";
+import { head, pages, policy, robots, sitemap, siteUrl } from "../seo.ts";
 
 const names = { players: ["Kylian Mbappé", "Evan N'Dicka"], clubs: ["Brighton & Hove Albion"] }, site = "https://example.com";
 
@@ -31,4 +31,8 @@ test("the address comes from SITE_URL, then Vercel, and may be missing", () => {
   assert.equal(siteUrl({}), "");
   assert.doesNotMatch(robots(""), /Sitemap/);
   assert.doesNotMatch(head(pageInfo("/compare"), ""), /canonical|og:image/);
+});
+test("pages may only talk to the API they were built for", () => {
+  assert.match(policy("https://api.example.com/"), /script-src 'self';.*connect-src 'self' https:\/\/api\.example\.com;/);
+  assert.throws(() => policy("stattrick-api.onrender.com"), /full address/);
 });
