@@ -28,6 +28,8 @@ export const PLACES = {
     title: "Your shortlist", about: "The players you saved on StatTrick." },
   how: { to: "/methodology", name: "How it works", ask: "What the numbers mean and how far to trust them",
     title: "How our player prices and scores work", about: "What every StatTrick number means, where the soccer stats come from and how far you can trust them, in plain words." },
+  privacy: { to: "/privacy", name: "Privacy and terms", ask: "What we keep about you",
+    title: "Privacy and terms", about: "What StatTrick keeps when you play or make an account, what it never asks for, and how to delete it all." },
 } satisfies Record<string, Place>;
 
 /** The games under /play. Their page lists them in this order, and "next game" follows it. */
@@ -67,6 +69,7 @@ export function pageInfo(pathname: string): PageInfo {
       ? { path, title: `${name}: stats, price and similar players | StatTrick`, about: `How good is ${name}? See strengths and weak spots, market price against our estimate, similar players and the latest news, all explained in plain words.` }
       : { path, title: `${name}: squad, player prices and ages | StatTrick`, about: `The ${name} squad in numbers: what each player costs, who is overpriced, who is a bargain, how old the team is and how long contracts run.` };
   } catch { /* a broken address is no page */ }
+  if (at === "/play/google") return { path: at, title: "Signing in | StatTrick", about: HOME.about, hidden: true };          // where Google sends people back to
   const place: Place | undefined = [...Object.values(GAMES), ...Object.values(PLACES)].find((p) => p.to === at);
   if (!place) return { path: at, title: "Page not found | StatTrick", about: HOME.about, hidden: true };
   return { path: at, title: `${place.title} | StatTrick`, about: place.about, hidden: at === PLACES.shortlist.to };

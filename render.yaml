@@ -20,6 +20,11 @@ services:
       # reading in Chart Studio for hard cases and the cited transfer roundup on /news.
       - key: GEMINI_API_KEY
         sync: false
+      # Optional: "Continue with Google" in the games (api/google.py). Both or neither.
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
       - key: STUDIO_RATE_PER_MIN
         value: "10"
       # Gemini calls a day for all visitors together; the rules still read requests after that

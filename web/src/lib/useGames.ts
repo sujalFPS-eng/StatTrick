@@ -11,6 +11,13 @@ export function useToday(): string {
   return d;
 }
 
+/** The value once it has stood still for two seconds: a record run goes up with every tap, and one message is enough. */
+function useSettled(v: number): number {
+  const [d, set] = useState(v);
+  useEffect(() => { const id = setTimeout(() => set(v), 2000); return () => clearTimeout(id); }, [v]);
+  return d;
+}
+
 export type Games = ReturnType<typeof useGames>;
 /** Everything a game page shares: results in this browser, who is logged in, and the two kept the same. */
 export function useGames() {
@@ -19,16 +26,16 @@ export function useGames() {
   const keepPlays = useCallback((f: (p: Plays) => Plays) => setPlays((p) => { const n = f(p); setKept(storePlays(n)); return n; }), []);
   const [account, set] = useState<Account | null>(loadAccount), [synced, setSynced] = useState(0), [trouble, setTrouble] = useState(false), [notice, setNotice] = useState(""), [again, setAgain] = useState(0), [login, setLogin] = useState(false);
   const setAccount = useCallback((a: Account | null) => { storeAccount(a); set(a); if (!a) setTrouble(false); }, []);
-  const token = account?.token, held = useRef(token), known = useRef(new Set<string>()), latest = useRef({ save, plays }), finished = Object.keys(save.results).length + Object.keys(plays.results).length;
+  const token = account?.token, held = useRef(token), known = useRef(new Set<string>()), latest = useRef({ save, plays }), record = useSettled(plays.best), finished = Object.keys(save.results).length + Object.keys(plays.results).length;
   latest.current = { save, plays }; held.current = token;
   const send = useCallback(async (t: string) => {
     const fresh = <T,>(all: Record<string, T>) => Object.fromEntries(Object.entries(all).filter(([k]) => !known.current.has(k)));      // "duel:…" and a bare date never clash
-    const body = { results: fresh(latest.current.save.results), plays: fresh(latest.current.plays.results) };
-    const r = await call<{ results: Record<string, CurlerResult>; plays: Record<string, Result> }>("/game/results", t, body);
+    const body = { results: fresh(latest.current.save.results), plays: fresh(latest.current.plays.results), best: Math.min(latest.current.plays.best, 5000) };
+    const r = await call<{ results: Record<string, CurlerResult>; plays: Record<string, Result>; best: number }>("/game/results", t, body);
     if (held.current !== t) return;                               // logged out meanwhile
     known.current = new Set([...known.current, ...Object.keys(body.results), ...Object.keys(body.plays), ...Object.keys(r.results), ...Object.keys(r.plays)]);
     keep((s) => merged(s, r.results));
-    keepPlays((p) => ({ ...p, results: { ...p.results, ...r.plays } }));
+    keepPlays((p) => ({ ...p, results: { ...p.results, ...r.plays }, best: Math.max(p.best, r.best) }));
   }, [keep, keepPlays]);
   useEffect(() => { known.current = new Set(); }, [token]);
   useEffect(() => {
@@ -42,7 +49,7 @@ export function useGames() {
         id = window.setTimeout(() => setAgain((n) => n + 1), 30_000);
       });
     return () => { live = false; clearTimeout(id); };
-  }, [token, finished, again, send, setAccount]);
+  }, [token, finished, record, again, send, setAccount]);
   const clear = () => { keep(() => ({ ...EMPTY, seen: true })); keepPlays(() => NO_PLAYS); };
   /** Leaves nothing of this person behind for whoever plays here next. */
   const leave = async () => {

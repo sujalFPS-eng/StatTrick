@@ -10,7 +10,7 @@ import NotFound from "./pages/NotFound";
 // Each page is its own download, so the first visit only fetches the page it opens.
 const Player = lazy(() => import("./pages/Player")), FindPlayer = lazy(() => import("./pages/Player").then((m) => ({ default: m.FindPlayer })));
 const Replace = lazy(() => import("./pages/Replace")), Screener = lazy(() => import("./pages/Screener")), Compare = lazy(() => import("./pages/Compare")), Gaps = lazy(() => import("./pages/Gaps")), Team = lazy(() => import("./pages/Team")), Shortlist = lazy(() => import("./pages/Shortlist")), Methodology = lazy(() => import("./pages/Methodology")), BallonDor = lazy(() => import("./pages/BallonDor")), Studio = lazy(() => import("./pages/Studio")), News = lazy(() => import("./pages/News")), Stories = lazy(() => import("./pages/Stories"));
-const Play = lazy(() => import("./pages/Play")), Curler = lazy(() => import("./pages/Curler")), HigherLower = lazy(() => import("./pages/HigherLower")), BackFour = lazy(() => import("./pages/BackFour")), CleanSheet = lazy(() => import("./pages/CleanSheet"));
+const Play = lazy(() => import("./pages/Play")), Curler = lazy(() => import("./pages/Curler")), HigherLower = lazy(() => import("./pages/HigherLower")), Google = lazy(() => import("./pages/Google")), Privacy = lazy(() => import("./pages/Privacy")), BackFour = lazy(() => import("./pages/BackFour")), CleanSheet = lazy(() => import("./pages/CleanSheet"));
 const open = (page: ReactNode, what = "Loading the page") => <Suspense fallback={<Skeleton what={what} />}>{page}</Suspense>;
 const game = (page: ReactNode) => open(page, "Loading the game");
 // A tab left open across an update asks for page files that are gone: load the new version, once.
@@ -37,6 +37,8 @@ createRoot(document.getElementById("root")!).render(
           <Route path="play/higher-or-lower" element={game(<HigherLower />)} />
           <Route path="play/back-four" element={game(<BackFour />)} />
           <Route path="play/clean-sheet" element={game(<CleanSheet />)} />
+          <Route path="play/google" element={open(<Google />, "Signing you in")} />
+          <Route path="privacy" element={open(<Privacy />)} />
           <Route path="replace" element={open(<Replace />)} />
           <Route path="screener" element={open(<Screener />)} />
           <Route path="compare" element={open(<Compare />)} />

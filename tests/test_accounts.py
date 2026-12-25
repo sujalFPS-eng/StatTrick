@@ -89,7 +89,8 @@ def test_friends_see_each_other_until_one_leaves(c):
     assert c.post("/game/friends", headers=kim, json={"code": code}).status_code == 200                           # twice is fine
     assert c.post("/game/friends", headers=sam, json={"code": code}).status_code == 400 and c.post("/game/friends", headers=kim, json={"code": "WRONG"}).status_code == 404
     table = lambda who, day=TODAY: c.get("/game/friends", headers=who, params={"today": day.isoformat()}).json()["rows"]
-    assert table(kim) == [{"name": "Sam", "me": False, "today": 80, "games": 1, "week": 80, "total": 180}, {"name": "Kim", "me": True, "today": 0, "games": 0, "week": 0, "total": 0}]
+    assert table(kim) == [{"name": "Sam", "me": False, "today": 80, "games": 1, "week": 80, "total": 180, "run": 0, "by": {"curler": [80, 80, 180]}},
+                          {"name": "Kim", "me": True, "today": 0, "games": 0, "week": 0, "total": 0, "run": 0, "by": {}}]
     assert [r["name"] for r in table(sam)] == ["Sam", "Kim"] and [r["name"] for r in table(lee)] == ["Lee"]
     assert table(sam, monday + timedelta(days=7))[0]["week"] == 0                                                 # a new week starts at nought
     new = c.post("/game/friends/code", headers=sam).json()["code"]
@@ -109,6 +110,16 @@ def test_the_other_games_count_too(c):
     assert send(c, me, {}, {"chess:2027-01-01": {"marks": "gggg", "daily": True}}).status_code == 422
     row = c.get("/game/friends", headers=me, params={"today": day}).json()["rows"][0]
     assert (row["today"], row["games"], row["total"]) == (100 + 70 + 80, 3, 350)
+    assert row["by"] == {"curler": [100, 100, 100], "duel": [70, 70, 70], "four": [80, 80, 80], "sheet": [None, 0, 100]}
+
+
+def test_the_longest_run_follows_the_account(c):
+    me, code = join(c, "Sam")
+    kim, _ = join(c, "Kim")
+    run = lambda n: c.post("/game/results", headers=me, json={"results": {}, "best": n}).json()["best"]             # noqa: E731
+    assert [run(n) for n in (0, 7, 3, 12)] == [0, 7, 7, 12]
+    c.post("/game/friends", headers=kim, json={"code": code})
+    assert {r["name"]: r["run"] for r in c.get("/game/friends", headers=kim, params={"today": TODAY.isoformat()}).json()["rows"]} == {"Sam": 12, "Kim": 0}
 
 
 def test_closing_an_account_leaves_nothing(c):

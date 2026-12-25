@@ -1,0 +1,29 @@
+import { Link } from "react-router-dom";
+import PageHeader from "../components/PageHeader";
+
+/** Privacy and terms in plain words. Change it when what we keep changes (api/accounts.py, api/google.py, api/guard.py). */
+export default function Privacy() {
+  return (
+    <>
+      <PageHeader title="Privacy and terms" tone="white" finding="You can use all of StatTrick without an account. We show no ads, don't track you around the web and never sell anything about you." />
+      <section className="card prose">
+        <h2>Without an account</h2>
+        <p>Your game results, shortlist and recent players are kept in your own browser. Clearing your browser's data for this site removes them.</p>
+        <h2>With an account</h2>
+        <p>An account is for keeping your game scores and comparing them with friends. We keep your player name, your friend code, your results in the games, who your friends are, and when you made the account. Your friends see your player name and your scores.</p>
+        <p>If you use a password, we keep only a scrambled form of it. We don't ask for your email address or your real name.</p>
+        <h2>If you continue with Google</h2>
+        <p>Google tells us who signed in and sends the public part of your Google profile. We keep one thing: a scrambled form of the number Google uses for you, so we know you when you come back. We don't keep your name, picture or email address, and we can't see or change anything in your Google account. You can remove StatTrick at any time in your <a href="https://myaccount.google.com/connections">Google account's connections</a>.</p>
+        <h2>Who else is involved</h2>
+        <p>The site runs on Vercel and Render, and the database is at Neon. Fonts come from Google. Like any website, these services see your internet address when your browser contacts them. Our server uses that address for a short time to stop abuse, and does not store it with your account.</p>
+        <p>What you type in Chart Studio may be sent to Google's Gemini to understand the question. Don't type anything private there.</p>
+        <h2>Deleting your account</h2>
+        <p>On the <Link to="/play">Play page</Link>, open "Your code and account" and choose "Delete my account". Your name, results and friends are deleted at once and can't be brought back.</p>
+        <h2>Terms</h2>
+        <p>StatTrick is free and comes as it is. Our prices, scores and forecasts are estimates and can be wrong, so don't bet or spend money on them. Pick a player name that insults nobody, and don't try to break the site or the games for others. We may remove accounts that do.</p>
+        <h2>Questions</h2>
+        <p>Write to us on <a href="https://www.instagram.com/stattrick.footy/">Instagram</a> or <a href="https://x.com/stattrickfooty">X</a>. Last changed on 25 December 2026.</p>
+      </section>
+    </>
+  );
+}

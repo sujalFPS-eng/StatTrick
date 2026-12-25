@@ -27,7 +27,7 @@ from fastapi.middleware.gzip import GZipMiddleware  # noqa: E402
 from fastapi.responses import JSONResponse  # noqa: E402
 from sqlalchemy.exc import SQLAlchemyError  # noqa: E402
 
-from api import accounts, daily, game, guard, news, services, stories, studio  # noqa: E402
+from api import accounts, daily, game, google, guard, news, services, stories, studio  # noqa: E402
 from api.store import DataStore, get_store, warm  # noqa: E402
 
 log = logging.getLogger("stattrick.api")
@@ -308,6 +308,7 @@ class PlayResult(BaseModel):
 class Results(BaseModel):
     results: dict[Annotated[str, Field(pattern=game.KEY)], GameResult] = Field(max_length=5000)
     plays: dict[Annotated[str, Field(pattern=daily.KEY)], PlayResult] = Field(default={}, max_length=5000)
+    best: int = Field(default=0, ge=0, le=5000)
 
 
 class FriendCode(BaseModel):
@@ -342,6 +343,46 @@ def game_login(body: Login, request: Request):
     return _account(accounts.log_in, body.name.strip(), body.password, _visitor(request))
 
 
+class FromGoogle(BaseModel):
+    code: str = Field(max_length=2000)
+    verifier: str = Field(min_length=43, max_length=128)
+    nonce: str = Field(min_length=16, max_length=128)
+
+
+class NewPlayer(BaseModel):
+    ticket: str = Field(max_length=300)
+    name: str = Field(max_length=40)
+
+
+def _site(request: Request) -> str:
+    """The page that asks. Google wants to hear the address it sent the person back to."""
+    at = request.headers.get("origin", "")
+    if at not in origins:
+        raise HTTPException(status_code=403, detail="Signing in with Google only works on our own site.")
+    return at
+
+
+@app.get("/game/google")
+def game_google():
+    """The public half of our Google settings; None = the site shows no Google button."""
+    return {"client_id": google.client_id()}
+
+
+@app.post("/game/google")
+def game_google_sign_in(body: FromGoogle, request: Request):
+    return _account(google.sign_in, body.code, body.verifier, body.nonce, _site(request), _visitor(request))
+
+
+@app.post("/game/google/name")
+def game_google_sign_up(body: NewPlayer, request: Request):
+    return _account(google.sign_up, body.name.strip(), body.ticket, _visitor(request))
+
+
+@app.post("/game/google/connect")
+def game_google_connect(body: FromGoogle, request: Request, token: Token = None):
+    return _account(google.connect, token, body.code, body.verifier, body.nonce, _site(request), _visitor(request))
+
+
 @app.post("/game/logout")
 def game_logout(token: Token = None):
     return _account(accounts.log_out, token)
@@ -354,7 +395,7 @@ def game_close(body: Closing, token: Token = None):
 
 @app.post("/game/results")
 def game_results(body: Results, token: Token = None):
-    return _account(accounts.sync, token, {k: r.model_dump() for k, r in body.results.items()}, {k: r.model_dump() for k, r in body.plays.items()})
+    return _account(accounts.sync, token, {k: r.model_dump() for k, r in body.results.items()}, {k: r.model_dump() for k, r in body.plays.items()}, body.best)
 
 
 @app.get("/game/friends")
