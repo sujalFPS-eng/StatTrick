@@ -222,10 +222,11 @@ def studio_data(store: Store, player: Annotated[list[str] | None, Query(max_leng
                 league: str | None = None, club: str | None = None, under_age: float | None = None,
                 season: Annotated[str | None, Query(pattern=r"^20\d\d-20\d\d$")] = None, competition: Literal["ucl"] | None = None,
                 country: str | None = None, born_from: int | None = None, born_to: int | None = None, over_age: float | None = None,
-                max_value: float | None = None, min_value: float | None = None, order: Literal["asc", "desc"] = "desc"):
+                max_value: float | None = None, min_value: float | None = None, order: Literal["asc", "desc"] = "desc",
+                contract: Annotated[int | None, Query(ge=2020, le=2050)] = None, side: Literal["Left", "Right"] | None = None):
     if chart == "top":
         return studio.top(store, (stat or [""])[0], basis, limit, position or [], league, club, under_age, season, competition, country,
-                          born_from, born_to, over_age, max_value, min_value, order)
+                          born_from, born_to, over_age, max_value, min_value, order, contract, side)
     if chart == "scatter" and not player:
         return studio.field(store, stat or [], position, league, club)
     return studio.data(store, player or [], stat or [], chart)

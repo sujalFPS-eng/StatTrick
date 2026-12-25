@@ -43,7 +43,7 @@ const READY: { p: string[]; s?: string[]; c: ChartType; title: string }[] = [
 const query = (p: string[], s: string[], c: ChartType) => `${[...p.map((x) => `player=${enc(x)}`), ...s.map((x) => `stat=${x}`)].join("&")}&chart=${c}`;
 
 /** The address of a top list, as /studio/data reads it. */
-const TEXTS = ["season", "competition", "country"] as const, NUMBERS = ["born_from", "born_to", "over_age", "max_value", "min_value"] as const;
+const TEXTS = ["season", "competition", "country", "side"] as const, NUMBERS = ["born_from", "born_to", "over_age", "max_value", "min_value", "contract"] as const;
 const topQuery = (t: TopSpec) => {
   const q = new URLSearchParams({ chart: "top", stat: t.stat, basis: t.basis, limit: String(t.limit) });
   t.position.forEach((p) => q.append("position", p));
@@ -53,7 +53,7 @@ const topQuery = (t: TopSpec) => {
 };
 const readTop = (sp: URLSearchParams): TopSpec => ({
   stat: sp.get("stat") ?? "goals", basis: sp.get("basis") === "per90" ? "per90" : "season", limit: Number(sp.get("limit")) || 10, position: sp.getAll("position"), league: sp.get("league"), club: sp.get("club"),
-  under_age: Number(sp.get("under_age")) || null, order: sp.get("order") === "asc" ? "asc" : "desc", season: sp.get("season"), competition: sp.get("competition") === "ucl" ? "ucl" : null, country: sp.get("country"),
+  under_age: Number(sp.get("under_age")) || null, order: sp.get("order") === "asc" ? "asc" : "desc", season: sp.get("season"), competition: sp.get("competition") === "ucl" ? "ucl" : null, country: sp.get("country"), side: (["Left", "Right"] as const).find((s) => s === sp.get("side")) ?? null,
   ...Object.fromEntries(NUMBERS.map((k) => [k, Number(sp.get(k)) || null])),
 });
 /** A scatter of everyone in a league, a club or a position. */
@@ -89,7 +89,7 @@ export default function Studio() {
   };
   // a question typed on the home page comes along in the address; its chart takes its place there, so Back leads home
   const brought = sp.get("ask"), asking = useRef("");
-  useEffect(() => { if (brought && asking.current !== brought) { asking.current = brought; setText(brought); ask(undefined, brought, true); } }, [brought]);      // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!brought) asking.current = ""; else if (asking.current !== brought) { asking.current = brought; setText(brought); ask(undefined, brought, true); } }, [brought]);      // eslint-disable-line react-hooks/exhaustive-deps
   const settle = (s: Suggestion, name: string) => {
     if (s.picked) { setSpec(players.map((p) => (p === s.picked ? name : p)), picked, chart); return; }
     const at = text.toLowerCase().indexOf(s.typed.toLowerCase());
@@ -230,7 +230,7 @@ function Field({ stats, spec, meta, onChange, onPlayer }: { stats: string[]; spe
 }
 
 /** One ranked list with its own controls: who leads for what, where and among whom. */
-const SEASON: [string, string][] = [["goals", "Goals"], ["assists", "Assists"], ["g_plus_a", "Goals + assists"], ["xg", "Expected goals (xG)"], ["xa", "Expected assists (xA)"], ["shots", "Shots"], ["tackles", "Tackles"], ["interceptions", "Interceptions"], ["clearances", "Clearances"],
+const SEASON: [string, string][] = [["goals", "Goals"], ["assists", "Assists"], ["g_plus_a", "Goals + assists"], ["xg", "Expected goals (xG)"], ["xa", "Expected assists (xA)"], ["shots", "Shots"], ["chances", "Chances created"], ["dribbles", "Dribbles completed"], ["over_xg", "Goals above expected"], ["tackles", "Tackles"], ["interceptions", "Interceptions"], ["clearances", "Clearances"],
   ["yellow_cards", "Yellow cards"], ["red_cards", "Red cards"], ["cards", "Yellow and red cards"], ["saves", "Saves"], ["clean_sheets", "Clean sheets"]];
 /** The per-match stat whose explanation in the glossary also fits the season total. */
 const WORD: Record<string, string> = { goals: "gls_per90", assists: "ast_per90", xg: "xg_per90", xa: "xag_per90", shots: "sh_per90", shots_on_target: "sot_per90", tackles: "tkl_per90", interceptions: "int_per90", clearances: "clr_per90", blocks: "blk_per90", saves: "saves_per90", goals_prevented: "psxg_net_per90" };
@@ -242,11 +242,15 @@ const extras = (t: TopSpec): [string, Partial<TopSpec>][] => [
   ...(t.born_from || t.born_to ? [[t.born_from === t.born_to ? `Born in ${t.born_from}` : `Born ${t.born_from ? `${t.born_from} or later` : ""}${t.born_from && t.born_to ? ", " : ""}${t.born_to ? `${t.born_to} or earlier` : ""}`, { born_from: null, born_to: null }] as [string, Partial<TopSpec>]] : []),
   ...(t.over_age ? [[t.under_age ? `Aged ${t.over_age}${t.under_age - t.over_age > 1 ? ` to ${t.under_age - 1}` : ""}` : `Aged ${t.over_age} or older`, { over_age: null, under_age: null }] as [string, Partial<TopSpec>]] : []),
   ...(t.max_value || t.min_value ? [[`Worth ${t.min_value ? `${eur(t.min_value)} ` : ""}${t.min_value && t.max_value ? "to " : t.min_value ? "or more" : "up to "}${t.max_value ? eur(t.max_value) : ""}`, { max_value: null, min_value: null }] as [string, Partial<TopSpec>]] : []),
+  ...(t.contract ? [[`Contract until ${t.contract}`, { contract: null }] as [string, Partial<TopSpec>]] : []),
+  ...(t.side ? [[`${t.side} side only`, { side: null }] as [string, Partial<TopSpec>]] : []),
   ...(t.order === "asc" ? [["Lowest first", { order: "desc" }] as [string, Partial<TopSpec>]] : []),
 ];
-const showTop = (stat: string, v: number) => (stat === "edge_z" ? v.toFixed(1).replace("-", "−") : stat.endsWith("_m") ? eur(v) : stat.endsWith("_per90") ? v.toFixed(2) : Number.isInteger(v) ? String(v) : v.toFixed(1));
+const showTop = (stat: string, v: number) => (stat === "edge_z" ? v.toFixed(1).replace("-", "−") : stat.endsWith("_m") ? eur(v) : stat.endsWith("_per90") ? v.toFixed(2) : stat === "over_xg" ? `${v > 0 ? "+" : ""}${v.toFixed(1).replace("-", "−")}` : Number.isInteger(v) ? String(v) : v.toFixed(1));
 const topUrl = (t: TopSpec) => `${url("/studio/data")}?${topQuery(t)}`;
-const topBars = (d: TopData, p: ChartProps, onPick?: (n: string) => void) => <HeadlineBars rows={d.rows.map((r) => ({ name: r.player, sub: r.squad, value: d.stats[0] === "edge_z" ? Math.abs(r.value) : r.value, pick: r.linked ? r.player : undefined }))} valueLabel={d.stat_label} format={(v) => showTop(d.stats[0], d.stats[0] === "edge_z" && d.rows[0].value < 0 ? -v : v)} highlight={d.rows.slice(0, 1).map((r) => r.player)} onPick={onPick} {...p} />;
+/** Stats that go below zero: the bars show the size, the numbers keep their sign. */
+const signed = (d: TopData) => ["edge_z", "over_xg"].includes(d.stats[0]);
+const topBars = (d: TopData, p: ChartProps, onPick?: (n: string) => void) => <HeadlineBars rows={d.rows.map((r) => ({ name: r.player, sub: r.squad, value: signed(d) ? Math.abs(r.value) : r.value, pick: r.linked ? r.player : undefined }))} valueLabel={d.stat_label} format={(v) => showTop(d.stats[0], signed(d) && d.rows[0].value < 0 ? -v : v)} highlight={d.rows.slice(0, 1).map((r) => r.player)} onPick={onPick} {...p} />;
 
 function Top({ spec, meta, onChange, onPlayer }: { spec: TopSpec; meta: Meta | null; onChange: (t: TopSpec) => void; onPlayer: (p: string) => void }) {
   const nav = useNavigate(), dates = useDates(), res = useApi<TopData>(topUrl(spec)), d = res.data?.chart === "top" ? res.data : null, set = (x: Partial<TopSpec>) => onChange({ ...spec, ...x });
@@ -281,7 +285,7 @@ function Top({ spec, meta, onChange, onPlayer }: { spec: TopSpec; meta: Meta | n
           </select></label>
           {totals && (d?.seasons?.length ?? 0) > 1 && <label className="field">Season<select value={spec.season ?? ""} onChange={(e) => set({ season: e.target.value || null })}><option value="">This season</option>{d!.seasons!.filter((s) => s !== meta?.current_season || s === spec.season).map((s) => <option key={s} value={s}>{years(s)}</option>)}</select></label>}
           <label className="field">Competition<select value={spec.competition ?? spec.league ?? ""} onChange={(e) => set(e.target.value === "ucl" ? { competition: "ucl", league: null, club: null } : { competition: null, league: e.target.value || null, club: null })}><option value="">All five leagues</option>{meta?.leagues.map((l) => <option key={l}>{l}</option>)}{totals && <option value="ucl">Champions League</option>}</select></label>
-          <label className="field">Position<select value={spec.position.length === 1 ? spec.position[0] : spec.position.length ? "several" : ""} onChange={(e) => set({ position: e.target.value ? [e.target.value] : [] })}><option value="">Any position</option>{spec.position.length > 1 && <option value="several" disabled>{spec.position.map(posName).join(", ")}</option>}{meta?.positions.map((p) => <option key={p} value={p}>{posName(p)}</option>)}</select></label>
+          <label className="field">Position<select value={spec.position.length === 1 ? spec.position[0] : spec.position.length ? "several" : ""} onChange={(e) => set({ position: e.target.value ? [e.target.value] : [], side: null })}><option value="">Any position</option>{spec.position.length > 1 && <option value="several" disabled>{spec.position.map(posName).join(", ")}</option>}{meta?.positions.map((p) => <option key={p} value={p}>{posName(p)}</option>)}</select></label>
           <label className="field">Age<select value={spec.under_age ?? ""} onChange={(e) => set({ under_age: +e.target.value || null })}><option value="">Any age</option>{[...new Set([...(spec.under_age ? [spec.under_age] : []), 19, 21, 23, 25])].sort().map((a) => <option key={a} value={a}>Under {a}</option>)}</select></label>
           <label className="field">How many<select value={spec.limit} onChange={(e) => set({ limit: +e.target.value })}>{[...new Set([spec.limit, 5, 10, 15, 20])].sort((a, b) => a - b).map((n) => <option key={n} value={n}>Top {n}</option>)}</select></label>
         </div>
