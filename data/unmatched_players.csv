@@ -1,33 +1,18 @@
 player,squad,league,born,min,last_season
 Dante,Nice,Ligue 1,1983.0,11825.0,2025-2026
-Alfonso Espino,Rayo Vallecano,La Liga,1992.0,11277.0,2025-2026
-José Luis García Vayá,Valencia,La Liga,1998.0,9846.0,2026-2027
 Antonio Sanabria,Cremonese,Serie A,1996.0,8632.0,2025-2026
-Jonny Castro,Alavés,La Liga,1994.0,5787.0,2026-2027
-Babis Lykogiannis,Bologna,Serie A,1993.0,5504.0,2025-2026
-Cucho,Betis,La Liga,1999.0,5308.0,2026-2027
 Ibrahim Sulemana,Sassuolo,Serie A,2003.0,3702.0,2026-2027
-Igor Carioca,Lorient,Ligue 1,1996.0,3509.0,2025-2026
-Danny Loader,Auxerre,Ligue 1,2000.0,2919.0,2026-2027
-Abdoul Ouattara,Ipswich Town,Premier League,2005.0,2848.0,2026-2027
+Abdoul Ouattara,Ipswich Town,Premier League,2005.0,3319.0,2026-2027
 Abakar Sylla,Nantes,Ligue 1,2002.0,2809.0,2025-2026
 Alex Sola,Getafe,La Liga,1999.0,2694.0,2025-2026
-Abdoul Coulibaly,Werder Bremen,Bundesliga,2007.0,2120.0,2025-2026
-Carlos Benavídez,Alavés,La Liga,1998.0,2086.0,2026-2027
-Oliver Nielsen,Lazio,Serie A,2003.0,2021.0,2026-2027
-Rahim Bonkano,Bologna,Serie A,2002.0,1848.0,2026-2027
-Joaquín Martínez Gauna,Strasbourg,Ligue 1,2003.0,1832.0,2026-2027
-Castrin,Sevilla,La Liga,2003.0,1758.0,2026-2027
+Castrin,Sevilla,La Liga,2003.0,2583.0,2026-2027
+Oso,Strasbourg,Ligue 1,2003.0,2329.0,2026-2027
+Youssef Enríquez,Alavés,La Liga,2005.0,1797.0,2026-2027
 Buba Sangaré,Elche,La Liga,2007.0,1752.0,2026-2027
-Youssef Lekhedim,Alavés,La Liga,2005.0,1489.0,2026-2027
-Brugui,Levante,La Liga,1996.0,1448.0,2026-2027
-Andrés López,Sevilla,La Liga,2003.0,1306.0,2026-2027
 Chris Rigg,Sunderland,Premier League,2007.0,1283.0,2026-2027
 Javi Morcillo,Elche,La Liga,2006.0,1253.0,2026-2027
 Joseph Kalulu,Angers,Ligue 1,2004.0,1091.0,2026-2027
-Chuky san jose,Werder Bremen,Bundesliga,2004.0,1080.0,2026-2027
 Djibril Ouziad,Le Havre,Ligue 1,2009.0,964.0,2026-2027
-Oso,Strasbourg,Ligue 1,2003.0,921.0,2026-2027
 Adrian Niño,Málaga,La Liga,2004.0,904.0,2026-2027
 Xavier Mandza Tsiendi,Nice,Ligue 1,2009.0,829.0,2026-2027
 Manu Bueno,Sevilla,La Liga,2004.0,826.0,2026-2027
@@ -37,7 +22,5 @@ Telli Siwe,Auxerre,Ligue 1,2004.0,721.0,2026-2027
 Amar Fatah,Lecce,Serie A,2004.0,667.0,2026-2027
 Jules Ahoka,Sunderland,Premier League,2006.0,651.0,2026-2027
 Mamadou Koné,Lorient,Ligue 1,2006.0,635.0,2026-2027
-Chupete,Málaga,La Liga,2004.0,564.0,2026-2027
 Alejandro Santiago,Espanyol,La Liga,2007.0,481.0,2026-2027
-Quentin Ndjantou Mbitcha,Paris S-G,Ligue 1,2007.0,481.0,2026-2027
-Youssef Enríquez,Alavés,La Liga,2005.0,462.0,2026-2027
+Quentin Ndjantou Mbitcha,Paris Saint-Germain,Ligue 1,2007.0,481.0,2026-2027

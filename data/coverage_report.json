@@ -1,5 +1,5 @@
 {
-  "checked_on": "2026-12-24",
+  "checked_on": "2026-12-25",
   "season_in_progress": "2026-2027",
   "checks": [
     {
@@ -42,7 +42,7 @@
       "check": "Market values",
       "source": "FotMob",
       "status": "ok",
-      "detail": "3,187 players valued; newest fetch 0.3 days ago, oldest 0.3"
+      "detail": "3,187 players valued; newest fetch 1.3 days ago, oldest 1.3"
     },
     {
       "check": "FBref scrape",
@@ -69,36 +69,36 @@
       "stats": {
         "gls": 1.0,
         "ast": 1.0,
-        "xg": 0.993,
-        "xag": 0.993,
+        "xg": 0.999,
+        "xag": 0.999,
         "sh": 1.0,
         "sot": 1.0,
         "prgc": 0.0,
         "prgp": 0.0,
-        "tkl": 0.572,
+        "tkl": 0.578,
         "int": 1.0,
-        "clr": 0.571,
-        "blk": 0.557,
+        "clr": 0.576,
+        "blk": 0.563,
         "aer_won": 0.0,
         "saves": 1.0,
         "psxg_net": 0.5
       }
     },
     "2026-2027": {
-      "players": 2381,
+      "players": 2367,
       "stats": {
         "gls": 1.0,
         "ast": 1.0,
-        "xg": 0.993,
-        "xag": 0.993,
-        "sh": 0.672,
-        "sot": 0.668,
+        "xg": 0.998,
+        "xag": 0.998,
+        "sh": 0.687,
+        "sot": 0.672,
         "prgc": 0.0,
         "prgp": 0.0,
-        "tkl": 0.683,
-        "int": 0.677,
-        "clr": 0.683,
-        "blk": 0.658,
+        "tkl": 0.687,
+        "int": 0.681,
+        "clr": 0.687,
+        "blk": 0.662,
         "aer_won": 0.0,
         "saves": 0.653,
         "psxg_net": 0.653
