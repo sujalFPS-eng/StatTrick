@@ -85,25 +85,32 @@ STOP = set("""the and with for on of in compare compared vs versus show me my a 
  aged age years olds plus or not no yes performance analysis analyse overview report card recent form game games match matches minutes video
  nice cool hey hi both just only side also still today change changed
  since dropped rise risen fall fallen cheapest priciest fewest least million millions euros teenage teenager teenagers wonderkid wonderkids
- been going will win combined footballers anyone someone everyone recorded totals sorted ranked ranks ordered using based among""".split())
+ been going will win combined footballers anyone someone everyone recorded totals sorted ranked ranks ordered using based among
+ replace replacing replacement next new similar alternative hidden""".split())
 # chart and stat words are never surnames ("pizza" is one letter from "Piazza")
 STOP |= {w for words in (*CHART_WORDS.values(), *STAT_ALIASES.values()) for phrase in words for w in search_key(phrase).split()}
 
 # Asked for often, never recorded here: say so instead of drawing something else in silence.
 MISSING_STATS = ["pass accuracy", "pass completion", "possession",
-                 "touches", "highest paid", "best paid", "top paid", "distance covered", "distance", "top speed", "sprints", "fouls", "offsides", "corners",
+                 "touches", "highest paid", "best paid", "top paid", "distance covered", "distance", "runs the most", "run the most", "ran the most", "runs most", "covers the most ground", "most ground covered", "kilometres", "kilometers", "top speed", "sprints", "fouls", "offsides", "corners",
                  "big chances", "penalties", "penalty takers", "penalty", "free kicks", "free kick takers", "free kick", "duels won", "duels", "crosses", "long balls", "motm", "trophies", "wages", "salary",
                  "fastest", "quickest", "how fast", "pace", "speed", "sprint speed", "tallest", "height", "how tall",
                  "match rating", "ratings", "rating", "heatmap", "heat map", "shot map", "nutmegs", "own goals"]
 SAID_AS = {"highest paid": "wages", "best paid": "wages", "top paid": "wages", "salary": "wages", "fastest": "speed", "quickest": "speed", "how fast": "speed",
-           "pace": "speed", "top speed": "speed", "sprint speed": "speed", "tallest": "heights", "height": "heights", "free kick takers": "free kicks", "free kick": "free kicks", "penalty takers": "penalties", "penalty": "penalties", "how tall": "heights"}
+           "pace": "speed", **dict.fromkeys(["distance", "runs the most", "run the most", "ran the most", "runs most", "covers the most ground", "most ground covered", "kilometres", "kilometers"], "distance covered"), "top speed": "speed", "sprint speed": "speed", "tallest": "heights", "height": "heights", "free kick takers": "free kicks", "free kick": "free kicks", "penalty takers": "penalties", "penalty": "penalties", "how tall": "heights"}
 # What another page answers, or nobody here can. Read on the whole question, before a word of it is taken for a name.
 BALLON = re.compile(r"\bball?on\s?d['’]?\s?or\b|\bbal[oó]n de oro\b", re.I)
 SIGN = re.compile(r"\bwho (?:should|could|can|will|must|do|does) .{0,40}\b(?:sign|buy|need)\b|\bwhat (?:do|does|should) .{0,40}\b(?:need|sign|buy)\b|\btransfer targets?\b", re.I)
 TEAMS = re.compile(r"\b(?:which|what|best|worst|top|youngest|oldest|cheapest|richest|strongest|most \w+)(?: \d+)? (?:teams?|clubs?|squads?)\b|\bsquad(?:'s)? (?:value|worth|age|cost|price)s?\b|\baverage age\b", re.I)
 DEALS = re.compile(r"\btransfer (?:fees?|records?)\b|\b(?:expensive|biggest|record|best|worst|top|cheapest|latest|recent|new|free)(?: \d+)? (?:transfers?|signings?|deals?)\b", re.I)
 RECENT = re.compile(r"\b(?:last|past|previous) (?:\d+|few|couple of|two|three|four|five|six|ten) (?:games|matches|weeks|gameweeks|matchdays)\b|\b(?:this|last|past) (?:month|week|weekend|gameweek|matchday)\b", re.I)
-AT_AGE = re.compile(r"\b(?:at|when) (?:the )?(?:age (?:of )?|(?:he|they) (?:was|were) )?(1[5-9]|2\d|3\d)\b(?! ?(?:million|m\b|goals|games))|\bat (?:the same|that) age\b", re.I)
+AT_AGE = re.compile(r"\b(?:at|when) (?:the )?(?:age (?:of )?|(?:he|they) (?:was|were) )?(1[5-9]|2\d|3\d)\b(?! ?(?:million|m\b|goals|games))|\bat (?:the same|that) age\b|"
+                    r"(?<!under )(?<!over )(?<!below )(?<!above )\b(?:aged?|age of) (?:1[5-9]|2\d|3\d)\b|\bas an? (?:(?:1[5-9]|2\d|3\d)[- ]years?[- ]old|teenager)\b", re.I)
+BEST_XI = re.compile(r"\b(?:best|dream|ideal|strongest|combined|starting|perfect) (?:xi|eleven|11(?=\W*(?:$|(?:of|this|in|from|for|at)\b)))\b|\bteams? of the (?:season|year|decade|week|month)\b", re.I)
+FREE_AGENTS = re.compile(r"\bfree agents?\b|\b(?:without a|no) (?:club|team)\b", re.I)
+# Not in our data at all, so a list of this season's league goals would be the answer to another question
+NOT_HERE = re.compile(r"\b(?:cups?|euros?|championship|olympics|copa|coppa|coupe|pokal|afcon|(?:europa|conference|nations|saudi(?: pro)?) league|league (?:one|two)|eredivisie|liga portugal|primeira liga|mls|brasileirao|"
+                      r"internationals?|all[- ]time|decade|century|history|ever)\b", re.I)
 CONTRACT = re.compile(r"\b(?:who(?:se)? (?:is|are)? ?|with (?:a |their )?)?(?:(?:running |going )?out of contract|(?:expiring|ending) contracts?|contracts? (?:is |are |that )?(?:up|ends?|ending|expir\w+|runs? out|running out))"
                       r"(?: (?:in|by|this|next)? ?(?:the )?(?:(?:summer|end) (?:of )?)?(20\d\d|summer|year|season))?", re.I)
 SIDE = re.compile(r"\b(left|right)[- ]?(?=(?:sided )?(?:wing|back|full|mid))|\b([lr])(?=bs?\b|ws?\b|wbs?\b)", re.I)
@@ -118,9 +125,9 @@ TABLES = re.compile(r"\b(?:(?:league|premier league|epl|prem|la ?liga|serie a|bu
                     r"title race|relegation|fixtures?|kick[- ]?offs?|live scores?|line[- ]?ups?|(?:match |last |latest |today'?s )results?)\b", re.I)
 LIKE = re.compile(r"\b(?:(?:players?|some(?:one|body)|any(?:one|body)|strikers?|forwards?|attackers?|wingers?|midfielders?|playmakers?|defenders?|[\w-]*backs?|(?:goal)?keepers?|plays?|playing) (?:just |exactly |most )?like|"
                   r"similar (?:players? |style )?to|(?:most )?similar (?:players?|profiles?)|(?:statistical )?(?:twins?|clones?|look-?alikes?|doppelg[aä]ngers?|copy|copies) (?:of|for|to)|"
-                  r"(?:cheaper|younger) (?:version|alternative|copy|option)s?|alternatives? (?:to|for)|(?:replacements? for|replace|replacing)|the (?:next|new))\b", re.I)
+                  r"(?:cheaper|younger) (?:version|alternative|copy|option)s?|alternatives? (?:to|for)|(?:replacements? for|replace|replacing)|(?:the )?next|the new)\b", re.I)
 # "underpriced" is about the bargain score, not the price; "best value" too, but "best market value" is the price
-UNDER = re.compile(r"\b(?:most |biggest |best )?(?:under[- ]?(?:priced|valued|rated)|bargains?|value for money|good value|(?<!market )(?<=best )value(?! over))\b", re.I)
+UNDER = re.compile(r"\b(?:most |biggest |best )?(?:under[- ]?(?:priced|valued|rated)|bargains?|hidden gems?|value for money|good value|(?<!market )(?<=best )value(?! over))\b", re.I)
 OVER = re.compile(r"\b(?:most |biggest )?over[- ]?(?:priced|valued|rated)\b", re.I)
 BARGAIN_MINUTES = 1500         # as on Find bargains
 # Famous enough to be typed, and not in a top-five league, so a near match would be the wrong person.
@@ -142,7 +149,7 @@ POSITION_WORDS = {
     "(defensive|holding|deep) (midfielders?|midfield|mids?)|(number|no) ?(6|six|sixe)s?|cdms?": ["CDM"],
     "(central|centre|center|box to box) (midfielders?|midfield|mids?)|(number|no) ?(8|eight)s?|cms": ["CM"],
     "(goal)?keepers?|goalies?|gks?|shot stoppers?": ["GK"],
-    "forwards?|attackers?|attack": ["ST", "WINGER"],
+    "forwards?(?! (?:runs?|pass(?:es|ing)?)\\b)|attackers?|attack": ["ST", "WINGER"],
     "midfielders?|midfields?|mids": ["CM", "CDM", "CAM"],
     "defenders?|defen[cs]es?|back ?(line|four|three)": ["CB", "FULLBACK"]}
 POSITION_NAMES = {"GK": "goalkeepers", "CB": "centre-backs", "FULLBACK": "full-backs", "CDM": "defensive midfielders", "CM": "central midfielders",
@@ -485,6 +492,7 @@ def parse(store: DataStore, text: str) -> dict:
         return {"players": [], "stats": [], "chart": "bar", "source": "rules", "suggestions": [], "top": None,
                 "notes": ["StatTrick only covers soccer. Try 'top 10 scorers in La Liga'."]}
     columns = set(store.players.columns)
+    text = re.sub(r"\b(under|below|over|above) (?:the )?(?:age(?: of)?|aged) (?=\d\d\b)", r"\1 ", text, flags=re.I)      # "under the age of 23" isn't "aged 23"
     full = text
     text, missing = _cut(text, MISSING_STATS)
     negated = lists.NEGATED.search(text)
@@ -514,6 +522,8 @@ def parse(store: DataStore, text: str) -> dict:
         return nothing(*page)
     if players and LIKE.search(full) and (len(players) == 1 or not (stats or re.search(r"\b(compare[ds]?|vs|versus|against)\b", full, re.I))):
         return nothing("A chart can't search for similar players, but StatTrick can. This opens the closest matches.", _look_alikes(players, want, full))
+    if not players and not suggestions and notes and LIKE.search(full) and "isn't in our data" in notes[-1]:      # "who is the next Messi" isn't a list of goals
+        return nothing("So there is nobody to compare with. Try 'players like Lamine Yamal'.")
     # club and league words are understood; what is left may be a name or a condition we don't know
     understood = [w for k in LEAGUE_WORDS if re.search(rf"\b{k}\b", search_key(text)) for w in k.split()] + [w for g in _ngrams(" ".join(got["rest"]), 3) if g in LEAGUE_WORDS for w in g.split()]
     unknown = [w for w in got["rest"] if w not in understood and not re.fullmatch(r"u\d\ds?", w)]
@@ -531,12 +541,14 @@ def parse(store: DataStore, text: str) -> dict:
             return nothing(f"Lists here can't leave anything out, so there is no chart for '{negated.group(0)}'. Ask for what you do want, e.g. 'top scorers in La Liga'.")
         if not named and re.search(r"\bworst\b|\bbest\b|\btop\b", full, re.I) and (re.search(r"\bworst\b", full, re.I) or (position and set(position) <= {"CB", "FULLBACK", "CDM"})):
             word = "worst" if re.search(r"\bworst\b", full, re.I) else "best"
-            by = ["tackles", "interceptions", "assists"] if position == ["FULLBACK"] else ["tackles", "interceptions", "clearances"] if position and set(position) <= {"CB", "FULLBACK", "CDM"} else ["goals", "assists", "tackles"]
+            by = ["saves", "clean sheets", "goals prevented"] if position == ["GK"] else ["tackles", "interceptions", "assists"] if position == ["FULLBACK"] else ["tackles", "interceptions", "clearances"] if position and set(position) <= {"CB", "FULLBACK", "CDM"} else ["goals", "assists", "tackles"]
             if word == "worst":
                 kinder = re.sub(r"\bworst\b", "best", full, flags=re.I)
                 return nothing("No single number says who is worst, and a low count often just means a different job. Try the top of the list instead.",
                                [{"to": f"/studio?ask={quote(f'{kinder} by {b}')}", "label": f"Most {b}"} for b in by])
             return nothing("Best at what? No single number says it for defenders, so pick one.", [{"to": f"/studio?ask={quote(f'{full} by {b}')}", "label": f"Most {b}"} for b in by])
+        if (absent := [w for w in want["left_out"] if NOT_HERE.search(w)]):
+            return nothing(f"We don't have numbers for {_and(absent)}: StatTrick covers the top five leagues and the Champions League, one season at a time. Try 'top scorers this season'.")
         if (gone := _not_held(top_)):
             return nothing(gone)
         notes += said
@@ -626,6 +638,10 @@ def _another_page(text: str, players: list[str], clubs: list[str], stats: list[s
     """(why there is no chart, the pages to open instead) for a question that isn't one for a chart."""
     if BALLON.search(text):
         return "The Ballon d'Or race has its own page, with every contender's score explained.", [{"to": "/ballon-dor", "label": "See the Ballon d'Or race"}]
+    if BEST_XI.search(text) and not players:
+        return "StatTrick can't pick a team. The Ballon d'Or race ranks this season's best players one by one.", [{"to": "/ballon-dor", "label": "See the Ballon d'Or race"}]
+    if FREE_AGENTS.search(text) and not players:
+        return "Everyone here plays for a club, so there is no list of free agents. We can list whose contract ends this season.", [{"to": f"/studio?ask={quote('players out of contract this season')}", "label": "Contracts ending this season"}]
     if SIGN.search(text) and not players:
         return "What a club needs has its own page: where the squad is short, and who could help.", \
             [{"to": f"/gaps?{urlencode({'club': c})}", "label": f"What {c} need"} for c in clubs[:4]] or [{"to": "/gaps", "label": "What a club needs"}]
@@ -641,7 +657,7 @@ def _another_page(text: str, players: list[str], clubs: list[str], stats: list[s
     if AT_AGE.search(text) and players:
         q = urlencode([*(("player", p) for p in players), ("stat", next((s for s in stats if s.endswith("_per90")), "gls_per90")), ("chart", "line")])
         return "We can't compare players at the same age. We can show them season by season.", [{"to": f"/studio?{q}", "label": f"{_and([p.split()[-1] for p in players])}, season by season"}]
-    if CONTRACT.search(text) and players:
+    if re.search(r"\bcontracts?\b", text, re.I) and players:
         return "How long a contract runs is at the top of the player's page.", [{"to": f"/player/{quote(p, safe='')}", "label": p} for p in players]
     return None
 
@@ -887,7 +903,7 @@ def top(store: DataStore, stat: str, basis: str = "per90", limit: int = 10, posi
         rows = rows.assign(value=rows["value"].floordiv(1))
         unsure = unsure.iloc[:0]
     out = {"chart": "top", "players": [], "stats": [stat], "basis": basis, "stat_label": stat_label, "source": source, "notes": notes, "seasons": seasons,
-           "title": "Nobody in our data fits that.", "rows": [], "left_out": len(unsure)}
+           "title": "No clear bargain fits that right now. Try a wider age, price or league." if stat == "edge_z" and not low else "Nobody in our data fits that.", "rows": [], "left_out": len(unsure)}
     show = lambda v: _euros(v) if stat == "actual_value_m" else f"{v:.0f}" if stat == "age_clean" or (stat in SEASON_STATS and stat not in lists.DECIMAL_TOTALS) else f"{v:.2f}" if basis == "per90" else f"{v:.1f}"      # noqa: E731
     if len(unsure):
         named = [f"{p} ({show(v)})" for p, v in zip(unsure["player"].head(3), unsure["value"])]

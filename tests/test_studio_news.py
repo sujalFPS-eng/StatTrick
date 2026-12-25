@@ -389,7 +389,7 @@ def test_conditions_are_followed(famous, text, want):
 
 
 @pytest.mark.parametrize("text,left", [
-    ("top scorers in the Europa League", "Europa League"), ("top scorers since 2020", "since 2020"), ("best strikers of all time", "all time"),
+    ("top scorers since 2020", "since 2020"),
     ("top scorers in La Liga and Serie A", "Serie A"), ("best left footed strikers", "left footed"), ("top wibble scorers", "'wibble'"), ("best passers last season", "2025-26"),
 ])
 def test_conditions_we_cannot_follow_are_said(famous, text, left):
@@ -398,7 +398,8 @@ def test_conditions_we_cannot_follow_are_said(famous, text, left):
 
 
 @pytest.mark.parametrize("text,said", [
-    ("most trophies", "trophies"), ("best African players", "African"), ("top scorers in 2005-06", "2005-06"), ("most xG in 2018-19", "2020-21"),
+    ("top scorers in the Europa League", "Europa League"), ("best strikers of all time", "all time"), ("top scorers in the world cup", "world cup"), ("who runs the most", "distance covered"),
+    ("who is the next Messi", "Messi isn't in our data"), ("most trophies", "trophies"), ("best African players", "African"), ("top scorers in 2005-06", "2005-06"), ("most xG in 2018-19", "2020-21"),
     ("top 10 teams", "not clubs"), ("premier league table", "league tables"), ("wibble strikers", "'wibble'"), ("compare two players", ""),
 ])
 def test_no_list_is_better_than_the_wrong_one(famous, text, said):
@@ -616,6 +617,9 @@ def test_roundup_leaves_out_teasers(monkeypatch):
     ("who will win the ballon d'or", "/ballon-dor", "own page"), ("Ballon d’Or favourites", "/ballon-dor", "own page"), ("who should Arsenal sign", "/gaps?club=Arsenal", "needs"),
     ("which team scores the most goals", "/team", "not clubs"), ("youngest squad in the Premier League", "/stories", "not clubs"), ("Arsenal squad value", "/team/Arsenal", "not clubs"),
     ("most expensive transfers", "/news", "transfer fees"), ("most goals in the last 5 games", "/stories", "whole seasons"), ("Saka at 18 vs Isak at 18", "/studio?player=", "same age"),
+    ("Best XI this season", "/ballon-dor", "can't pick a team"), ("free agents", "/studio?ask=players%20out%20of%20contract", "free agents"), ("Saka contract", "/player/Bukayo%20Saka", "contract"),
+    ("Saka age 20 stats", "/studio?player=Bukayo", "same age"), ("replace Saka at Arsenal", "/replace?player=Bukayo", "similar players"), ("next Saka", "/player/Bukayo%20Saka?tab=similar", "similar players"),
+    ("worst goalkeeper", "/studio?ask=best%20goalkeeper%20by%20saves", "worst"),
     ("best defenders in the Premier League", "/studio?ask=best%20defenders%20in%20the%20Premier%20League%20by%20tackles", "Best at what"), ("Arsenal worst players", "/studio?ask=Arsenal%20best%20players%20by%20goals", "worst")])
 def test_a_question_another_page_answers_leads_there(famous, text, to, says):
     r = studio.parse(famous, text)
@@ -626,7 +630,8 @@ def test_a_question_another_page_answers_leads_there(famous, text, to, says):
 @pytest.mark.parametrize("text, want", [
     ("best left backs by assists", {"side": "Left", "position": ["FULLBACK"]}), ("top right wingers", {"side": "Right", "position": ["WINGER"]}), ("best wingers by goals", {"side": None}),
     ("players out of contract in 2027", {"contract": 2027, "stat": "actual_value_m"}), ("best dribblers", {"stat": "dribbles", "basis": "season"}), ("most chances created", {"stat": "chances"}),
-    ("luckiest strikers", {"stat": "over_xg", "order": "desc"}), ("unluckiest strikers", {"stat": "over_xg", "order": "asc"})])
+    ("hidden gems under 21", {"stat": "edge_z", "under_age": 21.0}), ("strikers under the age of 23", {"under_age": 23.0, "over_age": None}), ("most forward runs", {"stat": "prgc_per90", "position": []}),
+    ("best strikers under 20 million euros", {"max_value": 20.0}), ("luckiest strikers", {"stat": "over_xg", "order": "desc"}), ("unluckiest strikers", {"stat": "over_xg", "order": "asc"})])
 def test_lists_by_side_contract_and_counted_stats(famous, text, want):
     r = studio.parse(famous, text)
     assert {k: r["top"][k] for k in want} == want and not any("can't follow" in n for n in r["notes"])
