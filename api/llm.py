@@ -14,13 +14,16 @@ import os
 import threading
 import time
 
-MODEL = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")          # free tier
+# Both on Google's free tier, asked in this order. The light one is quick and plenty for what we ask; the larger one
+# is often too busy to answer free requests (504 after a minute, Dec 2026), so it only steps in.
+MODELS = ("gemini-3.5-flash-lite", "gemini-3.8-flash")
 PER_DAY = int(os.getenv("GEMINI_PER_DAY", "300"))          # calls a day for all visitors together, so nobody can run up a bill
-TIMEOUT_MS = 20_000                 # nobody waits longer than this for an answer the rules can do without
+TIMEOUT_MS = 10_000                 # per model; Google takes no less than this
 PAUSE_S = 15 * 60                   # Google said its free limit is reached: don't ask again for this long
 log = logging.getLogger("uvicorn.error")
 _lock = threading.Lock()
-_used = {"day": 0, "calls": 0, "paused_until": 0.0}
+_used = {"day": 0, "calls": 0}
+_paused_until: dict[str, float] = {}           # by model: each has its own free limit
 
 
 def _count() -> None:
@@ -28,8 +31,6 @@ def _count() -> None:
         today = int(time.time() // 86400)
         if _used["day"] != today:
             _used.update(day=today, calls=0)
-        if time.time() < _used.get("paused_until", 0):
-            raise RuntimeError("Gemini's free limit is reached for now")
         if _used["calls"] >= PER_DAY:
             raise RuntimeError("Today's Gemini calls are used up")
         _used["calls"] += 1
@@ -40,23 +41,28 @@ def available() -> bool:
 
 
 def generate(prompt: str, as_json: bool = False, timeout_ms: int = TIMEOUT_MS) -> str:
-    _count()
     from google import genai             # imported lazily: only needed when a key is set
     from google.genai import errors
     key = os.environ["GEMINI_API_KEY"].strip()
     client = genai.Client(api_key=key, http_options={"timeout": timeout_ms})
-    # Google asks for no temperature from Gemini 3.6 on; "low" is its quickest level of thinking
+    # Google asks for no temperature from Gemini 3.6 on; "low" is the least thinking both models can do
     config = {"thinking_config": {"thinking_level": "low"}}
     if as_json:
         config["response_mime_type"] = "application/json"
-    try:
-        return client.models.generate_content(model=MODEL, contents=prompt, config=config).text or ""
-    except Exception as e:
-        # the reason goes to the log only, without the key, which Google repeats in some of its messages
-        log.warning("Gemini call failed: %s: %s", type(e).__name__, str(e).replace(key, "[key]")[:400])
-        if isinstance(e, errors.APIError) and e.code == 429:
-            _used["paused_until"] = time.time() + PAUSE_S
-        raise
+    failed: Exception = RuntimeError("Gemini's free limit is reached for now")
+    for model in MODELS:
+        if time.time() < _paused_until.get(model, 0):
+            continue
+        _count()
+        try:
+            return client.models.generate_content(model=model, contents=prompt, config=config).text or ""
+        except Exception as e:                                                      # noqa: BLE001
+            # the reason goes to the log only, without the key, which Google repeats in some of its messages
+            log.warning("Gemini call failed: %s: %s: %s", model, type(e).__name__, str(e).replace(key, "[key]")[:400])
+            if isinstance(e, errors.APIError) and e.code == 429:
+                _paused_until[model] = time.time() + PAUSE_S
+            failed = e
+    raise failed
 
 
 def generate_json(prompt: str, timeout_ms: int = TIMEOUT_MS) -> dict:

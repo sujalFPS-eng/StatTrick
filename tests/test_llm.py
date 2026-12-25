@@ -16,16 +16,17 @@ def test_reaching_the_free_limit_pauses_the_calls(monkeypatch):
 
     monkeypatch.setenv("GEMINI_API_KEY", "x")
     monkeypatch.setattr(genai, "Client", lambda **_: type("C", (), {"models": Models()})())
-    monkeypatch.setattr(llm, "_used", {"day": 0, "calls": 0, "paused_until": 0.0})
+    monkeypatch.setattr(llm, "_used", {"day": 0, "calls": 0})
+    monkeypatch.setattr(llm, "_paused_until", {})
     items = [{"title": "A joins B", "source": "BBC", "link": "https://x", "published": None}]
     assert news.build_roundup(items)["sentences"] == []       # no error for the visitor
     with pytest.raises(RuntimeError):
         llm.generate("hello")
-    assert len(calls) == 1
-    llm._used["paused_until"] = 0.0
+    assert len(calls) == len(llm.MODELS)
+    llm._paused_until.clear()
     with pytest.raises(errors.ClientError):
         llm.generate("hello")
-    assert len(calls) == 2
+    assert len(calls) == 2 * len(llm.MODELS)
 
 
 def test_a_failure_is_logged_without_the_key(monkeypatch, caplog):
@@ -38,8 +39,25 @@ def test_a_failure_is_logged_without_the_key(monkeypatch, caplog):
 
     monkeypatch.setenv("GEMINI_API_KEY", "secret-key")
     monkeypatch.setattr(genai, "Client", lambda **_: type("C", (), {"models": Models()})())
-    monkeypatch.setattr(llm, "_used", {"day": 0, "calls": 0, "paused_until": 0.0})
+    monkeypatch.setattr(llm, "_used", {"day": 0, "calls": 0})
+    monkeypatch.setattr(llm, "_paused_until", {})
     monkeypatch.setattr(llm.log, "propagate", True)
     with pytest.raises(errors.ClientError):
         llm.generate("hello")
     assert "PERMISSION_DENIED" in caplog.text and "secret-key" not in caplog.text
+
+
+def test_the_next_model_steps_in_when_one_is_too_busy(monkeypatch):
+    from google import genai
+    from google.genai import errors
+
+    class Models:
+        def generate_content(self, model, **_):
+            if model == llm.MODELS[0]:
+                raise errors.ServerError(504, {"error": {"code": 504, "status": "DEADLINE_EXCEEDED", "message": "late"}})
+            return type("R", (), {"text": '{"ok": true}'})()
+
+    monkeypatch.setenv("GEMINI_API_KEY", "x")
+    monkeypatch.setattr(genai, "Client", lambda **_: type("C", (), {"models": Models()})())
+    monkeypatch.setattr(llm, "_used", {"day": 0, "calls": 0})
+    assert llm.generate_json("hello") == {"ok": True} and llm._used["calls"] == 2
