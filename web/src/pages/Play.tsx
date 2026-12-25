@@ -6,6 +6,7 @@ import { GAMES, type GameKey } from "../lib/nav";
 import { yourTurn } from "../lib/match";
 import { useGames, useToday, type Games } from "../lib/useGames";
 import Friends from "../components/Friends";
+import Leaderboard from "../components/Leaderboard";
 import PageHeader from "../components/PageHeader";
 import PlayerBar from "../components/PlayerBar";
 import { useMatches, YourTurn } from "./Versus";
@@ -19,7 +20,7 @@ const PIC: Record<GameKey, React.ReactNode> = {
   sheet: <>{[0, 1, 2].map((y) => [0, 1, 2].map((x) => <rect key={`${x}${y}`} x={16 + x * 17} y={3 + y * 17} width="14" height="14" rx="3" fill={(x + y) % 2 ? "none" : "currentColor"} stroke="currentColor" strokeWidth="2" />))}</>,
 };
 
-/** All games on one page: what's left today, then how friends are doing. */
+/** All games on one page: what's left today, then the leaderboard and how friends are doing. */
 export default function Play() {
   const [sp, setSp] = useSearchParams(), date = sp.get("date"), g = useGames(), today = useToday(), [invite, setInvite] = useState(() => sp.get("friend"));
   if (date) return <Navigate to={`${GAMES.curler.to}?date=${encodeURIComponent(date)}`} replace />;           // links from before there were other games
@@ -49,6 +50,7 @@ function Hub({ g, today, invite, onInviteDone }: { g: Games; today: string; invi
           </article>
         ))}
       </div>
+      <Leaderboard key={`board ${g.account?.name ?? ""}`} account={g.account} today={today} synced={g.synced} onLogin={() => g.setLogin(true)} onExpired={expired} />
       <Friends key={g.account?.name ?? ""} account={g.account} today={today} synced={g.synced} invite={invite} onInviteDone={onInviteDone} onLogin={() => g.setLogin(true)} onAccount={g.setAccount}
                onExpired={expired}
                onDeleted={() => { g.setAccount(null); g.keep(() => EMPTY); g.keepPlays(() => NO_PLAYS); g.setNotice("Your account is deleted."); }} />

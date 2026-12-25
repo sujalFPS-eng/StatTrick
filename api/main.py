@@ -28,7 +28,7 @@ from fastapi.responses import JSONResponse  # noqa: E402
 from sqlalchemy.exc import SQLAlchemyError  # noqa: E402
 from starlette.concurrency import run_in_threadpool  # noqa: E402
 
-from api import accounts, daily, game, google, guard, matches, news, services, stories, studio  # noqa: E402
+from api import accounts, board, daily, game, google, guard, matches, news, services, stories, studio  # noqa: E402
 from api.store import DataStore, get_store, warm  # noqa: E402
 
 log = logging.getLogger("stattrick.api")
@@ -392,6 +392,7 @@ def game_logout(token: Token = None):
 @app.post("/game/close-account")
 async def game_close(body: Closing, token: Token = None):
     matches.forget((await run_in_threadpool(_account, accounts.close_account, token, body.password)))
+    board.forget()
     return {"ok": True}
 
 
@@ -418,6 +419,26 @@ def game_remove_friend(body: FriendName, token: Token = None):
 @app.post("/game/friends/code")
 def game_new_code(token: Token = None):
     return _account(accounts.new_code, token)
+
+
+class Country(BaseModel):
+    country: str = Field(max_length=3)
+
+
+@app.get("/game/board")
+def game_board(today: Annotated[date, Query(ge=date(2026, 1, 1), le=date(2100, 1, 1))], period: Literal["week", "all"] = "week",
+               country: Annotated[str | None, Query(max_length=3)] = None, token: Token = None):
+    return _account(board.table, token, today.isoformat(), period, country)
+
+
+@app.post("/game/board/join")
+def game_board_join(body: Country, token: Token = None):
+    return _account(board.join, token, body.country)
+
+
+@app.post("/game/board/leave")
+def game_board_leave(token: Token = None):
+    return _account(board.leave, token)
 
 
 # -- 1v1 matches --------------------------------------------------------------------------------------

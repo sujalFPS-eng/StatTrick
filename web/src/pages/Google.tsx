@@ -42,7 +42,7 @@ export default function Google() {
   if (!ticket) return err ? <PageHeader title="Not signed in" finding={err} actions={<Link className="btn orange" to="/play">Back to the games</Link>} /> : <Skeleton what="Signing you in" />;
   return (
     <>
-      <PageHeader title="Pick your player name" tone="white" finding="Your friends see this name. We don't keep your real name or your email." />
+      <PageHeader title="Pick your player name" tone="white" finding="Your friends see this name, and everyone does if you join the leaderboard. We don't keep your real name or your email." />
       <section className="card">
         <form className="acct-form" onSubmit={(e) => { e.preventDefault(); void create(); }}>
           <label className="field">Name<input type="text" name="username" autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={20} required autoFocus value={name} onChange={(e) => setName(e.target.value)} /><small>3 to 20 letters, numbers or underscores.</small></label>

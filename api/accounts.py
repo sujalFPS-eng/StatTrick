@@ -5,7 +5,7 @@ to keep and no way to reset a password. The browser holds a random token and the
 with a code: whoever is given yours can add you, and either side can undo it.
 
 Results are taken as the browser reports them. The answers are in a public repository, so a server-side check
-would stop nobody: this is a game between friends.
+would stop nobody: this is a game between friends. The public leaderboard (api/board.py) is stricter about what counts.
 """
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ import threading
 from datetime import date, datetime, timedelta, timezone
 
 from sqlalchemy import (BigInteger, Boolean, Column, DateTime, ForeignKey, Integer, MetaData, String, Table, Text, and_, delete, func,
-                        insert, literal, or_, select, update)
+                        insert, inspect, literal, or_, select, update)
 from sqlalchemy.exc import IntegrityError
 
 from api import daily, game, guard
@@ -50,6 +50,11 @@ plays = Table("game_plays", meta, _owner("user_id"), Column("game", String(12), 
 records = Table("game_records", meta, _owner("user_id"), Column("game", String(12), primary_key=True), Column("best", Integer, nullable=False))
 # who can log in with Google. person: a scrambled form of Google's number for them
 google = Table("game_google", meta, Column("person", String(64), primary_key=True), Column("user_id", _id, ForeignKey("game_users.id", ondelete="CASCADE"), nullable=False, unique=True))
+# the public leaderboard (api/board.py): who joined it, and the points that count there, for everyone, joined or not
+members = Table("game_board_members", meta, _owner("user_id"), Column("country", String(3), nullable=False, index=True),
+                Column("shown", Boolean, nullable=False), Column("banned", Boolean, nullable=False))
+points = Table("game_board_points", meta, _owner("user_id"), Column("day", String(10), primary_key=True, index=True), Column("game", String(12), primary_key=True),
+               Column("points", Integer, nullable=False))
 # one row per friendship, the lower id first
 friends = Table("game_friends", meta, _owner("a"), _owner("b"))
 
@@ -78,7 +83,12 @@ def _begin():
     from src.database import engine
     with _lock:
         if id(engine) not in _ready:
-            meta.create_all(engine)
+            with engine.begin() as c:
+                new = not inspect(c).has_table(points.name)
+                meta.create_all(c)
+                if new:                                        # daily results from before there was a leaderboard
+                    for t, day, which in ((scores, scores.c.puzzle, literal("curler")), (plays, plays.c.day, plays.c.game)):
+                        c.execute(insert(points).from_select(["user_id", "day", "game", "points"], select(t.c.user_id, day, which, t.c.points).where(t.c.daily.is_(True))))
             _ready.add(id(engine))
     return engine.begin()
 
@@ -202,7 +212,7 @@ def close_account(token: str | None, password: str) -> int:
     with _begin() as c:
         c.execute(delete(friends).where(or_(friends.c.a == me.id, friends.c.b == me.id)))        # by hand too: SQLite ignores ON DELETE
         c.execute(delete(matches).where(or_(matches.c.a_id == me.id, matches.c.b_id == me.id)))
-        for t in (scores, plays, records, google, sessions):
+        for t in (scores, plays, records, google, sessions, members, points):
             c.execute(delete(t).where(t.c.user_id == me.id))
         c.execute(delete(users).where(users.c.id == me.id))
     return me.id
@@ -213,6 +223,7 @@ def sync(token: str | None, results: dict[str, dict], others: dict[str, dict] | 
     """Adds the results the account doesn't have yet and returns all of them. The first result of a puzzle stays.
     results: Curler's, by puzzle. others: the other games', by "game:day". best: the longest Higher or Lower run; the longer one stays."""
     last, first = game.last_day(), game.LAUNCH.isoformat()
+    lately = (_now() - timedelta(hours=36)).date().isoformat()          # yesterday, where the day begins last
     with _begin() as c:
         me = _me(c, token)
         c.execute(select(users.c.id).where(users.c.id == me.id).with_for_update())            # two tabs at once: one after the other
@@ -226,6 +237,9 @@ def sync(token: str | None, results: dict[str, dict], others: dict[str, dict] | 
                 if k not in done and daily.valid(*k.split(":"), r["marks"])}
         if more:
             c.execute(insert(plays), [{"user_id": me.id, "game": k.split(":")[0], "day": k.split(":")[1], **r, "points": daily.points(k.split(":")[0], r["marks"])} for k, r in more.items()])
+        ranked = [(k, "curler", r, game.points(r["marks"])) for k, r in new.items()] + [(k.split(":")[1], k.split(":")[0], r, daily.points(k.split(":")[0], r["marks"])) for k, r in more.items()]
+        if ranked := [{"user_id": me.id, "day": d, "game": g, "points": n} for d, g, r, n in ranked if r["daily"] and d >= lately]:
+            c.execute(insert(points), ranked)
         duel = and_(records.c.user_id == me.id, records.c.game == "duel")
         had = c.execute(select(records.c.best).where(duel)).scalar()
         if had is None and best:
