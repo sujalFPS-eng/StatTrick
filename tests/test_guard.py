@@ -71,7 +71,7 @@ def test_gemini_calls_run_out(monkeypatch):
 def test_a_failed_roundup_is_not_tried_again_at_once(monkeypatch):
     calls = []
     monkeypatch.setattr(llm, "available", lambda: True)
-    monkeypatch.setattr(llm, "generate_json", lambda prompt: calls.append(1) or {})
+    monkeypatch.setattr(llm, "generate_json", lambda prompt, **_: calls.append(1) or {})
     cache = news.NewsCache(fetch=lambda url: "")
     items = [{"title": "A signs for B", "link": "https://x.example", "source": "S", "published": None}]
     assert cache.roundup(items) == cache.roundup(items) and len(calls) == 1

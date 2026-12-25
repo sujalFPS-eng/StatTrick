@@ -26,3 +26,20 @@ def test_reaching_the_free_limit_pauses_the_calls(monkeypatch):
     with pytest.raises(errors.ClientError):
         llm.generate("hello")
     assert len(calls) == 2
+
+
+def test_a_failure_is_logged_without_the_key(monkeypatch, caplog):
+    from google import genai
+    from google.genai import errors
+
+    class Models:
+        def generate_content(self, **_):
+            raise errors.ClientError(403, {"error": {"code": 403, "status": "PERMISSION_DENIED", "message": "Consumer 'api_key:secret-key' has been suspended."}})
+
+    monkeypatch.setenv("GEMINI_API_KEY", "secret-key")
+    monkeypatch.setattr(genai, "Client", lambda **_: type("C", (), {"models": Models()})())
+    monkeypatch.setattr(llm, "_used", {"day": 0, "calls": 0, "paused_until": 0.0})
+    monkeypatch.setattr(llm.log, "propagate", True)
+    with pytest.raises(errors.ClientError):
+        llm.generate("hello")
+    assert "PERMISSION_DENIED" in caplog.text and "secret-key" not in caplog.text

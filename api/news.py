@@ -50,6 +50,7 @@ def _player_query(name: str, club: str | None = None) -> str:
     return f'"{name}" ({context}) {NOT_SOCCER}'
 REFRESH_S = 30 * 60
 ROUNDUP_S = 6 * 3600
+ROUNDUP_TIMEOUT_MS = 60_000    # it is written once for everyone and the page shows the news meanwhile
 ROUNDUP_RETRY_S = 10 * 60      # after a failed one: every try counts towards the free limit
 MAX_FEED = 5_000_000           # bytes
 SEARCHES = 60                  # player searches on Google News a minute, for all visitors together, so it doesn't shut us out
@@ -309,8 +310,9 @@ def build_roundup(items: list[dict], max_items: int = 25) -> dict:
         "Do not add facts, fees or quotes that are not in the items.\n\n" + listing
     )
     try:
-        raw = llm.generate_json(prompt).get("sentences", [])
-    except Exception:
+        raw = llm.generate_json(prompt, timeout_ms=ROUNDUP_TIMEOUT_MS).get("sentences", [])
+    except Exception as e:                    # noqa: BLE001
+        llm.log.warning("No roundup: %s", type(e).__name__)
         return {"available": True, "sentences": [], "sources": [], "error": "The roundup couldn't be generated."}
     sentences = []
     for s in raw if isinstance(raw, list) else []:

@@ -286,7 +286,7 @@ def test_cache_survives_a_dead_feed_and_dedupes():
 def test_roundup_drops_uncited_sentences(monkeypatch):
     items = news.parse_feed(FEED)
     monkeypatch.setattr(news.llm, "available", lambda: True)
-    monkeypatch.setattr(news.llm, "generate_json", lambda p: {"sentences": [
+    monkeypatch.setattr(news.llm, "generate_json", lambda p, **_: {"sentences": [
         {"text": "Arsenal agreed a deal for Yamal, The Sun reports.", "cites": [1]},
         {"text": "Invented claim.", "cites": [9]},
         {"text": "No citation at all.", "cites": []}]})
