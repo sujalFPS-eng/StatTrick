@@ -6,6 +6,8 @@ could see doesn't become public by itself.
 The browser reports the results and the answers are in a public repository, so a made-up result can't be told from a
 real one. What keeps the board fair enough: a result is worth at most 100 points, each daily puzzle counts once, and
 only when it reaches us on its day or the day after (accounts.sync). So nobody can send in a year of perfect days.
+Nor start ahead: a day shows once it has begun for whoever looks, and an account can't show more days than it has
+existed, counting the first. What is held back isn't lost, it shows when its time comes.
 To take someone off for good, set `banned` for them in game_board_members.
 """
 from __future__ import annotations
@@ -15,7 +17,7 @@ import threading
 import time
 from datetime import date, datetime, timedelta, timezone
 
-from sqlalchemy import func, insert, select, update
+from sqlalchemy import extract, func, insert, or_, select, update
 
 from api import accounts, game
 from api.accounts import Refused, members, points, users
@@ -31,13 +33,15 @@ MV MW MX MY MZ NA NC NE NF NG NI NIR NL NO NP NR NU NZ OM PA PE PF PG PH PK PL P
 SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG US UY UZ VA VC VE VG VI VN VU WAL WF WS XK YE YT ZA ZM ZW
 """.split())
 
-# Names strangers shouldn't have to read. PARTS are refused anywhere in a name, WORDS only on their own, so that
-# Arsenal_fan, Dickson and Scunthorpe are fine. It catches the obvious; the rest is what `banned` is for.
-PARTS = ("nigger", "nigga", "faggot", "fuck", "hitler", "rapist", "whore", "wetback", "kkk", "pedophile", "paedo", "blowjob", "asshole", "bullshit")
-WORDS = {"shit", "shitty", "cunt", "bitch", "slut", "wanker", "twat", "dick", "cock", "pussy", "penis", "vagina", "porn", "rape", "nazi", "nazis", "fag", "fags", "retard", "spic", "kike",
-         "paki", "pakis", "chink", "gook", "coon", "tranny", "arse", "arsehole", "bastard", "cum", "jizz", "tits", "isis",
-         "stattrick", "admin", "moderator"}          # and nobody speaks for us
-_LOOKS = str.maketrans("013457", "oieast")
+# Names strangers shouldn't have to read. PARTS are refused anywhere in a name, WORDS only on their own (or with an ENDING),
+# so that Arsenal_fan, Dickson and Cockburn are fine. It catches the obvious; the rest is what `banned` is for.
+PARTS = ("nigger", "nigga", "faggot", "fuck", "fcuk", "cunt", "wanker", "bitch", "dickhead", "hitler", "rapist", "whore", "wetback", "kkk", "pedophile", "paedo", "blowjob", "asshole", "bullshit",
+         "stattrick")                                  # nobody speaks for us
+WORDS = {"shit", "shitty", "slut", "twat", "dick", "cock", "pussy", "penis", "vagina", "porn", "rape", "nazi", "fag", "retard", "spic", "kike",
+         "paki", "chink", "gook", "coon", "tranny", "arse", "arsehole", "bastard", "cum", "jizz", "tits", "isis", "admin", "moderator"}
+ENDINGS = ("", "s", "es", "head", "heads", "face")
+FINE = ("scunthorpe",)
+_LOOKS = [str.maketrans(a, b) for a, b in (("", ""), ("013457", "oieast"), ("013457v", "oleastu"), ("013457v", "oieastu"))]
 
 _kept: dict[tuple, tuple[float, dict]] = {}
 _lock = threading.Lock()
@@ -45,11 +49,17 @@ _lock = threading.Lock()
 
 def showable(name: str) -> bool:
     split = re.sub(r"([a-z])([A-Z])", r"\1_\2", name)                       # BigDick -> Big_Dick
-    for text in (name, name.translate(_LOOKS)):
-        if any(p in re.sub(r"[_\d]", "", text.lower()) for p in PARTS):
-            return False
-    words = {w for text in (split, name, split.translate(_LOOKS), name.translate(_LOOKS)) for w in re.split(r"[_\d]+", text.lower())}
-    return not words & WORDS
+    for looks in _LOOKS:
+        for text in (name, split):
+            text = re.sub(r"([a-z])\1{2,}", r"\1", text.lower().translate(looks))         # shiiit
+            for fine in FINE:
+                text = text.replace(fine, "_")
+            words = [w for w in re.split(r"[_\d]+", text) if w]
+            spelled = re.findall(r"(?<![a-z])[a-z](?:[_\d]+[a-z](?![a-z]))+", text)          # s_h_i_t
+            words += [re.sub(r"[_\d]", "", w) for w in (*spelled, text)]
+            if any(p in words[-1] for p in PARTS) or any(w.removesuffix(e) in WORDS for w in words for e in ENDINGS):
+                return False
+    return True
 
 
 def forget() -> None:
@@ -101,17 +111,20 @@ def table(token: str | None, today: str, period: str, country: str | None) -> di
         if kept and time.time() - at < KEEP:
             return kept
 
-    total = func.sum(points.c.points)
-    q = (select(points.c.user_id, users.c.name, members.c.country, total.label("points"),
+    nth = func.dense_rank().over(partition_by=points.c.user_id, order_by=points.c.day.desc())          # 1 = their latest day
+    begun = select(points, nth.label("nth")).where(points.c.day <= day).subquery()
+    age = int(now.timestamp()) - extract("epoch", users.c.created_at)
+    total = func.sum(begun.c.points)
+    q = (select(begun.c.user_id, users.c.name, members.c.country, total.label("points"),
                 func.rank().over(order_by=total.desc()).label("place"), func.count().over().label("players"))
-         .join(users, users.c.id == points.c.user_id).join(members, members.c.user_id == points.c.user_id)
-         .where(members.c.shown.is_(True), members.c.banned.is_(False)).group_by(points.c.user_id, users.c.name, members.c.country).having(total > 0))
+         .join(users, users.c.id == begun.c.user_id).join(members, members.c.user_id == begun.c.user_id)
+         .where(or_(begun.c.nth == 1, (begun.c.nth - 1) * 86400 <= age), members.c.shown.is_(True), members.c.banned.is_(False)).group_by(begun.c.user_id, users.c.name, members.c.country).having(total > 0))
     if country:
         q = q.where(members.c.country == country)
     if period == "week":
         d = date.fromisoformat(day)
         monday = d - timedelta(days=d.weekday())
-        q = q.where(points.c.day.between(monday.isoformat(), (monday + timedelta(days=6)).isoformat()))
+        q = q.where(begun.c.day.between(monday.isoformat(), (monday + timedelta(days=6)).isoformat()))
     ranked = q.subquery()
     row = lambda r, mine: {"place": r.place, "name": r.name, "country": r.country, "points": int(r.points), "me": r.user_id == mine}      # noqa: E731
     with accounts._begin() as c:

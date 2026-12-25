@@ -73,7 +73,7 @@ export default function Leaderboard({ account, today, synced, onLogin, onExpired
       {board?.me && !board.me.place && rows.length > 0 && (!country || country === me?.country) && <p>You have no points {period === "week" ? "this week" : "here"} yet. Play one of today's games to get on.</p>}
       {waiting && <p className="muted">Pick a country to see its best players.</p>}
       {!board && !waiting && !err && <p className="muted" role="status">Loading the leaderboard</p>}
-      <p className="muted small">Counts the four daily games, played solo on their own day: up to 100 points each. 1v1 matches and older puzzles don't count. A new week starts on Monday.</p>
+      <p className="muted small">Counts the four daily games, played solo on their own day: up to 100 points each. 1v1 matches, older puzzles and days before you signed up don't count. A new week starts on Monday.</p>
       <div role="status">{said}</div>
       {err && <div className="notice" role="alert">{err} <button type="button" className="link-btn" onClick={() => void read()}>Try again</button></div>}
       {me && (moving ? <div className="board-join">{pick}</div> : <p className="board-own"><span>You play for <b>{countryName(me.country)}</b>.</span> <button type="button" className="link-btn" onClick={() => { setHome(me.country); setMoving(true); }}>Change country</button> <button type="button" className="link-btn" disabled={busy} onClick={leave}>Leave the leaderboard</button></p>)}

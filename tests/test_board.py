@@ -79,8 +79,49 @@ def test_only_daily_results_that_arrive_in_time_count(c):
     assert places(look(c, sam, period="all")) == [(1, "Sam", 200)]
 
 
+def age(**ago):
+    """Every account is this old."""
+    with database.engine.begin() as conn:
+        conn.execute(update(accounts.users).values(created_at=accounts._now() - timedelta(**ago)))
+    board.forget()
+
+
+def perfect(*days):
+    keys = [(TODAY + timedelta(days=i)).isoformat() for i in days]
+    return {k: {"marks": "g", "daily": True} for k in keys}, {f"{g}:{k}": {"marks": m, "daily": True} for k in keys for g, m in (("duel", "g" * 10), ("four", "gggg"), ("sheet", "g" * 9))}
+
+
+def test_a_new_account_starts_with_one_day(c):
+    sam, _ = join(c, "Sam")
+    send(c, sam, *perfect(-1, 0, 1))
+    c.post("/game/board/join", headers=sam, json={"country": "NO"})
+    points = lambda: [look(c, sam, (TODAY + timedelta(days=i)).isoformat(), period="all")["me"]["points"] for i in (0, 1)]        # noqa: E731
+    assert max(points()) == 400
+    age(hours=25)
+    assert max(points()) == 800
+
+
+def test_playing_offline_and_syncing_the_next_day_still_counts(c):
+    sam, _ = join(c, "Sam")
+    c.post("/game/board/join", headers=sam, json={"country": "NO"})
+    age(days=3)
+    send(c, sam, *perfect(-1, 0))
+    assert look(c, sam, period="all")["me"]["points"] == 800
+
+
+def test_a_day_held_back_shows_later(c):
+    """Signed up just before midnight and played on both sides of it."""
+    sam, _ = join(c, "Sam")
+    c.post("/game/board/join", headers=sam, json={"country": "NO"})
+    send(c, sam, *perfect(-1)), send(c, sam, *perfect(0))
+    assert look(c, sam, period="all")["me"]["points"] == 400
+    age(hours=24, minutes=1)
+    assert look(c, sam, period="all")["me"]["points"] == 800
+
+
 def test_a_week_ends(c):
     sam = enter(c, "Sam", "NO")
+    age(days=9)
     with database.engine.begin() as conn:
         uid = conn.execute(select(accounts.users.c.id)).scalar()
         conn.execute(insert(accounts.points).values(user_id=uid, day=(TODAY - timedelta(days=TODAY.weekday() + 1)).isoformat(), game="four", points=60))      # last Sunday
@@ -97,9 +138,9 @@ def test_results_from_before_the_leaderboard_are_taken_over(c, monkeypatch):
 
 
 def test_names_for_everyone_to_read():
-    for ok in ("Arsenal_fan", "Dickson", "Scunthorpe9", "Cassandra", "Hancock", "Peacock7", "Sussex", "Essex_1", "Tottenham", "Kane10", "Cockburn", "Shitake", "Pakistan_1", "Grape", "CumbriaLad", "Titsworth"):
+    for ok in ("Arsenal_fan", "Dickson", "Scunthorpe9", "Cassandra", "Hancock", "Peacock7", "Sussex", "Essex_1", "Tottenham", "Kane10", "Cockburn", "Shitake", "Pakistan_1", "Grape", "CumbriaLad", "Titsworth", "Scunthorpe_Utd", "Cockburn", "Cassano", "Pakistan", "Dicker", "Hitchcock", "J_Cole", "R_v_N", "K_D_B_17", "Vardy_9", "Niger_fan", "Swansea", "Rashford10", "Nazionale", "Raphinha", "Shittu"):
         assert board.showable(ok), ok
-    for bad in ("FuckYou", "f_u_c_k", "big_dick9", "BigDick", "sh1t", "N1gger", "Nazi", "StatTrick", "stattrick_1", "Admin", "SHIT"):
+    for bad in ("FuckYou", "f_u_c_k", "big_dick9", "BigDick", "sh1t", "N1gger", "Nazi", "StatTrick", "stattrick_1", "Admin", "SHIT", "cunts", "wankers", "bitches", "dickhead", "c_u_n_t", "S_h_i_t", "FvckYou", "fcuk", "stattrickhq", "StatTrickOfficial", "Stat_Trick", "the_s_h_i_t_9", "shiiiit", "bigwanker", "Dicks", "Nazis", "shithead", "my_cunt"):
         assert not board.showable(bad), bad
 
 
