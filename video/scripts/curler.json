@@ -46,8 +46,8 @@
   },
   {
    "id": "ask",
-   "text": "What minute did you get him? Put it in the comments. This is Curler, a new player every day. Coming soon on StatTrick.",
-   "say": "What minute did you get him? Put it in the comments. This is Curler. A new player every day. Coming soon, on Stat Trick."
+   "text": "What minute did you get him? Put it in the comments. This is Curler, a new player every day. Play it now at stattrick.vercel.app.",
+   "say": "What minute did you get him? Put it in the comments. This is Curler. A new player every day. Play it now, at stat trick dot ver-sell dot app."
   }
  ]
 }
