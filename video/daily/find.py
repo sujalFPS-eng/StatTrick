@@ -32,6 +32,7 @@ log = logging.getLogger("video")
 API = "https://stattrick-api.onrender.com"
 LINK = "stattrick.vercel.app"
 PER_DAY = 4
+BIG = {"Barcelona", "Real Madrid", "Arsenal", "Liverpool", "Manchester City", "Manchester United", "Chelsea", "Bayern München", "Bayern Munich", "Paris Saint-Germain"}      # clubs most viewers follow
 SPARE = 1                              # one more is filmed, for the day a video fails its checks
 REST_DAYS = 6                          # a player's name leads one video, then rests this long
 FRESH_HOURS = 36                       # season numbers older than this are not used
@@ -226,7 +227,7 @@ def settle(src: Sources, rng) -> list[dict]:
                 {"a": {"name": na, "club": pa_["club"], "shirt": src.shirt(a_)}, "b": {"name": nb, "club": pb_["club"], "shirt": src.shirt(b_)}, "rounds": order},
                 numbers(5, 3, 2, *[x for q in order for x in q[1:]]),
                 f"{pa_['name']} or {pb_['name']}? Five rounds, this season's league numbers, and it went to the last one.\n\nWho are you taking?",
-                [na, nb, short(pa_["club"])], 42 + (va + vb) / 8 + (10 if {pa["club"], pb["club"]} & {"Barcelona", "Real Madrid", "Arsenal", "Liverpool", "Manchester City"} else 0)))
+                [na, nb, short(pa_["club"])], 42 + (va + vb) / 8 + (10 if {pa["club"], pb["club"]} & BIG else 0)))
     return out
 
 
@@ -295,7 +296,7 @@ def twin(src: Sources, rng) -> list[dict]:
                 beat("hook", rng.choice([f"{na} costs {money(v)} euros. This guy plays just like him, for {money(w)}.",
                                          f"What if you could get {na} for {money(w)} euros?"])),
                 beat("rule", "I compared him with every player in his position. Not on goals. On how he actually plays."),
-                beat("reveal", f"And the closest cheap match is {b}, at {short(c['squad'])}."),
+                beat("reveal", f"And the closest one on a budget? {b}, at {short(c['squad'])}."),
                 beat("score", f"Style match, {sim} out of 100."),
                 beat("price", f"You could buy {times} of him for one {na}." if times > 3 else f"He's less than a quarter of the price."),
                 beat("but", "Now, same style doesn't mean he's as good. But if you can't afford the real thing?"),
@@ -304,7 +305,7 @@ def twin(src: Sources, rng) -> list[dict]:
                 {"a": {"name": na, "club": st["squad"], "shirt": src.shirt_of(a), "price": tag(v)}, "b": {"name": nb, "full": b, "club": c["squad"], "shirt": src.shirt_of(b), "price": tag(w)}, "match": sim, "times": times if times > 3 else 0},
                 numbers(v, w, sim, 100, times),
                 f"{a}: {tag(v)}. {b}: {tag(w)}. The style match is {sim} out of 100.\n\nSame style, not same quality. Prices are estimates. Would you take him?",
-                [na, nb, short(st["squad"])], 44 + (sim - 80) + min(v, 200) / 5))
+                [na, nb, short(st["squad"])], 38 + (sim - 80) + min(v, 200) / 5 + (12 if st["squad"] in BIG else 0)))
             break
     return out
 
