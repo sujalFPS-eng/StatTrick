@@ -12,7 +12,7 @@ import NotFound from "./pages/NotFound";
 const Player = lazy(() => import("./pages/Player")), FindPlayer = lazy(() => import("./pages/Player").then((m) => ({ default: m.FindPlayer })));
 const Replace = lazy(() => import("./pages/Replace")), Screener = lazy(() => import("./pages/Screener")), Compare = lazy(() => import("./pages/Compare")), Gaps = lazy(() => import("./pages/Gaps")), Team = lazy(() => import("./pages/Team")), Shortlist = lazy(() => import("./pages/Shortlist")), Methodology = lazy(() => import("./pages/Methodology")), BallonDor = lazy(() => import("./pages/BallonDor")), Studio = lazy(() => import("./pages/Studio")), News = lazy(() => import("./pages/News")), Stories = lazy(() => import("./pages/Stories"));
 const Versus = lazy(() => import("./pages/Versus")), Match = lazy(() => import("./pages/Match"));
-const Play = lazy(() => import("./pages/Play")), Curler = lazy(() => import("./pages/Curler")), HigherLower = lazy(() => import("./pages/HigherLower")), Google = lazy(() => import("./pages/Google")), Privacy = lazy(() => import("./pages/Privacy")), Numbers = lazy(() => import("./pages/Numbers")), BackFour = lazy(() => import("./pages/BackFour")), CleanSheet = lazy(() => import("./pages/CleanSheet"));
+const Play = lazy(() => import("./pages/Play")), Curler = lazy(() => import("./pages/Curler")), HigherLower = lazy(() => import("./pages/HigherLower")), Google = lazy(() => import("./pages/Google")), About = lazy(() => import("./pages/About")), Privacy = lazy(() => import("./pages/Privacy")), Numbers = lazy(() => import("./pages/Numbers")), BackFour = lazy(() => import("./pages/BackFour")), CleanSheet = lazy(() => import("./pages/CleanSheet"));
 const open = (page: ReactNode, what = "Loading the page") => <Suspense fallback={<Skeleton what={what} />}>{page}</Suspense>;
 const game = (page: ReactNode) => open(page, "Loading the game");
 // A tab left open across an update asks for page files that are gone: load the new version, once.
@@ -43,6 +43,7 @@ createRoot(document.getElementById("root")!).render(
           <Route path="play/1v1" element={game(<Versus />)} />
           <Route path="play/1v1/:id" element={game(<Match />)} />
           <Route path="play/google" element={open(<Google />, "Signing you in")} />
+          <Route path="about" element={open(<About />)} />
           <Route path="privacy" element={open(<Privacy />)} />
           <Route path="numbers" element={open(<Numbers />)} />
           <Route path="replace" element={open(<Replace />)} />
