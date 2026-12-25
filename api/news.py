@@ -50,7 +50,7 @@ def _player_query(name: str, club: str | None = None) -> str:
     return f'"{name}" ({context}) {NOT_SOCCER}'
 REFRESH_S = 30 * 60
 ROUNDUP_S = 6 * 3600
-ROUNDUP_RETRY_S = 10 * 60      # after a failed one: every try is a paid call
+ROUNDUP_RETRY_S = 10 * 60      # after a failed one: every try counts towards the free limit
 MAX_FEED = 5_000_000           # bytes
 SEARCHES = 60                  # player searches on Google News a minute, for all visitors together, so it doesn't shut us out
 MAX_FEEDS = 500                # kept in memory; the oldest go first
