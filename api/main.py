@@ -28,7 +28,7 @@ from fastapi.responses import JSONResponse  # noqa: E402
 from sqlalchemy.exc import SQLAlchemyError  # noqa: E402
 from starlette.concurrency import run_in_threadpool  # noqa: E402
 
-from api import accounts, board, daily, game, google, guard, matches, news, services, stories, studio  # noqa: E402
+from api import accounts, board, counts, daily, game, google, guard, matches, news, services, stories, studio  # noqa: E402
 from api.store import DataStore, get_store, warm  # noqa: E402
 
 log = logging.getLogger("stattrick.api")
@@ -63,8 +63,10 @@ async def lifespan(_app):
     stop = threading.Event()
     if url := os.getenv("RENDER_EXTERNAL_URL"):       # set by Render
         threading.Thread(target=_stay_awake, args=(url.rstrip("/"), stop), daemon=True).start()
+    threading.Thread(target=counts.keep_saving, args=(stop,), daemon=True).start()
     yield
     stop.set()
+    await run_in_threadpool(counts.save)
 
 
 app = FastAPI(title="StatTrick API", version="0.1.0", lifespan=lifespan,
@@ -84,7 +86,7 @@ async def invalid(_request, e: RequestValidationError):
 
 # Vercel keeps a copy of each answer (web/vercel.json sends /data/* here). For ten minutes it is served as it is; for a
 # day after that it is still served at once while Vercel fetches a new one, so a slow or restarting API isn't noticed.
-NEVER_SHARED = ("/game", "/health", "/docs", "/redoc", "/openapi.json")
+NEVER_SHARED = ("/game", "/count", "/health", "/docs", "/redoc", "/openapi.json")
 
 
 @app.middleware("http")
@@ -224,6 +226,8 @@ def studio_data(store: Store, player: Annotated[list[str] | None, Query(max_leng
     if chart == "top":
         return studio.top(store, (stat or [""])[0], basis, limit, position or [], league, club, under_age, season, competition, country,
                           born_from, born_to, over_age, max_value, min_value, order)
+    if chart == "scatter" and not player:
+        return studio.field(store, stat or [], position, league, club)
     return studio.data(store, player or [], stat or [], chart)
 
 
@@ -526,6 +530,31 @@ def game_matches(token: Token = None):
     return _account(matches.mine, token)
 
 
+# -- Counting what is used: totals per day, nothing about anyone ------------------------------------
+class Used(BaseModel):
+    what: str = Field(max_length=30)
+
+
+_counted: dict[str, list[float]] = {}
+
+
+@app.post("/count")
+async def count(body: Used, request: Request):
+    if body.what in counts.NAMES and not guard.too_many(_counted, _visitor(request), 60, 60):
+        counts.add(body.what)
+    return {"ok": True}
+
+
+@app.get("/counts")
+def count_totals(key: Annotated[str, Header(alias="X-Numbers-Key", max_length=100)] = ""):
+    if not counts.may_see(key):
+        raise HTTPException(status_code=404, detail="Not found")
+    try:
+        return counts.totals()
+    except SQLAlchemyError as e:
+        raise HTTPException(status_code=503, detail="We can't reach the numbers right now. Try again in a minute.") from e
+
+
 # -- News -------------------------------------------------------------------------------------------
 news_cache = news.NewsCache()
 
@@ -540,7 +569,7 @@ def news_feed(store: Store, transfers_only: bool = True, limit: Annotated[int, Q
 
 @app.get("/news/roundup")
 def news_roundup(store: Store):
-    items = [i for i in news_cache.general() if news.is_transfer(i)]
+    items = [i for i in news.tag_players(news_cache.general(), store.names) if news.is_transfer(i)]
     return news_cache.roundup(items)
 
 

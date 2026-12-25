@@ -1,6 +1,7 @@
 /* A 1v1 match on screen: asks the server for news and keeps the clock both players share. */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { call, CallError } from "./account";
+import { count } from "./count";
 import { keepSeat, keyOf, type Card, type View } from "./match";
 import type { GameKey } from "./nav";
 
@@ -21,6 +22,7 @@ export function useMatch(id: string) {
     // the answer was already on its way when we got it, so the largest difference seen is the closest to the truth
     offset.current = Math.max(offset.current, v.now - Date.now() / 1000);
     if (latest.current && latest.current.id === v.id && v.now < latest.current.now) return;                        // answers can overtake each other
+    if (v.phase === "over" && latest.current && latest.current.phase !== "over") count("game:1v1");                 // not on opening an old one
     latest.current = v; setView(v);
   }, []);
   /** The server's clock, in seconds. */

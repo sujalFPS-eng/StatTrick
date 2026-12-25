@@ -43,6 +43,8 @@ export interface PlayerDetail {
   /** The model's log contributions: expm1 of their sum is predicted_value_m. */
   why: Why | null; range_share?: Num;
   current_season: string | null;
+  /** League games of the season under way; null without one. saves and clean_sheets for goalkeepers only. */
+  this_season?: { season: string; clubs: number; games: number; goals: Num; assists: Num; saves?: Num; clean_sheets?: Num } | null;
   /** Minutes behind the detailed stats (carries, tackles, aerials…); under 450 they are left blank. */
   detail_minutes?: Num; detail_min_required?: number;
   /** Under 1,500 league minutes: everything about the player is an early read. */
@@ -166,7 +168,12 @@ export interface StudioSpec { players: string[]; stats: string[]; chart: ChartTy
   /** Names the parser wasn't sure about, with the players it could be. */
   suggestions?: { typed: string; options: string[]; picked: string | null }[];
   top?: TopSpec | null;
+  /** Two stats against each other for everyone there, with no player picked out. */
+  field?: FieldSpec | null;
+  /** Pages that answer the question better than a chart. */
+  go?: { to: string; label: string }[];
 }
+export interface FieldSpec { league: string | null; club: string | null; position: string[] }
 export interface TopSpec { stat: string; basis: "season" | "per90"; limit: number; position: string[]; league: string | null; club: string | null; under_age: number | null;
   /** "2023-2024"; without one, the season under way. */
   season?: string | null;
@@ -186,6 +193,8 @@ export interface StudioData {
   /** scatter: x and y. swarm: x only. */
   points?: { player: string; squad: string; pos_clean: string; x: number; y?: number }[];
   positions?: string[];
+  /** A scatter of everyone, no player picked: who they are ("strikers in La Liga") and the fewest minutes to be on it. */
+  scope?: string; min_minutes?: number;
   /** line: points carry `season`. value: points carry `date`. */
   series?: { player: string; points: { season?: string; date?: string; value: number | null }[] }[];
 }

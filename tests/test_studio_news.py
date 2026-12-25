@@ -399,7 +399,7 @@ def test_conditions_we_cannot_follow_are_said(famous, text, left):
 
 @pytest.mark.parametrize("text,said", [
     ("most trophies", "trophies"), ("best African players", "African"), ("top scorers in 2005-06", "2005-06"), ("most xG in 2018-19", "2020-21"),
-    ("top 10 teams", "not clubs"), ("premier league table", "not clubs"), ("wibble strikers", "'wibble'"), ("compare two players", ""),
+    ("top 10 teams", "not clubs"), ("premier league table", "league tables"), ("wibble strikers", "'wibble'"), ("compare two players", ""),
 ])
 def test_no_list_is_better_than_the_wrong_one(famous, text, said):
     r = studio.parse(famous, text)
@@ -549,3 +549,64 @@ def test_club_words_inside_a_name_stay_the_player(every_club):
 def test_a_club_list_names_the_champions_league(famous):
     r = studio.top(famous, "goals", "season", season="2024-2025", competition="ucl", club="Barcelona")
     assert "Barcelona for goals in the Champions League in 2024-25" in r["title"]
+
+
+@pytest.fixture(scope="module")
+def priced(store):
+    df = store.players.assign(match_method="fotmob_id", tm_club_mismatch=0, pos_clean=["ST"] * 3 + ["CM"] * 4, league=["Premier League"] * 4 + ["La Liga"] * 3,
+                              predicted_value_m=[90.0, 20.0, 53.0, 80.0, 54.0, 55.0, 56.0], edge_z=[1.8, -2.0, 0.1, 1.2, 0.0, 0.0, 0.0], outside_band=[1, -1, 0, 1, 0, 0, 0])
+    return DataStore(players_raw=df.drop(columns=["moved", "priced_at", "left_club"], errors="ignore"), timeline=store.timeline, value_history=store.value_history)
+
+
+@pytest.mark.parametrize("text, to", [("players like Foden", "/player/Phil%20Foden?tab=similar"), ("who plays like Foden", "/player/Phil%20Foden?tab=similar"),
+                                      ("midfielders like Foden under 40 million", "/replace?player=Phil+Foden&budget=40"), ("cheaper alternative to Foden", "/replace?player=Phil+Foden")])
+def test_looking_for_similar_players_leads_to_them(store, text, to):
+    r = studio.parse(store, text)
+    assert r["players"] == [] and [g["to"] for g in r["go"]] == [to] and "similar" in r["notes"][-1]
+
+
+def test_comparing_players_like_these_is_still_a_chart(store):
+    r = studio.parse(store, "compare players like Saka and Yamal on goals")
+    assert r["players"] == ["Bukayo Saka", "Lamine Yamal"] and not r["go"]
+
+
+def test_underpriced_is_the_bargain_score(priced):
+    r = studio.parse(priced, "most underpriced strikers")
+    assert (r["top"]["stat"], r["top"]["order"], r["top"]["position"], r["notes"]) == ("edge_z", "desc", ["ST"], [])
+    d = studio.top(priced, **r["top"])
+    assert [x["player"] for x in d["rows"]] == ["Bukayo Saka"] and d["title"] == "Bukayo Saka is the best bargain among strikers in the top five leagues: the market says €50M, we say €90M"
+    r = studio.parse(priced, "overpriced players in the Premier League")
+    d = studio.top(priced, **r["top"])
+    assert r["top"]["order"] == "asc" and [x["player"] for x in d["rows"]] == ["Lamine Yamal"] and "most overpriced" in d["title"]
+    assert studio.parse(priced, "most valuable strikers")["top"]["stat"] == "actual_value_m"
+    r = studio.parse(priced, "is Foden overpriced?")
+    assert r["chart"] == "value" and r["go"][0]["to"] == "/player/Phil%20Foden?tab=price"
+
+
+@pytest.mark.parametrize("text, says", [("fastest players", "We don't have speed"), ("fastest strikers", "We don't have speed"), ("highest paid players", "We don't have wages"),
+                                        ("Premier League table", "league tables"), ("who will win the Premier League", "league tables")])
+def test_what_we_dont_have_is_said(store, text, says):
+    r = studio.parse(store, text)
+    assert r["players"] == [] and r["top"] is None and len(r["notes"]) == 1 and says in r["notes"][0]
+
+
+def test_two_stats_against_each_other_for_a_league(priced):
+    r = studio.parse(priced, "xG vs goals Premier League")
+    assert (r["chart"], r["stats"], r["notes"]) == ("scatter", ["xg_per90", "gls_per90"], [])
+    assert r["field"] == {"league": "Premier League", "club": None, "position": []}
+    d = studio.field(priced, r["stats"], **r["field"])
+    assert len(d["points"]) == 4 and d["scope"] == "players in the Premier League"
+    r = studio.parse(priced, "strikers goals vs xg vs assists in 2023-24")
+    assert r["field"]["position"] == ["ST"] and "assists was left out" in r["notes"][0] and "2023-24" in r["notes"][1]
+
+
+def test_roundup_leaves_out_teasers(monkeypatch):
+    seen = []
+    monkeypatch.setattr(news.llm, "available", lambda: True)
+    monkeypatch.setattr(news.llm, "generate_json", lambda p, **_: seen.append(p) or {})
+    said = [{"title": f"Club sign Player {i}", "source": "S", "players": [f"Player {i}"]} for i in range(4)]
+    teaser = {"title": "Tottenham decide on move with £83.8m answer", "source": "S", "players": []}
+    news.build_roundup([teaser, *said])
+    assert "Tottenham decide" not in seen[0] and "Player 3" in seen[0]
+    news.build_roundup([teaser, *said[:2]])                # a quiet day: better something than nothing
+    assert "Tottenham decide" in seen[1]

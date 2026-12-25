@@ -297,8 +297,20 @@ class NewsCache:
             return out
 
 
+ENOUGH_NAMED = 4
+
+
+def tell_who(items: list[dict]) -> list[dict]:
+    """Without the teasers that keep the player's name for the click ("Tottenham decide on move with £83.8m answer").
+    tag_players only knows our own players, so on a quiet day with few of those everything stays."""
+    named = [it for it in items if it.get("players")]
+    return named if len(named) >= ENOUGH_NAMED else items
+
+
 def build_roundup(items: list[dict], max_items: int = 25) -> dict:
     """A short cited summary. Every sentence must cite at least one real item, or it is dropped."""
+    if any("players" in it for it in items):
+        items = tell_who(items)
     items = items[:max_items]
     if not items or not llm.available():
         return {"available": llm.available(), "sentences": [], "sources": []}
@@ -307,7 +319,8 @@ def build_roundup(items: list[dict], max_items: int = 25) -> dict:
         "You write a short transfer-news roundup for a football analytics site. Use ONLY the numbered "
         "items below. Write 4 to 6 sentences as JSON {\"sentences\": [{\"text\": ..., \"cites\": [numbers]}]}. "
         "Each sentence must cite the item numbers it relies on. Report rumours as rumours and name the outlet. "
-        "Do not add facts, fees or quotes that are not in the items.\n\n" + listing
+        "Do not add facts, fees or quotes that are not in the items. Every sentence must name the player it is about: "
+        "skip an item that only hints at one (\"a key target\", \"with an £80m answer\").\n\n" + listing
     )
     try:
         raw = llm.generate_json(prompt, timeout_ms=ROUNDUP_TIMEOUT_MS).get("sentences", [])

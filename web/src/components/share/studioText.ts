@@ -23,6 +23,9 @@ export function headline(d: StudioData): string {
     if (d.chart === "swarm") {
       const best = d.players.filter((p) => at(p, "x")).sort((x, y) => at(x, "x")! - at(y, "x")!)[0];
       if (best) return `${best} ranks ${ordinal(at(best, "x")!)} of ${pts.length} ${poolOf(d)} for ${noun(s)}${s.endsWith("_per90") ? " per full match" : ""}.`;
+    } else if (d.scope && pts.length && d.stats[1]) {
+      const most = (k: "x" | "y") => pts.reduce((m, q) => (q[k]! > m[k]! ? q : m)).player, x = most("x"), y = most("y"), per = d.stats.every((q) => q.endsWith("_per90")) ? " per full match" : "";
+      return x === y ? `${x} has the most ${noun(s)} and the most ${noun(d.stats[1])}${per} of all ${d.scope}.` : `Most ${noun(s)} among ${d.scope}: ${x}. Most ${noun(d.stats[1])}: ${y}.`;
     } else if (at(a, "x") && d.stats[1]) return `${a} ranks ${ordinal(at(a, "x")!)} for ${noun(s)} and ${ordinal(at(a, "y")!)} for ${noun(d.stats[1])} among ${pts.length} ${poolOf(d)}.`;
   }
   if (d.chart === "value" || d.chart === "line") {
@@ -69,7 +72,8 @@ export function explain(d: StudioData): string {
     case "pizza": case "butterfly": case "radar": return `Scores out of 100 against other ${posPlural(d.basis_position)}: 90 means better than 90 of them. Recent seasons count more.`;
     case "percentile": return "Scores out of 100 against players in the same position: 90 means better than 90 of them. Recent seasons count more.";
     case "swarm": return `Every dot is one of the ${poolOf(d)} who have played this season and at least 450 minutes (five full matches) in our data. Recent seasons count more.`;
-    case "scatter": return `Every dot is one of the ${poolOf(d)} who have played this season and at least 450 minutes (five full matches) in our data. Recent seasons count more.`;
+    case "scatter": if (d.scope) return `Every dot is one of the ${d.points?.length ?? 0} ${d.scope} who have played this season and at least ${d.min_minutes} minutes (ten full matches) in our data. Recent seasons count more.`;
+      return `Every dot is one of the ${poolOf(d)} who have played this season and at least 450 minutes (five full matches) in our data. Recent seasons count more.`;
     case "line": return "One point per season. A gap means the stat wasn't recorded.";
     case "value": return `What FotMob thought each player would sell for, at each update.${(d.series ?? []).some((x) => x.points.some((p) => p.date && p.date < NEW_PRICES)) ? ` ${PRICE_NOTE}` : ""}`;
     default: return "Each stat has its own scale. Numbers are per full match over the last six seasons, and recent seasons count more.";

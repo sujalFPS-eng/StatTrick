@@ -12,7 +12,7 @@ from html import unescape
 import numpy as np
 import pandas as pd
 
-from src.common import DATA_DIR, FORECASTS_ON, SURE_MATCHES, club_aliases, read_json
+from src.common import DATA_DIR, FORECASTS_ON, SURE_MATCHES, canon_club, club_aliases, read_json
 from api.llm import available as llm_available
 from api.store import DETAIL_MIN, DataStore, search_key, to_records
 
@@ -205,7 +205,31 @@ def player_detail(store: DataStore, player: str) -> dict:
         "few_minutes": bool(row.get("min", FEW_MINUTES) < FEW_MINUTES),
         "contracts_as_of": values_as_of(store),
         "current_season": store.current_season,
+        "this_season": this_season(store, row),
     }
+
+
+def this_season(store: DataStore, row: pd.Series) -> dict | None:
+    """League games, goals and assists of the season under way (a goalkeeper's saves and clean sheets too), or None
+    for a player without a game in it. Two clubs in one season are added up."""
+    from api import lists
+    season = next(iter(lists.season_files()), None)
+    df = lists.season_totals(season) if season and season == (store.current_season or season) else None
+    if df is None:
+        return None
+    if pd.notna(row.get("fotmob_id")):
+        mine = df[_num(df["fotmob_id"]) == float(row["fotmob_id"])]
+    else:                                      # by name, when only one player has it
+        keys = set(store.names.get(row["player"], [search_key(row["player"])]))
+        mine = df[df["player_name"].map(search_key).isin(keys)]
+        if mine["fotmob_id"].nunique() > 1:
+            mine = mine[mine["team_title"].astype(str).map(canon_club) == row.get("squad")]
+        mine = mine if mine["fotmob_id"].nunique() == 1 else mine.iloc[:0]
+    total = lambda c: float(_num(mine[c]).sum()) if c in mine.columns and _num(mine[c]).notna().any() else None      # noqa: E731
+    if not total("games"):
+        return None
+    keeper = ["saves", "clean_sheets"] if str(row.get("pos_clean")) == "GK" else []
+    return {"season": season, "clubs": int(mine["team_title"].nunique()), **{c: None if (v := total(c)) is None else round(v) for c in ("games", "goals", "assists", *keeper)}}
 
 
 def similar(store: DataStore, player: str, top_n: int, same_position: bool = False, active_only: bool = False,

@@ -757,11 +757,22 @@ dialog.goal::backdrop { background: rgba(14, 20, 36, .62); }
 .home-head .chips { align-items: center; }
 .home-head .chips .chip { background: rgba(255, 255, 255, .16); padding: 10px 14px; }
 .home-head .chips .chip:hover { background: rgba(255, 255, 255, .28); color: #fff; }
-.home-now { display: grid; gap: 18px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.home-now { display: grid; gap: 18px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .now { display: flex; flex-direction: column; gap: 8px; border-radius: var(--radius-lg); padding: 24px 26px; color: var(--ink); min-height: 210px; }
 .now:hover { color: var(--ink); box-shadow: 0 0 0 3px var(--blue); }
 .now.pitch { background: #D6E8E0; } .now.orange { background: var(--orange-soft); }
 .now.night, .now.night:hover { background: var(--night); color: #fff; }
+.now.ask { background: var(--card); gap: 12px; } .now.ask:hover { box-shadow: none; }
+.now.ask form { display: flex; gap: 8px; flex-wrap: wrap; }
+.now.ask .chip { border: none; font: 600 13px Inter, system-ui, sans-serif; cursor: pointer; }
+.now.ask .input { border: 2px solid var(--line); background: #fff; flex: 1 1 200px; min-height: 48px; padding: 10px 16px; border-radius: 999px; font-size: 16px; }
+.now.ask .chips { align-items: center; margin-top: auto; }
+.numbers th, .numbers td { padding: 9px 10px; text-align: right; border-top: 1px solid var(--line); white-space: nowrap; } .numbers thead th { border-top: none; } .numbers th:first-child { text-align: left; font-weight: 500; }
+@media (max-width: 640px) { .numbers { font-size: 13px; } .numbers th, .numbers td { padding: 8px 4px; white-space: normal; } }
+.season-now { display: flex; flex-wrap: wrap; gap: 6px 26px; align-items: flex-end; position: relative; }
+.season-now dl { display: flex; gap: 26px; margin: 0; } .season-now dl > div { display: flex; flex-direction: column-reverse; }
+.season-now dd { margin: 0; font: 700 44px/1 var(--display); letter-spacing: -.02em; } .season-now dt { font-size: 14px; opacity: .85; }
+.season-now p { margin: 0; font-size: 14px; opacity: .85; flex-basis: 100%; }
 .now-kicker { font-size: 14px; font-weight: 600; }
 .now strong { font: 700 25px/1.15 var(--display); letter-spacing: -.01em; text-wrap: balance; }
 .now-text { line-height: 1.45; color: var(--ink-2); }

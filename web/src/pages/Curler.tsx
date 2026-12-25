@@ -6,7 +6,8 @@ import {
   type Answer, type Candidate, type Clue, type Early, type Game, type Guess, type HonoursClue, type LineClue, type Puzzle, type Result, type Save, type SeasonClue, type TurnResult,
 } from "../lib/curler";
 import { nextGame } from "../lib/games";
-import type { GameKey } from "../lib/nav";
+import { count as tally } from "../lib/count";
+import { ADDRESS, type GameKey } from "../lib/nav";
 import { useGames, useToday } from "../lib/useGames";
 import { eur, season as seasonName } from "../lib/format";
 import { CareerLine, CareerSpells, ClueLines, type ChartProps } from "../components/charts";
@@ -87,7 +88,7 @@ function Pitch({ game, save, keep, today, run, sum, other, more, onLogin }: { ga
       if (!r.ok) throw new Error(String(r.status));
       const t = (await r.json()) as TurnResult;
       keep((s) => play({ ...s, games: { ...s.games, [date]: s.games[date] ?? game }, seen: true }, date, t));
-      if (t.answer) setCheer(true);
+      if (t.answer) { setCheer(true); tally("game:curler"); }
     } catch { setErr("We can't reach the game. Your progress is saved and no turn was used. Try again in a few seconds."); }
     finally { lock.current = false; setBusy(false); }
   };
@@ -242,7 +243,7 @@ const slim = (p: ChartProps, share: number) => ({ ...p, height: Math.round((p.he
 /** The first three clues and no name anywhere: not in the picture, the file name or the link. */
 function challenge(p: Puzzle, a: Answer): ShareSpec {
   const line = a.clues[0] as LineClue, honours = find(a.clues, "honours")!, path = find(a.clues, "path")!;
-  return { ...base(p), hook: "Can you name this player in 3 clues?", endLine: "Play today's Curler on StatTrick", fileName: `curler-${p.date}`,
+  return { ...base(p), hook: "Can you name this player in 3 clues?", endLine: `Play Curler: ${ADDRESS}`, fileName: `curler-${p.date}`,
     render: (r) => {
       const drawn = Math.min(1, r.progress / 0.5);
       return <><Career name="Mystery player" line={line} {...slim(r, 0.56)} progress={drawn} /><ClueLines from={0.5} {...r} height={undefined} lines={[{ label: "Clue 2", text: [`${line.position}, ${honours.country}`, honoursText(honours)].filter(Boolean).join(". ") }, { label: "Clue 3: the clubs, one hidden", text: pathText(path) }]} /></>;
@@ -250,7 +251,7 @@ function challenge(p: Puzzle, a: Answer): ShareSpec {
 }
 function reveal(p: Puzzle, a: Answer): ShareSpec {
   const line = a.clues[0] as LineClue, path = find(a.clues, "mates")!;
-  return { ...base(p), hook: `It was ${a.name}`, endLine: "Play today's Curler on StatTrick", fileName: `curler-${p.date}-reveal`,
+  return { ...base(p), hook: `It was ${a.name}`, endLine: `Play Curler: ${ADDRESS}`, fileName: `curler-${p.date}-reveal`,
     render: (r) => <><Career name={a.name} line={line} clubs={path.clubs} {...slim(r, 0.66)} progress={Math.min(1, r.progress / 0.7)} /><ClueLines from={0.7} {...r} height={undefined} lines={[{ label: "The clubs", text: pathText(path) }]} /></> };
 }
 
