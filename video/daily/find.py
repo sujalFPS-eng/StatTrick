@@ -50,10 +50,10 @@ def surname(n: str) -> str:
     if name_key(n) in ("vinicius junior", "fermin lopez"):
         return n.split()[0]
     w = n.split()
-    if len(w) < 2 or w[-1] in FULL or "-" in w[-1]:
+    if len(w) < 2 or w[-1] in FULL or re.search("-[a-z]", w[-1]):
         return n
     i = len(w) - 1
-    while i > 1 and w[i - 1].lower() in ("de", "van", "der", "den", "di", "el", "ter", "dos", "da", "le"):
+    while i > 1 and w[i - 1].lower() in ("de", "van", "der", "den", "di", "el", "ter", "dos", "da", "le", "mac"):
         i -= 1
     return " ".join(w[i:]) if i > 0 else n
 
@@ -231,7 +231,7 @@ def settle(src: Sources, rng) -> list[dict]:
     return out
 
 
-LISTS = [("big_chances_created", "big chances created", "Who sets up the most big chances in Europe?", "Nobody in Europe sets up more big chances than the guy at number one, and it's not close to who you'd expect.", None),
+LISTS = [("big_chances_created", "big chances created", "Who sets up the most big chances in Europe?", "Nobody in Europe sets up more big chances than the guy at number one, and I bet you don't guess him.", None),
          ("dribbles_won", "dribbles completed per game", "Who beats the most players in Europe?", "One player in Europe goes past more defenders every game than anyone else.", None),
          ("unlucky", "goals short of his chances", "The unluckiest strikers in Europe", "These five should have way more goals than they do.", None),
          ("lucky", "goals above his chances", "The most lethal finishers in Europe", "These five keep scoring chances they have no business scoring.", None),
@@ -339,14 +339,14 @@ def guess(src: Sources, rng) -> list[dict]:
             beat("c1", f"This line is his price, year by year. He's a {group}, and he peaked at {pk} million."),
             beat("c2", f"30 minutes. He's from {p['country']}, and he's won {' and '.join(w if w in NO_THE else 'the ' + w for w in won)}."),
             beat("c3", f"Half-time. He's played for {first} and {last}. There's a club I'm not telling you."),
-            beat("c4", f"An hour gone. He's shared a dressing room with {mates[0]}, {mates[1]} and {mates[2]}."),
+            beat("c4", f"60 minutes. He's shared a dressing room with {mates[0]}, {mates[1]} and {mates[2]}."),
             beat("c5", f"Last chance. His initials are {' '.join(ini)}. Three, two, one."),
             beat("reveal", f"{p['name']}."),
             beat("ask", "What minute did you get him? Tell me in the comments."),
             beat("cta", f"This is Curler, and there's a new player every day. Play today's at {LINK}.", "This is Curler, and there's a new player every day. Play today's at stat trick dot ver-sell dot app.")],
             {"points": p["points"], "peak": tag(pk), "name": surname(p["name"]), "club": p["stints"][-1]["club"], "shirt": str(p.get("shirt") or ""),
              "clues": [[group.capitalize(), f"Peak price: {tag(pk)}"], [p["country"], ", ".join(won)], [f"{first} → ? →", last], [f"Played with {mates[0]},", f"{mates[1]} and {mates[2]}"], ["Initials", ". ".join(ini) + "."]]},
-            numbers(pk, 5, 30), "Can you name him before half-time? 15 minutes is 100 points, 90 is 10.\n\nNo spoilers, just your minute.",
+            numbers(pk, 5, 30, 60), "Can you name him before half-time? 15 minutes is 100 points, 90 is 10.\n\nNo spoilers, just your minute.",
             ["guesstheplayer", "footballquiz", "footballtrivia"], 55 + min(peak, 120) / 10))
     return out
 
@@ -355,7 +355,7 @@ def higher(src: Sources, rng) -> list[dict]:
     """Higher or lower on price: three questions, each with a beat of silence to answer in."""
     pool = [(p["name"], p["club"], src.value(i), src.shirt(i)) for i, p in src.players.items() if not p["legend"] and p.get("club") and (src.value(i) or 0) >= 20][:140]
     out = []
-    for n in range(8):
+    for n in range(40):
         for _ in range(200):
             four = rng.sample(pool, 4)
             v = [x[2] for x in four]
@@ -381,7 +381,7 @@ def higher(src: Sources, rng) -> list[dict]:
             beat("cta", f"Play the full game free at {LINK}.", "Play the full game, free, at stat trick dot ver-sell dot app.")],
             {"cards": [{"name": s[i], "full": four[i][0], "club": four[i][1], "shirt": four[i][3], "price": tag(v[i])} for i in range(4)], "up": ups},
             numbers(*[float(tag(x)[1:-1]) for x in v], 3), "Three players, higher or lower. Prices are estimates.\n\nHow many did you get? 3 out of 3 and I don't believe you.",
-            ["higherorlower", "footballquiz", *s[:1]], 52 + sum(v) / 40 + (2.2 - ratio[2]) * 6))
+            ["higherorlower", "footballquiz", *s[:1]], 44 + sum(v) / 40 + (2.2 - ratio[2]) * 6 + 4 * sum(x[1] in BIG for x in four)))
     return out
 
 

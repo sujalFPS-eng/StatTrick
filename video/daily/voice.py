@@ -25,7 +25,7 @@ from words import joined, judge, spoken, tokens             # noqa: E402
 ROOT = Path(__file__).resolve().parents[1]
 MODELS = Path(os.environ.get("MODELS", "models"))
 HOST = json.loads((ROOT / "voice/host.json").read_text())          # {"file", "style"}: who speaks, and how
-TAKES, GOOD, FLOOR, STEPS = 3, .93, .85, 10
+TAKES, GOOD, FLOOR, STEPS = 3, .89, .85, 10
 LEAD, GAP, BREATH = .12, .14, 230                     # seconds before the first word and between breaths; letters in one breath
 
 
