@@ -330,16 +330,17 @@ def _per_player(players: pd.DataFrame) -> pd.DataFrame:
     df["_rated_min"] = df["time"].where(df["rating"].notna(), 0.0)
 
     key = next((c for c in ("fotmob_id", "id") if c in df.columns), "player_name")
-    df = df.sort_values("time", ascending=False)
+    df = df.dropna(subset=[key]).sort_values("time", ascending=False)
     df["team_title"] = df["team_title"].fillna("Unknown club").astype(str)
-    first = lambda s: s.iloc[0]                           # noqa: E731  (the club with most minutes)
-    total = lambda s: s.sum(min_count=1)                  # noqa: E731  (all missing stays missing)
-    keep = {c: first for c in ("player_name", "league", "position", "season") if c in df.columns and c != key}
-    sums = {c: total for c in ("time", "games", "goals", "assists", "npg", "xG", "npxG", "xA", "yellow_cards",
-                               "red_cards", "_output", "_underlying", "_chain", "_minutes",
-                               "_rating_min", "_rated_min")}
-    out = df.groupby(key, sort=False).agg({**keep, "team_title": lambda s: ",".join(dict.fromkeys(s)),
-                                           **sums}).reset_index()
+    keep = [c for c in ("player_name", "league", "position", "season") if c in df.columns and c != key]
+    sums = ["time", "games", "goals", "assists", "npg", "xG", "npxG", "xA", "yellow_cards", "red_cards",
+            "_output", "_underlying", "_chain", "_minutes", "_rating_min", "_rated_min"]
+    # Built-in sums, not one Python call per player and column: the API runs this each time it starts.
+    out = df.drop_duplicates(key)[[key, *keep, "team_title"]].set_index(key)      # the row with most minutes
+    moved = df[df.duplicated(key, keep=False)]
+    if len(moved):
+        out.loc[moved[key].unique(), "team_title"] = moved.groupby(key, sort=False)["team_title"].agg(lambda s: ",".join(dict.fromkeys(s)))
+    out = out.join(df.groupby(key, sort=False)[sums].sum(min_count=1)).reset_index()      # all missing stays missing
     out["league_weight"] = out["_minutes"] / out["time"].replace(0, np.nan)
     out["rating"] = out["_rating_min"] / out["_rated_min"].replace(0, np.nan)
     return out

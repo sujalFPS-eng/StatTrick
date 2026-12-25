@@ -6,6 +6,6 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, import.meta.dirname, ""), site = siteUrl(env);
   return {
     plugins: [react(), seo(site, env.VITE_API_URL)],
-    define: { "import.meta.env.VITE_SITE_URL": JSON.stringify(site) },
+    define: { "import.meta.env.VITE_SITE_URL": JSON.stringify(site), "import.meta.env.VITE_ON_VERCEL": JSON.stringify(!!env.VERCEL) },
   };
 });

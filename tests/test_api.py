@@ -545,3 +545,9 @@ def test_range_share_is_measured_among_players_priced_alike():
     df.loc[160:, "pred_value_high_m"] = df.loc[160:, "actual_value_m"] - np.tile([0.5, -0.5], 20)      # half of the dearest fifth are above it
     assert services.range_share(df, 10.0) == 1.0 and services.range_share(df, 190.0) == 0.5
     assert services.range_share(df, None) is None
+
+
+def test_public_answers_may_be_kept_by_the_cdn_but_games_and_errors_may_not(client):
+    assert "stale-while-revalidate" in client.get("/meta").headers["cdn-cache-control"]
+    for path in ("/health", "/players/Nobody%20At%20All", "/game/daily/calendar"):
+        assert "cdn-cache-control" not in client.get(path).headers
