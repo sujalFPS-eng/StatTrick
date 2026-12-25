@@ -77,6 +77,11 @@ class ClubFit:
     def features(self, i: int) -> pd.DataFrame:
         """What the model knows about player i at every club with a unit to judge. The player is never
         compared with himself, so the current club gets no head start."""
+        clubs, f = self._facts(i)
+        return pd.DataFrame(f, index=pd.Index(clubs, name="squad"), columns=FEATURES)
+
+    def _facts(self, i: int) -> tuple[np.ndarray, np.ndarray]:
+        """The clubs, and a row of FEATURES for each. Plain arrays: a club page asks this for hundreds of players."""
         z, zn = self.Z[i], np.linalg.norm(self.Z[i]) + 1e-9
         cos = lambda M: M @ z / (np.linalg.norm(M, axis=-1) * zn + 1e-9)                      # noqa: E731
         mean = lambda v: np.nanmean(v) if np.isfinite(v).any() else np.nan                    # noqa: E731
@@ -84,20 +89,20 @@ class ClubFit:
         home_level = mean(self.price[home[home != i]])
         k = self._known.get(self.group[i])
         if k is None:
-            return pd.DataFrame(columns=["squad", *FEATURES]).set_index("squad").astype(float)
+            return np.array([], dtype=object), np.empty((0, len(FEATURES)))
         same = (np.add.reduceat(np.where(self.nation[k["mates"]] == self.nation[i], self.mins[k["mates"]], 0.0), k["squad_starts"])
                 / k["squad_mins"] if self.nation[i] else 0.0)
         price_gap, club_gap = self.price[i] - k["unit_price"], k["squad_price"] - home_level
-        f = pd.DataFrame({
+        f = {
             "style": k["style"] @ z / (k["style_norm"] * zn + 1e-9),
             "near": np.maximum.reduceat(k["Z"] @ z / (k["Z_norm"] * zn + 1e-9), k["unit_starts"]),
             "dist": -np.linalg.norm(z - k["style"], axis=1),
             "price_gap": price_gap, "price_gap2": price_gap ** 2, "club_gap": club_gap, "club_gap2": club_gap ** 2,
             "league": (k["league"] == self.league[i]).astype(float),
-            "been_there": [float(c != self.squad[i] and c in self.past[i]) for c in k["clubs"]], "compatriots": same,
-        }, index=pd.Index(k["clubs"], name="squad"))
+            "been_there": [float(c != self.squad[i] and c in self.past[i]) for c in k["clubs"]], "compatriots": same}
+        f = np.column_stack([np.broadcast_to(np.asarray(f[c], dtype=float), len(k["clubs"])) for c in FEATURES])
         # his own club is the one place where he has to be left out of the numbers
-        for club, unit in self.units[self.group[i]]:
+        for at, (club, unit) in enumerate(self.units[self.group[i]]):
             if club != self.squad[i] or i not in self.squads[club]:
                 continue
             unit, squad = unit[unit != i], self.squads[club]
@@ -106,14 +111,17 @@ class ClubFit:
             mates = squad[squad != i]
             same = self.mins[mates][self.nation[mates] == self.nation[i]].sum() / self.mins[mates].sum() if self.nation[i] else 0.0
             club_gap = mean(self.price[squad[squad != i]]) - home_level
-            f.loc[club] = [cos(style), cos(self.Z[unit]).max(), -np.linalg.norm(z - style), price_gap, price_gap ** 2,
+            f[at] = [cos(style), cos(self.Z[unit]).max(), -np.linalg.norm(z - style), price_gap, price_gap ** 2,
                            club_gap, club_gap ** 2, float(self.league[unit[0]] == self.league[i]), 0.0, same]
-        return f.fillna(f.mean()).fillna(0.0)
+        known = np.isfinite(f)
+        usual = np.where(known, f, 0.0).sum(axis=0) / np.maximum(known.sum(axis=0), 1)
+        return k["clubs"], np.where(known, f, usual)
 
     def score(self, i: int) -> pd.Series:
         """Only the `score` of rank(i)."""
-        f = self.features(i)
-        return (100 * ((f * self.w).sum(axis=1).rank() - 0.5) / max(len(f), 1)).clip(1, 99)
+        clubs, f = self._facts(i)
+        rank = pd.Series(f @ self.w, index=clubs).rank()
+        return (100 * (rank - 0.5) / max(len(f), 1)).clip(1, 99)
 
     def rank(self, i: int) -> pd.DataFrame:
         """Every club for player i: `score` (1-99) and the same for style and level alone."""
