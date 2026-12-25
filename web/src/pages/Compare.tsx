@@ -16,7 +16,7 @@ import { Busy, ErrorBox, Skeleton } from "../components/Status";
 const FACTS = live(["age_clean", "min", "contract_years_left", "actual_value_m", "predicted_value_m", "forecast_value_m"]);
 const SEASON_STATS = ["gls_per90", "ast_per90", "xg_per90", "xag_per90", "sh_per90"], KEEPER_STATS = ["saves_per90", "psxg_net_per90"];
 /** The rows of a 3 or 4 player video grid: all 13 would be too small to read. */
-const VIDEO = ["gls_per90", "xg_per90", "ast_per90", "xag_per90", "prgp_per90", "prgc_per90", "tkl_per90", "int_per90"];
+const VIDEO = ["gls_per90", "xg_per90", "ast_per90", "xag_per90", "pass_per90", "drb_per90", "tkl_per90", "int_per90"];
 const EXAMPLES = [["Bukayo Saka", "Lamine Yamal"], ["Erling Haaland", "Kylian Mbappé"], ["Declan Rice", "Pedri"]];
 const link = (ps: string[]) => `/compare?${ps.map((p) => `player=${enc(p)}`).join("&")}`;
 

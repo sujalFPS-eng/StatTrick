@@ -30,9 +30,9 @@ GROUP_NAMES = {"GK": "Goalkeeping", "DEF": "Defence", "MID": "Midfield", "ATT": 
 # Metrics that describe each unit's job. Anything not listed is never reported as a gap.
 GAP_METRICS = {
     "GK": ["psxg_net_per90"],      # progressive passes are ~0.04 / 90 for keepers: no signal
-    "DEF": ["tkl_per90", "int_per90", "clr_per90", "blk_per90", "aer_won_per90", "prgp_per90", "prgc_per90"],
-    "MID": ["prgp_per90", "prgc_per90", "xag_per90", "xg_per90", "tkl_per90", "int_per90"],
-    "ATT": ["xg_per90", "xag_per90", "sh_per90", "prgc_per90", "prgp_per90"],
+    "DEF": ["tkl_per90", "int_per90", "clr_per90", "blk_per90", "rec_per90", "pass_per90"],
+    "MID": ["pass_per90", "drb_per90", "rec_per90", "xag_per90", "xg_per90", "tkl_per90", "int_per90"],
+    "ATT": ["xg_per90", "xag_per90", "sh_per90", "drb_per90", "press_per90"],
 }
 
 # Groups judged against the average player in the group (ideal z = 0), not an archetype.
@@ -40,6 +40,9 @@ ARCHETYPE_FREE_GROUPS = {"GK"}
 
 MIN_UNIT_MINUTES = 400
 MIN_UNIT_PLAYERS = {"GK": 1, "DEF": 2, "MID": 2, "ATT": 2}
+MIN_FIT = 85                   # out of 100: a player fits 85 or better at 15 clubs of 100, so nobody is suggested to everyone
+FIT_WEIGHT = 4.0               # the best-fitting player gets as much for it as for 2.7 standard deviations of the stat
+PRICE_WEIGHT = 4.0             # keepers, who have no club fit: per step away from the club's price level
 MIN_GAP_SD = 0.0               # a gap is reported only if the unit is below its target
 
 
@@ -127,9 +130,12 @@ def pick_gaps(gaps: pd.DataFrame, per_group: int, limit: int) -> pd.DataFrame:
 
 def rank_candidates(players: pd.DataFrame, metric: str, group: str, exclude_club: str,
                     max_age: float = 28, min_minutes: float = 900, only_below_band: bool = False,
-                    recruitable: set | None = None, n: int = 5, gk_age_bonus: float = 4) -> pd.DataFrame:
+                    recruitable: set | None = None, n: int = 5, gk_age_bonus: float = 4, fit=None) -> pd.DataFrame:
     """Players in `group` who are above their group's average at `metric` and priced below
     their performance value, ranked by metric strength (x1.5) plus value edge.
+    fit: names -> club fit out of 100 (src/club_fit.py), so a club gets players of the kind and price it signs and not the
+    same few bargains as everyone; players under MIN_FIT are left out while there are enough others. Keepers have no club fit:
+    they are kept to about the club's price level.
     Keepers peak later, so they get `gk_age_bonus` extra years on `max_age`."""
     if group == "GK":
         max_age = max_age + gk_age_bonus
@@ -160,4 +166,14 @@ def rank_candidates(players: pd.DataFrame, metric: str, group: str, exclude_club
     v_sd = v.std() if v.std() and v.std() > 0 else 1.0
     c["value_z"] = ((v - v.mean()) / v_sd).clip(-2.5, 2.5).fillna(0.0)
     c["gap_score"] = 1.5 * c["metric_z"] + c["value_z"]
+    if fit is not None:
+        c["fit"] = pd.to_numeric(pd.Series(fit(c["player"].tolist()), index=c.index), errors="coerce")
+        if c["fit"].notna().any():
+            good = c[c["fit"] >= MIN_FIT]
+            c = good if len(good) >= n else c.sort_values("fit", ascending=False).head(max(n, len(good)))
+            c["gap_score"] += FIT_WEIGHT * (c["fit"].fillna(50) - 50) / 50
+        else:
+            price = lambda d: np.log1p(pd.to_numeric(d["actual_value_m"], errors="coerce"))                          # noqa: E731
+            level = price(players[players["squad"].astype(str).str.lower() == exclude_club.lower()]).mean()
+            c["gap_score"] -= PRICE_WEIGHT * (price(c) - level).abs().fillna(1.0) if np.isfinite(level) else 0.0
     return c.sort_values("gap_score", ascending=False).head(n)

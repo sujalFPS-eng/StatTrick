@@ -59,6 +59,16 @@ jobs:
       run: python src/ingest_fotmob.py
       continue-on-error: true
 
+    # A dated copy of today's totals, so a later day can tell what a player did in between
+    - name: Stage 0D1 - Keep a dated copy of the stats
+      run: python src/snapshot_stats.py
+      continue-on-error: true
+
+    # Moves and the fees really paid (five league pages a day)
+    - name: Stage 0D3 - Ingest transfers and fees (FotMob)
+      run: python src/ingest_transfers.py
+      continue-on-error: true
+
     # Market values, contracts and value history from FotMob player pages (Transfermarkt's
     # dataset paused in Jul 2026). Rewrites players.csv / player_valuations.csv.gz in the
     # Transfermarkt layout; the first run fetches ~2,500 pages (about an hour), later runs a quarter.

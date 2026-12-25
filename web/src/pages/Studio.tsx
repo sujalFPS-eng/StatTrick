@@ -230,10 +230,10 @@ function Field({ stats, spec, meta, onChange, onPlayer }: { stats: string[]; spe
 }
 
 /** One ranked list with its own controls: who leads for what, where and among whom. */
-const SEASON: [string, string][] = [["goals", "Goals"], ["assists", "Assists"], ["g_plus_a", "Goals + assists"], ["xg", "Expected goals (xG)"], ["xa", "Expected assists (xA)"], ["shots", "Shots"], ["chances", "Chances created"], ["dribbles", "Dribbles completed"], ["over_xg", "Goals above expected"], ["tackles", "Tackles"], ["interceptions", "Interceptions"], ["clearances", "Clearances"],
+const SEASON: [string, string][] = [["goals", "Goals"], ["assists", "Assists"], ["g_plus_a", "Goals + assists"], ["xg", "Expected goals (xG)"], ["xa", "Expected assists (xA)"], ["shots", "Shots"], ["chances", "Chances created"], ["dribbles", "Dribbles completed"], ["passes", "Passes completed"], ["long_passes", "Long passes"], ["recoveries", "Balls won back"], ["high_wins", "Balls won high up"], ["over_xg", "Goals above expected"], ["tackles", "Tackles"], ["interceptions", "Interceptions"], ["clearances", "Clearances"],
   ["yellow_cards", "Yellow cards"], ["red_cards", "Red cards"], ["cards", "Yellow and red cards"], ["saves", "Saves"], ["clean_sheets", "Clean sheets"]];
 /** The per-match stat whose explanation in the glossary also fits the season total. */
-const WORD: Record<string, string> = { goals: "gls_per90", assists: "ast_per90", xg: "xg_per90", xa: "xag_per90", shots: "sh_per90", shots_on_target: "sot_per90", tackles: "tkl_per90", interceptions: "int_per90", clearances: "clr_per90", blocks: "blk_per90", saves: "saves_per90", goals_prevented: "psxg_net_per90" };
+const WORD: Record<string, string> = { goals: "gls_per90", assists: "ast_per90", xg: "xg_per90", xa: "xag_per90", shots: "sh_per90", shots_on_target: "sot_per90", tackles: "tkl_per90", interceptions: "int_per90", clearances: "clr_per90", blocks: "blk_per90", saves: "saves_per90", goals_prevented: "psxg_net_per90", passes: "pass_per90", long_passes: "long_per90", recoveries: "rec_per90", high_wins: "press_per90", dribbles: "drb_per90" };
 const years = (s: string) => `${s.slice(0, 4)}-${s.slice(-2)}`;
 /** The conditions that have no control of their own, as chips to take off. */
 const extras = (t: TopSpec): [string, Partial<TopSpec>][] => [

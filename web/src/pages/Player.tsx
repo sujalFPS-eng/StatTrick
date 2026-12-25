@@ -15,7 +15,7 @@ import PageHeader from "../components/PageHeader";
 import PlayerSearch from "../components/PlayerSearch";
 import Sections from "../components/Sections";
 import Term from "../components/Term";
-import { nOf, NOUN, pizzaSlices, PlayerStart, PlotCard, READ, STATS, useDates } from "../components/pages/bits";
+import { nOf, NOUN, pizzaSlices, PlayerStart, PlotCard, READ, STATS, useDates, weakSpots } from "../components/pages/bits";
 import { ErrorBox, Loading, Skeleton } from "../components/Status";
 
 /** /player with no name: find somebody, or carry on with the last ones opened. */
@@ -51,7 +51,8 @@ function PlayerView({ d }: { d: PlayerDetail }) {
   const estimated = p.predicted_value_m != null;
   // the first things to know: three strengths and three weak spots; every stat is a tab away
   const ranked = pizzaSlices(d).filter((x) => x.pct !== null).sort((a, b) => b.pct! - a.pct!), ends = p.pos_clean !== "GK" && ranked.length >= 6;
-  const tiles = ends ? [...ranked.slice(0, 3), ...ranked.slice(-3)].map((x) => ({ stat: x.stat, percentile: x.pct })) : (p.pos_clean === "GK" ? pizzaSlices(d).map((s) => ({ stat: s.stat, percentile: s.pct })) : d.radar).filter((r) => r.percentile != null).slice(0, 6);
+  const can = weakSpots(d), top3 = ranked.slice(0, 3), weak3 = ranked.filter((x) => can.has(x.stat) && !top3.includes(x)).slice(-3);
+  const tiles = ends ? [...top3, ...weak3].map((x) => ({ stat: x.stat, percentile: x.pct })) : (p.pos_clean === "GK" ? pizzaSlices(d).map((s) => ({ stat: s.stat, percentile: s.pct })) : d.radar).filter((r) => r.percentile != null).slice(0, 6);
 
   return (
     <>
@@ -106,6 +107,7 @@ function PlayerView({ d }: { d: PlayerDetail }) {
               <div className="small muted" style={{ marginTop: 6 }}>{d.range_share == null ? "About 7 in 10 real prices land in a range like this." : `At prices like this, about ${Math.round(10 * d.range_share)} in 10 players land inside our range.`}</div></div>
           )}
           </>}
+          {d.last_transfer && <div className="small muted">Last move: {d.last_transfer.from_club} to {d.last_transfer.to_club}, {monthYear(d.last_transfer.date)}, {d.last_transfer.kind === "fee" && d.last_transfer.fee_m != null ? <><strong>{eur(d.last_transfer.fee_m)}</strong> paid</> : d.last_transfer.kind === "free" ? "for free" : d.last_transfer.kind === "loan" ? "on loan" : "fee not made public"}.</div>}
         </section>
       </div>
 
@@ -182,6 +184,10 @@ function FitCard({ player, home }: { player: string; home: string }) {
           <ul style={{ margin: "8px 0", paddingLeft: 18 }}>{fit.data.reasons?.map((r) => <li key={r}>{r}</li>)}</ul>
           {!!fit.data.best_clubs?.length && <>Best fits elsewhere: {fit.data.best_clubs.join(", ")}.</>}</>) : " "}
       </div>
+      {fit.data?.play && <div className="muted" style={{ lineHeight: 1.5 }}>
+        <strong style={{ color: "#fff" }}><Term k="close">{fit.data.play.close >= 70 ? "The teams play alike." : fit.data.play.close >= 35 ? "The teams play a bit differently." : "The teams play very differently."}</Term></strong>{" "}
+        {[[fit.data.play.home, fit.data.play.home_words], [fit.data.play.club, fit.data.play.club_words]].map(([c, w]) => (w.length ? `${c} ${(w as string[]).join(" and ")}.` : `${c} are close to the average team.`)).join(" ")} This isn't part of the score.
+      </div>}
       <label className="field" style={{ color: "#C3CADB", marginTop: "auto" }}>
         Try another club
         <select value={club} onChange={(e) => setClub(e.target.value)}>
@@ -263,7 +269,7 @@ function Clones({ player }: { player: string }) {
 }
 
 /** The season stats that say something about the job: a keeper's goals don't. */
-const SEASON_STATS: Record<string, string[]> = { GK: ["saves_per90", "psxg_net_per90", "prgp_per90", "clr_per90"], DEF: ["tkl_per90", "int_per90", "clr_per90", "prgp_per90", "prgc_per90", "gls_per90", "ast_per90"] };
+const SEASON_STATS: Record<string, string[]> = { GK: ["saves_per90", "psxg_net_per90", "clr_per90", "pass_per90"], DEF: ["tkl_per90", "int_per90", "clr_per90", "pass_per90", "drb_per90", "gls_per90", "ast_per90"] };
 // two long headers side by side push the table past a phone screen
 const longWord = (c = "") => Math.max(...short(c).split(" ").map((w) => w.length));
 
@@ -272,7 +278,7 @@ function FormCard({ player, unit }: { player: string; unit?: string }) {
   if (!f.data || f.data.length === 0) return null;
   const rows = f.data.filter((r) => typeof r.min === "number" && (r.min as number) > 0).slice().reverse();
   if (!rows.length) return null;
-  const stats = (SEASON_STATS[unit ?? ""] ?? ["gls_per90", "ast_per90", "xg_per90", "xag_per90", "prgc_per90", "prgp_per90", "tkl_per90"]).filter((c) => rows.some((r) => r[c] != null)), old = [...rows].reverse();
+  const stats = (SEASON_STATS[unit ?? ""] ?? ["gls_per90", "ast_per90", "xg_per90", "xag_per90", "drb_per90", "pass_per90", "tkl_per90"]).filter((c) => rows.some((r) => r[c] != null)), old = [...rows].reverse();
   const last = (c: string) => old.filter((r) => r[c] != null).pop()?.season, now = rows[0].season, early = stats.filter((c) => last(c) !== now), stops = [...new Set(early.map(last))];
   return (
     <section className="card">
@@ -287,7 +293,7 @@ function FormCard({ player, unit }: { player: string; unit?: string }) {
 /** The wheel of percentiles, every stat behind it, and where the picked one ranks. */
 function StatsCard({ d }: { d: PlayerDetail }) {
   const nav = useNavigate(), dates = useDates(), few = thin(d), p = d.profile, basis = posPlural(p.pos_clean), slices = pizzaSlices(d), path = `/player/${enc(p.player)}`;
-  const gk = p.pos_clean === "GK", known = slices.filter((s) => s.pct !== null), judged = known.length > 2 ? known.filter((s) => s.stat !== "saves_per90") : known, best = [...judged].sort((a, b) => b.pct! - a.pct!)[0], low = [...judged].sort((a, b) => a.pct! - b.pct!)[0];
+  const gk = p.pos_clean === "GK", known = slices.filter((s) => s.pct !== null), judged = known.length > 2 ? known.filter((s) => s.stat !== "saves_per90") : known, best = [...judged].sort((a, b) => b.pct! - a.pct!)[0], can = weakSpots(d), low = [...(gk ? judged : judged.filter((s) => can.has(s.stat) || judged.length < 3))].sort((a, b) => a.pct! - b.pct!)[0] ?? judged[0];
   const { v, set } = useUrlState({ stat: "", view: "" }), radar = v.view === "radar", setRadar = (on: boolean) => set({ view: on ? "radar" : "" }), setStat = (s: string) => set({ stat: s });
   const stat = known.some((s) => s.stat === v.stat) ? v.stat : gk && known.some((s) => s.stat === "psxg_net_per90") ? "psxg_net_per90" : best?.stat ?? "";
   const sw = useApi<StudioData>(stat ? url("/studio/data", { player: p.player, stat: [stat], chart: "swarm" }) : null);

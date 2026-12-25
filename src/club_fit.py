@@ -20,12 +20,13 @@ import pandas as pd
 from src.common import POS_GROUP
 
 STYLE_STATS = ["xg_per90", "xag_per90", "sh_per90", "tkl_per90", "int_per90", "clr_per90", "blk_per90",
-               "ast_per90", "gls_per90", "npxg_p90", "kp_p90", "xgc_p90", "xgb_p90"]
+               "ast_per90", "gls_per90", "npxg_p90", "kp_p90", "xgc_p90", "xgb_p90", "fm_drb_p90", "fm_poss_p90",
+               "fm_pass_p90", "fm_pass_pct", "fm_long_p90", "fm_long_share", "fm_rec_p90", "fm_foul_p90"]
 FEATURES = ["style", "near", "dist", "price_gap", "price_gap2", "club_gap", "club_gap2", "league", "been_there", "compatriots"]
 PARTS = {"style": FEATURES[:3], "level": FEATURES[3:7], "ties": FEATURES[7:]}
 # Written by hand from the last run of src/validate_fit.py, which prints them
-WEIGHTS = {"style": 0.1704, "near": 0.7174, "dist": 0.0456, "price_gap": -0.1429, "price_gap2": -0.5645, "club_gap": 0.2966,
-           "club_gap2": -0.2848, "league": 1.0656, "been_there": 2.3725, "compatriots": 2.4928}
+WEIGHTS = {"style": 0.2296, "near": 0.5936, "dist": 0.12, "price_gap": -0.1678, "price_gap2": -0.5781, "club_gap": 0.2736,
+           "club_gap2": -0.2691, "league": 1.0523, "been_there": 2.3621, "compatriots": 2.49}
 MIN_UNIT_PLAYERS = 3                # a club's unit needs this many players to be judged
 UNIT_PLAYERS = {"DEF": "defenders", "MID": "midfielders", "ATT": "attackers"}
 

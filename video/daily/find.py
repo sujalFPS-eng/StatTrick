@@ -287,7 +287,7 @@ def twin(src: Sources, rng) -> list[dict]:
     for st in rng.sample(stars, min(14, len(stars))):
         for c in src.api(f"/players/{quote(st['player'], safe='')}/clones?top_k=25&same_position=true"):
             v, w = st["actual_value_m"], c["actual_value_m"]
-            if not w or w > min(v * .25, 25) or c["similarity"] < 80 or c["confidence"] < 50 or c["priced_at"] or c["squad"] == st["squad"] or c["age_clean"] > 31:
+            if not w or w > min(v * .25, 25) or c["similarity"] < 65 or c["confidence"] < 50 or c["priced_at"] or c["squad"] == st["squad"] or c["age_clean"] > 31:
                 continue
             a, b = re.sub(r" \(.*\)", "", st["player"]), re.sub(r" \(.*\)", "", c["player"])
             na, nb, sim, v, w = surname(a), surname(b), int(round(c["similarity"])), float(tag(v)[1:-1]), float(tag(w)[1:-1])
@@ -305,7 +305,7 @@ def twin(src: Sources, rng) -> list[dict]:
                 {"a": {"name": na, "club": st["squad"], "shirt": src.shirt_of(a), "price": tag(v)}, "b": {"name": nb, "full": b, "club": c["squad"], "shirt": src.shirt_of(b), "price": tag(w)}, "match": sim, "times": times if times > 3 else 0},
                 numbers(v, w, sim, 100, times),
                 f"{a}: {tag(v)}. {b}: {tag(w)}. The style match is {sim} out of 100.\n\nSame style, not same quality. Prices are estimates. Would you take him?",
-                [na, nb, short(st["squad"])], 38 + (sim - 80) + min(v, 200) / 5 + (12 if st["squad"] in BIG else 0)))
+                [na, nb, short(st["squad"])], 38 + (sim - 65) + min(v, 200) / 5 + (12 if st["squad"] in BIG else 0)))
             break
     return out
 

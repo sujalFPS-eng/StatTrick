@@ -43,6 +43,7 @@ import pandas as pd
 import requests
 
 from src.common import DATA_DIR, current_season_start, name_key
+from src.positions import main_position
 
 SITE = "https://www.fotmob.com"
 HEADERS = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
@@ -96,7 +97,17 @@ def _date(v) -> str | None:
     return None if pd.isna(t) else t.strftime("%Y-%m-%d")
 
 
+def _games_by_position(data) -> dict:
+    """{FotMob's slot number: games there} from a player page."""
+    desc = _find(data, "positionDescription")
+    played = (desc.get("positions") or []) if isinstance(desc, dict) else []
+    return {str(p["position"]): int(p["occurences"]) for p in played if isinstance(p, dict) and str(p.get("position") or "").isdigit() and p.get("occurences")}
+
+
 def _position(data) -> str | None:
+    """Where he plays most (src/positions.py); FotMob's own main position when the page has no games per position."""
+    if name := main_position(_games_by_position(data)):
+        return name
     desc = _find(data, "positionDescription") or {}
     labels = []
     prim = desc.get("primaryPosition") if isinstance(desc, dict) else None

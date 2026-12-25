@@ -392,7 +392,7 @@ def test_leaderboard_endpoint_needs_no_player(client):
 
 def test_studio_data_defaults_and_stat_limit(client):
     r = client.get("/studio/data", params={"player": "Club1 WINGER8", "chart": "pizza"}).json()
-    assert r["chart"] == "pizza" and len(r["stats"]) == 13
+    assert r["chart"] == "pizza" and len(r["stats"]) == 10 and "prgp_per90" not in r["stats"]          # the test table has no passes yet
     assert client.get("/studio/data", params={"player": "Club1 WINGER8", "stat": ["xg_per90"] * 16}).status_code == 422
 
 
@@ -566,3 +566,25 @@ def test_a_player_page_has_this_seasons_totals(monkeypatch):
     ben = services.this_season(store, row(player="Ben Two", fotmob_id=None, squad="Arsenal", pos_clean="GK"))                       # no id: the namesake at this club
     assert (ben["games"], ben["saves"]) == (5, 11)
     assert services.this_season(store, row(fotmob_id=99.0)) is None
+
+
+def test_a_squad_is_compared_with_clubs_at_its_price_level():
+    """Estimates run low for expensive players: a big club whose estimate falls as short as its peers' is not overpriced."""
+    rows = [{"squad": f"C{i}", "actual_value_m": 10.0 + i, "predicted_value_m": (10.0 + i) * (0.8 if i > 14 else 1.0)} for i in range(30) for _ in range(12)]
+    df = pd.DataFrame(rows)
+    big = services.usual_estimate(df, "C29")
+    assert big["share"] == pytest.approx(0.8) and big["usual_share"] == pytest.approx(0.8) and abs(big["difference_m"]) < 1e-6
+    df.loc[df["squad"] == "C29", "predicted_value_m"] *= 0.5
+    assert services.usual_estimate(df, "C29")["difference_m"] < -100
+    assert services.usual_estimate(df.head(5), "C0") is None
+
+
+def test_the_last_transfer_is_the_newest_past_one(tmp_path, monkeypatch):
+    monkeypatch.setattr(services, "DATA_DIR", tmp_path)
+    assert services.last_transfer(pd.Series({"fotmob_id": 7})) is None
+    (tmp_path / "fotmob_transfers.csv").write_text(
+        "fotmob_id,name,date,from_club,to_club,kind,fee_eur,market_value_eur\n7,A,2026-07-01,Chelsea,Lyon,fee,145000000,1\n"
+        "7,A,2026-01-01,Ajax,Chelsea,loan,,1\n7,A,2999-01-01,Lyon,Roma,free,,1\n")
+    got = services.last_transfer(pd.Series({"fotmob_id": 7.0}))
+    assert (got["to_club"], got["kind"], got["fee_m"]) == ("Lyon", "fee", 145.0)
+    assert services.last_transfer(pd.Series({"fotmob_id": None})) is None

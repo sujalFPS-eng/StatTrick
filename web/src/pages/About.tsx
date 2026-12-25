@@ -20,7 +20,7 @@ export default function About() {
         <h2>How it works</h2>
         <div className="explain">
           <div><h3>Price estimates</h3><p>Machine learning models, one of them a neural network I built for this, learn what age, minutes, performance, position and league usually cost. The gap to the market price shows who may be a bargain.</p></div>
-          <div><h3>Similar players</h3><p>Each player gets a profile of what they do in a full match compared with others in their position. The closest profiles play the most alike, so a club can look for the same style at a lower price.</p></div>
+          <div><h3>Similar players</h3><p>Each player gets a profile of what they do in a full match compared with others in their position, with part of what their team adds taken out. The computer learned which stats say most about a player from how players looked one season to the next. The closest profiles play the most alike, so a club can look for the same style at a lower price.</p></div>
           <div><h3>Club fit</h3><p>A model learned from past transfers which clubs tend to sign which players: by style, by price level and by ties such as knowing the league.</p></div>
         </div>
         <p className="small muted" style={{ margin: "14px 0 0" }}>The stats update every day by themselves, and the prices every week. <Link to="/methodology">How it works</Link> has the full method.</p>

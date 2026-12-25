@@ -25,9 +25,9 @@ def make_league(seed: int = 0) -> pd.DataFrame:
                 "int_per90": 0.0 if gk else float(rng.normal(1.0, 0.3)),
                 "clr_per90": float(rng.normal(0.5, 0.2)) if gk else float(rng.normal(2.5, 0.8)),
                 "blk_per90": 0.0 if gk else float(rng.normal(1.0, 0.3)),
-                "aer_won_per90": 0.1 if gk else float(rng.normal(1.5, 0.5)),
-                "prgp_per90": float(rng.normal(0.05, 0.02)) if gk else float(rng.normal(3.5, 1.0)),
-                "prgc_per90": 0.0 if gk else float(rng.normal(1.5, 0.6)),
+                "rec_per90": 0.1 if gk else float(rng.normal(4.5, 1.0)),
+                "pass_per90": float(rng.normal(25, 5)) if gk else float(rng.normal(40, 10)),
+                "drb_per90": 0.0 if gk else float(rng.normal(1.0, 0.4)),
                 "xg_per90": 0.0 if gk else float(rng.normal(0.2, 0.1)),
                 "xag_per90": 0.0 if gk else float(rng.normal(0.15, 0.06)),
                 "sh_per90": 0.0 if gk else float(rng.normal(1.5, 0.6)),
@@ -68,7 +68,7 @@ def test_archetype_blueprint_sets_the_target_for_outfield_units_only():
 def test_all_positions_returns_one_gap_per_unit():
     df = make_league()
     # push every unit of Club0 well below average on one of its metrics
-    for pos, col in [("GK", "psxg_net_per90"), ("CB", "clr_per90"), ("CM", "prgp_per90"), ("ST", "xg_per90")]:
+    for pos, col in [("GK", "psxg_net_per90"), ("CB", "clr_per90"), ("CM", "pass_per90"), ("ST", "xg_per90")]:
         df.loc[(df["squad"] == "Club0") & (df["pos_clean"] == pos), col] = -5.0 if pos == "GK" else 0.0
     shown = pick_gaps(find_gaps(df, "Club0"), per_group=1, limit=4)
     assert len(shown) == 4 and set(shown["pos_group"]) == {"GK", "DEF", "MID", "ATT"}
@@ -110,3 +110,28 @@ def test_unit_average_is_weighted_by_minutes_and_skips_missing_stats():
     u = unit_profiles(df).set_index(["squad", "pos_group"])
     assert np.isclose(u.loc[("Club0", "DEF"), "tkl_per90"], np.average(d["tkl_per90"], weights=d["min"]))
     assert np.isnan(u.loc[("Club0", "GK"), "tkl_per90"])
+
+
+def test_a_stat_nobody_publishes_any_more_is_never_a_gap():
+    assert not {"prgp_per90", "prgc_per90", "aer_won_per90"} & {m for ms in GAP_METRICS.values() for m in ms}
+
+
+def test_clubs_get_players_who_fit_them_and_not_all_the_same():
+    df = make_league()
+    order = sorted(df["player"])
+    likes = lambda first: lambda names: [90.0 if (order.index(n) % 2 == 0) == first else 20.0 for n in names]        # noqa: E731
+    a = rank_candidates(df, "tkl_per90", "MID", "Club0", max_age=40, fit=likes(True))
+    b = rank_candidates(df, "tkl_per90", "MID", "Club0", max_age=40, fit=likes(False))
+    assert len(a) and len(b) and (a["fit"].iloc[0], b["fit"].iloc[0]) == (90, 90)
+    assert a["player"].iloc[0] != b["player"].iloc[0]
+
+
+def test_keepers_without_a_club_fit_stay_near_the_clubs_price_level():
+    df = make_league()
+    df.loc[df["pos_clean"] == "GK", ["age_clean", "surplus_pct", "psxg_net_per90"]] = [25.0, 50.0, 0.3]
+    keepers = df.index[df["pos_clean"] == "GK"]
+    df["actual_value_m"] = 5.0
+    df.loc[keepers[1], "actual_value_m"] = 90.0
+    df.loc[keepers[0], "psxg_net_per90"] = -1.0
+    out = rank_candidates(df, "psxg_net_per90", "GK", str(df.at[keepers[0], "squad"]), n=50, fit=lambda names: [None] * len(names))
+    assert out["player"].iloc[-1] == df.at[keepers[1], "player"]

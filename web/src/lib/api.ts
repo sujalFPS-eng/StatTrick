@@ -38,13 +38,16 @@ export interface Profile {
 export type Why = Record<"base" | "age" | "output" | "experience" | "league" | "position" | "coverage", number>;
 export interface PlayerDetail {
   profile: Profile;
-  stats: { stat: string; value: Num; percentile: Num }[];
+  /** key: the position is about this. team: a low number his team's way of playing explains. */
+  stats: { stat: string; value: Num; percentile: Num; key?: boolean; team?: boolean }[];
   radar: { stat: string; percentile: Num }[];
   /** The model's log contributions: expm1 of their sum is predicted_value_m. */
   why: Why | null; range_share?: Num;
   current_season: string | null;
   /** League games of the season under way; null without one. saves and clean_sheets for goalkeepers only. */
   this_season?: { season: string; clubs: number; games: number; goals: Num; assists: Num; saves?: Num; clean_sheets?: Num } | null;
+  /** The newest move we know of and what was paid. */
+  last_transfer?: { date: string; from_club: string; to_club: string; kind: "fee" | "free" | "loan" | "undisclosed"; fee_m: Num } | null;
   /** Minutes behind the detailed stats (carries, tackles, aerials…); under 450 they are left blank. */
   detail_minutes?: Num; detail_min_required?: number;
   /** Under 1,500 league minutes: everything about the player is an early read. */
@@ -56,7 +59,9 @@ export interface Clone {
   coverage: Num; stability: Num; actual_value_m: Num; predicted_value_m: Num; surplus_value_m: Num; priced_at?: string | null;
   alike: StatPair[]; differ: StatPair[];
 }
-export interface Fit { fit_score: Num; archetype: string; tier: string; target_squad: string; position_group?: string; reasons?: string[]; best_clubs?: string[] }
+export interface Fit { fit_score: Num; archetype: string; tier: string; target_squad: string; position_group?: string; reasons?: string[]; best_clubs?: string[];
+  /** The two teams' ways of playing; close: out of 100 clubs, how many are less like home than this one. */
+  play?: { home: string; club: string; close: number; home_words: string[]; club_words: string[] } | null }
 export interface ValueHistory { points: { date: string; value_m: Num }[]; forecast: Record<string, Num | string> }
 export interface Screener { rank_by: string; matched: number; /** Matches priced at another club, listed or not. */ moved?: number; combined_edge_m: number; median_age: Num; rows: Row[] }
 export interface Replace { club: string; max_value: number; rank_by?: string; /** The target has too few detailed minutes for a reliable match. */ thin?: boolean; rows: Row[] }
@@ -80,7 +85,9 @@ export interface Team {
   club: string;
   thin?: boolean;
   summary: { players: number; players_in_db: number; market_value_m: number; performance_value_m: number; median_age: Num;
-    contracts_ending_within_year: number; contracts_unknown: number; above_band: number; below_band: number; unpriced?: number };
+    contracts_ending_within_year: number; contracts_unknown: number; above_band: number; below_band: number; unpriced?: number;
+    /** Our estimate as a share of the market price, here and at the clubs that cost about as much. */
+    price_level?: { clubs: number; usual_share: number; share: number; difference_m: number } | null };
   rows: Row[];
 }
 

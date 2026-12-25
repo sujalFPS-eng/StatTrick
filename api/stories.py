@@ -28,7 +28,7 @@ SCREENER_MINUTES = 1500        # the Screener's default
 BIG_PRICE_M = 50.0
 STARS = 12
 CLONE_MAX_PRICE = 0.4          # a cheap clone costs at most this share of the star's price
-CLONE_MIN_SIMILARITY = 85.0
+CLONE_MIN_SIMILARITY = 70.0       # the closest player to a star is typically at 79
 CLONE_MAX_AGE = 28             # nobody replaces a star with a 33-year-old
 MIN_RACE_MINUTES = 450         # five full games this season before finishing means anything
 
@@ -255,7 +255,7 @@ def _forecasts(store, pool, as_of):
 def _young_league(store, pool, as_of):
     u = _stayed(_trusted(store.players, detailed=False))
     u = u[_num(u["age_clean"]) < 23]
-    n = u[u["outside_band"] == 1].groupby("league").size().sort_values(ascending=False)
+    n = u[u["outside_band"] == 1].groupby("league").size().reindex(store.leagues, fill_value=0).sort_values(ascending=False)     # a league with none is told as 0
     if len(n) < 2 or n.iloc[0] < 3 or n.iloc[0] == n.iloc[1]:
         return None
     total = u.groupby("league").size()
