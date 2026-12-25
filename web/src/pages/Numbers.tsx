@@ -12,7 +12,7 @@ const DID: [string, string][] = [["chart", "Charts made"], ["picture", "Pictures
 export default function Numbers() {
   const [key] = useState(() => window.location.hash.slice(1)), [data, setData] = useState<Totals | null>(null), [err, setErr] = useState(""), [again, setAgain] = useState(0);
   useEffect(() => {
-    if (!key) { setErr("This page needs its full private link."); return; }
+    if (!key) return;
     setErr("");
     fetch(`${API_URL}/counts`, { headers: { "X-Numbers-Key": key } }).then(async (r) => {
       if (!r.ok) throw new Error(r.status === 404 ? "This link doesn't open the numbers. Check that you copied all of it." : "We can't reach the numbers right now. Try again in a minute.");
@@ -31,8 +31,9 @@ export default function Numbers() {
   return (
     <>
       <PageHeader title="Numbers" tone="white" finding="How much StatTrick is used. Only people with this link can see it." />
-      {err && <ErrorBox error={err} retry={key ? () => setAgain((n) => n + 1) : undefined} />}
-      {!data && !err && <Skeleton what="Adding it up" />}
+      {!key && <div className="notice">This page only opens with its full private link. Check that you copied all of it.</div>}
+      {err && <ErrorBox error={err} retry={() => setAgain((n) => n + 1)} />}
+      {key && !data && !err && <Skeleton what="Adding it up" />}
       {data && <>
         {table("Where visits come from", "From", [["visits", "All visits"], ...Object.entries(FROM).map(([k, n]): [string, string] => [`visit:${k}`, n])])}
         {table("What people do", "What", DID)}
