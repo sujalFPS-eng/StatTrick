@@ -1,0 +1,53 @@
+{
+ "id": "curler",
+ "title": "Curler: name him before full time",
+ "beats": [
+  {
+   "id": "hook",
+   "text": "You have 90 minutes to name this footballer. The faster you get him, the more you score.",
+   "say": "You have ninety minutes to name this footballer. The faster you get him, the more you score.",
+   "gap": 0.25
+  },
+  {
+   "id": "c1",
+   "text": "This line is his price, year by year. He is a forward, and he peaked at 82 million.",
+   "say": "This line is his price, year by year. He is a forward, and he peaked at eighty-two million.",
+   "gap": 0.9
+  },
+  {
+   "id": "c2",
+   "text": "30 minutes. He is French, and he has won the World Cup and the Europa League.",
+   "say": "Thirty minutes. He is French, and he has won the World Cup and the Europa League.",
+   "gap": 0.9
+  },
+  {
+   "id": "c3",
+   "text": "Half-time. He started at Real Sociedad, went to Barcelona, and now plays for Orlando City. One club is missing.",
+   "say": "Half-time. He started at Real Sociedad, went to Barcelona, and now plays for Orlando City. One club is missing.",
+   "gap": 0.9
+  },
+  {
+   "id": "c4",
+   "text": "An hour gone. He has shared a dressing room with Pedri, Rodri and Julián Álvarez.",
+   "say": "An hour gone. He has shared a dressing room with Pedri, Rodri, and Julian Alvarez.",
+   "gap": 0.9
+  },
+  {
+   "id": "c5",
+   "text": "Last chance. His initials are A G. Three, two, one.",
+   "say": "Last chance. His initials are, A, G. Three. Two. One.",
+   "gap": 0.35
+  },
+  {
+   "id": "reveal",
+   "text": "Antoine Griezmann.",
+   "say": "Antwan Greezman.",
+   "gap": 0.5
+  },
+  {
+   "id": "ask",
+   "text": "What minute did you get him? Put it in the comments. This is Curler, a new player every day. Coming soon on StatTrick.",
+   "say": "What minute did you get him? Put it in the comments. This is Curler. A new player every day. Coming soon, on Stat Trick."
+  }
+ ]
+}

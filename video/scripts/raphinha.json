@@ -1,0 +1,44 @@
+{
+ "id": "raphinha",
+ "title": "One man vs the Premier League",
+ "beats": [
+  {
+   "id": "hook",
+   "text": "Liverpool have scored 23 league goals this season. Raphinha has scored 24.",
+   "say": "Liverpool have scored twenty-three league goals this season. Raffeenya has scored twenty-four."
+  },
+  {
+   "id": "oneman",
+   "text": "One man. So we lined him up against the whole Premier League."
+  },
+  {
+   "id": "line",
+   "text": "Fulham, 15. Spurs, 17. Manchester United, 21.",
+   "say": "Fulham, fifteen. Spurs, seventeen. Manchester United, twenty-one."
+  },
+  {
+   "id": "count",
+   "text": "By Christmas, he had outscored 13 of the 20 clubs. On his own.",
+   "say": "By Christmas, he had outscored thirteen of the twenty clubs. On his own."
+  },
+  {
+   "id": "twist",
+   "text": "But here is the strange part. The chances he got were worth about 18 goals. He scored 24.",
+   "say": "But here is the strange part. The chances he got were worth about eighteen goals. He scored twenty-four."
+  },
+  {
+   "id": "mean",
+   "text": "Nobody in Europe's top five leagues is beating his chances by more. So is he that good, or can it not last?"
+  },
+  {
+   "id": "ask",
+   "text": "Where does he finish? 30, 35, 40? Drop your number.",
+   "say": "Where does he finish? Thirty? Thirty-five? Forty? Drop your number."
+  },
+  {
+   "id": "cta",
+   "text": "And soon you can put any player against any club yourself. StatTrick, coming soon.",
+   "say": "And soon, you can put any player against any club yourself. Stat Trick. Coming soon."
+  }
+ ]
+}
