@@ -146,6 +146,15 @@ jobs:
     - run: gh run download "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" -D all
       env:
         GH_TOKEN: ${{ github.token }}
+    # a draft release only the owner can see: the videos of the last run, easy to open and check
+    - name: Keep the videos to look at
+      continue-on-error: true
+      run: |
+        gh release list --json tagName,isDraft --jq '.[]|select(.isDraft and .tagName=="last-videos").tagName' | xargs -r -n1 gh release delete --yes
+        find all -name '*.mp4' -o -name timeline.json -size +0 | while read -r f; do d=$(echo "$f" | cut -d/ -f2); cp "$f" "all/$d-$(basename "$f")"; done
+        gh release create last-videos --draft --title "Videos of the last run" --notes "Not public. Replaced by every run." all/video-*.mp4 all/video-*.json all/day/day.json
+      env:
+        GH_TOKEN: ${{ github.token }}
     - name: Hand the videos to Buffer
       if: env.SEND != 'nothing'
       run: |
