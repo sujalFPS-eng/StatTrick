@@ -48,7 +48,7 @@ def test_choice_mixes_formats_and_rests_players():
     rng = random.Random(1)
     pool = [s for f in ("settle", "ranking", "guess", "higher") for s in find.FORMATS[f](src, rng)]
     first, ideas = find.choose(src, pool, [], {}, rng)
-    assert len({s["format"] for s in first}) == len(first) == 4
+    assert len({s["format"] for s in first}) == 4 and len(first) == 5
     done = [{"key": s["key"], "players": s["players"], "format": s["format"], "day": "2026-12-25", "views": None} for s in first]
     again, _ = find.choose(src, pool, done, {}, rng)
     before = {find.name_key(p) for s in first for p in s["players"]}
