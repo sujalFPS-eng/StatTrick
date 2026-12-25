@@ -11,7 +11,7 @@ services:
     healthCheckPath: /health
     envVars:
       - key: PYTHON_VERSION
-        value: 3.11.11
+        value: 3.12.12          # numpy 2.5 needs 3.12 or newer
       - key: DATABASE_URL
         sync: false
       - key: ALLOWED_ORIGINS
@@ -22,3 +22,6 @@ services:
         sync: false
       - key: STUDIO_RATE_PER_MIN
         value: "10"
+      # Gemini calls a day for all visitors together; the rules still read requests after that
+      - key: GEMINI_PER_DAY
+        value: "300"

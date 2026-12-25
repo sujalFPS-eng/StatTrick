@@ -32,7 +32,8 @@ if not db_url:
     raise ValueError("Database URL not found in secrets.toml or environment variables.")
 
 # Neon requires sslmode=require; SQLAlchemy handles it natively
-engine = create_engine(db_url, pool_pre_ping=True)
+# hide_parameters: an error in the log must not carry the row it was about (a name, a password hash)
+engine = create_engine(db_url, pool_pre_ping=True, hide_parameters=True)
 metadata = MetaData()
 
 # --- 1. Master Scouting Database ---
@@ -142,4 +143,4 @@ def init_db():
     logger.info("Schema enforced successfully.")
 
 if __name__ == "__main__":
-    init_db()
+    init_db()

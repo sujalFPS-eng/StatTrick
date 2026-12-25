@@ -8,8 +8,23 @@ from __future__ import annotations
 
 import json
 import os
+import threading
+import time
 
 MODEL = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
+PER_DAY = int(os.getenv("GEMINI_PER_DAY", "300"))          # calls a day for all visitors together, so nobody can run up a bill
+_lock = threading.Lock()
+_used = {"day": 0, "calls": 0}
+
+
+def _count() -> None:
+    with _lock:
+        today = int(time.time() // 86400)
+        if _used["day"] != today:
+            _used.update(day=today, calls=0)
+        if _used["calls"] >= PER_DAY:
+            raise RuntimeError("Today's Gemini calls are used up")
+        _used["calls"] += 1
 
 
 def available() -> bool:
@@ -17,6 +32,7 @@ def available() -> bool:
 
 
 def generate(prompt: str, as_json: bool = False, temperature: float = 0.0) -> str:
+    _count()
     from google import genai             # imported lazily: only needed when a key is set
     client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
     config = {"temperature": temperature}
