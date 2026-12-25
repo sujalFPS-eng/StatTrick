@@ -24,6 +24,8 @@ export const PLACES = {
     title: "Soccer news and transfer reports today", about: "The latest soccer news and transfer reports from trusted sources, with links to every original story." },
   play: { to: "/play", name: "Play", ask: "Four quick football games, new every day",
     title: "Daily football games and quizzes", about: "Four free soccer games, new every day: guess the player, higher or lower, sort the squad and fill the grid." },
+  versus: { to: "/play/1v1", name: "1v1", ask: "Play a friend. Same questions, same clock",
+    title: "Play a friend at football games, 1v1", about: "Challenge a friend to a 1v1 at four football games. Same questions, same clock: points for being right and more for being quick. Free, no account needed." },
   shortlist: { to: "/shortlist", name: "Shortlist", ask: "The players you saved",
     title: "Your shortlist", about: "The players you saved on StatTrick." },
   how: { to: "/methodology", name: "How it works", ask: "What the numbers mean and how far to trust them",
@@ -56,6 +58,9 @@ export const MORE: Place[] = [P.shortlist, P.how];
 export const isAt = (pathname: string, to: string) => pathname === to || pathname.startsWith(`${to}/`);
 const HOME = { title: "StatTrick | Soccer stats, player prices and games", about: "Football, explained by numbers. See how good any player in Europe's top five leagues is and what they are worth, and make your own charts." };
 
+/** What a chat shows under the link to a match. */
+export const CHALLENGE = { title: "You've been challenged to a 1v1 | StatTrick", about: "Same football questions, same clock. Points for being right, and more for being quick. Tap to play, no account needed." };
+
 export interface PageInfo { /** The address without extras, one spelling per page. */ path: string; title: string; about: string; /** Keep it out of search engines. */ hidden?: boolean }
 /** What the browser tab and search engines are told about an address. It depends on the address alone, so the files
  *  written by the build (web/seo.ts) and the running app always say the same. */
@@ -70,6 +75,7 @@ export function pageInfo(pathname: string): PageInfo {
       : { path, title: `${name}: squad, player prices and ages | StatTrick`, about: `The ${name} squad in numbers: what each player costs, who is overpriced, who is a bargain, how old the team is and how long contracts run.` };
   } catch { /* a broken address is no page */ }
   if (at === "/play/google") return { path: at, title: "Signing in | StatTrick", about: HOME.about, hidden: true };          // where Google sends people back to
+  if (/^\/play\/1v1\/[^/]+$/.test(at)) return { path: at, ...CHALLENGE, hidden: true };
   const place: Place | undefined = [...Object.values(GAMES), ...Object.values(PLACES)].find((p) => p.to === at);
   if (!place) return { path: at, title: "Page not found | StatTrick", about: HOME.about, hidden: true };
   return { path: at, title: `${place.title} | StatTrick`, about: place.about, hidden: at === PLACES.shortlist.to };

@@ -3,10 +3,12 @@ import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { points as curlerPoints, EMPTY } from "../lib/curler";
 import { NO_PLAYS, ORDER, playKey, points } from "../lib/games";
 import { GAMES, type GameKey } from "../lib/nav";
-import { useGames, useToday } from "../lib/useGames";
+import { yourTurn } from "../lib/match";
+import { useGames, useToday, type Games } from "../lib/useGames";
 import Friends from "../components/Friends";
 import PageHeader from "../components/PageHeader";
 import PlayerBar from "../components/PlayerBar";
+import { useMatches, YourTurn } from "./Versus";
 
 const TONE: Record<GameKey, string> = { curler: "pitch", duel: "blue", four: "orange", sheet: "night" };
 /** One drawing per game, so they can be told apart without reading. */
@@ -21,6 +23,11 @@ const PIC: Record<GameKey, React.ReactNode> = {
 export default function Play() {
   const [sp, setSp] = useSearchParams(), date = sp.get("date"), g = useGames(), today = useToday(), [invite, setInvite] = useState(() => sp.get("friend"));
   if (date) return <Navigate to={`${GAMES.curler.to}?date=${encodeURIComponent(date)}`} replace />;           // links from before there were other games
+  return <Hub g={g} today={today} invite={invite} onInviteDone={() => { setInvite(null); setSp({}, { replace: true }); }} />;
+}
+
+function Hub({ g, today, invite, onInviteDone }: { g: Games; today: string; invite: string | null; onInviteDone: () => void }) {
+  const expired = () => { g.setAccount(null); g.setNotice("You've been logged out. Log in again to see your friends. Your points are safe."); }, open = useMatches(g.account?.token, expired).data?.open.filter(yourTurn) ?? [];
   const done = g.done(today), first = ORDER.find((k) => !done.has(k));
   const score = (k: GameKey) => (k === "curler" ? curlerPoints(g.save.results[today].marks) : points(k, g.plays.results[playKey(k, today)].marks));
   const begun = (k: GameKey) => (k === "curler" ? !!g.save.games[today]?.turns.length : !!g.plays.open[playKey(k, today)]);
@@ -30,18 +37,20 @@ export default function Play() {
       <PageHeader title="Play" eyebrow="Daily games" tone="white" motif="corner" finding={first ? "Four quick football games. New ones every day at midnight." : "All of today's games are done. New ones come at midnight."}
                   actions={<div className="curl-run"><div><b>{done.size}<small>/{ORDER.length}</small></b><span>played today</span></div><div><b>{sum}</b><span>points today</span></div><div><b>{g.points.toLocaleString("en-GB")}</b><span>all points</span></div></div>} />
       <PlayerBar g={g} home invited={!!invite} />
+      <YourTurn rows={open} />
       <div className="games">
         {ORDER.map((k) => (
-          <Link key={k} to={GAMES[k].to} className={`game ${TONE[k]}`}>
+          <article key={k} className={`game ${TONE[k]}`}>
             <svg viewBox="0 0 80 56" aria-hidden="true">{PIC[k]}</svg>
-            <strong>{GAMES[k].name}</strong>
+            <Link className="game-solo" to={GAMES[k].to}><strong>{GAMES[k].name}</strong></Link>
             <span className="game-ask">{GAMES[k].ask}</span>
-            <span className="game-go">{done.has(k) ? <><b>✓ {score(k)} points</b> See your result</> : begun(k) ? "Carry on →" : "Play →"}</span>
-          </Link>
+            <span className="game-go">{done.has(k) ? <><b>✓ {score(k)} points</b> See your result</> : begun(k) ? "Carry on →" : "Play solo →"}</span>
+            <Link className="game-versus" to={`/play/1v1?game=${k}`} aria-label={`${GAMES[k].name}, 1v1 against a friend`}>Play 1v1</Link>
+          </article>
         ))}
       </div>
-      <Friends key={g.account?.name ?? ""} account={g.account} today={today} synced={g.synced} invite={invite} onInviteDone={() => { setInvite(null); setSp({}, { replace: true }); }} onLogin={() => g.setLogin(true)} onAccount={g.setAccount}
-               onExpired={() => { g.setAccount(null); g.setNotice("You've been logged out. Log in again to see your friends. Your points are safe."); }}
+      <Friends key={g.account?.name ?? ""} account={g.account} today={today} synced={g.synced} invite={invite} onInviteDone={onInviteDone} onLogin={() => g.setLogin(true)} onAccount={g.setAccount}
+               onExpired={expired}
                onDeleted={() => { g.setAccount(null); g.keep(() => EMPTY); g.keepPlays(() => NO_PLAYS); g.setNotice("Your account is deleted."); }} />
     </>
   );

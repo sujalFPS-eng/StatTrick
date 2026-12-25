@@ -26,8 +26,9 @@ from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
 from fastapi.middleware.gzip import GZipMiddleware  # noqa: E402
 from fastapi.responses import JSONResponse  # noqa: E402
 from sqlalchemy.exc import SQLAlchemyError  # noqa: E402
+from starlette.concurrency import run_in_threadpool  # noqa: E402
 
-from api import accounts, daily, game, google, guard, news, services, stories, studio  # noqa: E402
+from api import accounts, daily, game, google, guard, matches, news, services, stories, studio  # noqa: E402
 from api.store import DataStore, get_store, warm  # noqa: E402
 
 log = logging.getLogger("stattrick.api")
@@ -389,8 +390,9 @@ def game_logout(token: Token = None):
 
 
 @app.post("/game/close-account")
-def game_close(body: Closing, token: Token = None):
-    return _account(accounts.close_account, token, body.password)
+async def game_close(body: Closing, token: Token = None):
+    matches.forget((await run_in_threadpool(_account, accounts.close_account, token, body.password)))
+    return {"ok": True}
 
 
 @app.post("/game/results")
@@ -416,6 +418,90 @@ def game_remove_friend(body: FriendName, token: Token = None):
 @app.post("/game/friends/code")
 def game_new_code(token: Token = None):
     return _account(accounts.new_code, token)
+
+
+# -- 1v1 matches --------------------------------------------------------------------------------------
+# All POST, with the match in the body: a browser asks permission once per address, and there are only a few this way.
+MatchId = Annotated[str, Field(pattern=r"^[A-Za-z0-9]{8}$")]
+MatchKey = Annotated[str, Field(min_length=10, max_length=60)]
+
+
+class NewMatch(BaseModel):
+    game: Literal["curler", "duel", "four", "sheet"]
+    name: str | None = Field(default=None, max_length=40)
+    friend: str | None = Field(default=None, max_length=40)
+
+
+class JoinMatch(BaseModel):
+    id: MatchId
+    name: str | None = Field(default=None, max_length=40)
+    key: MatchKey | None = None
+
+
+class SeeMatch(BaseModel):
+    id: MatchId
+    key: MatchKey | None = None
+    after: int = 0
+    at: float = 0
+    away: bool = False
+
+
+class MySeat(BaseModel):
+    id: MatchId
+    key: MatchKey
+
+
+class MatchMove(MySeat):
+    round: int = Field(ge=0, le=20)
+    guess: Literal["a", "b", "pass"] | int | Annotated[list[int], Field(max_length=4)]
+    square: int | None = Field(default=None, ge=0, le=8)
+    t: float = Field(ge=0, le=1000, allow_inf_nan=False)
+
+
+async def _match(job):
+    """JSONResponse: the answers are plain already, and FastAPI's own look through them is slow on a small server."""
+    try:
+        return JSONResponse(await job)
+    except accounts.Refused as e:
+        raise HTTPException(status_code=e.status, detail=str(e)) from e
+    except SQLAlchemyError as e:
+        log.exception("1v1: database error")
+        raise HTTPException(status_code=503, detail="We can't reach the matches right now. Try again in a few seconds.") from e
+
+
+@app.post("/game/match/new")
+async def match_new(body: NewMatch, request: Request, token: Token = None):
+    return await _match(matches.new(token, body.game, body.name, body.friend, _visitor(request)))
+
+
+@app.post("/game/match/join")
+async def match_join(body: JoinMatch, token: Token = None):
+    return await _match(matches.join(token, body.id, body.name, body.key))
+
+
+@app.post("/game/match/state")
+async def match_state(body: SeeMatch):
+    return await _match(matches.state(body.id, body.key, body.after, body.at, body.away))
+
+
+@app.post("/game/match/start")
+async def match_start(body: MySeat):
+    return await _match(matches.start(body.id, body.key))
+
+
+@app.post("/game/match/move")
+async def match_move(body: MatchMove):
+    return await _match(matches.move(body.id, body.key, body.round, body.guess, body.square, body.t))
+
+
+@app.post("/game/match/again")
+async def match_again(body: MySeat, request: Request):
+    return await _match(matches.again(body.id, body.key, _visitor(request)))
+
+
+@app.get("/game/matches")
+def game_matches(token: Token = None):
+    return _account(matches.mine, token)
 
 
 # -- News -------------------------------------------------------------------------------------------

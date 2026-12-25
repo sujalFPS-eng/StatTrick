@@ -4,7 +4,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { Plugin } from "vite";
-import { GAMES, PLACES, pageInfo, type PageInfo } from "./src/lib/nav.ts";
+import { CHALLENGE, GAMES, PLACES, pageInfo, type PageInfo } from "./src/lib/nav.ts";
 
 const ACCOUNTS = ["https://www.instagram.com/stattrick.footy/", "https://x.com/stattrickfooty", "https://www.youtube.com/channel/UC19xSkQC7lY0thwnmHqA9YA", "https://www.tiktok.com/@stattrick.footy"];
 const MARK = "<!--page-->";
@@ -92,6 +92,7 @@ export default function seo(site: string, api?: string): Plugin {
       };
       const list = pages(await names(api, (s) => this.warn(s)));
       write("app.html", pageInfo("/"), false);
+      write("challenge.html", { path: "/", ...CHALLENGE }, false);                 // every match has its own address; vercel.json sends them here
       for (const p of list) {
         const file = decodeURIComponent(p.path);
         // a name with a slash in it can't be a file; app.html serves it

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { call, CallError, loadAccount, merged, storeAccount, type Account } from "./account";
 import { EMPTY, isoDay, load, store, total, type Result as CurlerResult, type Save } from "./curler";
 import { loadPlays, NO_PLAYS, playKey, playTotal, storePlays, type Plays, type Result } from "./games";
+import { forgetSeats } from "./match";
 import type { GameKey } from "./nav";
 
 /** The device's own calendar day; moves on by itself when midnight passes. */
@@ -50,7 +51,7 @@ export function useGames() {
       });
     return () => { live = false; clearTimeout(id); };
   }, [token, finished, record, again, send, setAccount]);
-  const clear = () => { keep(() => ({ ...EMPTY, seen: true })); keepPlays(() => NO_PLAYS); };
+  const clear = () => { keep(() => ({ ...EMPTY, seen: true })); keepPlays(() => NO_PLAYS); forgetSeats(); };
   /** Leaves nothing of this person behind for whoever plays here next. */
   const leave = async () => {
     if (!token) return;

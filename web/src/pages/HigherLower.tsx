@@ -113,18 +113,19 @@ function Endless() {
   );
 }
 
-function Two({ pair, picked, known = null, onPick }: { pair: Pair; picked: "a" | "b" | null; /** Already shown before the pick. */ known?: "a" | "b" | null; onPick: (s: "a" | "b") => void }) {
+export function Two({ pair, picked, held = null, known = null, onPick }: { pair: Pair; picked: "a" | "b" | "none" | null; /** Picked, with the answer still to come. */ held?: "a" | "b" | null; /** Already shown before the pick. */ known?: "a" | "b" | null; onPick: (s: "a" | "b") => void }) {
   const win = right(pair);
   return (
     <div className="duel-two">
       {(["a", "b"] as const).map((s) => {
         const p = pair[s], show = picked !== null || known === s;
         return (
-          <button key={`${p.id}-${pair.kind}`} type="button" className={`duel-card ${s}${picked ? (win === s ? " win" : " lose") : ""}`} disabled={picked !== null} onClick={() => onPick(s)}>
+          <button key={`${p.id}-${pair.kind}`} type="button" className={`duel-card ${s}${picked ? (win === s ? " win" : " lose") : held ? (held === s ? " held" : " lose") : ""}`} disabled={picked !== null || held !== null} onClick={() => onPick(s)}>
             <span className="duel-shirt" aria-hidden="true"><svg viewBox="0 0 100 92"><path d="M32 4 6 18l10 24 10-5v51h48V37l10 5 10-24L68 4c-3 9-33 9-36 0Z" /></svg>{p.shirt ?? (p.legend ? "★" : "")}</span>
             <strong>{p.name}</strong>
             <span className="duel-club">{p.legend ? "Legend" : p.club}</span>
             <span className="duel-value">{show ? valueText(pair.kind, p.value) : "?"}</span>
+            {held === s && <span className="duel-mark">Your pick</span>}
             {picked && <span className="duel-mark">{win === s ? "✓ This one" : picked === s ? "✖ Your pick" : ""}</span>}
           </button>
         );

@@ -16,7 +16,7 @@ import secrets
 import threading
 from datetime import date, datetime, timedelta, timezone
 
-from sqlalchemy import (BigInteger, Boolean, Column, DateTime, ForeignKey, Integer, MetaData, String, Table, and_, delete, func,
+from sqlalchemy import (BigInteger, Boolean, Column, DateTime, ForeignKey, Integer, MetaData, String, Table, Text, and_, delete, func,
                         insert, literal, or_, select, update)
 from sqlalchemy.exc import IntegrityError
 
@@ -52,6 +52,14 @@ records = Table("game_records", meta, _owner("user_id"), Column("game", String(1
 google = Table("game_google", meta, Column("person", String(64), primary_key=True), Column("user_id", _id, ForeignKey("game_users.id", ondelete="CASCADE"), nullable=False, unique=True))
 # one row per friendship, the lower id first
 friends = Table("game_friends", meta, _owner("a"), _owner("b"))
+
+# 1v1 matches (api/matches.py), here so that closing an account takes them along. a made it, b joined; no id = a guest.
+# points: empty until that side has played. state: the whole match as JSON, emptied when it is old
+matches = Table("game_matches", meta,
+                Column("id", String(12), primary_key=True), Column("game", String(12), nullable=False),
+                Column("a_id", _id, ForeignKey("game_users.id", ondelete="CASCADE"), index=True), Column("b_id", _id, ForeignKey("game_users.id", ondelete="CASCADE"), index=True),
+                Column("a_name", String(20), nullable=False), Column("b_name", String(20)), Column("a_points", Integer), Column("b_points", Integer),
+                Column("created_at", DateTime(timezone=True), nullable=False, index=True), Column("state", Text, nullable=False))
 
 
 class Refused(Exception):
@@ -181,8 +189,8 @@ def log_out(token: str | None) -> None:
         c.execute(delete(sessions).where(sessions.c.token == _token(token or "")))
 
 
-def close_account(token: str | None, password: str) -> None:
-    """password: theirs, or the player name for an account that has none."""
+def close_account(token: str | None, password: str) -> int:
+    """password: theirs, or the player name for an account that has none. Returns the id that is gone."""
     with _begin() as c:
         me = _me(c, token)
     _slow_down(f"close {me.id}", 10)
@@ -193,9 +201,11 @@ def close_account(token: str | None, password: str) -> None:
         raise Refused("That isn't your password.", 403)
     with _begin() as c:
         c.execute(delete(friends).where(or_(friends.c.a == me.id, friends.c.b == me.id)))        # by hand too: SQLite ignores ON DELETE
+        c.execute(delete(matches).where(or_(matches.c.a_id == me.id, matches.c.b_id == me.id)))
         for t in (scores, plays, records, google, sessions):
             c.execute(delete(t).where(t.c.user_id == me.id))
         c.execute(delete(users).where(users.c.id == me.id))
+    return me.id
 
 
 # ---------------------------------------------------------------------------- results
