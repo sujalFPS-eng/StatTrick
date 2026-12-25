@@ -42,7 +42,7 @@ export default function Player() {
 }
 
 function PlayerView({ d }: { d: PlayerDetail }) {
-  const p = d.profile, unproven = thin(d);
+  const p = d.profile, unproven = thin(d), now = d.this_season;
   const sl = useShortlist(), month = useDates().month;
   useEffect(() => rememberPlayer(p.player), [p.player]);
   const [first, ...rest] = p.player.split(" ");
@@ -73,6 +73,10 @@ function PlayerView({ d }: { d: PlayerDetail }) {
             {p.league && <span className="chip">{p.league}</span>}
           </div>
           <h1 style={{ fontSize: "clamp(44px, 7vw, 72px)", lineHeight: 0.95, letterSpacing: "-0.03em" }}>{first}<br />{rest.join(" ")}</h1>
+          {now && <div className="season-now">
+            <p>This season, {season(now.season)}, league games only{now.clubs > 1 && ", both clubs together"}</p>
+            <dl>{([["Games", now.games], ...(p.pos_clean === "GK" ? [["Clean sheets", now.clean_sheets], ["Saves", now.saves]] : [["Goals", now.goals], ["Assists", now.assists]])] as [string, number | null][]).filter(([, n]) => n != null).map(([name, n]) => <div key={name}><dt>{n === 1 ? name.replace(/s$/, "") : name}</dt><dd>{n}</dd></div>)}</dl>
+          </div>}
           <div style={{ marginTop: "auto", display: "flex", flexWrap: "wrap", gap: 28, fontSize: 14, alignItems: "flex-end" }}>
             <div><div style={{ opacity: 0.8 }}>Age</div><div className="stat-num">{p.age_clean != null ? Math.floor(p.age_clean) : "—"}</div></div>
             <div><div style={{ opacity: 0.8 }}>League minutes, last six seasons</div><div className="stat-num">{int(p.min)}</div></div>

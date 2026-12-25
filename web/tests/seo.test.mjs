@@ -36,3 +36,7 @@ test("pages may only talk to the API they were built for", () => {
   assert.match(policy("https://api.example.com/"), /script-src 'self';.*connect-src 'self' https:\/\/api\.example\.com;/);
   assert.throws(() => policy("stattrick-api.onrender.com"), /full address/);
 });
+test("a player's link shows that player's picture, every other link the general one", () => {
+  assert.match(head(pageInfo("/player/Kylian%20Mbapp%C3%A9"), site), /og:image" content="https:\/\/example\.com\/api\/preview\?player=Kylian%20Mbapp%C3%A9"/);
+  assert.match(head(pageInfo("/team/Arsenal"), site), /og:image" content="https:\/\/example\.com\/link-preview\.png"/);
+});

@@ -18,6 +18,12 @@ export function siteUrl(env: Record<string, string | undefined>) {
   return !at || /^https?:\/\//.test(at) ? at : `https://${at}`;
 }
 
+/** The picture under a shared link: a player's own (api/preview.js), or the one for the whole site. */
+const picture = (page: PageInfo, site: string) => {
+  const [, player] = /^\/player\/([^/]+)$/.exec(page.path) ?? [];
+  return player ? { src: `${site}/api/preview?player=${player}`, alt: page.title } : { src: `${site}/link-preview.png`, alt: "StatTrick: football, explained by numbers" };
+};
+
 /** The part of <head> that differs per page. `own` is false for app.html, which stands in for many addresses and so must not name one. */
 export function head(page: PageInfo, site: string, own = true) {
   const tags = [
@@ -30,7 +36,7 @@ export function head(page: PageInfo, site: string, own = true) {
     `<meta name="twitter:card" content="summary_large_image" />`,
     `<meta name="twitter:site" content="@stattrickfooty" />`,
   ];
-  if (site) tags.push(`<meta property="og:image" content="${esc(site)}/link-preview.png" />`, `<meta property="og:image:width" content="1200" />`, `<meta property="og:image:height" content="630" />`, `<meta property="og:image:alt" content="StatTrick: football, explained by numbers" />`);
+  if (site) tags.push(`<meta property="og:image" content="${esc(picture(page, site).src)}" />`, `<meta property="og:image:width" content="1200" />`, `<meta property="og:image:height" content="630" />`, `<meta property="og:image:alt" content="${esc(picture(page, site).alt)}" />`);
   if (site && own) tags.push(`<link rel="canonical" href="${esc(site + page.path)}" />`, `<meta property="og:url" content="${esc(site + page.path)}" />`);
   if (site && own && page.path === "/") tags.push(`<script type="application/ld+json">${JSON.stringify({
     "@context": "https://schema.org",

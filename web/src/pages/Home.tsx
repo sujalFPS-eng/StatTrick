@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { enc, url, useApi, type Stories } from "../lib/api";
 import { GROUPS, PLACES, type Place } from "../lib/nav";
@@ -25,6 +25,7 @@ export default function Home() {
       </section>
 
       <div className="home-now">
+        <Ask />
         <Now place={PLACES.play} tone="pitch" kicker="Daily games" title="Four quick games, new every day" text="Name the mystery player, sort the squad, fill the grid. Legends included." go="Play" />
         <Now place={PLACES.race} tone="night" kicker="Ballon d'Or race" title={first ? `${first.stattrick_player ?? first.player_name} is in front` : race.loading ? null : "Who is having the best season?"} text={next?.length ? `${next.join(" and ")} ${next.length > 1 ? "are" : "is"} next in our ranking of the season so far.` : "Our ranking of the season so far."} go="See the race" />
         <Now place={PLACES.stories} to={top && `/stories?story=${enc(top.id)}`} tone="orange" kicker="Story from the numbers" title={top ? top.hook : story.loading ? null : "What do the numbers say this week?"} text={`${story.data && story.data.stories.length > 1 ? `One of ${story.data.stories.length} stories` : "Stories"} you can save as a picture or a clip.`} go="Read it" />
@@ -32,6 +33,23 @@ export default function Home() {
 
       <Tools title="What do you want to do?" />
     </>
+  );
+}
+
+const QUESTIONS = ["Top scorers in La Liga", "Haaland or Kane?", "Pedri strengths"];
+/** Chart Studio from the front door: the question goes along and the chart is there when the page opens. */
+function Ask() {
+  const nav = useNavigate(), [q, setQ] = useState(""), go = (text: string) => text.trim() && nav(`/studio?ask=${enc(text.trim())}`);
+  return (
+    <section className="now ask" aria-labelledby="ask">
+      <span className="now-kicker">{PLACES.studio.name}</span>
+      <strong id="ask">Type a question, get a chart</strong>
+      <form onSubmit={(e) => { e.preventDefault(); go(q); }}>
+        <input className="input" value={q} onChange={(e) => setQ(e.target.value)} maxLength={500} placeholder="Compare Saka and Yamal" aria-label="Your question" enterKeyHint="go" />
+        <button className="btn orange" disabled={!q.trim()}>Draw it</button>
+      </form>
+      <div className="chips"><span>Try</span>{QUESTIONS.map((x) => <button key={x} type="button" className="chip" onClick={() => go(x)}>{x}</button>)}</div>
+    </section>
   );
 }
 

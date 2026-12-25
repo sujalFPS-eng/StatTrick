@@ -1,3 +1,6 @@
+/** The public address, as people type it. On every shared picture. */
+export const ADDRESS = "stattrick.vercel.app";
+
 export interface Place { to: string; name: string; /** What it answers, as a visitor would ask it. */ ask: string;
   /** For search engines: the page's title (under 50 letters, "| StatTrick" is added) and its description (under 160). */ title: string; about: string }
 /** Every page once: the menu, the phone menu, the home page and the browser tab all read this list. */
@@ -76,6 +79,7 @@ export function pageInfo(pathname: string): PageInfo {
   } catch { /* a broken address is no page */ }
   if (at === "/play/google") return { path: at, title: "Signing in | StatTrick", about: HOME.about, hidden: true };          // where Google sends people back to
   if (/^\/play\/1v1\/[^/]+$/.test(at)) return { path: at, ...CHALLENGE, hidden: true };
+  if (at === "/numbers") return { path: at, title: "Numbers | StatTrick", about: HOME.about, hidden: true };
   const place: Place | undefined = [...Object.values(GAMES), ...Object.values(PLACES)].find((p) => p.to === at);
   if (!place) return { path: at, title: "Page not found | StatTrick", about: HOME.about, hidden: true };
   return { path: at, title: `${place.title} | StatTrick`, about: place.about, hidden: at === PLACES.shortlist.to };

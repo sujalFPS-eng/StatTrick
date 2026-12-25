@@ -41,7 +41,7 @@ export default function Replace() {
     <>
       <SiblingTabs group="scouting" player={player} />
       <PageHeader title={`Replace ${player}`} motif="swap" eyebrow={t ? `${t.squad} · ${posName(t.pos_clean)}, ${ageOf(t.age_clean)} · ${eur(t.actual_value_m)}` : undefined}
-        finding={res.error ? undefined : !d || !fresh ? null : !best ? (d.thin ? `We have too few detailed stats for ${player} to find a good match.` : "Nobody fits these limits.") : `${sOf(best, "player")} is ${rank === "similarity" || alike[0] === best ? "the closest match" : "the best option"} under ${eur(max)}: ${Math.round(nOf(best, "similarity")!)}% alike, ${eur(best.actual_value_m)}${best.priced_at ? `, a price from their time at ${best.priced_at}` : ""}.`}
+        finding={res.error ? undefined : !d || !fresh ? null : !best ? (d.thin ? `We have too few detailed stats for ${player} to find a good match.` : "Nobody fits these limits.") : `${sOf(best, "player")} is ${rank === "similarity" || alike[0] === best ? "the closest match" : "the best option"} aged ${age} or under for ${eur(max)} or less: ${Math.round(nOf(best, "similarity")!)}% alike, ${eur(best.actual_value_m)}${best.priced_at ? `, a price from their time at ${best.priced_at}` : ""}.`}
         actions={<PlayerSearch placeholder="Someone else" label="Player to replace" onPick={pick} />} />
       <section className="card">
         <div className="filters">

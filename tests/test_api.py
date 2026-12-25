@@ -552,3 +552,17 @@ def test_range_share_is_measured_among_players_priced_alike():
     df.loc[160:, "pred_value_high_m"] = df.loc[160:, "actual_value_m"] - np.tile([0.5, -0.5], 20)      # half of the dearest fifth are above it
     assert services.range_share(df, 10.0) == 1.0 and services.range_share(df, 190.0) == 0.5
     assert services.range_share(df, None) is None
+
+
+def test_a_player_page_has_this_seasons_totals(monkeypatch):
+    from api import lists
+    season = pd.DataFrame({"fotmob_id": [7, 7, 8, 9], "player_name": ["Ana One", "Ana One", "Ben Two", "Ben Two"], "team_title": ["A", "B", "Arsenal", "Leeds"], "games": [3, 4, 5, 6],
+                           "goals": [1, 2, 0, 9], "assists": [0, 1, 2, 9], "saves": [None, None, 11, 0]})
+    monkeypatch.setattr(lists, "season_files", lambda ucl=False: {"2026-2027": "x.csv"})
+    monkeypatch.setattr(lists, "season_totals", lambda s, ucl=False: season)
+    store = type("S", (), {"current_season": "2026-2027", "names": {}})()
+    row = lambda **k: pd.Series({"player": "Ana One", "fotmob_id": 7.0, "squad": "B", "pos_clean": "ST", **k})      # noqa: E731
+    assert services.this_season(store, row()) == {"season": "2026-2027", "clubs": 2, "games": 7, "goals": 3, "assists": 1}          # two clubs, added up
+    ben = services.this_season(store, row(player="Ben Two", fotmob_id=None, squad="Arsenal", pos_clean="GK"))                       # no id: the namesake at this club
+    assert (ben["games"], ben["saves"]) == (5, 11)
+    assert services.this_season(store, row(fotmob_id=99.0)) is None

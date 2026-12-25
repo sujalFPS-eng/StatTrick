@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { url, useApi } from "./api";
 import { earlier, finish, nextGame, playKey, type DailyKey, type Plays } from "./games";
 import { GAMES } from "./nav";
+import { count } from "./count";
 import { useGames, useToday } from "./useGames";
 
 type Open = Plays["open"][string];
@@ -19,10 +20,13 @@ export function useDaily<P, O extends Open>(game: DailyKey, blank: O) {
     title: puzzle ? `${puzzle.number > 0 ? `#${puzzle.number}` : "Practice"}, ${new Date(`${date}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}` : "",
     daily: date === today, stale: date !== today && !asked, refresh: () => setOpened(today),
     /** Saves the move and, when it ends the game, the result. */
-    save: (next: O, marks: string | null) => g.keepPlays((p) => {
-      const { [key]: _, ...rest } = p.open, moved = { ...p, open: { ...rest, [key]: next } };
-      return marks === null ? moved : finish(moved, game, date, marks, today);
-    }),
+    save: (next: O, marks: string | null) => {
+      if (marks !== null) count(`game:${game}`);
+      g.keepPlays((p) => {
+        const { [key]: _, ...rest } = p.open, moved = { ...p, open: { ...rest, [key]: next } };
+        return marks === null ? moved : finish(moved, game, date, marks, today);
+      });
+    },
     other: nextGame(g.done(today), game),
     more: before ? () => { go(`${GAMES[game].to}?date=${before}`); window.scrollTo(0, 0); } : null,
     address: `${window.location.host}${GAMES[game].to}${date === today ? "" : `?date=${date}`}`,

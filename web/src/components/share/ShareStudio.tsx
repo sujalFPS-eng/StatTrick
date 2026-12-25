@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useDebounced } from "../../lib/api";
+import { count } from "../../lib/count";
+import { ADDRESS } from "../../lib/nav";
 import { chartHost, H, SECONDS, W, type Scene, type Theme } from "./frame";
 import { clipType, record } from "./record";
 import type { ShareSpec } from "./types";
 
 export interface StudioProps { spec: ShareSpec; onClose: () => void }
-const END_LINE = "Make your own chart: StatTrick", KEPT = "stattrick.endline";
+const END_LINE = `Make your own chart: ${ADDRESS}`, KEPT = "stattrick.endline";
 const keptLine = (standard: string) => { try { return localStorage.getItem(KEPT) ?? standard; } catch { return standard; } };
 const keepLine = (s: string, standard: string) => { try { if (s === standard) localStorage.removeItem(KEPT); else localStorage.setItem(KEPT, s); } catch { /* private mode */ } };
 const slug = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 50) || "chart";
@@ -78,7 +80,7 @@ export default function ShareStudio({ spec, onClose }: StudioProps) {
       const href = URL.createObjectURL(file), a = document.createElement("a");
       a.href = href; a.download = file.name; a.click();
       setTimeout(() => URL.revokeObjectURL(href), 10_000);                                             // the download reads it first
-      setSaved(file);
+      setSaved(file); count(ext === "png" ? "picture" : "clip");
     } catch (e) {
       if ((e as Error).name !== "AbortError") setErr((e as Error).message);
       if (canvas.current) paint(scene, SECONDS);
@@ -117,7 +119,7 @@ export default function ShareStudio({ spec, onClose }: StudioProps) {
           {scene?.hookCut && <p className="small neg">Long hook: shorten it so it reads at a glance.</p>}
           <label className="field">End line
             <input type="text" maxLength={60} value={endLine} disabled={working} onChange={(e) => { setEndLine(e.target.value); keepLine(e.target.value, standard); }} />
-            <span className="small muted" style={{ fontWeight: 400 }}>Put your web address here. It stays for the next chart.{endLine !== standard && <> <button type="button" className="link-btn" disabled={working} onClick={() => { setEndLine(standard); keepLine(standard, standard); }}>Use the standard line</button></>}</span>
+            <span className="small muted" style={{ fontWeight: 400 }}>The last line of the picture. Change it if you like, and it stays for your next chart.{endLine !== standard && <> <button type="button" className="link-btn" disabled={working} onClick={() => { setEndLine(standard); keepLine(standard, standard); }}>Use the standard line</button></>}</span>
           </label>
           <div className="share-choices">
             {choice<Theme>("Look", theme, setTheme, [["light", "Light"], ["night", "Night"]])}

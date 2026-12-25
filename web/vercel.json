@@ -15,7 +15,7 @@
     { "source": "/play/1v1/:id", "destination": "/challenge.html" },
     { "source": "/(.*)", "destination": "/app.html" }
   ],
-  "functions": { "api/keep-awake.js": { "maxDuration": 120 } },
+  "functions": { "api/keep-awake.js": { "maxDuration": 120 }, "api/preview.js": { "maxDuration": 30, "includeFiles": "api/_fonts/*" } },
   "schedules": {
     "keep-api-awake": { "schedule": "*/15 * * * *", "path": "/api/keep-awake", "requestMethod": "GET" }
   }
