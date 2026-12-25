@@ -30,6 +30,7 @@ Recheck every number on the day a video is posted. League totals go out of date 
 The branch `video-log` keeps what was posted and how it did (`log.json`), and the day's posts and next ideas (`today.json`).
 
 - Try it: run the workflow by hand with "nothing" (videos are kept as artifacts for a week) or "draft" (drafts in Buffer).
+- Look at the last run: the draft release "Videos of the last run", which only the owner can see.
 - Secret: `BUFFER_API_KEY`.
 - Change the voice: `voice/host.json`. A name said wrong: add how it sounds to `voice/sounds.json`.
 - Stop it: disable the workflow on GitHub's Actions page.
