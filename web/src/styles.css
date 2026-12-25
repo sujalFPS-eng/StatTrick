@@ -653,6 +653,7 @@ tr.pickable { cursor: pointer; }
 .google-btn { display: inline-flex; align-items: center; justify-content: center; gap: 12px; min-height: 48px; padding: 0 20px; border: 1px solid #747775; border-radius: 999px; background: #fff; color: #1f1f1f; font: inherit; font-weight: 600; cursor: pointer; }
 .google-btn:hover { background: #f5f7fb; }
 .google-btn:disabled { opacity: .6; cursor: default; }
+.curl-friends details > .close-account { margin: 24px 0 0; padding-top: 12px; border-top: 1px solid var(--line); }
 .curl-friends .by-row > td { padding: 0 6px 12px; white-space: normal; }
 .by-game { width: 100%; font-size: 14px; overflow-wrap: normal; }
 .curl-friends .by-game th { white-space: normal; vertical-align: middle; border-bottom: none; }

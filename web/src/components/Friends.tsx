@@ -100,7 +100,7 @@ export default function Friends({ account, today, synced, invite, onInviteDone, 
             <input type={ways.password ? "password" : "text"} aria-label={ways.password ? "Your password" : "Your player name"} autoComplete={ways.password ? "current-password" : "off"} required value={password} onChange={(e) => setPassword(e.target.value)} />
             <button type="submit" className="btn ghost" disabled={busy}>Delete my account</button> <button type="button" className="link-btn" onClick={() => { setClosing(false); setPassword(""); }}>Keep it</button>
           </form>
-        ) : <button type="button" className="link-btn" onClick={() => setClosing(true)}>Delete my account</button>}
+        ) : <p className="close-account"><button type="button" className="link-btn" onClick={() => setClosing(true)}>Delete my account</button></p>}
       </details>
     </section>
   );
