@@ -46,7 +46,7 @@ FULL = {"Pedro", "Júnior", "Junior", "Jr.", "Jesus", "Henrique", "Paulo", "Luca
 
 def surname(n: str) -> str:
     """What a fan calls him. A last name that is a first name, shared by many, or Korean order stays whole."""
-    if n in ("Vinícius Júnior", "Fermín López"):
+    if name_key(n) in ("vinicius junior", "fermin lopez"):
         return n.split()[0]
     w = n.split()
     if len(w) < 2 or w[-1] in FULL or "-" in w[-1]:
@@ -453,7 +453,7 @@ def results(done: list[dict]) -> dict[str, float]:
 
 
 def choose(src: Sources, stories: list[dict], done: list[dict], heat: dict[str, float], rng) -> tuple[list[dict], list[dict]]:
-    """Four stories in four different formats, then the runners-up as suggestions."""
+    """The day's stories in as many formats as there are, then the runners-up as suggestions."""
     used = {d["key"] for d in done}
     since = (src.day - timedelta(days=REST_DAYS)).isoformat()
     resting = {name_key(p) for d in done if d["day"] > since for p in d["players"]}
@@ -472,10 +472,11 @@ def choose(src: Sources, stories: list[dict], done: list[dict], heat: dict[str, 
         good.append(s)
     good.sort(key=lambda s: -s["score"])
     picks, names = [], set()
-    for s in good:
-        who = {name_key(p) for p in s["players"]}
-        if len(picks) < PER_DAY + SPARE and s["format"] not in {p["format"] for p in picks} and not who & names:
-            picks.append(s); names |= who
+    for each in (1, 2):                                  # a format comes twice only on a day with too few stories
+        for s in good:
+            who = {name_key(p) for p in s["players"]}
+            if len(picks) < PER_DAY + SPARE and [p["format"] for p in picks].count(s["format"]) < each and not who & names:
+                picks.append(s); names |= who
     rest, seen = [], {p["key"] for p in picks}
     for s in good:
         if s["key"] not in seen and [r["format"] for r in rest].count(s["format"]) < 1:

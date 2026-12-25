@@ -5,6 +5,7 @@ from datetime import date, datetime, timedelta
 import pytest
 
 from video.daily import find, post
+from video.daily.words import Word, joined, judge
 
 DAY = date(2026, 12, 26)
 at = lambda h, m=0, day=DAY: datetime(day.year, day.month, day.day, h, m, tzinfo=post.NY)
@@ -47,7 +48,7 @@ def test_choice_mixes_formats_and_rests_players():
     rng = random.Random(1)
     pool = [s for f in ("settle", "ranking", "guess", "higher") for s in find.FORMATS[f](src, rng)]
     first, ideas = find.choose(src, pool, [], {}, rng)
-    assert len({s["format"] for s in first}) == len(first) == 4
+    assert len({s["format"] for s in first}) == 4 and len(first) == 5
     done = [{"key": s["key"], "players": s["players"], "format": s["format"], "day": "2026-12-25", "views": None} for s in first]
     again, _ = find.choose(src, pool, done, {}, rng)
     before = {find.name_key(p) for s in first for p in s["players"]}
@@ -79,3 +80,16 @@ def test_captions():
         assert "stattrick.vercel.app" in text and "#vinicius" in text and "25 December" in text
     assert post.caption(v, "instagram").count("#") <= 5
     assert len(post.yt_title("word " * 30)) < 60
+
+
+def heard(text):
+    return joined(Word(w, i, i + 1) for i, w in enumerate(text.split()))
+
+
+def test_the_voice_check():
+    group = [{"id": "a", "text": "Dribbles, per game. 4.5 against 0.8. Diomande wins it."}, {"id": "b", "text": "Saliba costs 112 million euros."}]
+    names = {"diomande", "saliba"}
+    score, cuts, _ = judge(group, heard("Dribbles per game, 4 .5 against 0 .8. Dio Monde wins it. Celeba costs \u20ac112 million."), names)
+    assert score > .85 and cuts[0][1] == cuts[1][0] and cuts[1][0] in (10, 11)
+    assert judge(group, heard("Dribbles per game, 4 .5 against 0 .3. Diomande wins it. Saliba costs 112 million."), names)[0] == 0
+    assert judge(group, heard("Dribbles per game, 4 .5 against 0 .8. Diomande wins it. Saliba costs 120 million."), names)[0] == 0

@@ -45,7 +45,7 @@ jobs:
     - name: Fetch the log of earlier videos
       run: |
         mkdir -p work
-        git fetch -q origin video-log && git show FETCH_HEAD:log.json > work/log.json || echo '[]' > work/log.json
+        git fetch -q origin video-log && git show FETCH_HEAD:log.json > work/log.json || cp video/daily/first.json work/log.json   # before the branch exists: the first four, made by hand
     - name: See how earlier videos did
       continue-on-error: true
       run: '[ -z "$BUFFER_API_KEY" ] || python -m video.daily.post results --log work/log.json'
