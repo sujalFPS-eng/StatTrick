@@ -4,8 +4,8 @@ name: Keep API awake
 # then waits for it to start again. A request every 10 minutes keeps it running. It calls /meta
 # rather than /health so that the 6-hourly data reload also happens here, not on a visitor.
 #
-# Set the repository variable API_URL (Settings > Secrets and variables > Actions > Variables)
-# to the Render URL, e.g. https://stattrick-api.onrender.com. Until then every run is skipped.
+# If the API moves, set the repository variable API_URL (Settings > Secrets and variables > Actions >
+# Variables) to its new address.
 on:
   schedule:
     - cron: '*/10 * * * *'
@@ -16,11 +16,10 @@ permissions:
 
 jobs:
   ping:
-    if: ${{ vars.API_URL != '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
     - name: Ping the API
       env:
-        API_URL: ${{ vars.API_URL }}
+        API_URL: ${{ vars.API_URL || 'https://stattrick-api.onrender.com' }}
       run: curl --fail --silent --show-error --max-time 120 --retry 2 --retry-delay 10 "${API_URL%/}/meta" -o /dev/null -w "HTTP %{http_code} in %{time_total}s\n"

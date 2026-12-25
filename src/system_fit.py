@@ -194,6 +194,17 @@ class SystemFitEngine:
             self._ranks[i] = self.club_fit.rank(i)
         return self._ranks[i]
 
+    def fit_scores(self, player_names: list[str], target_squad: str) -> list[float | None]:
+        """Only the fit_score of calculate_system_fit, for a list of players: a fraction of the work."""
+        rows = {p: (i, g) for i, (p, g) in enumerate(zip(self.df_players["player"], self.df_players["pos_group"]))}
+        club = canon_club(target_squad).lower()
+        out = []
+        for name in player_names:
+            i, group = rows.get(name, (None, "GK"))
+            scores = {} if group == "GK" else self._ranks[i]["score"] if i in self._ranks else self.club_fit.score(i)
+            out.append(next((round(float(s), 1) for c, s in scores.items() if c.lower() == club), None))
+        return out
+
     def calculate_system_fit(self, player_name: str, target_squad: str) -> dict:
         p = self.df_players[self.df_players["player"] == player_name]
         if p.empty:

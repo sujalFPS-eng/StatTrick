@@ -54,20 +54,17 @@ def unit_profiles(players: pd.DataFrame) -> pd.DataFrame:
     df = add_pos_group(players)
     df = df[pd.to_numeric(df["min"], errors="coerce") >= MIN_UNIT_MINUTES].dropna(subset=["pos_group"])
     feats = sorted({f for fs in GAP_METRICS.values() for f in fs if f in df.columns})
-    records = []
-    for (squad, group), g in df.groupby(["squad", "pos_group"]):
-        if len(g) < MIN_UNIT_PLAYERS.get(group, 2):
-            continue
-        mins = pd.to_numeric(g["min"], errors="coerce").fillna(0.0)
-        row = {"squad": squad, "pos_group": group, "n_players": len(g)}
-        for f in GAP_METRICS.get(group, []):
-            if f not in feats:
-                continue
-            v = pd.to_numeric(g[f], errors="coerce")
-            w = mins[v.notna()]
-            row[f] = float((v.dropna() * w).sum() / w.sum()) if w.sum() > 0 else np.nan
-        records.append(row)
-    return pd.DataFrame(records)
+    keys = [df["squad"], df["pos_group"]]
+    values = df[feats].apply(pd.to_numeric, errors="coerce")
+    mins = pd.to_numeric(df["min"], errors="coerce")
+    weights = values.notna().mul(mins, axis=0).groupby(keys).sum()
+    units = values.mul(mins, axis=0).groupby(keys).sum() / weights.where(weights > 0)
+    units.insert(0, "n_players", df.groupby(keys).size())
+    units = units.reset_index()
+    units = units[units["n_players"] >= units["pos_group"].map(MIN_UNIT_PLAYERS)].reset_index(drop=True)
+    for f in feats:                             # a metric that doesn't describe the unit's job stays empty
+        units.loc[~units["pos_group"].isin([g for g, fs in GAP_METRICS.items() if f in fs]), f] = np.nan
+    return units
 
 
 def _archetype(club_profiles: pd.DataFrame | None, squad: str, group: str) -> str | None:
@@ -82,15 +79,15 @@ def _archetype(club_profiles: pd.DataFrame | None, squad: str, group: str) -> st
 
 def find_gaps(players: pd.DataFrame, club: str, groups: list[str] | None = None,
               club_profiles: pd.DataFrame | None = None,
-              archetype_profiles: dict | None = None) -> pd.DataFrame:
+              archetype_profiles: dict | None = None, units: pd.DataFrame | None = None) -> pd.DataFrame:
     """Every unit metric where `club` falls short of its target, largest first.
 
     Target = the club's archetype blueprint for that unit (z units vs. the same unit at
     other clubs) when one exists, else 0 (the average unit). Columns: pos_group, metric,
     gap (SD below target), club_z, target_z, club_value, peer_mean, archetype.
-    Rows with gap <= MIN_GAP_SD are dropped; the caller decides what to show if empty.
+    `units` is unit_profiles(players), if the caller has kept it. Rows with gap <= MIN_GAP_SD are dropped; the caller decides what to show if empty.
     """
-    units = unit_profiles(players)
+    units = unit_profiles(players) if units is None else units
     cols = ["pos_group", "metric", "gap", "club_z", "target_z", "club_value", "peer_mean", "archetype"]
     if units.empty:
         return pd.DataFrame(columns=cols)
@@ -136,8 +133,8 @@ def rank_candidates(players: pd.DataFrame, metric: str, group: str, exclude_club
     Keepers peak later, so they get `gk_age_bonus` extra years on `max_age`."""
     if group == "GK":
         max_age = max_age + gk_age_bonus
-    df = add_pos_group(players)
-    group_pool = df[(df["pos_group"] == group) & (pd.to_numeric(df["min"], errors="coerce") >= min_minutes)]
+    in_group = players["pos_clean"].astype(str).str.upper().map(POS_GROUP) == group
+    group_pool = add_pos_group(players[in_group & (pd.to_numeric(players["min"], errors="coerce") >= min_minutes)])
     vals = pd.to_numeric(group_pool.get(metric), errors="coerce") if metric in group_pool.columns else None
     if vals is None or vals.dropna().empty:
         return group_pool.iloc[0:0]

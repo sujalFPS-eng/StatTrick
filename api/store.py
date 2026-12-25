@@ -275,6 +275,7 @@ class DataStore:
         self.race_backtest = read_json(DATA_DIR / "ballon_dor_backtest.json")
         self.loaded_at = self.checked_at = time.time()
         self.published_at = None          # the pipeline run this store reflects (api/live_data.py)
+        self._units: dict[bool, pd.DataFrame] = {}
         self._by_name = {p: i for i, p in enumerate(self.players["player"])}
         self.names = self._known_names()
         self._by_key: dict[str, list[str]] = {}
@@ -388,6 +389,13 @@ class DataStore:
         """The club's label in the data for any casing or common spelling, None if we have nobody there."""
         key = search_key(name)
         return next((c for k in (key, bare_club(key)) if (c := self._clubs.get(k) or self._clubs.get(search_key(canon_club(k))))), None)
+
+    def club_units(self, active_only: bool = True) -> pd.DataFrame:
+        """Every club's position units (src/gap_analysis.py), kept: they are the same whichever club is asked about."""
+        if active_only not in self._units:
+            from src.gap_analysis import unit_profiles
+            self._units[active_only] = unit_profiles(self.players[self.players["active_now"].astype(bool)] if active_only else self.players)
+        return self._units[active_only]
 
     def recruitable(self, active_only: bool = True) -> set:
         df = self.players
