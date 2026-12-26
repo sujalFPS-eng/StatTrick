@@ -593,10 +593,11 @@ def test_the_last_transfer_is_the_newest_past_one(tmp_path, monkeypatch):
 def test_a_club_is_only_shown_players_it_could_get(tmp_path, monkeypatch):
     monkeypatch.setattr(services, "DATA_DIR", tmp_path)
     squad = lambda club, league, top, i0: [{"player": f"{club}{i}", "fotmob_id": i0 + i, "squad": club, "league": league, "active_now": True,     # noqa: E731
-                                            "actual_value_m": top - 4 * i} for i in range(11)]
-    df = pd.DataFrame(squad("Us", "A", 60, 0) + squad("Rival", "A", 60, 100) + squad("Giant", "B", 90, 200) + squad("Small", "A", 45, 300))
+                                            "actual_value_m": max(top - 4 * i, 1)} for i in range(11)]
+    df = pd.DataFrame(squad("Us", "A", 60, 0) + squad("Rival", "A", 60, 100) + squad("Next", "A", 40, 400) + squad("Giant", "B", 90, 200) + squad("Small", "A", 18, 300))
     got = services.within_reach(df, "Us")
     assert "Giant0" not in got and "Giant7" not in got and "Giant10" in got              # its eight dearest stay; the 50M one could move
     assert not any(p.startswith("Rival") for p in got) and "Small0" in got               # as big in the same league: nobody
+    assert "Next0" not in got and "Next9" in got                                          # half as big in the same league: its stars stay
     (tmp_path / "fotmob_transfers.csv").write_text("fotmob_id,name,date,from_club,to_club,kind,fee_eur,market_value_eur\n300,x,2026-08-01,Us,Small,fee,9000000,1\n")
     assert "Small0" not in services.within_reach(df, "Us") and "Small1" in services.within_reach(df, "Us")

@@ -492,12 +492,14 @@ def compare(store: DataStore, players: list[str]) -> dict:
 # -- clubs -----------------------------------------------------------------------------------------
 FEE_ROOM = 1.25                 # a club can go this far above the most it has paid
 RIVAL_LEVEL = 0.8               # a club whose squad costs this share of ours, or more, is as big
+NEIGHBOUR_LEVEL = 0.5           # in the same league, already this share is enough to keep them
 STARS_KEPT = 8
 
 
 def within_reach(df: pd.DataFrame, club: str) -> set[str]:
     """Players a club could really get. The most it can pay: its dearest signing of the last year plus a quarter, or its
-    third most expensive player. Clubs as big keep their stars, and in the same league they sell it nobody. Nor is anyone
+    third most expensive player. Clubs as big keep their stars, and in the same league they sell it nobody; clubs half as big
+    there keep theirs too. Nor is anyone
     listed who has just left it."""
     d = df.assign(v=_num(df["actual_value_m"]), here=df["squad"] == club)
     worth = d[d["active_now"].astype(bool)].groupby("squad")["v"].sum()
@@ -509,13 +511,15 @@ def within_reach(df: pd.DataFrame, club: str) -> set[str]:
     left = set(fees.loc[fees["from_club"].map(canon_club) == club, "fotmob_id"]) if "fotmob_id" in d.columns else set()
     paid = _num(fees.loc[fees["to_club"].map(canon_club) == club, "fee_eur"]).max() / 1e6
     most = max(mine.iloc[-1], FEE_ROOM * paid if pd.notna(paid) else 0.0)
-    big = set(worth[worth >= RIVAL_LEVEL * worth.get(club, 0.0)].index) - {club}
+    own = worth.get(club, 0.0)
+    big = set(worth[worth >= RIVAL_LEVEL * own].index) - {club}
+    near = d["squad"].isin(set(worth[worth >= NEIGHBOUR_LEVEL * own].index) - {club})
     rival = d["squad"].isin(big)
     star = d.groupby("squad")["v"].rank(ascending=False, method="first") <= STARS_KEPT
     league = d.loc[d["here"], "league"].mode()
     neighbour = d["league"] == league.iloc[0] if len(league) else False
     sold = _num(d["fotmob_id"]).isin(left) if left else False
-    return set(d.loc[(d["v"] <= most) & ~(rival & (star | neighbour)) & ~pd.Series(sold, index=d.index), "player"])
+    return set(d.loc[(d["v"] <= most) & ~(rival & (star | neighbour)) & ~(near & neighbour & star) & ~pd.Series(sold, index=d.index), "player"])
 
 
 def gaps(store: DataStore, club: str, unit: str | None = None, max_age: float = 28,
