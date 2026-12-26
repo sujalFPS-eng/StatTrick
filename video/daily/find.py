@@ -119,7 +119,7 @@ def beat(i: str, text: str, say: str | None = None) -> dict:
 
 
 def cta(line: str) -> dict:
-    return beat("cta", f"{line} StatTrick is live at {LINK}.", f"{line} Stat Trick is live, at stat trick dot ver-sell dot app.")
+    return beat("cta", f"{line} It's live at {LINK}.", f"{line} It's live at stat trick dot ver-sell dot app.")
 
 
 def numbers(*xs) -> list[str]:
@@ -236,15 +236,15 @@ def settle(src: Sources, rng) -> list[dict]:
             first, last = (a, pa, na), (b, pb, nb)
         n, duel = [f"{x} against {y}" for _, x, y in order], f"{first[2]} or {last[2]}"
         lines = {3: [f"{L[0]}: {n[0]}, so {na} takes the first.", f"{L[1]}: {n[1]}, and {nb} levels it.", f"{L[2]}: {n[2]}. And now {nb} is ahead.",
-                     f"But look at {l[3]}. {n[3]}, so it's two all.", f"It all comes down to {l[4]}. {n[4]}. {na} wins it."],
+                     f"But then {l[3]}: {n[3]}, so it's two all.", f"It all comes down to {l[4]}. {n[4]}. {na} wins it."],
                  4: [f"{L[0]}: {n[0]}, so {na} takes the first.", f"{L[1]}: {n[1]}, and {nb} levels it.", f"{L[2]}: {n[2]}, so {na} is back in front.",
-                     f"Then {l[3]}. {n[3]}, and that's three one.", f"Last one, {l[4]}. {n[4]}. {na} again."],
+                     f"Then {l[3]}: {n[3]}, and that's three one.", f"And {l[4]}: {n[4]}. {na} again."],
                  5: [f"{L[0]}: {n[0]}, so {na} takes the first.", f"{L[1]}: {n[1]}, and that's two.", f"{L[2]}: {n[2]}. Three nil, so it's already over.",
-                     f"Then {l[3]}. {n[3]}, and {nb} still has nothing.", f"Last chance, {l[4]}. {n[4]}. {na} takes all five."]}[wins]
-        ask = {3: [f"So it's three two to {na}. Are you buying that?", f"So {na} takes it, three two. Tell me I'm wrong."], 4: [f"So it's four one to {na}. Did you see that coming?"], 5: [f"Five nil to {na}. So is this debate over?"]}[wins]
+                     f"Then {l[3]}: {n[3]}, and {nb} still has nothing.", f"And {l[4]}: {n[4]}. {na} takes all five."]}[wins]
+        ask = {3: [f"So it's three two to {na}. Are you buying that?", f"So {na} takes it, three two. Tell me I'm wrong."], 4: [f"Four one to {na}. Did you see that coming?"], 5: [f"So that's {na}, five nil. Is this debate over?"]}[wins]
         out.append(story("settle", f"{min(a, b)}-{max(a, b)}", [first[1]["name"], last[1]["name"]], f"{duel}? Five rounds", [
-            beat("hook", f"{duel}? Pick one now, before I show you the numbers." if rank is None else rng.choice([f"{duel}? Pick one now, before I show you the numbers.", f"Everyone's got an opinion on {first[2]} and {last[2]}, so let's actually settle it."])),
-            beat("rule", "Five rounds, this season, league games only."), *[beat(f"r{i + 1}", t) for i, t in enumerate(lines)],
+            beat("hook", f"{duel}? Pick one now." if rank is None else rng.choice([f"{duel}? Pick one now.", f"Everyone's got an opinion on {first[2]} and {last[2]}, so let's actually settle it."])),
+            beat("rule", "Five rounds, this season's league games only."), *[beat(f"r{i + 1}", t) for i, t in enumerate(lines)],
             beat("ask", rng.choice(ask)), cta("Compare any two players yourself.")],
             {**{side: {"name": x[2], "club": x[1]["club"], "shirt": src.shirt(x[0])} for side, x in (("a", first), ("b", last))}, "rounds": order, "role": role},
             numbers(*range(6), *[x for q in order for x in q[1:]]),

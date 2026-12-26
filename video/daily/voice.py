@@ -25,7 +25,7 @@ ROOT = Path(__file__).resolve().parents[1]
 MODELS = Path(os.environ.get("MODELS", "models"))
 HOST = json.loads((ROOT / "voice/host.json").read_text())          # {"speaker", "style"}: who speaks, and how
 TAKES, GOOD, FLOOR = 6, .93, .86
-PACE, PAUSE, LEAD = (130, 185), 1.3, .12              # words a minute; the longest silence a take may have; seconds before the first word
+PACE, PAUSE, LEAD = (100, 185), 1.8, .12              # words a minute; the longest silence a take may have; seconds before the first word
 
 
 def trim(w: np.ndarray, sr: int) -> np.ndarray:
@@ -51,13 +51,15 @@ def main(vid: str) -> None:
     for take in range(TAKES):
         torch.manual_seed(7 + take); began = time.time()
         wavs, sr = tts.generate_custom_voice(text=say, language="English", speaker=HOST["speaker"], instruct=HOST["style"],
-                                               max_new_tokens=int(len(say.split()) / PACE[0] * 60 * 12.5 * 1.1))         # 12.5 a second: a take that would be too slow stops early
+                                               max_new_tokens=int(len(say.split()) / PACE[0] * 60 * 12.5))         # 12.5 a second: a take that would be too slow stops early
         wav = trim(np.asarray(wavs[0], np.float32), sr)
-        heard = joined(w for s in asr.transcribe(librosa.resample(wav, orig_sr=sr, target_sr=16000), word_timestamps=True, language="en")[0] for w in s.words)
+        heard = joined(w for s in asr.transcribe(librosa.resample(wav, orig_sr=sr, target_sr=16000), word_timestamps=True, language="en", condition_on_previous_text=False)[0] for w in s.words)
         pace = len(say.split()) / (len(wav) / sr) * 60
-        rest = max((b.start - a.end for a, b in zip(heard, heard[1:])), default=9)
+        rest = max((b.start - a.end for a, b in zip(heard, [*heard[1:], heard[-1]._replace(start=len(wav) / sr)])), default=9)      # speech Whisper skipped counts as a pause
         score, cuts, note = judge(beats, heard, names) if heard and PACE[0] < pace < PACE[1] and rest < PAUSE else (0, None, "wrong pace")
         print(f"{vid} take {take + 1}: {len(wav) / sr:.1f}s made in {time.time() - began:.0f}s, {pace:.0f} words a minute, longest pause {rest:.2f}s, match {score:.2f} {note} | {' '.join(w.word.strip() for w in heard)}", flush=True)
+        if score and "app" not in tokens(heard[-1].word)[-1:]:       # stopped before the end of the address
+            score = 0
         if score > best[0]:
             best = (score, wav, heard, cuts)
         if score >= GOOD:
