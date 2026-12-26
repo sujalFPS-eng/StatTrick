@@ -96,6 +96,11 @@ class Sources:
     def shirt_of(self, name: str) -> str:
         return next((self.shirt(i) for i, p in self.players.items() if p["name"] == name), "")
 
+    def role(self, pid) -> str | None:
+        """striker, winger, playmaker... from FotMob's position. The rivals file knows better for the men in it."""
+        name = name_key((self.players.get(str(int(pid))) or {}).get("name", ""))
+        return next((r for r, pairs in RIVALS.items() if any(name == name_key(n) for q in pairs for n in q)), None) or ROLE.get(self.values.sub_position.get(int(pid)))
+
     def value(self, pid) -> float | None:
         v = self.values.market_value_in_eur.get(int(pid))
         return None if v is None or pd.isna(v) else round(float(v) / 1e6, 1)
@@ -180,54 +185,71 @@ def towers(src: Sources, rng) -> list[dict]:
 
 
 PER_GAME = {"shots_on_target", "dribbles_won", "tackles", "interceptions"}     # FotMob gives these per 90 minutes, rounded: a season total made from them can be off
-SIDE = {"FWD": [("goals", "Goals"), ("assists", "Assists"), ("key_passes", "Chances created"), ("shots_on_target", "Shots on target, per game"), ("dribbles_won", "Dribbles, per game")],
-        "MID": [("goals", "Goals"), ("assists", "Assists"), ("key_passes", "Chances created"), ("dribbles_won", "Dribbles, per game"), ("tackles", "Tackles, per game")],
-        "DEF": [("goals", "Goals"), ("key_passes", "Chances created"), ("tackles", "Tackles, per game"), ("interceptions", "Interceptions, per game"), ("dribbles_won", "Dribbles, per game")]}
+# Fans compare a winger with a winger. FotMob's position -> the role; no video ever sets two roles against each other
+ROLE = {"Centre-Forward": "striker", "Left Winger": "winger", "Right Winger": "winger", "Left Midfield": "winger", "Right Midfield": "winger", "Attacking Midfield": "playmaker",
+        "Central Midfield": "midfielder", "Defensive Midfield": "midfielder", "Centre-Back": "centre-back", "Left-Back": "full-back", "Right-Back": "full-back"}
+RIVALS = json.loads((Path(__file__).parent / "rivals.json").read_text())        # role -> pairs people already argue about, best first
+FAMOUS = {name_key(n) for pairs in RIVALS.values() for pair in pairs for n in pair}
+G, A, KP, SOT, DR, TK, IC, BC = (("goals", "Goals"), ("assists", "Assists"), ("key_passes", "Chances created"), ("shots_on_target", "Shots on target, per game"), ("dribbles_won", "Dribbles, per game"),
+                                 ("tackles", "Tackles, per game"), ("interceptions", "Interceptions, per game"), ("big_chances_created", "Big chances created"))
+# what each role is judged on. The first five count; a later one steps in for a draw
+SIDE = {"striker": [G, SOT, A, KP, DR, BC], "winger": [G, A, DR, KP, SOT, BC], "playmaker": [G, A, KP, DR, SOT, BC], "midfielder": [KP, TK, IC, A, G, DR, BC],
+        "centre-back": [TK, IC, KP, G, SOT], "full-back": [KP, A, TK, IC, DR, G]}
 
 
 def settle(src: Sources, rng) -> list[dict]:
-    """Two names people argue about, five rounds, this season's league numbers."""
+    """Two players of the same role, five rounds, this season's league numbers. Rivals people already argue about go first."""
     s, out = src.season.set_index("fotmob_id"), []
     s = s[~s.index.duplicated(keep=False)]
-    names = [(int(i), p) for i, p in src.players.items() if int(i) in s.index and (src.value(i) or 0) >= 45 and s.time[int(i)] >= 700]
-    for a, pa in names:
-        for b, pb in names:
-            if a >= b or pa["group"] != pb["group"] or pa["club"] == pb["club"] or pa["group"] not in SIDE:
-                continue
-            va, vb = src.value(a), src.value(b)
-            if max(va, vb) / min(va, vb) > 1.5 or max(s.time[a], s.time[b]) / min(s.time[a], s.time[b]) > 1.3:
-                continue
-            stat = lambda i, k: round(s.at[i, k] / s.time[i] * 90, 1) if k in PER_GAME else int(round(s.at[i, k]))
-            rounds = [(label, stat(a, k), stat(b, k)) for k, label in SIDE[pa["group"]]]
-            # a 0 in shots, dribbles or tackles means "not recorded", and a draw settles nothing
-            if any(x == y for _, x, y in rounds) or any(min(x, y) == 0 for l, x, y in rounds if l not in ("Goals", "Assists")):
-                continue
-            wins = sum(x > y for _, x, y in rounds)
-            if wins not in (2, 3):
-                continue
-            na, nb = surname(pa["name"]), surname(pb["name"])
-            if wins == 2:
-                rounds, na, nb, a_, b_, pa_, pb_ = [(l, y, x) for l, x, y in rounds], nb, na, b, a, pb, pa
-            else:
-                a_, b_, pa_, pb_ = a, b, pa, pb
-            # keep it open: 2-2 before the last round
-            won, lost = [r for r in rounds if r[1] > r[2]], [r for r in rounds if r[1] < r[2]]
-            order = [won[0], lost[0], lost[1], won[1], won[2]]
-            r = [beat(f"r{i + 1}", t) for i, t in enumerate([
-                f"{order[0][0]}. {order[0][1]} against {order[0][2]}. {na} takes the first.",
-                f"{order[1][0]}? {order[1][1]} plays {order[1][2]}. {nb} levels it.",
-                f"{order[2][0]}. {order[2][1]}, {order[2][2]}. And now {nb} is ahead.",
-                f"{order[3][0]}. {order[3][1]} to {order[3][2]}. Two all.",
-                f"Last one. {order[4][0]}. {order[4][1]} against {order[4][2]}. {na} wins it."])]
-            out.append(story("settle", f"{min(a, b)}-{max(a, b)}", [pa_["name"], pb_["name"]], f"{na} or {nb}? Five rounds", [
-                beat("hook", rng.choice([f"{na} or {nb}? Pick one now, before I show you the numbers.", f"Everyone's got an opinion on {na} and {nb}. So let's actually settle it."])),
-                beat("rule", "Five rounds, this season, league games only."), *r,
-                beat("ask", rng.choice([f"So three two to {na}. Are you buying that?", f"{na}, three two. Tell me I'm wrong."])),
-                cta("Compare any two players yourself.")],
-                {"a": {"name": na, "club": pa_["club"], "shirt": src.shirt(a_)}, "b": {"name": nb, "club": pb_["club"], "shirt": src.shirt(b_)}, "rounds": order},
-                numbers(5, 3, 2, *[x for q in order for x in q[1:]]),
-                f"{pa_['name']} or {pb_['name']}? Five rounds, this season's league numbers, and it went to the last one.\n\nWho are you taking?",
-                [na, nb, short(pa_["club"])], 42 + (va + vb) / 8 + (10 if {pa["club"], pb["club"]} & BIG else 0)))
+    men = {int(i): (p, src.role(i)) for i, p in src.players.items() if int(i) in s.index and s.time[int(i)] >= 450}
+    ids = {name_key(p["name"]): i for i, (p, _) in sorted(men.items(), key=lambda x: src.value(x[0]) or 0)}      # two men of one name: the more valuable
+    known = {frozenset((ids[name_key(a)], ids[name_key(b)])): (n, role) for role, pairs in RIVALS.items() for n, (a, b) in enumerate(pairs) if name_key(a) in ids and name_key(b) in ids}
+    top = [i for i, (p, role) in men.items() if role and (src.value(i) or 0) >= 60 and s.time[i] >= 700]
+    pairs = {**{frozenset((a, b)): (None, men[a][1]) for a in top for b in top if a < b and men[a][1] == men[b][1]}, **known}
+    for pair, (rank, role) in pairs.items():
+        a, b = sorted(pair)
+        pa, pb, va, vb = men[a][0], men[b][0], src.value(a) or 0, src.value(b) or 0
+        if pa["club"] == pb["club"] or rank is None and max(va, vb) / min(va, vb) > 1.5:
+            continue
+        uneven = max(s.time[a], s.time[b]) / min(s.time[a], s.time[b]) > 1.3       # totals would only show who played more
+        if uneven and rank is None:
+            continue
+        stat = lambda i, k: round(s.at[i, k] / s.time[i] * 90, 1) if k in PER_GAME or uneven else int(round(s.at[i, k]))
+        rounds = [(label if ", per" in label or not uneven else f"{label}, per game", stat(a, k), stat(b, k), k) for k, label in SIDE[role]]
+        # a 0 in shots, dribbles or tackles means "not recorded", and a draw settles nothing
+        rounds = [r[:3] for r in rounds if r[1] != r[2] and (min(r[1:3]) > 0 or r[3] in ("goals", "assists") and not uneven)][:5]
+        if len(rounds) < 5:
+            continue
+        wins = sum(x > y for _, x, y in rounds)
+        if rank is None and wins not in (2, 3):                                     # nobody asked for this one, so it has to be close
+            continue
+        if wins < 3:
+            rounds, a, b, pa, pb, wins = [(l, y, x) for l, x, y in rounds], b, a, pb, pa, 5 - wins
+        na, nb = surname(pa["name"]), surname(pb["name"])
+        won, lost = [r for r in rounds if r[1] > r[2]], [r for r in rounds if r[1] < r[2]]
+        order = {3: lambda: [won[0], lost[0], lost[1], won[1], won[2]], 4: lambda: [won[0], lost[0], *won[1:]], 5: lambda: won}[wins]()
+        L, l = [q[0].replace(", per", " per") for q in order], [q[0][0].lower() + q[0][1:].replace(", per", " per") for q in order]
+        flip = rng.random() < .5                                                    # or the first name would always be the winner
+        if flip:
+            order, first, last = [(t, y, x) for t, x, y in order], (b, pb, nb), (a, pa, na)
+        else:
+            first, last = (a, pa, na), (b, pb, nb)
+        n, duel = [f"{x} against {y}" for _, x, y in order], f"{first[2]} or {last[2]}"
+        lines = {3: [f"{L[0]}: {n[0]}, so {na} takes the first.", f"{L[1]}: {n[1]}, and {nb} levels it.", f"{L[2]}: {n[2]}. And now {nb} is ahead.",
+                     f"But look at {l[3]}. {n[3]}, so it's two all.", f"It all comes down to {l[4]}. {n[4]}. {na} wins it."],
+                 4: [f"{L[0]}: {n[0]}, so {na} takes the first.", f"{L[1]}: {n[1]}, and {nb} levels it.", f"{L[2]}: {n[2]}, so {na} is back in front.",
+                     f"Then {l[3]}. {n[3]}, and that's three one.", f"Last one, {l[4]}. {n[4]}. {na} again."],
+                 5: [f"{L[0]}: {n[0]}, so {na} takes the first.", f"{L[1]}: {n[1]}, and that's two.", f"{L[2]}: {n[2]}. Three nil, so it's already over.",
+                     f"Then {l[3]}. {n[3]}, and {nb} still has nothing.", f"Last chance, {l[4]}. {n[4]}. {na} takes all five."]}[wins]
+        ask = {3: [f"So it's three two to {na}. Are you buying that?", f"So {na} takes it, three two. Tell me I'm wrong."], 4: [f"So it's four one to {na}. Did you see that coming?"], 5: [f"Five nil to {na}. So is this debate over?"]}[wins]
+        out.append(story("settle", f"{min(a, b)}-{max(a, b)}", [first[1]["name"], last[1]["name"]], f"{duel}? Five rounds", [
+            beat("hook", f"{duel}? Pick one now, before I show you the numbers." if rank is None else rng.choice([f"{duel}? Pick one now, before I show you the numbers.", f"Everyone's got an opinion on {first[2]} and {last[2]}, so let's actually settle it."])),
+            beat("rule", "Five rounds, this season, league games only."), *[beat(f"r{i + 1}", t) for i, t in enumerate(lines)],
+            beat("ask", rng.choice(ask)), cta("Compare any two players yourself.")],
+            {**{side: {"name": x[2], "club": x[1]["club"], "shirt": src.shirt(x[0])} for side, x in (("a", first), ("b", last))}, "rounds": order, "role": role},
+            numbers(*range(6), *[x for q in order for x in q[1:]]),
+            f"{first[1]['name']} or {last[1]['name']}? Five rounds, this season's league numbers" + (", and it went to the last one." if wins == 3 else ".") + "\n\nWho are you taking?",
+            [na, nb, short(pa["club"])], 42 + (va + vb) / 8 + (10 if {pa["club"], pb["club"]} & BIG else 0) if rank is None else 135 - 3 * rank - 2 * list(SIDE).index(role)))
     return out
 
 
@@ -265,12 +287,12 @@ def ranking(src: Sources, rng) -> list[dict]:
         unit = f" {gap}" if gap else ""
         out.append(story("ranking", f"{key}:{name_key(rows[0][0])}:{num(rows[0][2])}", list(top.head(5).player_name)[:1], title, [
             beat("hook", hook),
-            beat("p5", f"Number five, {rows[4][0]}, {rows[4][1]}. {num(rows[4][2])}{unit}."),
+            beat("p5", f"Number five is {rows[4][0]}, of {rows[4][1]}, with {num(rows[4][2])}{unit}."),
             beat("p4", f"Four is {rows[3][0]}, with {num(rows[3][2])}."),
-            beat("p3", f"Then {rows[2][0]}. {num(rows[2][2])}."),
-            beat("p2", f"{rows[1][0]} is second, on {num(rows[1][2])}."),
+            beat("p3", f"Then it's {rows[2][0]}, on {num(rows[2][2])}."),
+            beat("p2", f"And {rows[1][0]} is second, with {num(rows[1][2])}."),
             beat("guess", f"So who's number one? He plays for {rows[0][1]}. Last chance to guess."),
-            beat("p1", f"It's {rows[0][0]}. {num(rows[0][2])}{unit}."),
+            beat("p1", f"It's {rows[0][0]}, with {num(rows[0][2])}{unit}."),
             beat("ask", "Did you get him? Be honest."),
             cta("Make your own list in ten seconds.")],
             {"title": title, "label": label, "rows": [[n, c, num(x)] for n, c, x in rows], "clubs": list(top.head(5).team_title), "shirts": [src.shirt(i) for i in top.head(5).fotmob_id], "size": [float(r[2]) for r in rows]},
@@ -284,7 +306,9 @@ def twin(src: Sources, rng) -> list[dict]:
     """A star and the cheap player who plays most like him."""
     out = []
     stars = [x for x in src.api("/players?limit=60") if (x["actual_value_m"] or 0) >= 60 and x["active_now"] and x["pos_clean"] != "GK"]
-    for st in rng.sample(stars, min(14, len(stars))):
+    known = [x for x in stars if name_key(re.sub(r" \(.*\)", "", x["player"])) in FAMOUS]
+    rest = [x for x in stars if x not in known]
+    for st in rng.sample(known, min(9, len(known))) + rng.sample(rest, min(5, len(rest))):
         for c in src.api(f"/players/{quote(st['player'], safe='')}/clones?top_k=25&same_position=true"):
             v, w = st["actual_value_m"], c["actual_value_m"]
             if not w or w > min(v * .25, 25) or c["similarity"] < 65 or c["confidence"] < 50 or c["priced_at"] or c["squad"] == st["squad"] or c["age_clean"] > 31:
@@ -353,16 +377,18 @@ def guess(src: Sources, rng) -> list[dict]:
 
 
 def higher(src: Sources, rng) -> list[dict]:
-    """Higher or lower on price: three questions, each with a beat of silence to answer in."""
-    pool = [(p["name"], p["club"], src.value(i), src.shirt(i)) for i, p in src.players.items() if not p["legend"] and p.get("club") and (src.value(i) or 0) >= 20][:140]
+    """Higher or lower on price: four well-known players of one role, three questions, each with a beat of silence to answer in."""
+    men = [(p["name"], p["club"], src.value(i), src.shirt(i), src.role(i)) for i, p in src.players.items() if not p["legend"] and p.get("club") and ((src.value(i) or 0) >= 60 or (src.value(i) or 0) >= 20 and name_key(p["name"]) in FAMOUS)]
+    pools = [q for r in SIDE if len(q := [m for m in men if m[4] == r]) >= 6]
     out = []
     for n in range(40):
+        pool = pools[n % len(pools)]
         for _ in range(200):
             four = rng.sample(pool, 4)
             v = [x[2] for x in four]
             ups = [v[i + 1] > v[i] for i in range(3)]
             ratio = [max(v[i], v[i + 1]) / min(v[i], v[i + 1]) for i in range(3)]
-            if len({surname(x[0]) for x in four}) == 4 and len({x[1] for x in four}) == 4 and 1 <= sum(ups) <= 2 and all(1.15 <= r <= 2.2 for r in ratio) and ratio[2] == min(ratio):
+            if len({surname(x[0]) for x in four}) == 4 and len({x[1] for x in four}) == 4 and 1 <= sum(ups) <= 2 and sum(name_key(x[0]) in FAMOUS for x in four) >= 3 and all(1.15 <= r <= 2.2 for r in ratio) and ratio[2] == min(ratio):
                 break
         else:
             continue
@@ -370,7 +396,7 @@ def higher(src: Sources, rng) -> list[dict]:
         w = ["Higher" if u else "Lower" for u in ups]
         m = [money(float(tag(x)[1:-1])) for x in v]
         out.append(story("higher", ":".join(sorted(map(name_key, s))), [x[0] for x in four][:2], "Higher or lower? Nobody gets the last one", [
-            beat("hook", rng.choice(["Higher or lower. Three players. The last one gets everybody.", "I bet you don't get all three of these."])),
+            beat("hook", rng.choice([f"Higher or lower, {four[0][4]}s only. And the last one gets everybody.", f"Four {four[0][4]}s, and I bet you can't put a price on all of them."])),
             beat("q0", f"{s[0]} is worth {m[0]} euros."),
             beat("q1", f"So is {s[1]} higher, or lower?") | {"gap": 1.5},
             beat("a1", f"{w[0]}. {m[1]}."),
@@ -380,9 +406,9 @@ def higher(src: Sources, rng) -> list[dict]:
             beat("a3", f"{w[2]}! {m[3]}."),
             beat("ask", "How many did you get? And no cheating."),
             beat("cta", f"Play the full game free at {LINK}.", "Play the full game, free, at stat trick dot ver-sell dot app.")],
-            {"cards": [{"name": s[i], "full": four[i][0], "club": four[i][1], "shirt": four[i][3], "price": tag(v[i])} for i in range(4)], "up": ups},
+            {"cards": [{"name": s[i], "full": four[i][0], "club": four[i][1], "shirt": four[i][3], "price": tag(v[i])} for i in range(4)], "up": ups, "role": four[0][4]},
             numbers(*[float(tag(x)[1:-1]) for x in v], 3), "Three players, higher or lower. Prices are estimates.\n\nHow many did you get? 3 out of 3 and I don't believe you.",
-            ["higherorlower", "footballquiz", *s[:1]], 44 + sum(v) / 40 + (2.2 - ratio[2]) * 6 + 4 * sum(x[1] in BIG for x in four)))
+            ["higherorlower", "footballquiz", *s[:1]], 44 + sum(v) / 40 + (2.2 - ratio[2]) * 6 + 4 * sum(name_key(x[0]) in FAMOUS for x in four)))
     return out
 
 
@@ -456,7 +482,8 @@ def results(done: list[dict]) -> dict[str, float]:
 
 def choose(src: Sources, stories: list[dict], done: list[dict], heat: dict[str, float], rng) -> tuple[list[dict], list[dict]]:
     """The day's stories in as many formats as there are, then the runners-up as suggestions."""
-    used = {d["key"] for d in done}
+    again = (src.day - timedelta(days=45)).isoformat()                               # a rivalry can come back once the numbers have moved
+    used = {d["key"] for d in done if d["format"] != "settle" or d["day"] > again}
     since = (src.day - timedelta(days=REST_DAYS)).isoformat()
     resting = {name_key(p) for d in done if d["day"] > since for p in d["players"]}
     yesterday = {d["format"] for d in done if d["day"] == (src.day - timedelta(days=1)).isoformat()}
@@ -469,7 +496,7 @@ def choose(src: Sources, stories: list[dict], done: list[dict], heat: dict[str, 
             log.warning("%s left out: %s", s["key"], "; ".join(bad))
             continue
         hot = 0 if s["format"] == "guess" else max((heat.get(name_key(p), 0) for p in s["players"]), default=0)       # a name in the news would give the game away
-        s["score"] = round((s["strength"] + 5 * min(hot, 5)) * works.get(s["format"], 1) * (.85 if s["format"] in yesterday else 1) * rng.uniform(.94, 1.06), 1)
+        s["score"] = round((s["strength"] + 5 * min(hot, 5) + 10 * (s["format"] != "settle" and any(name_key(p) in FAMOUS for p in s["players"]))) * works.get(s["format"], 1) * (.85 if s["format"] in yesterday else 1) * rng.uniform(.94, 1.06), 1)
         s["why"] = ", ".join(filter(None, [f"in the news ({hot:.0f})" if hot else "", f"this format does {works[s['format']]:.1f}x our average" if s["format"] in works else ""])) or "strong numbers"
         good.append(s)
     good.sort(key=lambda s: -s["score"])

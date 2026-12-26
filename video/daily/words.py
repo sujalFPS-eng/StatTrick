@@ -42,9 +42,11 @@ def tokens(s: str) -> list[str]:
 
 
 def joined(heard) -> list[Word]:
-    """Whisper cuts "0.4" and "vercel.app" in two: put them back together."""
+    """Whisper cuts "0.4" and "vercel.app" in two: put them back together. And a score of two all is not "to all"."""
     out: list[Word] = []
     for w in heard:
+        if out and re.match(r"all\b", w.word.strip()) and out[-1].word.strip().lower() == "to":
+            out[-1] = out[-1]._replace(word=" two")   # "two all"
         if out and re.match(r"[.,'-]\w", w.word.strip()):
             out[-1] = Word(out[-1].word + w.word.strip(), out[-1].start, w.end)
         else:

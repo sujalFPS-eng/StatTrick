@@ -101,7 +101,7 @@ jobs:
         python - <<'PY'
         import os
         from huggingface_hub import snapshot_download as get
-        get("openbmb/VoxCPM2", local_dir=os.environ["MODELS"] + "/VoxCPM2")
+        get("Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice", local_dir=os.environ["MODELS"] + "/voice")
         get("Systran/faster-whisper-small.en", local_dir=os.environ["MODELS"] + "/whisper")
         PY
     - name: Fetch this video's story

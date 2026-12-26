@@ -1,0 +1,27 @@
+{
+ "striker": [
+  ["Kylian Mbappé", "Erling Haaland"], ["Harry Kane", "Erling Haaland"], ["Kylian Mbappé", "Harry Kane"], ["Alexander Isak", "Viktor Gyökeres"],
+  ["Erling Haaland", "Alexander Isak"], ["Lautaro Martínez", "Julián Álvarez"], ["Kylian Mbappé", "Julián Álvarez"], ["João Pedro", "Viktor Gyökeres"],
+  ["Harry Kane", "Alexander Isak"], ["Erling Haaland", "João Pedro"], ["Lautaro Martínez", "Harry Kane"], ["Erling Haaland", "Julián Álvarez"]
+ ],
+ "winger": [
+  ["Lamine Yamal", "Michael Olise"], ["Lamine Yamal", "Vinícius Júnior"], ["Vinícius Júnior", "Raphinha"], ["Bukayo Saka", "Michael Olise"],
+  ["Lamine Yamal", "Bukayo Saka"], ["Vinícius Júnior", "Khvicha Kvaratskhelia"], ["Jérémy Doku", "Vinícius Júnior"], ["Raphinha", "Michael Olise"],
+  ["Lamine Yamal", "Estêvão"], ["Bukayo Saka", "Jérémy Doku"], ["Luis Díaz", "Vinícius Júnior"], ["Yan Diomande", "Lamine Yamal"], ["Bradley Barcola", "Jérémy Doku"]
+ ],
+ "playmaker": [
+  ["Jude Bellingham", "Cole Palmer"], ["Florian Wirtz", "Cole Palmer"], ["Jude Bellingham", "Florian Wirtz"], ["Bruno Fernandes", "Martin Ødegaard"],
+  ["Cole Palmer", "Phil Foden"], ["Florian Wirtz", "Jamal Musiala"], ["Bruno Fernandes", "Cole Palmer"], ["Jude Bellingham", "Morgan Rogers"],
+  ["Jude Bellingham", "Jamal Musiala"], ["Arda Güler", "Fermín López"], ["Rayan Cherki", "Cole Palmer"], ["Martin Ødegaard", "Florian Wirtz"]
+ ],
+ "midfielder": [
+  ["Pedri", "Vítinha"], ["Declan Rice", "Moisés Caicedo"], ["Declan Rice", "Rodri"], ["Pedri", "Federico Valverde"], ["Moisés Caicedo", "Rodri"],
+  ["Declan Rice", "Dominik Szoboszlai"], ["João Neves", "Pedri"], ["Declan Rice", "Federico Valverde"], ["Vítinha", "Declan Rice"], ["Kobbie Mainoo", "Adam Wharton"]
+ ],
+ "centre-back": [
+  ["William Saliba", "Virgil van Dijk"], ["Gabriel", "Virgil van Dijk"], ["Virgil van Dijk", "Rúben Dias"], ["Pau Cubarsí", "Dean Huijsen"], ["Gabriel", "Rúben Dias"]
+ ],
+ "full-back": [
+  ["Achraf Hakimi", "Trent Alexander-Arnold"], ["Nuno Mendes", "Alphonso Davies"], ["Achraf Hakimi", "Jurriën Timber"], ["Riccardo Calafiori", "Joško Gvardiol"], ["Marc Cucurella", "Nuno Mendes"]
+ ]
+}
