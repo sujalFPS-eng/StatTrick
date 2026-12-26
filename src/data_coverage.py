@@ -36,7 +36,7 @@ from src.common import DATA_DIR, current_season_start, read_json, season_label, 
 LEAGUES = ["Premier League", "La Liga", "Serie A", "Bundesliga", "Ligue 1"]
 STATS_MAX_AGE_DAYS = 8          # weekly run + a day of slack
 VALUES_MAX_AGE_DAYS = 45        # Transfermarkt updates values every few weeks
-NO_FREE_SOURCE = {"prgc", "prgp", "aer_won"}   # Opta-only since FBref lost its feed; FotMob lacks them
+NO_FREE_SOURCE = {"prgc", "prgp"}   # Opta-only since FBref lost its feed; FotMob lacks them
 MIN_STAT_SHARE = 0.5
 KEEPER_STATS = {"saves", "psxg_net"}            # measured among goalkeepers only
 

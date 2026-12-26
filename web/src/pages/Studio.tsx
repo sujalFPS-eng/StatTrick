@@ -62,7 +62,7 @@ type Suggestion = NonNullable<StudioSpec["suggestions"]>[number];
 
 export default function Studio() {
   const [sp, setSp] = useSearchParams(), nav = useNavigate(), dates = useDates();
-  const asked = CHARTS.find((c) => c.id === sp.get("chart"))?.id ?? "bar", isTop = asked === "top", players = isTop ? [] : sp.getAll("player"), picked = sp.getAll("stat"), chart = asked as ChartType, max = MAX[chart] ?? 15;
+  const asked = CHARTS.find((c) => c.id === sp.get("chart"))?.id ?? "bar", isTop = asked === "top", players = isTop ? [] : sp.getAll("player"), picked = sp.getAll("stat"), chart = asked as ChartType, max = MAX[chart] ?? 18;
   const [text, setText] = useState(""), [busy, setBusy] = useState(false), [notes, setNotes] = useState<string[]>([]), [err, setErr] = useState<string | null>(null), [unsure, setUnsure] = useState<Suggestion[]>([]);
   const [edit, setEdit] = useState(false), [go, setGo] = useState<NonNullable<StudioSpec["go"]>>([]);
   const isField = !players.length && chart === "scatter" && picked.length > 1;
@@ -72,7 +72,7 @@ export default function Studio() {
 
   // a visitor from a video keeps the chart first and the swap bar, however often they swap
   const open = (q: string, said: string[] = [], replace = false) => { setNotes(said); setErr(null); setUnsure([]); setGo([]); setSp(q && sp.has("shared") ? `${q}&shared=1` : q, { replace }); if (q) count("chart"); };
-  const setSpec = (p: string[], s: string[], c: ChartType, said: string[] = [], replace = false) => open(p.length ? query(p, s.slice(0, MAX[c] ?? 15), c) : "", said, replace);
+  const setSpec = (p: string[], s: string[], c: ChartType, said: string[] = [], replace = false) => open(p.length ? query(p, s.slice(0, MAX[c] ?? 18), c) : "", said, replace);
   const ask = async (e?: FormEvent, q = text, replace = false) => {
     e?.preventDefault();
     if (!q.trim()) return;
@@ -187,7 +187,7 @@ export default function Studio() {
                 <div className="chips">{ss.filter((s) => !keepers || GK_STATS.includes(s) || EXTRA.includes(s)).filter((s) => !meta || EXTRA.includes(s) || meta.stat_columns.includes(s)).map((s) => <button key={s} type="button" aria-pressed={stats.includes(s)} className={`chip toggle${stats.includes(s) ? " on" : ""}`} onClick={() => toggle(s)}>{EXTRA.includes(s) ? label(s) : short(s)}</button>)}</div>
               </div>
             ))}
-            <p className="small muted">{max === 1 ? "This chart shows one stat." : max === 2 ? "This chart shows two stats: the first across, the second up." : "Pick as many as you like, up to 15. Numbers are per full match."}</p>
+            <p className="small muted">{max === 1 ? "This chart shows one stat." : max === 2 ? "This chart shows two stats: the first across, the second up." : "Pick as many as you like, up to 18. Numbers are per full match."}</p>
             <Words title="What the stats mean" of={GROUPS.slice(0, keepers ? 4 : 3).flatMap(([, ss]) => ss).filter((s) => !keepers || GK_STATS.includes(s))} />
           </div>
         )}

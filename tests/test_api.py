@@ -392,8 +392,8 @@ def test_leaderboard_endpoint_needs_no_player(client):
 
 def test_studio_data_defaults_and_stat_limit(client):
     r = client.get("/studio/data", params={"player": "Club1 WINGER8", "chart": "pizza"}).json()
-    assert r["chart"] == "pizza" and len(r["stats"]) == 10 and "prgp_per90" not in r["stats"]          # the test table has no passes yet
-    assert client.get("/studio/data", params={"player": "Club1 WINGER8", "stat": ["xg_per90"] * 16}).status_code == 422
+    assert r["chart"] == "pizza" and len(r["stats"]) == 11 and "prgp_per90" not in r["stats"]          # the test table has no passes yet
+    assert client.get("/studio/data", params={"player": "Club1 WINGER8", "stat": ["xg_per90"] * 19}).status_code == 422
 
 
 def test_to_records_is_json_safe():
@@ -585,7 +585,7 @@ def test_the_last_transfer_is_the_newest_past_one(tmp_path, monkeypatch):
     (tmp_path / "fotmob_transfers.csv").write_text(
         "fotmob_id,name,date,from_club,to_club,kind,fee_eur,market_value_eur\n7,A,2026-07-01,Chelsea,Lyon,fee,145000000,1\n"
         "7,A,2026-01-01,Ajax,Chelsea,loan,,1\n7,A,2999-01-01,Lyon,Roma,free,,1\n")
-    got = services.last_transfer(pd.Series({"fotmob_id": 7.0}))
+    got = services.last_transfer(pd.Series({"fotmob_id": 7.0, "squad": "Lyon"}))
     assert (got["to_club"], got["kind"], got["fee_m"]) == ("Lyon", "fee", 145.0)
     assert services.last_transfer(pd.Series({"fotmob_id": None})) is None
 
@@ -601,3 +601,17 @@ def test_a_club_is_only_shown_players_it_could_get(tmp_path, monkeypatch):
     assert "Next0" not in got and "Next9" in got                                          # half as big in the same league: its stars stay
     (tmp_path / "fotmob_transfers.csv").write_text("fotmob_id,name,date,from_club,to_club,kind,fee_eur,market_value_eur\n300,x,2026-08-01,Us,Small,fee,9000000,1\n")
     assert "Small0" not in services.within_reach(df, "Us") and "Small1" in services.within_reach(df, "Us")
+    (tmp_path / "fotmob_transfers.csv").write_text("fotmob_id,name,date,from_club,to_club,kind,fee_eur,market_value_eur\n"
+                                                   f"301,x,{pd.Timestamp.now() - pd.Timedelta(days=90):%Y-%m-%d},Else,Small,free,,1\n")
+    assert "Small1" not in services.within_reach(df, "Us") and "Small0" in services.within_reach(df, "Us")      # he has just signed there
+
+
+def test_a_move_he_has_moved_on_from_is_not_his_last(tmp_path, monkeypatch):
+    monkeypatch.setattr(services, "DATA_DIR", tmp_path)
+    (tmp_path / "fotmob_transfers.csv").write_text("fotmob_id,name,date,from_club,to_club,kind,fee_eur,market_value_eur\n"
+                                                   f"1,x,{pd.Timestamp.now() - pd.Timedelta(days=90):%Y-%m-%d},Liverpool,Free agent,free,,1\n"
+                                                   f"2,y,{pd.Timestamp.now() - pd.Timedelta(days=2):%Y-%m-%d},Tottenham,Trabzonspor,fee,10000000,1\n"
+                                                   f"3,z,{pd.Timestamp.now() - pd.Timedelta(days=90):%Y-%m-%d},Roma,Inter,fee,10000000,1\n")
+    assert services.last_transfer(pd.Series({"fotmob_id": 1, "squad": "Trabzonspor"})) is None
+    assert services.last_transfer(pd.Series({"fotmob_id": 2, "squad": "Tottenham"}))["to_club"] == "Trabzonspor"      # the page follows later
+    assert services.last_transfer(pd.Series({"fotmob_id": 3, "squad": "Inter Milan"}))["fee_m"] == 10

@@ -121,7 +121,7 @@ export const READ = "Every number is a score out of 100: how many of 100 players
 
 /** Stats as they read in a sentence. */
 export const NOUN: Record<string, string> = {
-  gls_per90: "goals", ast_per90: "assists", xg_per90: "expected goals", xag_per90: "expected assists", sh_per90: "shots", sot_per90: "shots on target", prgc_per90: "forward runs", prgp_per90: "forward passes", pass_per90: "passes completed", long_per90: "long passes", drb_per90: "dribbles", rec_per90: "balls won back", press_per90: "balls won high up",
+  gls_per90: "goals", ast_per90: "assists", xg_per90: "expected goals", xag_per90: "expected assists", sh_per90: "shots", sot_per90: "shots on target", prgc_per90: "forward runs", prgp_per90: "forward passes", pass_per90: "passes completed", long_per90: "long passes", final3_per90: "passes into the final third", box_per90: "touches in the box", drb_per90: "dribbles", rec_per90: "balls won back", press_per90: "balls won high up",
   tkl_per90: "tackles", int_per90: "interceptions", clr_per90: "clearances", blk_per90: "shots blocked", aer_won_per90: "headers won", saves_per90: "saves", psxg_net_per90: "goals prevented",
 };
 

@@ -133,7 +133,7 @@ _CLUB_ALIASES = {
     "eintracht frankfurt": "Eintracht Frankfurt", "frankfurt": "Eintracht Frankfurt",
     "stade rennais fc": "Rennes", "stade rennais": "Rennes",
     # Understat spellings
-    "alaves": "Alavés", "borussia m gladbach": "Borussia Mönchengladbach", "fc cologne": "Köln",
+    "alaves": "Alavés", "borussia m gladbach": "Borussia Mönchengladbach", "m gladbach": "Borussia Mönchengladbach", "west brom": "West Bromwich Albion", "fc cologne": "Köln",
     "fc heidenheim": "Heidenheim", "parma calcio 1913": "Parma", "rasenballsport leipzig": "RB Leipzig",
     "real oviedo": "Real Oviedo", "verona": "Hellas Verona", "vfb stuttgart": "Stuttgart",
     "coventry": "Coventry City", "deportivo la coruna": "Deportivo A Coruña", "hull": "Hull City",

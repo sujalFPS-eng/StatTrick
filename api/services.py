@@ -13,20 +13,20 @@ from html import unescape
 import numpy as np
 import pandas as pd
 
-from src.common import DATA_DIR, FORECASTS_ON, SURE_MATCHES, canon_club, club_aliases, read_json
+from src.common import DATA_DIR, FORECASTS_ON, SURE_MATCHES, canon_club, club_aliases, name_key, read_json
 from src import team_style
 from src.similarity_engine import DEAD_STATS, KEY_STATS, SHOWN
 from api.llm import available as llm_available
 from api.store import DETAIL_MIN, DataStore, search_key, to_records
 
 RADAR_TEMPLATES = {
-    "ST": ["gls_per90", "xg_per90", "sot_per90", "sh_per90", "xag_per90"],
+    "ST": ["gls_per90", "xg_per90", "sh_per90", "box_per90", "xag_per90"],
     "WINGER": ["xg_per90", "xag_per90", "drb_per90", "press_per90", "sh_per90"],
     "CAM": ["ast_per90", "xag_per90", "pass_per90", "drb_per90", "sh_per90"],
     "CM": ["pass_per90", "rec_per90", "tkl_per90", "int_per90", "xag_per90"],
     "CDM": ["tkl_per90", "int_per90", "rec_per90", "pass_per90", "blk_per90"],
     "FULLBACK": ["tkl_per90", "int_per90", "drb_per90", "pass_per90", "xag_per90"],
-    "CB": ["clr_per90", "blk_per90", "int_per90", "tkl_per90", "pass_per90"],
+    "CB": ["clr_per90", "blk_per90", "int_per90", "aer_won_per90", "pass_per90"],
     "GK": ["saves_per90", "psxg_net_per90", "clr_per90", "pass_per90", "long_per90"],
 }
 RADAR_FALLBACKS = ["xg_per90", "xag_per90", "tkl_per90", "int_per90", "clr_per90", "sh_per90", "gls_per90"]
@@ -233,6 +233,15 @@ def _transfers(stamp: float) -> pd.DataFrame:
     return df.assign(date=pd.to_datetime(df["date"], errors="coerce")).dropna(subset=["fotmob_id", "date"]).sort_values("date")
 
 
+NEW_MOVE = 14                   # days until a new club shows on the page
+
+
+def _same_club(a, b) -> bool:
+    """One name can be the short form of the other: "Inter" and "Inter Milan"."""
+    a, b = (set(name_key(canon_club(str(c))).split()) for c in (a, b))
+    return bool(a and b) and (a <= b or b <= a)
+
+
 def last_transfer(row: pd.Series) -> dict | None:
     """The newest move we know of and what was paid for it: about the last 12 months, longer as the file grows."""
     path = DATA_DIR / "fotmob_transfers.csv"
@@ -243,6 +252,9 @@ def last_transfer(row: pd.Series) -> dict | None:
     if mine.empty:
         return None
     m = mine.iloc[-1]
+    settled = pd.Timestamp.now() - m["date"] > pd.Timedelta(days=NEW_MOVE)
+    if settled and not _same_club(m["to_club"], row.get("squad")):        # signed elsewhere since, or back from a loan: we don't know that move
+        return None
     return {"date": m["date"].strftime("%Y-%m-%d"), "from_club": m["from_club"], "to_club": m["to_club"], "kind": m["kind"],
             "fee_m": float(m["fee_eur"]) / 1e6 if m["kind"] == "fee" and pd.notna(m["fee_eur"]) else None}
 
@@ -494,13 +506,14 @@ FEE_ROOM = 1.25                 # a club can go this far above the most it has p
 RIVAL_LEVEL = 0.8               # a club whose squad costs this share of ours, or more, is as big
 NEIGHBOUR_LEVEL = 0.5           # in the same league, already this share is enough to keep them
 STARS_KEPT = 8
+JUST_SIGNED = 200               # days
 
 
 def within_reach(df: pd.DataFrame, club: str) -> set[str]:
     """Players a club could really get. The most it can pay: its dearest signing of the last year plus a quarter, or its
     third most expensive player. Clubs as big keep their stars, and in the same league they sell it nobody; clubs half as big
     there keep theirs too. Nor is anyone
-    listed who has just left it."""
+    listed who has just left it, or who moved in the last half year."""
     d = df.assign(v=_num(df["actual_value_m"]), here=df["squad"] == club)
     worth = d[d["active_now"].astype(bool)].groupby("squad")["v"].sum()
     mine = d.loc[d["here"], "v"].dropna().nlargest(3)
@@ -518,6 +531,8 @@ def within_reach(df: pd.DataFrame, club: str) -> set[str]:
     star = d.groupby("squad")["v"].rank(ascending=False, method="first") <= STARS_KEPT
     league = d.loc[d["here"], "league"].mode()
     neighbour = d["league"] == league.iloc[0] if len(league) else False
+    if "fotmob_id" in d.columns and len(fees):                # nobody sells a player he has just signed
+        left |= set(fees.loc[fees["date"] >= pd.Timestamp.now() - pd.Timedelta(days=JUST_SIGNED), "fotmob_id"])
     sold = _num(d["fotmob_id"]).isin(left) if left else False
     return set(d.loc[(d["v"] <= most) & ~(rival & (star | neighbour)) & ~(near & neighbour & star) & ~pd.Series(sold, index=d.index), "player"])
 
