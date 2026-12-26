@@ -19,6 +19,7 @@ from api.services import MIN_SQUAD, _num, stat_percentile
 from api.store import DataStore, to_records
 from api.studio import default_stats
 from src.common import SURE_MATCHES
+from src.similarity_engine import KEY_STATS, SHOWN
 
 log = logging.getLogger("stattrick.api")
 
@@ -187,9 +188,12 @@ def _clone(store, pool, as_of):
     star, clone, sim = best
     a, b = store.row(star), store.row(clone)
     pos = str(a["pos_clean"])
+    # what the position is about, as in the match itself: goals say nothing about two centre-backs
+    stats = [c for c in (SHOWN.get(s, s) for s in KEY_STATS.get(pos, ())) if c in store.players and pd.notna(a.get(c)) and pd.notna(b.get(c))]
+    stats = stats or default_stats(store, star, "butterfly")
     rows = [{"stat": s, "l": stat_percentile(store.players, s, a, pos), "r": stat_percentile(store.players, s, b, pos),
              "lv": services.to_records(pd.DataFrame([{"v": a.get(s)}]))[0]["v"],
-             "rv": services.to_records(pd.DataFrame([{"v": b.get(s)}]))[0]["v"]} for s in default_stats(store, star, "butterfly")]
+             "rv": services.to_records(pd.DataFrame([{"v": b.get(s)}]))[0]["v"]} for s in stats]
     return _story("clone", f"{clone} plays {sim:.0f}% like {star}. Price: {eur(price[clone])} against {eur(price[star])}.",
                   f"{_club(b['squad'])}, age {int(b['age_clean'])}. Among players under {CLONE_MAX_AGE} who cost at most {CLONE_MAX_PRICE:.0%} as much, "
                   f"nobody plays more like one of the {STARS} most valuable players. Players who changed clubs since they were priced are left out.", [star, clone],
