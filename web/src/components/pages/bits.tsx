@@ -71,8 +71,9 @@ export const pizzaSlices = (d: PlayerDetail): PizzaSlice[] => {
   return d.stats.filter((s) => (gk ? GK_STATS.includes(s.stat) : STAT_GROUP[s.stat] && STAT_GROUP[s.stat] !== "Shot-stopping"))
     .map((s) => ({ stat: s.stat, label: short(s.stat), group: statGroup(s.stat, pos), pct: s.percentile, value: s.value }));
 };
-/** What can be called a weak spot: the stats the position is about, unless the team explains the low number. */
-export const weakSpots = (d: PlayerDetail) => new Set(d.stats.filter((s) => s.key !== false && !s.team).map((s) => s.stat));
+/** What can be called a weak spot: the stats the position is about, below the middle, and not
+ *  explained by the team. A centre-back who rarely has to tackle isn't weak at it. */
+export const weakSpots = (d: PlayerDetail) => new Set(d.stats.filter((s) => s.key !== false && !s.team && (s.percentile ?? 99) < 50 && !(d.profile.pos_clean === "CB" && s.stat === "tkl_per90")).map((s) => s.stat));
 
 export function SaveButton({ player, className = "btn-sm" }: { player: string; className?: string }) {
   const sl = useShortlist(), on = sl.has(player);
