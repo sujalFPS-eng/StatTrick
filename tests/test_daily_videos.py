@@ -31,16 +31,36 @@ def test_formats_make_clean_scripts_from_the_repo_data(name):
     got = find.FORMATS[name](src, random.Random(1))
     good = [s for s in got if not find.check(s)]
     assert got and len(good) >= .8 * len(got)
-    if name == "settle":                      # the winner really wins three rounds, and it is open until the last
-        for s in good[:40]:
-            won = [a > b for _, a, b in s["data"]["rounds"]]
-            assert sum(won) == 3 and sum(won[:4]) == 2
+    if name == "settle":                      # the script names the man who really won; a close one is open until the last round
+        for s in good:
+            d, won = s["data"], [a > b for _, a, b in s["data"]["rounds"]]
+            top = sum(won) > 2
+            last = next(b["text"] for b in s["beats"] if b["id"] == "r5")
+            assert d["a" if top else "b"]["name"] in last and d["b" if top else "a"]["name"] not in last
+            assert max(sum(won), 5 - sum(won)) > 3 or sum(won[:4]) == 2
+        assert .3 < sum(sum(a > b for _, a, b in s["data"]["rounds"]) > 2 for s in good) / len(good) < .7      # the first name is not always the winner
     if name == "ranking":
         assert all(s["data"]["size"] == sorted(s["data"]["size"], reverse=True) for s in good)
     if name == "higher":
         for s in good:
             v = [float(c["price"][1:-1]) for c in s["data"]["cards"]]
             assert s["data"]["up"] == [v[i + 1] > v[i] for i in range(3)]
+
+
+def test_players_are_compared_within_their_role_and_rivals_go_first():
+    src, rng = find.Sources(DAY), random.Random(1)
+    role = {p["name"]: src.role(i) for i, p in sorted(src.players.items(), key=lambda x: src.value(x[0]) or 0)}
+    assert (role["Vinícius Júnior"], role["Alexander Isak"]) == ("winger", "striker")
+    duels = find.settle(src, rng)
+    assert all(role[s["players"][0]] == role[s["players"][1]] for s in duels)
+    known = {frozenset(q) for pairs in find.RIVALS.values() for q in pairs}
+    best = sorted(duels, key=lambda s: -s["strength"])
+    assert all(frozenset(s["players"]) in known for s in best[:15])
+    assert set(best[0]["players"]) == {"Kylian Mbappé", "Erling Haaland"}
+    for s in find.higher(src, rng):
+        assert len({role[c["full"]] for c in s["data"]["cards"]}) == 1
+    names = [n for pairs in find.RIVALS.values() for q in pairs for n in q]
+    assert all(len({r for r, pairs in find.RIVALS.items() if any(n in q for q in pairs)}) == 1 for n in names)      # nobody has two roles
 
 
 def test_choice_mixes_formats_and_rests_players():
@@ -96,3 +116,4 @@ def test_the_voice_check():
     last = [{"id": "c5", "text": "Last chance. His initials are E F. Three, two, one."}, {"id": "reveal", "text": "Enzo Fernández."}]
     assert judge(last, heard("Last chance. His initials are EF321. Enzo Fernandez."), {"enzo", "fernandez"})[0] > .7
     assert judge(last, heard("Last chance. His initials are E.F. 3, 2, 1. Enzo Fernandez."), {"enzo", "fernandez"})[0] > .8
+    assert [w.word.strip() for w in heard("6 to 3. To all.")] == ["6", "to", "3.", "two", "all."]

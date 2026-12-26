@@ -56,14 +56,14 @@ def beat(d, seed):
 
 def main(vid):
     b = ROOT / "build" / vid; plan = json.loads((b / "sfx.json").read_text()); n = int(plan["end"] * SR)
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(b / "voice.wav"), "-af", "highpass=f=75,equalizer=f=220:t=q:w=1:g=-1.5,equalizer=f=3400:t=q:w=1:g=2,acompressor=threshold=-20dB:ratio=2.5:attack=8:release=120:makeup=2,loudnorm=I=-15:TP=-2:LRA=7", "-ar", str(SR), "-ac", "1", "-c:a", "pcm_f32le", str(b / "v48.wav")], check=True)
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(b / "voice.wav"), "-af", "highpass=f=60,acompressor=threshold=-20dB:ratio=2:attack=15:release=150:knee=6,loudnorm=I=-15:TP=-1.5:LRA=8", "-ar", str(SR), "-ac", "1", "-c:a", "pcm_f32le", str(b / "v48.wav")], check=True)
     voice = wavfile.read(b / "v48.wav")[1].astype(float); voice = np.pad(voice, (0, max(0, n - len(voice))))[:n]
     fx = np.zeros(n + SR * 5)
     for at, name, *i in plan["sfx"]:
         x = globals()[name](*(i or [0])); a = max(0, int(at * SR)); x = x[: max(0, len(fx) - a)]; fx[a:a + len(x)] += x
     env = np.sqrt(np.convolve(np.pad(voice[::48] ** 2, 0), np.ones(180) / 180, "same")); duck = np.interp(np.arange(n), np.arange(len(env)) * 48, 1 / (1 + 9 * env))
     music = beat(n / SR, sum(map(ord, vid))); end = np.minimum(1, np.arange(n)[::-1] / (.6 * SR))
-    mix = voice + fx[:n] * .36 * (.55 + .45 * duck) + music * 1.15 * duck * end; mix = np.tanh(mix * .95)
+    mix = voice + fx[:n] * .36 * (.55 + .45 * duck) + music * .85 * duck * end; mix = np.tanh(mix * .95)
     left, right = mix + np.roll(music, 380) * .12, mix + np.roll(music, 90) * .12; wavfile.write(b / "raw.wav", SR, np.stack([left, right], 1).astype(np.float32))
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(b / "raw.wav"), "-af", "loudnorm=I=-14:TP=-1.2:LRA=9", "-ar", str(SR), str(b / "mix.wav")], check=True)
 

@@ -1,5 +1,5 @@
 # What the daily video workflow needs on top of Python 3.11 (torch comes from PyTorch's CPU index)
-voxcpm==2.0.3
+qwen-tts==0.1.1
 faster-whisper
 librosa
 scipy

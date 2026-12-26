@@ -1,46 +1,43 @@
 """Voice-over for a daily video: build/<id>/story.json -> voice.wav and timeline.json. Exits with 1 when no take is good enough.
 
-The lines are read together, a few sentences in one breath, because lines read one by one are what makes a voice sound like a machine.
+The whole script is one take: one voice, one mood, its own pauses. Nothing is stretched, joined or recorded in parts, because that is what
+made earlier voices sound broken. Only a quiz question gets extra silence after it, for the countdown.
 Whisper then writes down what it hears. A take counts only if every number is heard exactly as written and nearly all words are there.
 
-    MODELS=models python video/daily/voice.py <id>       (MODELS holds VoxCPM2/ and whisper/)
+    MODELS=models python video/daily/voice.py <id>       (MODELS holds voice/ and whisper/)
 """
 import json
 import os
 import sys
+import time
 from pathlib import Path
 
 import librosa
 import numpy as np
 import soundfile as sf
 import torch
+from faster_whisper import WhisperModel
+from qwen_tts import Qwen3TTSModel
 
-if not hasattr(torch.jit, "script"):                 # voxcpm still asks for it, newer torch dropped it
-    torch.jit.script = lambda f=None, *a, **k: f
-from faster_whisper import WhisperModel               # noqa: E402
-from voxcpm import VoxCPM                             # noqa: E402
-
-from words import joined, judge, spoken, tokens             # noqa: E402
+from words import joined, judge, spoken, tokens
 
 ROOT = Path(__file__).resolve().parents[1]
 MODELS = Path(os.environ.get("MODELS", "models"))
-HOST = json.loads((ROOT / "voice/host.json").read_text())          # {"file", "style"}: who speaks, and how
-TAKES, GOOD, FLOOR, STEPS = 3, .89, .85, 10
-LEAD, GAP, BREATH = .12, .14, 230                     # seconds before the first word and between breaths; letters in one breath
-
-
-def breaths(beats: list[dict]) -> list[list[dict]]:
-    out: list[list[dict]] = [[]]
-    for b in beats:
-        if out[-1] and (out[-1][-1].get("gap") or sum(len(x["text"]) for x in out[-1]) + len(b["text"]) > BREATH):
-            out.append([])
-        out[-1].append(b)
-    return out
+HOST = json.loads((ROOT / "voice/host.json").read_text())          # {"speaker", "style"}: who speaks, and how
+TAKES, GOOD, FLOOR = 6, .93, .86
+PACE, PAUSE, LEAD = (100, 185), 1.8, .12              # words a minute; the longest silence a take may have; seconds before the first word
 
 
 def trim(w: np.ndarray, sr: int) -> np.ndarray:
     loud = np.flatnonzero(np.abs(w) > .012)
-    return w[max(0, loud[0] - int(.03 * sr)): loud[-1] + int(.1 * sr)] if len(loud) else w
+    return w[max(0, loud[0] - int(.03 * sr)): loud[-1] + int(.15 * sr)] if len(loud) else w
+
+
+def quietest(w: np.ndarray, sr: int, a: float, b: float) -> int:
+    """The sample between two moments where nothing is being said."""
+    n, lo, hi = int(.02 * sr), int(a * sr), max(int(b * sr), int(a * sr) + int(.06 * sr))
+    level = np.convolve(w[lo:hi + n] ** 2, np.ones(n) / n, "valid")
+    return lo + int(np.argmin(level)) + n // 2
 
 
 def main(vid: str) -> None:
@@ -48,35 +45,39 @@ def main(vid: str) -> None:
     out = ROOT / "build" / vid
     story = json.loads((out / "story.json").read_text())
     beats, names = story["beats"], {t for n in story["names"] for t in tokens(n)}
-    tts = VoxCPM.from_pretrained(str(MODELS / "VoxCPM2"), load_denoiser=False, optimize=False)
-    asr, sr = WhisperModel(str(MODELS / "whisper"), device="cpu", compute_type="int8"), tts.tts_model.sample_rate
-    track, at, lines = [], LEAD, []
-    for n, group in enumerate(breaths(beats)):
-        say, best = " ".join(spoken(b.get("say", b["text"]), True) for b in group), (0.0, None, None, None)
-        for take in range(TAKES):
-            torch.manual_seed(20 + 10 * n + take)
-            wav = trim(np.asarray(tts.generate(text=f"({HOST['style']}){say}", reference_wav_path=str(ROOT / "voice" / HOST["file"]), cfg_value=2.0, inference_timesteps=STEPS), np.float32), sr)
-            heard = joined(w for s in asr.transcribe(librosa.resample(wav, orig_sr=sr, target_sr=16000), word_timestamps=True, language="en")[0] for w in s.words)
-            pace = len(say) / (len(wav) / sr)         # letters a second; a stumble or an endless pause shows here
-            score, cuts, note = judge(group, heard, names) if heard and 9 < pace < 24 else (0, None, f"pace {pace:.0f}")
-            print(f"{vid} breath {n + 1} take {take + 1}: {len(wav) / sr:.1f}s, match {score:.2f} {note} | {' '.join(w.word.strip() for w in heard)}", flush=True)
-            if score > best[0]:
-                best = (score, wav, heard, cuts)
-            if score >= GOOD:
-                break
-        score, wav, heard, cuts = best
-        if score < FLOOR:
-            sys.exit(f"{vid}: no good take of breath {n + 1}, so no video")
-        for b, (i, j) in zip(group, cuts):
-            ws = heard[i:j]
-            lines.append({"id": b["id"], "text": b["text"], "start": round(at + ws[0].start, 3), "end": round(at + ws[-1].end, 3), "match": round(score, 3), "words": [[w.word.strip(), round(at + w.start, 3), round(at + w.end, 3)] for w in ws]})
-        track.append((at, wav))
-        at += len(wav) / sr + group[-1].get("gap", GAP)
-    full = np.zeros(int((at + 1) * sr), np.float32)
-    for t, w in track:
-        full[int(t * sr): int(t * sr) + len(w)] += w
+    tts = Qwen3TTSModel.from_pretrained(str(MODELS / "voice"), device_map="cpu", dtype=torch.bfloat16)
+    asr = WhisperModel(str(MODELS / "whisper"), device="cpu", compute_type="int8")
+    say, best = " ".join(spoken(b.get("say", b["text"]), True) for b in beats), (0.0, None, None, None)
+    for take in range(TAKES):
+        torch.manual_seed(7 + take); began = time.time()
+        wavs, sr = tts.generate_custom_voice(text=say, language="English", speaker=HOST["speaker"], instruct=HOST["style"],
+                                               max_new_tokens=int(len(say.split()) / PACE[0] * 60 * 12.5))         # 12.5 a second: a take that would be too slow stops early
+        wav = trim(np.asarray(wavs[0], np.float32), sr)
+        heard = joined(w for s in asr.transcribe(librosa.resample(wav, orig_sr=sr, target_sr=16000), word_timestamps=True, language="en", condition_on_previous_text=False)[0] for w in s.words)
+        pace = len(say.split()) / (len(wav) / sr) * 60
+        rest = max((b.start - a.end for a, b in zip(heard, [*heard[1:], heard[-1]._replace(start=len(wav) / sr)])), default=9)      # speech Whisper skipped counts as a pause
+        score, cuts, note = judge(beats, heard, names) if heard and PACE[0] < pace < PACE[1] and rest < PAUSE else (0, None, "wrong pace")
+        print(f"{vid} take {take + 1}: {len(wav) / sr:.1f}s made in {time.time() - began:.0f}s, {pace:.0f} words a minute, longest pause {rest:.2f}s, match {score:.2f} {note} | {' '.join(w.word.strip() for w in heard)}", flush=True)
+        if score and "app" not in tokens(heard[-1].word)[-1:]:       # stopped before the end of the address
+            score = 0
+        if score > best[0]:
+            best = (score, wav, heard, cuts)
+        if score >= GOOD:
+            break
+    score, wav, heard, cuts = best
+    if score < FLOOR:
+        sys.exit(f"{vid}: no good take, so no video")
+    lines, parts, at, done = [], [np.zeros(int(LEAD * sr), np.float32)], LEAD, 0          # at: how much later a word sounds in the finished track
+    for b, (i, j) in zip(beats, cuts):
+        ws = heard[i:j]
+        lines.append({"id": b["id"], "text": b["text"], "start": round(at + ws[0].start, 3), "end": round(at + ws[-1].end, 3), "match": round(score, 3), "words": [[w.word.strip(), round(at + w.start, 3), round(at + w.end, 3)] for w in ws]})
+        if b.get("gap") and j < len(heard):           # time to answer
+            cut, more = quietest(wav, sr, ws[-1].end, heard[j].start), max(0, b["gap"] - (heard[j].start - ws[-1].end))
+            parts += [wav[done:cut], np.zeros(int(more * sr), np.float32)]
+            at, done = at + int(more * sr) / sr, cut
+    full = np.concatenate([*parts, wav[done:], np.zeros(sr, np.float32)])
     sf.write(out / "voice.wav", full, sr)
-    (out / "timeline.json").write_text(json.dumps({"id": vid, "end": round(at, 3), "lines": lines}, ensure_ascii=False, indent=1))
+    (out / "timeline.json").write_text(json.dumps({"id": vid, "end": round(len(full) / sr - .9, 3), "lines": lines}, ensure_ascii=False, indent=1))
 
 
 if __name__ == "__main__":
