@@ -40,9 +40,9 @@ ARCHETYPE_FREE_GROUPS = {"GK"}
 
 MIN_UNIT_MINUTES = 400
 MIN_UNIT_PLAYERS = {"GK": 1, "DEF": 2, "MID": 2, "ATT": 2}
-MIN_FIT = 85                   # out of 100: a player fits 85 or better at 15 clubs of 100, so nobody is suggested to everyone
+MIN_FIT = 93                   # out of 100: a player fits that well at 7 clubs of 100, so nobody is suggested to everyone
 FIT_WEIGHT = 4.0               # the best-fitting player gets as much for it as for 2.7 standard deviations of the stat
-PRICE_WEIGHT = 4.0             # keepers, who have no club fit: per step away from the club's price level
+PRICE_WEIGHT = 6.0             # keepers, who have no club fit: per step away from the club's price level
 MIN_GAP_SD = 0.0               # a gap is reported only if the unit is below its target
 
 
