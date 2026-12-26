@@ -27,8 +27,8 @@ log = logging.getLogger("stattrick.api")
 CACHE_TTL = 6 * 3600
 STAMP_CHECK = 5 * 60            # how often to ask Neon whether a pipeline run has published
 
-# Stats from the event feed, which covers only some seasons (aerials and goals prevented: 2024-25 alone).
-DETAILED_STATS = [f"{s}_per90" for s in ("prgc", "prgp", "tkl", "int", "clr", "blk", "aer_won", "psxg_net")]
+# Stats from the event feed, which covers only some seasons (goals prevented: since 2024-25).
+DETAILED_STATS = [f"{s}_per90" for s in ("prgc", "prgp", "tkl", "int", "clr", "blk", "psxg_net")]
 DEFENDING = ["tkl_per90", "int_per90", "clr_per90", "blk_per90"]
 DETAIL_MIN = 450               # five full games: one clearance in a minute on the pitch is 90 per 90
 MAX_GOALS_PREVENTED = 0.6      # per 90; a real season rarely passes 0.4, so anything beyond is a data error

@@ -51,6 +51,12 @@ How teams play, and a learned distance (25 Dec 2026):
     share of that (squared) difference that is gone.
   - Another position counts as a difference too (_job), so a full-back who plays high gets full-backs first. The test
     above leaves that out: there it would give the answer away.
+
+Where a player gets the ball (26 Dec 2026):
+  - src/match_profile.py adds what the match pages know: touches in the box, passes into the final third, crosses, dribbles and
+    headers tried and how many came off, and his place in the line-up. His own season is now in the first ten for 82%
+    (58% before), for those who changed clubs 75% (54%). Chosen on 2025-26, checked once on 2026-27.
+  - They bring headers won back too, which had no source after 2024-25.
 """
 from __future__ import annotations
 
@@ -64,6 +70,7 @@ import pandas as pd
 
 # Place your new imports DOWN HERE, after the future annotations and standard library imports
 from src.common import DATA_DIR, POS_GROUP, read_json
+from src.match_profile import MATCH_COLS, RATIOS
 from src.team_style import TS_COLS
 
 # Per-position feature emphasis. Any per90 column not listed gets WEIGHT_DEFAULT.
@@ -82,27 +89,27 @@ POSITION_WEIGHTS: dict[str, dict[str, float]] = {
 WEIGHT_DEFAULT = 0.7
 # Style stats the app doesn't list elsewhere: "_p90" columns written by src/valuation_model.py
 STYLE_COLS = ["npxg_p90", "kp_p90", "xgc_p90", "xgb_p90", "fm_drb_p90", "fm_poss_p90",
-              "fm_pass_p90", "fm_pass_pct", "fm_long_p90", "fm_long_share", "fm_rec_p90", "fm_foul_p90"]
+              "fm_pass_p90", "fm_pass_pct", "fm_long_p90", "fm_long_share", "fm_rec_p90", "fm_foul_p90", *MATCH_COLS]
 # The ones the app shows, and the name it knows them by
 SHOWN = {"fm_drb_p90": "drb_per90", "fm_poss_p90": "press_per90", "fm_pass_p90": "pass_per90", "fm_long_p90": "long_per90",
-         "fm_rec_p90": "rec_per90"}
+         "fm_rec_p90": "rec_per90", "mt_box_touches": "box_per90", "mt_final_third_passes": "final3_per90"}
 # What each position is about: only these explain why two players are alike
 KEY_STATS = {
     "GK": ["saves_per90", "psxg_net_per90", "clr_per90"],
-    "CB": ["clr_per90", "blk_per90", "int_per90", "tkl_per90", "fm_pass_p90", "fm_long_p90", "fm_rec_p90"],
-    "FULLBACK": ["tkl_per90", "int_per90", "xag_per90", "fm_drb_p90", "fm_pass_p90", "clr_per90", "fm_rec_p90"],
-    "CDM": ["tkl_per90", "int_per90", "fm_rec_p90", "fm_pass_p90", "fm_long_p90", "blk_per90", "xag_per90"],
-    "CM": ["fm_pass_p90", "tkl_per90", "fm_rec_p90", "xag_per90", "int_per90", "fm_drb_p90", "xg_per90"],
-    "CAM": ["xag_per90", "ast_per90", "sh_per90", "xg_per90", "fm_drb_p90", "fm_pass_p90", "fm_poss_p90"],
-    "WINGER": ["fm_drb_p90", "xag_per90", "xg_per90", "sh_per90", "fm_poss_p90", "ast_per90", "gls_per90"],
-    "ST": ["gls_per90", "xg_per90", "sh_per90", "sot_per90", "xag_per90", "fm_drb_p90", "fm_poss_p90"],
+    "CB": ["clr_per90", "aer_won_per90", "blk_per90", "int_per90", "tkl_per90", "fm_pass_p90", "mt_final_third_passes", "fm_long_p90", "fm_rec_p90"],
+    "FULLBACK": ["tkl_per90", "int_per90", "xag_per90", "fm_drb_p90", "mt_final_third_passes", "fm_pass_p90", "clr_per90", "fm_rec_p90"],
+    "CDM": ["tkl_per90", "int_per90", "fm_rec_p90", "fm_pass_p90", "mt_final_third_passes", "fm_long_p90", "blk_per90", "xag_per90"],
+    "CM": ["fm_pass_p90", "mt_final_third_passes", "tkl_per90", "fm_rec_p90", "xag_per90", "int_per90", "fm_drb_p90", "xg_per90"],
+    "CAM": ["xag_per90", "mt_box_touches", "ast_per90", "sh_per90", "xg_per90", "fm_drb_p90", "fm_pass_p90", "fm_poss_p90"],
+    "WINGER": ["fm_drb_p90", "mt_box_touches", "xag_per90", "xg_per90", "sh_per90", "fm_poss_p90", "ast_per90", "gls_per90"],
+    "ST": ["gls_per90", "xg_per90", "sh_per90", "sot_per90", "mt_box_touches", "aer_won_per90", "xag_per90", "fm_drb_p90", "fm_poss_p90"],
 }
 MODEL_FILE = "similarity_model.json"             # written by src/train_similarity.py
 NEAR_JOB, OTHER_JOB = 1.15, 1.9                  # squared difference: a position next door, and one with another job
 NEAR_POSITIONS = {"CB": ("CDM",), "FULLBACK": (), "CDM": ("CM", "CB"), "CM": ("CDM", "CAM"), "CAM": ("CM", "WINGER", "ST"),
                   "WINGER": ("CAM", "ST"), "ST": ("WINGER", "CAM")}
 # Nobody publishes these after 2024-25
-DEAD_STATS = ("prgc", "prgp", "aer_won")
+DEAD_STATS = ("prgc", "prgp")
 # How much each stat tells one player from another, on top of the position weights; 1 where not listed. Found by
 # coordinate search on the 2023-24 and 2024-25 holdouts, rounded, then checked on 2025-26 and 2026-27.
 STAT_WEIGHTS = {"gls": 0.55, "ast": 0.3, "xg": 2.5, "xag": 0.7, "sh": 1.4, "sot": 0.2, "tkl": 0.7, "blk": 1.4,
@@ -122,13 +129,14 @@ ROLE_WEIGHT = 0.25
 # What tells one keeper from another: shot-stopping, clearances and his part in the build-up
 KEEPER_COLS = ("saves_per90", "psxg_net_per90", "clr_per90", "xgb_p90")
 STABILITY_DRAWS = 40
+STABILITY_POOL = 200     # how many of the closest players are resampled
 STABILITY_TOP = 10       # stability = share of resamples in which a clone stays in the target's top 10
 
 # Stats from the full event feed (FBref/Opta), which stops before the other stats do. Their
 # evidence is the recency-weighted 90s times adv_minutes_share, not the whole career.
-EVENT_FEED_STATS = {"prgc", "prgp", "tkl", "int", "clr", "blk", "aer_won", "psxg_net"}
+EVENT_FEED_STATS = {"prgc", "prgp", "tkl", "int", "clr", "blk", "psxg_net"}
 # Not counts, so Poisson noise does not apply and k cannot be estimated from the data.
-NON_COUNT_STATS = {"psxg_net", "min_per_app", "fm_pass_pct", "fm_long_share"}
+NON_COUNT_STATS = {"psxg_net", "min_per_app", "fm_pass_pct", "fm_long_share", *RATIOS}
 K_FALLBACK_90S = 10.0             # prior strength in 90s when k cannot be estimated (= 900 minutes)
 K_BOUNDS_90S = (1.0, 60.0)
 
@@ -321,6 +329,9 @@ class PlayerSimilarityEngine:
         if self.learned:
             pos = str(self.df.at[i, "pos_clean"]).upper()
             return 1.0 - (self._distance(Z @ self.learned.mix, i, pos) / self._usual_distance(i, pos)) ** 2
+        return self._blended(Z, i, w)
+
+    def _blended(self, Z: np.ndarray, i: int, w: np.ndarray) -> np.ndarray:
         sw = np.sqrt(w)
         zi = Z[i] * sw
         Zw = Z * sw
@@ -374,11 +385,20 @@ class PlayerSimilarityEngine:
         top = min(top, int(mask.sum()) - 1)
         if top < 1:
             return hits
+        far = (1.0 - self._similarity(self.Z, i, w)) * (self._job(i) if self.learned else 1.0)
+        far[~mask | (np.arange(len(far)) == i)] = np.inf
+        # only the closest can end up in the top ten, and resampling everybody took seconds on the free server
+        near = np.argsort(far, kind="stable")[:min(max(STABILITY_POOL, top), int(mask.sum()) - 1)]
+        rows = np.append(near, i)
+        Z, noise = self.Z[rows], self.noise_sd[rows]
+        job = self._job(i)[near] if self.learned else 1.0
         for _ in range(draws):
-            Zb = self.Z + rng.standard_normal(self.Z.shape).astype("float32") * self.noise_sd
-            sb = np.where(mask, self._similarity(Zb, i, w), -np.inf)
-            sb[i] = -np.inf
-            hits[np.argpartition(-sb, top)[:top]] += 1
+            Zb = Z + rng.standard_normal(Z.shape).astype("float32") * noise
+            if self.learned:
+                off = self._distance(Zb @ self.learned.mix, -1, str(self.df.at[i, "pos_clean"]).upper())[:-1] ** 2 * job
+            else:
+                off = -self._blended(Zb, -1, w)[:-1]
+            hits[near[np.argsort(off, kind="stable")[:top]]] += 1
         return hits / draws
 
     def explain(self, target_player: str, other_player: str, n: int = 3) -> dict | None:

@@ -149,7 +149,7 @@ function PlayerView({ d }: { d: PlayerDetail }) {
 
 const thin = (d: PlayerDetail) => d.detail_minutes !== undefined && (d.detail_minutes ?? 0) < (d.detail_min_required ?? 450);
 /** Why there is nothing to rank. */
-const tooFew = (d: PlayerDetail) => !d.detail_minutes && d.stats.some((s) => s.percentile != null) ? "Forward passes, forward runs and headers won are blank because nobody has published them since 2024-25." : `${d.detail_minutes ? `Only ${int(d.detail_minutes)} minutes` : "No minutes"} with detailed stats so far. We rank ${surname(d.profile.player)} on the rest after ${d.detail_min_required ?? 450} minutes.`;
+const tooFew = (d: PlayerDetail) => !d.detail_minutes && d.stats.some((s) => s.percentile != null) ? "Forward passes and forward runs are blank because nobody has published them since 2024-25." : `${d.detail_minutes ? `Only ${int(d.detail_minutes)} minutes` : "No minutes"} with detailed stats so far. We rank ${surname(d.profile.player)} on the rest after ${d.detail_min_required ?? 450} minutes.`;
 
 function ForecastCard({ p }: { p: PlayerDetail["profile"] }) {
   const chg = p.forecast_change_pct;

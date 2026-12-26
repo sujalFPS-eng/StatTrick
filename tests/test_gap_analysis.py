@@ -113,7 +113,7 @@ def test_unit_average_is_weighted_by_minutes_and_skips_missing_stats():
 
 
 def test_a_stat_nobody_publishes_any_more_is_never_a_gap():
-    assert not {"prgp_per90", "prgc_per90", "aer_won_per90"} & {m for ms in GAP_METRICS.values() for m in ms}
+    assert not {"prgp_per90", "prgc_per90"} & {m for ms in GAP_METRICS.values() for m in ms}
 
 
 def test_clubs_get_players_who_fit_them_and_not_all_the_same():

@@ -26,14 +26,14 @@ from src.common import canon_club
 
 CHART_TYPES = ["radar", "bar", "scatter", "percentile", "line", "pizza", "swarm", "butterfly", "value"]      # plus "top", which has no players
 MAX_PLAYERS = 4
-MAX_STATS = 15
+MAX_STATS = 18
 CLEARLY_BIGGER = {"full": 2.0, "last": 2.0, "first": 4.0}      # "Bellingham" is Jude: worth this many times the next one; "Bruno" is nobody
 TOP_DETAIL_MINUTES = 900       # a leaderboard finds the flukes, so it asks for ten full games
 
 # "All recorded stats", in the order the pizza and butterfly group them. Keepers get their own list:
 # attacking stats are zero for nearly all of them, and a zero would rank as a high percentile.
-OUTFIELD_STATS = ["gls_per90", "xg_per90", "sh_per90", "sot_per90", "ast_per90", "xag_per90", "pass_per90", "long_per90", "drb_per90",
-                  "press_per90", "rec_per90", "tkl_per90", "int_per90", "blk_per90", "clr_per90"]
+OUTFIELD_STATS = ["gls_per90", "xg_per90", "sh_per90", "sot_per90", "ast_per90", "xag_per90", "box_per90", "pass_per90", "final3_per90", "long_per90",
+                  "drb_per90", "press_per90", "rec_per90", "tkl_per90", "int_per90", "blk_per90", "clr_per90", "aer_won_per90"]
 
 # words people type -> column. Longest aliases are tried first ("xg chain" before "xg").
 STAT_ALIASES = {
@@ -46,10 +46,12 @@ STAT_ALIASES = {
     # of two columns with the same word the first the table has gets it: tables from before 25 Dec 2026 lack these three
     "pass_per90": ["passes", "passing", "passers", "passer", "passes completed"],
     "long_per90": ["long passes", "long balls", "long passers"],
+    "final3_per90": ["passes into the final third", "final third passes", "passes in the final third"],
+    "box_per90": ["touches in the box", "box touches", "touches in the penalty area", "touches in the opposition box"],
     "drb_per90": ["dribbles", "dribbling", "dribblers", "dribbler", "take ons"],
     "prgc_per90": ["forward runs", "carries", "progressive carries", "carrying", "dribbles", "dribbling", "dribblers", "dribbler", "ball carrying", "ball carriers"],
     "prgp_per90": ["forward passes", "progressive passes", "passes", "passing", "passers", "passer", "progression"],
-    "rec_per90": ["balls won back", "ball recoveries", "recoveries"],
+    "rec_per90": ["balls won back", "win the ball back", "wins the ball back", "won the ball back", "winning the ball back", "ball winners", "ball winning", "ball recoveries", "recoveries"],
     "press_per90": ["balls won high up", "pressing", "possession won"],
     "tkl_per90": ["tackles", "tackling", "tacklers", "tackler"],
     "int_per90": ["interceptions", "interception"],
@@ -124,7 +126,7 @@ LUCKY = re.compile(r"\b(?:luckiest|lucky|most clinical|overperform\w*(?: (?:thei
 UNLUCKY = re.compile(r"\b(?:unluckiest|unlucky|most wasteful|least clinical|underperform\w*(?: (?:their |the )?xg)?)\b", re.I)
 # Words for something the season files count, where a player's page only has a stat that stopped in 2024-25 or an estimate
 COUNTED = {"dribbles": re.compile(r"\bdribbl\w+\b", re.I), "chances": re.compile(r"\b(?:chances created|chance creation|key passes|chance creators?)\b", re.I)}
-STOPPED = {"prgp_per90", "prgc_per90", "aer_won_per90"}      # nobody has published these since 2024-25
+STOPPED = {"prgp_per90", "prgc_per90"}      # nobody has published these since 2024-25
 # Questions that aren't about a chart of players at all. Read on the whole question, so "strikers like Haaland" still has its strikers.
 TABLES = re.compile(r"\b(?:(?:league|premier league|epl|prem|la ?liga|serie a|bundesliga|ligue 1) (?:tables?|standings|winners?|champions)|standings|league positions?|"
                     r"who(?:'?s| is) (?:top of|bottom of|winning) the \w+|who (?:will|is going to|won|wins) (?:win )?(?:the )?(?:premier league|epl|prem|la ?liga|serie a|bundesliga|ligue 1|league|title)|"
@@ -173,7 +175,8 @@ STAT_NAMES = {"gls_per90": "goals", "ast_per90": "assists", "xg_per90": "expecte
               "sot_per90": "shots on target", "prgc_per90": "forward runs", "prgp_per90": "forward passes", "pass_per90": "passes completed",
               "long_per90": "long passes", "drb_per90": "dribbles", "rec_per90": "balls won back", "press_per90": "balls won high up", "tkl_per90": "tackles",
               "int_per90": "interceptions", "clr_per90": "clearances", "blk_per90": "shots blocked", "aer_won_per90": "headers won",
-              "saves_per90": "saves", "psxg_net_per90": "goals prevented", "actual_value_m": "market value"}
+              "saves_per90": "saves", "psxg_net_per90": "goals prevented", "box_per90": "touches in the box",
+              "final3_per90": "passes into the final third", "actual_value_m": "market value"}
 TOP_STATS = {**STAT_NAMES, "age_clean": "age", "edge_z": "bargain score"}
 
 
@@ -502,7 +505,8 @@ def parse(store: DataStore, text: str) -> dict:
     columns = set(store.players.columns)
     text = re.sub(r"\b(under|below|over|above) (?:the )?(?:age(?: of)?|aged) (?=\d\d\b)", r"\1 ", text, flags=re.I)      # "under the age of 23" isn't "aged 23"
     full = text
-    text, missing = _cut(text, MISSING_STATS)
+    in_box = any(a in text for a in STAT_ALIASES["box_per90"])                  # those touches we do have
+    text, missing = _cut(text, [m for m in MISSING_STATS if not (in_box and m == "touches")])
     negated = lists.NEGATED.search(text)
     clubs, text = find_clubs(text, store)
     ends = CONTRACT.search(text)

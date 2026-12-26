@@ -39,6 +39,7 @@ from src.common import (
 from src.common import FORECASTS_ON, PROFILE_SEASONS, infer_live_season_start, read_json, season_label
 from src.identity import SUB_POSITION_GROUP, link_fotmob_ids, load_bios
 from src.positions import settle_pairs
+from src.match_profile import MATCH_COLS, attach as attach_match_stats
 from src.similarity_engine import SHOWN, STYLE_COLS
 from src.market_forecast import build_market_forecast
 from src.price_net import PriceModel
@@ -604,10 +605,11 @@ def build_player_seasons() -> pd.DataFrame:
     df = attach_understat(df)
     df = add_past_seasons(df)
 
+    df["season_start"] = df["season"].map(season_start)
+    df = attach_match_stats(df)
     m90 = df["min"] / 90.0
     for s in RAW_STATS:
         df[f"{s}_per90"] = df[s] / m90            # NaN stays NaN
-    df["season_start"] = df["season"].map(season_start)
     passes = df["fm_pass_p90"].where(df["fm_pass_p90"] >= 5)
     df["fm_long_share"] = (df["fm_long_p90"] / passes).clip(upper=1.0)
     return attach_team_style(df)
@@ -1247,7 +1249,7 @@ def build_valuation_model():
     market_side = ["contract_years_left", "club_goals_pm", "club_caps", "international_caps"]
     # Players without the full event feed used to get a model of their own. The trees cope with blanks, so one model
     # now prices everyone, and has_advanced tells it which rows those are.
-    feats = ["age_clean", "min", "has_advanced", "adv_minutes_share", "adv_seasons_ago"] + PER90_COLS
+    feats = ["age_clean", "min", "has_advanced", "adv_minutes_share", "adv_seasons_ago"] + PER90_COLS + MATCH_COLS
     # Prices learn from the last seasons only. With 2016-17 to 2020-21 added (Dec 2026: 10,500 past prices instead of
     # 6,700) held-out players were priced no better: log R2 0.814 against 0.816.
     recent = ps[ps["season_start"] > cur - PROFILE_SEASONS]

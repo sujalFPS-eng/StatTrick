@@ -30,9 +30,9 @@ GROUP_NAMES = {"GK": "Goalkeeping", "DEF": "Defence", "MID": "Midfield", "ATT": 
 # Metrics that describe each unit's job. Anything not listed is never reported as a gap.
 GAP_METRICS = {
     "GK": ["psxg_net_per90"],      # progressive passes are ~0.04 / 90 for keepers: no signal
-    "DEF": ["tkl_per90", "int_per90", "clr_per90", "blk_per90", "rec_per90", "pass_per90"],
-    "MID": ["pass_per90", "drb_per90", "rec_per90", "xag_per90", "xg_per90", "tkl_per90", "int_per90"],
-    "ATT": ["xg_per90", "xag_per90", "sh_per90", "drb_per90", "press_per90"],
+    "DEF": ["tkl_per90", "int_per90", "clr_per90", "blk_per90", "aer_won_per90", "rec_per90", "pass_per90"],
+    "MID": ["pass_per90", "final3_per90", "drb_per90", "rec_per90", "xag_per90", "xg_per90", "tkl_per90", "int_per90"],
+    "ATT": ["xg_per90", "xag_per90", "sh_per90", "box_per90", "drb_per90", "press_per90"],
 }
 
 # Groups judged against the average player in the group (ideal z = 0), not an archetype.

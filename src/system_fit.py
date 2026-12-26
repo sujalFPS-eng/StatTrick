@@ -36,23 +36,24 @@ STYLE_FEATURES = [
 ]
 
 # What each style asks of a unit, in standard deviations from the average club. pass / drb / rec / press: the names the app
-# gives FotMob's passes, dribbles, balls won back and balls won high up. prgp, prgc and aer_won stop in 2024-25; they only
+# gives FotMob's passes, dribbles, balls won back and balls won high up, final3 / box: passes into the final third and touches
+# in the box. prgp and prgc stop in 2024-25; they only
 # still count in the k-means below, which names a style where there are no team stats.
 ARCHETYPE_PROFILES = {
     "Positional Dominance & High Tilt": {
-        "pass_per90": 1.4, "drb_per90": 0.6, "press_per90": 0.8,
+        "pass_per90": 1.4, "drb_per90": 0.6, "press_per90": 0.8, "final3_per90": 1.4, "box_per90": 1.2,
         "prgp_per90": 1.6, "prgc_per90": 1.6, "xg_per90": 1.2, "xag_per90": 1.2,
         "sh_per90": 1.0, "tkl_per90": -0.6, "int_per90": -0.6, "clr_per90": -1.4,
         "blk_per90": -1.2, "aer_won_per90": -0.4,
     },
     "Compact Low-Block & Resiliency": {
-        "pass_per90": -1.2, "drb_per90": -0.4, "press_per90": -0.8, "rec_per90": 0.4,
+        "pass_per90": -1.2, "drb_per90": -0.4, "press_per90": -0.8, "rec_per90": 0.4, "final3_per90": -1.2, "box_per90": -1.0,
         "prgp_per90": -1.4, "prgc_per90": -1.4, "xg_per90": -1.0, "xag_per90": -1.0,
         "sh_per90": -1.0, "tkl_per90": 1.0, "int_per90": 1.0, "clr_per90": 1.6,
         "blk_per90": 1.6, "aer_won_per90": 1.2,
     },
     "Vertical Transition & Direct Counter": {
-        "pass_per90": -0.4, "drb_per90": 0.6, "press_per90": 0.4, "rec_per90": 0.4,
+        "pass_per90": -0.4, "drb_per90": 0.6, "press_per90": 0.4, "rec_per90": 0.4, "final3_per90": -0.2, "box_per90": 0.8,
         "prgp_per90": -0.4, "prgc_per90": 0.8, "xg_per90": 0.6, "xag_per90": 0.2,
         "sh_per90": 1.2, "tkl_per90": 0.4, "int_per90": 0.4, "clr_per90": 0.2,
         "blk_per90": 0.0, "aer_won_per90": 0.6,
