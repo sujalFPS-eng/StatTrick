@@ -1,5 +1,5 @@
 {
-  "checked_on": "2026-12-25",
+  "checked_on": "2026-12-26",
   "season_in_progress": "2026-2027",
   "checks": [
     {
@@ -42,7 +42,7 @@
       "check": "Market values",
       "source": "FotMob",
       "status": "ok",
-      "detail": "3,187 players valued; newest fetch 0 days ago, oldest 1.8"
+      "detail": "3,187 players valued; newest fetch 0 days ago, oldest 2"
     },
     {
       "check": "FBref scrape",
@@ -54,13 +54,13 @@
       "check": "2025-2026 model stats",
       "source": "all",
       "status": "ok",
-      "detail": "missing for most players: prgc, prgp, aer_won (no free source for progressive passes/carries or aerials)"
+      "detail": "missing for most players: prgc, prgp (no free source for progressive passes/carries or aerials)"
     },
     {
       "check": "2026-2027 model stats",
       "source": "all",
       "status": "ok",
-      "detail": "missing for most players: prgc, prgp, aer_won (no free source for progressive passes/carries or aerials)"
+      "detail": "missing for most players: prgc, prgp (no free source for progressive passes/carries or aerials)"
     }
   ],
   "stat_coverage": {
@@ -79,7 +79,7 @@
         "int": 1.0,
         "clr": 0.576,
         "blk": 0.563,
-        "aer_won": 0.0,
+        "aer_won": 0.991,
         "saves": 1.0,
         "psxg_net": 0.5
       }
@@ -99,7 +99,7 @@
         "int": 0.681,
         "clr": 0.687,
         "blk": 0.662,
-        "aer_won": 0.0,
+        "aer_won": 0.998,
         "saves": 0.653,
         "psxg_net": 0.653
       }
