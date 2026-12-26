@@ -45,7 +45,9 @@ def main(vid: str) -> None:
     out = ROOT / "build" / vid
     story = json.loads((out / "story.json").read_text())
     beats, names = story["beats"], {t for n in story["names"] for t in tokens(n)}
-    tts = Qwen3TTSModel.from_pretrained(str(MODELS / "voice"), device_map="cpu", dtype=torch.bfloat16)
+    cpu = Path("/proc/cpuinfo")
+    half = cpu.exists() and "_bf16" in cpu.read_text()          # without that instruction bfloat16 is ten times slower than float32
+    tts = Qwen3TTSModel.from_pretrained(str(MODELS / "voice"), device_map="cpu", dtype=torch.bfloat16 if half else torch.float32)
     asr = WhisperModel(str(MODELS / "whisper"), device="cpu", compute_type="int8")
     say, best = " ".join(spoken(b.get("say", b["text"]), True) for b in beats), (0.0, None, None, None)
     for take in range(TAKES):

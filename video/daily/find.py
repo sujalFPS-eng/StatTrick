@@ -319,14 +319,14 @@ def twin(src: Sources, rng) -> list[dict]:
                 beat("hook", rng.choice([f"{na} costs {money(v)} euros. This guy plays just like him, for {money(w)}.",
                                          f"What if you could get {na} for {money(w)} euros?"])),
                 beat("rule", "I compared him with every player in his position. Not on goals. On how he actually plays."),
-                beat("reveal", f"And the closest one on a budget? {b}, at {short(c['squad'])}."),
+                beat("reveal", f"And the closest bargain who's 31 or younger? {b}, at {short(c['squad'])}."),
                 beat("score", f"Style match, {sim} out of 100."),
                 beat("price", f"You could buy {times} of him for one {na}." if times > 3 else f"He's less than a quarter of the price."),
                 beat("but", "Now, same style doesn't mean he's as good. But if you can't afford the real thing?"),
                 beat("ask", f"Would you take him at your club?"),
                 cta("Find any player's twin.")],
                 {"a": {"name": na, "club": st["squad"], "shirt": src.shirt_of(a), "price": tag(v)}, "b": {"name": nb, "full": b, "club": c["squad"], "shirt": src.shirt_of(b), "price": tag(w)}, "match": sim, "times": times if times > 3 else 0},
-                numbers(v, w, sim, 100, times),
+                numbers(v, w, sim, 100, times, 31),
                 f"{a}: {tag(v)}. {b}: {tag(w)}. The style match is {sim} out of 100.\n\nSame style, not same quality. Prices are estimates. Would you take him?",
                 [na, nb, short(st["squad"])], 38 + (sim - 58) + min(v, 200) / 5 + (12 if st["squad"] in BIG else 0)))
             break
