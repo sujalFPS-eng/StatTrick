@@ -718,6 +718,11 @@ def _not_held(top_: dict) -> str | None:
            + (f", without {_and([lists.span(x) for x in gaps])}." if (gaps := [x for x in lists.season_files(ucl) if held[-1] < x < held[0] and x not in held]) else ".")
 
 
+def _played_lately(df: pd.DataFrame) -> pd.DataFrame:
+    """Recent seasons weigh more, so for someone who hardly plays now an hour decides the number. eff_min counts minutes the same way."""
+    return df[_num(df["eff_min"]).fillna(0) >= TOP_DETAIL_MINUTES] if "eff_min" in df.columns else df
+
+
 def _pool(df: pd.DataFrame, players: list[str]) -> pd.DataFrame:
     """Who to draw around the chosen players: active this season with a few games behind them (the store has
     already blanked stats that rest on fewer)."""
@@ -860,6 +865,8 @@ def top(store: DataStore, stat: str, basis: str = "per90", limit: int = 10, posi
                                     price=lambda d: _num(d["actual_value_m"]) if "actual_value_m" in d.columns else None).rename(columns={"min": "minutes"})
         if "fotmob_id" not in rows.columns:
             rows["fotmob_id"] = None
+        if stat.endswith("_per90"):
+            rows = _played_lately(rows)
         if stat in DETAILED_STATS and "detail_minutes" in rows.columns:
             rows = rows[rows["detail_minutes"] >= TOP_DETAIL_MINUTES].assign(minutes=lambda d: d["detail_minutes"])
         elif not money and not ages and "minutes" in rows.columns:
@@ -976,7 +983,7 @@ def field(store: DataStore, stats: list[str], position: list[str] | None = None,
     keepers = any(s in KEEPER_STATS for s in stats)
     pool = pool[pool["pos_clean"].isin(position) if position else (pool["pos_clean"] == "GK") == keepers]
     if "min" in pool.columns:                  # fewer minutes put the flukes on the edges
-        pool = pool[_num(pool["min"]) >= TOP_DETAIL_MINUTES]
+        pool = _played_lately(pool[_num(pool["min"]) >= TOP_DETAIL_MINUTES])
     if league:
         pool = pool[pool["league"].astype(str) == league]
     if club:

@@ -48,3 +48,10 @@ def test_touches_in_the_box_are_a_stat_and_touches_are_not():
     from api.studio import MISSING_STATS, STAT_ALIASES, _cut
     assert "touches" in MISSING_STATS and "touches in the box" in STAT_ALIASES["box_per90"]
     assert _cut("most touches", MISSING_STATS)[1] == ["touches"]
+
+
+def test_a_leaderboard_leaves_out_who_hardly_plays_now():
+    from api.studio import _played_lately
+    df = pd.DataFrame({"player": ["Regular", "Hardly", "Unknown"], "eff_min": [2500.0, 199.75, np.nan]})
+    assert list(_played_lately(df)["player"]) == ["Regular"]
+    assert len(_played_lately(df.drop(columns="eff_min"))) == 3
