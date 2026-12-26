@@ -1,34 +1,34 @@
 {
   "holdout": "2026-2027",
   "players": 561,
-  "run_on": "2026-12-25",
+  "run_on": "2026-12-26",
   "variants": {
     "original": {
       "players": 561,
-      "top1": 0.0357,
-      "top5": 0.1426,
-      "top10": 0.2228,
-      "median_rank": 29.0,
-      "mrr": 0.1057,
-      "clone_overlap@10": 0.1169
+      "top1": 0.0463,
+      "top5": 0.1836,
+      "top10": 0.2692,
+      "median_rank": 25.0,
+      "mrr": 0.1296,
+      "clone_overlap@10": 0.1298
     },
     "before December 2026": {
       "players": 561,
-      "top1": 0.0267,
-      "top5": 0.1212,
-      "top10": 0.2228,
-      "median_rank": 31.0,
-      "mrr": 0.0969,
-      "clone_overlap@10": 0.1294
+      "top1": 0.0481,
+      "top5": 0.1747,
+      "top10": 0.2977,
+      "median_rank": 21.0,
+      "mrr": 0.1354,
+      "clone_overlap@10": 0.1686
     },
     "current settings": {
       "players": 561,
-      "top1": 0.1818,
-      "top5": 0.4314,
-      "top10": 0.5775,
-      "median_rank": 8.0,
-      "mrr": 0.3037,
-      "clone_overlap@10": 0.228
+      "top1": 0.4367,
+      "top5": 0.7005,
+      "top10": 0.8182,
+      "median_rank": 2.0,
+      "mrr": 0.5559,
+      "clone_overlap@10": 0.2907
     }
   },
   "settings": {

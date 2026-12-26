@@ -29,7 +29,7 @@ SCREENER_MINUTES = 1500        # the Screener's default
 BIG_PRICE_M = 50.0
 STARS = 12
 CLONE_MAX_PRICE = 0.4          # a cheap clone costs at most this share of the star's price
-CLONE_MIN_SIMILARITY = 70.0       # the closest player to a star is typically at 79
+CLONE_MIN_SIMILARITY = 63.0       # the closest player to a star is typically at 73
 CLONE_MAX_AGE = 28             # nobody replaces a star with a 33-year-old
 MIN_RACE_MINUTES = 450         # five full games this season before finishing means anything
 
