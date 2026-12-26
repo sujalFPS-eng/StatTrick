@@ -35,8 +35,8 @@ def test_formats_make_clean_scripts_from_the_repo_data(name):
         for s in good:
             d, won = s["data"], [a > b for _, a, b in s["data"]["rounds"]]
             top = sum(won) > 2
-            ask = next(b["text"] for b in s["beats"] if b["id"] == "ask")
-            assert d["a" if top else "b"]["name"] in ask and d["b" if top else "a"]["name"] not in ask
+            last = next(b["text"] for b in s["beats"] if b["id"] == "r5")
+            assert d["a" if top else "b"]["name"] in last and d["b" if top else "a"]["name"] not in last
             assert max(sum(won), 5 - sum(won)) > 3 or sum(won[:4]) == 2
         assert .3 < sum(sum(a > b for _, a, b in s["data"]["rounds"]) > 2 for s in good) / len(good) < .7      # the first name is not always the winner
     if name == "ranking":
