@@ -490,6 +490,34 @@ def compare(store: DataStore, players: list[str]) -> dict:
 
 
 # -- clubs -----------------------------------------------------------------------------------------
+FEE_ROOM = 1.25                 # a club can go this far above the most it has paid
+RIVAL_LEVEL = 0.8               # a club whose squad costs this share of ours, or more, is as big
+STARS_KEPT = 8
+
+
+def within_reach(df: pd.DataFrame, club: str) -> set[str]:
+    """Players a club could really get. The most it can pay: its dearest signing of the last year plus a quarter, or its
+    third most expensive player. Clubs as big keep their stars, and in the same league they sell it nobody. Nor is anyone
+    listed who has just left it."""
+    d = df.assign(v=_num(df["actual_value_m"]), here=df["squad"] == club)
+    worth = d[d["active_now"].astype(bool)].groupby("squad")["v"].sum()
+    mine = d.loc[d["here"], "v"].dropna().nlargest(3)
+    if mine.empty or "league" not in d.columns:
+        return set(d["player"])
+    path = DATA_DIR / "fotmob_transfers.csv"
+    fees = _transfers(path.stat().st_mtime) if path.exists() else pd.DataFrame(columns=["fotmob_id", "from_club", "to_club", "fee_eur"])
+    left = set(fees.loc[fees["from_club"].map(canon_club) == club, "fotmob_id"]) if "fotmob_id" in d.columns else set()
+    paid = _num(fees.loc[fees["to_club"].map(canon_club) == club, "fee_eur"]).max() / 1e6
+    most = max(mine.iloc[-1], FEE_ROOM * paid if pd.notna(paid) else 0.0)
+    big = set(worth[worth >= RIVAL_LEVEL * worth.get(club, 0.0)].index) - {club}
+    rival = d["squad"].isin(big)
+    star = d.groupby("squad")["v"].rank(ascending=False, method="first") <= STARS_KEPT
+    league = d.loc[d["here"], "league"].mode()
+    neighbour = d["league"] == league.iloc[0] if len(league) else False
+    sold = _num(d["fotmob_id"]).isin(left) if left else False
+    return set(d.loc[(d["v"] <= most) & ~(rival & (star | neighbour)) & ~pd.Series(sold, index=d.index), "player"])
+
+
 def gaps(store: DataStore, club: str, unit: str | None = None, max_age: float = 28,
          only_below_band: bool = False, active_only: bool = True) -> dict:
     from src.gap_analysis import GROUP_NAMES, find_gaps, pick_gaps, rank_candidates
@@ -518,7 +546,7 @@ def gaps(store: DataStore, club: str, unit: str | None = None, max_age: float = 
                 "smallest_surplus": {"pos_group": best["pos_group"], "metric": best["metric"], "sd": float(-best["gap"])}}
 
     out = []
-    recruitable = store.recruitable(active_only)
+    recruitable = store.recruitable(active_only) & within_reach(store.players, club)
     for _, g in shown.iterrows():
         cands = rank_candidates(store.players, g["metric"], g["pos_group"], club, max_age=max_age,
                                 only_below_band=only_below_band, recruitable=recruitable, n=5,

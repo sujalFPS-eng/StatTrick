@@ -212,6 +212,21 @@ def _squads(store) -> pd.DataFrame:
 def _club_premium(store, pool, as_of):
     t = _squads(store)
     n_clubs = len(t)
+    # against clubs that cost about as much, as on the Team page: next to its own price every big club looks overpriced
+    now = store.players[store.players["active_now"].astype(bool)]
+    usual = {c: u for c in t.index if (u := services.usual_estimate(now, c))}
+    if usual:
+        club = min(usual, key=lambda c: usual[c]["difference_m"])
+        order = sorted(usual, key=lambda c: usual[c]["difference_m"])[:5]
+        normal = lambda c: float(t.at[c, "mv"] * usual[c]["usual_share"])                                     # noqa: E731
+        if usual[club]["difference_m"] >= 0:
+            return None
+        return _story("club_premium", f"Clubs that cost as much as {_club(club)} usually get a {eur(normal(club))} estimate from us. {_club(club)} get {eur(t.at[club, 'pv'])}.",
+                      f"{_club(club)}'s {int(t.at[club, 'n'])} players cost {eur(t.at[club, 'mv'])}. No other club falls as far short of the {usual[club]['clubs']} clubs "
+                      f"closest to it in price, among {n_clubs} with at least {MIN_SQUAD} players in our data.", [],
+                      {"type": "dumbbell", "rows": [{"name": _club(c), "sub": f"{int(t.at[c, 'n'])} players", "a": normal(c), "b": float(t.at[c, "pv"]), "low": None, "high": None}
+                                                    for c in order], "a_label": "Usual at this price", "b_label": "Our estimate"},
+                      f"/team/{quote(club)}", as_of, club=club, caveat="Our estimates go by performances. Fame and long contracts add to a real price.")
     t = t[t["mv"] > t["pv"]]
     if t.empty:
         return None

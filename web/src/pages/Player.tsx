@@ -117,7 +117,7 @@ function PlayerView({ d }: { d: PlayerDetail }) {
             <section className="card">
               <h2>What is {surname(p.player)} good at?</h2>
               {!tiles.length && <p className="muted" style={{ margin: 0 }}>{tooFew(d)}</p>}
-              {(ends ? [["Best at", tiles.slice(0, 3)], ["Weakest at", tiles.slice(3)]] as const : [["", tiles]] as const).map(([name, some]) => <div key={name}>
+              {(ends ? [["Best at", tiles.slice(0, 3)], ["Weakest at", tiles.slice(3)]] as const : [["", tiles]] as const).filter(([, some]) => some.length).map(([name, some]) => <div key={name}>
                 {name && <h3 className="tiles-name">{name}</h3>}
                 <div className="tiles">
                   {some.map((t) => (
@@ -293,7 +293,7 @@ function FormCard({ player, unit }: { player: string; unit?: string }) {
 /** The wheel of percentiles, every stat behind it, and where the picked one ranks. */
 function StatsCard({ d }: { d: PlayerDetail }) {
   const nav = useNavigate(), dates = useDates(), few = thin(d), p = d.profile, basis = posPlural(p.pos_clean), slices = pizzaSlices(d), path = `/player/${enc(p.player)}`;
-  const gk = p.pos_clean === "GK", known = slices.filter((s) => s.pct !== null), judged = known.length > 2 ? known.filter((s) => s.stat !== "saves_per90") : known, best = [...judged].sort((a, b) => b.pct! - a.pct!)[0], can = weakSpots(d), low = [...(gk ? judged : judged.filter((s) => can.has(s.stat) || judged.length < 3))].sort((a, b) => a.pct! - b.pct!)[0] ?? judged[0];
+  const gk = p.pos_clean === "GK", known = slices.filter((s) => s.pct !== null), judged = known.length > 2 ? known.filter((s) => s.stat !== "saves_per90") : known, best = [...judged].sort((a, b) => b.pct! - a.pct!)[0], can = weakSpots(d), low = [...(gk ? judged : judged.filter((s) => can.has(s.stat)))].sort((a, b) => a.pct! - b.pct!)[0];
   const { v, set } = useUrlState({ stat: "", view: "" }), radar = v.view === "radar", setRadar = (on: boolean) => set({ view: on ? "radar" : "" }), setStat = (s: string) => set({ stat: s });
   const stat = known.some((s) => s.stat === v.stat) ? v.stat : gk && known.some((s) => s.stat === "psxg_net_per90") ? "psxg_net_per90" : best?.stat ?? "";
   const sw = useApi<StudioData>(stat ? url("/studio/data", { player: p.player, stat: [stat], chart: "swarm" }) : null);
@@ -303,7 +303,7 @@ function StatsCard({ d }: { d: PlayerDetail }) {
   return (
     <>
       <div className="grid wide even">
-        <PlotCard id="strengths" title="Strengths and weaknesses" note={gk ? "Saves depend on how many shots a keeper faces, so goals prevented is the fairer measure." : undefined} noShare={few} read={`Longer slices are better. ${READ}`} words={slices.map((s) => s.stat)} question={few ? tooFew(d) : `Best at ${NOUN[best.stat]}, weakest at ${NOUN[low.stat]}, against other ${basis}. The numbers are out of 100.`} hook={`${p.player} against every other ${posName(p.pos_clean).toLowerCase()}, in one chart`} from={`${STATS}, per full match`} asOf={dates.career} path={`${path}${radar ? "?view=radar" : ""}`}
+        <PlotCard id="strengths" title="Strengths and weaknesses" note={gk ? "Saves depend on how many shots a keeper faces, so goals prevented is the fairer measure." : undefined} noShare={few} read={`Longer slices are better. ${READ}`} words={slices.map((s) => s.stat)} question={few ? tooFew(d) : `Best at ${NOUN[best.stat]}${low && low !== best ? `, weakest at ${NOUN[low.stat]}` : ""}, against other ${basis}. The numbers are out of 100.`} hook={`${p.player} against every other ${posName(p.pos_clean).toLowerCase()}, in one chart`} from={`${STATS}, per full match`} asOf={dates.career} path={`${path}${radar ? "?view=radar" : ""}`}
           actions={<div className="seg small-seg"><button type="button" className={radar ? "" : "on"} aria-pressed={!radar} onClick={() => setRadar(false)}>Wheel</button><button type="button" className={radar ? "on" : ""} aria-pressed={radar} onClick={() => setRadar(true)}>Radar</button></div>}
           draw={(q) => radar ? <Radar axes={axes.map((r) => short(r.stat))} series={[{ name: p.player, values: axes.map((r) => r.percentile as number) }]} {...q} /> : <Pizza slices={slices} name={p.player} basis={basis} onPick={setStat} {...q} />} />
         <section className="card">
