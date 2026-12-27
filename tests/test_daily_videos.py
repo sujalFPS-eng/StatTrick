@@ -73,6 +73,8 @@ def test_choice_mixes_formats_and_rests_players():
     again, _ = find.choose(src, pool, done, {}, rng)
     before = {find.name_key(p) for s in first for p in s["players"]}
     assert not before & {find.name_key(p) for s in again for p in s["players"]}
+    old = [d | {"day": "2026-12-23", "key": "x"} for d in done if d["format"] == "settle"]          # a star of the big debates is back after a day off
+    assert old and {find.name_key(p) for d in old for p in d["players"]} & {find.name_key(p) for s in find.choose(src, pool, old, {}, rng)[0] if s["format"] == "settle" for p in s["players"]}
     src.fresh = False
     assert not {s["format"] for s in find.choose(src, pool, [], {}, rng)[0]} & find.SEASON_FORMATS
 
