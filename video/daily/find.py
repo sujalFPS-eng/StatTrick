@@ -406,7 +406,7 @@ def higher(src: Sources, rng) -> list[dict]:
             beat("ask", "How many did you get? And no cheating."),
             beat("cta", f"Play the full game free at {LINK}.", "Play the full game, free, at stat trick dot ver-sell dot app.")],
             {"cards": [{"name": s[i], "full": four[i][0], "club": four[i][1], "shirt": four[i][3], "price": tag(v[i])} for i in range(4)], "up": ups, "role": four[0][4]},
-            numbers(*[float(tag(x)[1:-1]) for x in v], 3), "Three players, higher or lower. Prices are estimates.\n\nHow many did you get? 3 out of 3 and I don't believe you.",
+            numbers(*[float(tag(x)[1:-1]) for x in v], 3), "Four players, higher or lower. Prices are estimates.\n\nHow many did you get? 3 out of 3 and I don't believe you.",
             ["higherorlower", "footballquiz", *s[:1]], 44 + sum(v) / 40 + (2.2 - ratio[2]) * 6 + 4 * sum(name_key(x[0]) in FAMOUS for x in four)))
     return out
 
@@ -483,13 +483,13 @@ def choose(src: Sources, stories: list[dict], done: list[dict], heat: dict[str, 
     """The day's stories in as many formats as there are, then the runners-up as suggestions."""
     again = (src.day - timedelta(days=45)).isoformat()                               # a rivalry can come back once the numbers have moved
     used = {d["key"] for d in done if d["format"] != "settle" or d["day"] > again}
-    since = (src.day - timedelta(days=REST_DAYS)).isoformat()
-    resting = {name_key(p) for d in done if d["day"] > since for p in d["players"]}
+    resting = lambda days: {name_key(p) for d in done if d["day"] > (src.day - timedelta(days=days)).isoformat() for p in d["players"]}
+    tired, rivals_tired = resting(REST_DAYS), resting(2)                             # the big debates share a few stars, so those rest for a day only
     yesterday = {d["format"] for d in done if d["day"] == (src.day - timedelta(days=1)).isoformat()}
     works = results(done)
     good = []
     for s in stories:
-        if s["key"] in used or {name_key(p) for p in s["players"]} & resting or (s["format"] in SEASON_FORMATS and not src.fresh):
+        if s["key"] in used or {name_key(p) for p in s["players"]} & (rivals_tired if s["format"] == "settle" else tired) or (s["format"] in SEASON_FORMATS and not src.fresh):
             continue
         if bad := check(s):
             log.warning("%s left out: %s", s["key"], "; ".join(bad))
