@@ -296,9 +296,17 @@ Token = Annotated[str | None, Header(alias="X-Curler-Token", max_length=100)]
 Password = Annotated[str, Field(max_length=200)]
 
 
+class OnBoard(BaseModel):
+    board: bool = False          # the box "Show me on the world leaderboard"
+
+
 class Login(BaseModel):
     name: str = Field(max_length=40)
     password: Password
+
+
+class SignUp(Login, OnBoard):
+    pass
 
 
 class GameResult(BaseModel):
@@ -339,9 +347,19 @@ def _account(fn, *args):
         raise HTTPException(status_code=503, detail="We can't reach accounts right now. Your game is saved on this device.") from e
 
 
+def _on_board(account: dict, body: OnBoard) -> dict:
+    """A new account, on the leaderboard if they want. A name that can't be shown to everyone is no reason to fail."""
+    if body.board:
+        try:
+            _account(board.join, account["token"], "")
+        except HTTPException:
+            pass
+    return account
+
+
 @app.post("/game/signup")
-def game_signup(body: Login, request: Request):
-    return _account(accounts.sign_up, body.name.strip(), body.password, _visitor(request))
+def game_signup(body: SignUp, request: Request):
+    return _on_board(_account(accounts.sign_up, body.name.strip(), body.password, _visitor(request)), body)
 
 
 @app.post("/game/login")
@@ -355,7 +373,7 @@ class FromGoogle(BaseModel):
     nonce: str = Field(min_length=16, max_length=128)
 
 
-class NewPlayer(BaseModel):
+class NewPlayer(OnBoard):
     ticket: str = Field(max_length=300)
     name: str = Field(max_length=40)
 
@@ -381,7 +399,7 @@ def game_google_sign_in(body: FromGoogle, request: Request):
 
 @app.post("/game/google/name")
 def game_google_sign_up(body: NewPlayer, request: Request):
-    return _account(google.sign_up, body.name.strip(), body.ticket, _visitor(request))
+    return _on_board(_account(google.sign_up, body.name.strip(), body.ticket, _visitor(request)), body)
 
 
 @app.post("/game/google/connect")

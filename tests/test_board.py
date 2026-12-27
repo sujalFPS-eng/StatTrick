@@ -48,6 +48,16 @@ def test_nobody_is_on_it_without_joining(c):
     assert look(c)["rows"] == [] and look(c, sam)["me"] is None
 
 
+def test_joining_while_signing_up(c):
+    new = lambda name, **k: {"X-Curler-Token": c.post("/game/signup", json={"name": name, "password": "correct horse", **k}).json()["token"]}          # noqa: E731
+    for who in (sam := new("Sam", board=True), new("Kim"), new("sh1t", board=True)):                         # the last one still gets an account
+        assert send(c, who, {DAY: {"marks": "g", "daily": True}}).status_code == 200
+    assert look(c)["rows"] == [{"place": 1, "name": "Sam", "country": "", "points": 100, "me": False}]
+    assert look(c, sam)["me"] == {"country": "", "place": 1, "points": 100} and look(c, country="NO")["rows"] == []
+    c.post("/game/board/join", headers=sam, json={"country": "NO"})
+    assert places(look(c, country="NO")) == [(1, "Sam", 100)]
+
+
 def test_world_and_country(c):
     sam, kim, _ = enter(c, "Sam", "NO", "xg"), enter(c, "Kim", "IN", "g"), enter(c, "Lee", "IN", "xg")
     zero = enter(c, "Zoe", "IN", "xxxxxx")
