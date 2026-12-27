@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
+import { loadAccount } from "../lib/account";
 import { GAMES, type GameKey } from "../lib/nav";
 import type { useDaily } from "../lib/useDaily";
 import PageHeader from "./PageHeader";
@@ -47,7 +48,7 @@ export function AfterGame({ head, points, text, other, more, moreLabel = "Play a
         {other && <Link className="btn light" to={GAMES[other].to}>Next game: {GAMES[other].name}</Link>}
         {more && <button type="button" className="btn light" onClick={more}>{moreLabel}</button>}
         {children}
-        <Link className="btn light" to="/play#leaderboard">Leaderboard</Link>
+        <Link className="btn light" to="/play#leaderboard">{loadAccount() ? "World leaderboard" : "See where you'd rank in the world"}</Link>
       </div>
     </section>
   );

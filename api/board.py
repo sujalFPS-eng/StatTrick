@@ -1,7 +1,7 @@
 """The public leaderboard of the solo games: worldwide and by country.
 
-Nobody is on it until they join, which is also when they say which country they play for: a name that only friends
-could see doesn't become public by itself.
+Nobody is on it without knowing: a new player is told and asked while signing up, and accounts from before that have to
+join, because they were promised that only friends see their name. The country is up to them; "" = the world board only.
 
 The browser reports the results and the answers are in a public repository, so a made-up result can't be told from a
 real one. What keeps the board fair enough: a result is worth at most 100 points, each daily puzzle counts once, and
@@ -70,7 +70,7 @@ def forget() -> None:
 
 def join(token: str | None, country: str) -> dict:
     """On the board for this country, or moved to it."""
-    if country not in COUNTRIES:
+    if country and country not in COUNTRIES:
         raise Refused("Pick a country from the list.")
     with accounts._begin() as c:
         me = accounts._me(c, token)

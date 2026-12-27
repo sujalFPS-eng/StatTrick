@@ -15,7 +15,7 @@ export default function Privacy() {
         <p>Vercel, which runs the site, also counts page views for us: the page, the site you came from, roughly where you are (country and city), and your kind of browser and device. It tells visitors apart by a scrambled code that it throws away after a day, not by your name. We leave your questions, login codes and match links out of what it gets.</p>
         <h2>With an account</h2>
         <p>An account is for keeping your game scores and comparing them with friends. We keep your player name, your friend code, your results in the games, your 1v1 matches and their scores, who your friends are, and when you made the account. Your friends see your player name and your scores.</p>
-        <p>The leaderboard on the Play page is public, and you are on it only if you join. Then everyone can see your player name, the country you picked and your points. We never work out your country ourselves. You can leave at any time, which takes you off at once.</p>
+        <p>The leaderboard on the Play page is public, and you are on it if you leave that box ticked when you make an account, or join later. Then everyone can see your player name, your points and the country you picked, if any. We never work out your country ourselves. You can leave at any time, which takes you off at once.</p>
         <p>While you're logged in, your browser holds a login code, and one cookie holds the same code so you stay logged in. Logging out removes both. We use the cookie for nothing else.</p>
         <p>If you use a password, we keep only a scrambled form of it. We don't ask for your email address or your real name.</p>
         <h2>If you continue with Google</h2>

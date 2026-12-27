@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { call, loadAccount, storeAccount, type Account } from "../lib/account";
 import { takeTrip, type Answer, type Trip } from "../lib/google";
+import { BoardTick } from "../components/Leaderboard";
 import PageHeader from "../components/PageHeader";
 import { Skeleton } from "../components/Status";
 
@@ -22,7 +23,7 @@ let once: { job: Promise<Return> } | null = null;        // a code works once, a
 
 /** Where Google sends people back to: straight on for a known player, a name to pick for a new one. */
 export default function Google() {
-  const nav = useNavigate(), [trip, setTrip] = useState<Trip | null>(null), [ticket, setTicket] = useState(""), [name, setName] = useState(""), [busy, setBusy] = useState(false), [err, setErr] = useState("");
+  const nav = useNavigate(), [trip, setTrip] = useState<Trip | null>(null), [ticket, setTicket] = useState(""), [name, setName] = useState(""), [busy, setBusy] = useState(false), [err, setErr] = useState(""), [board, setBoard] = useState(true);
   useEffect(() => {
     let live = true;
     if (window.location.search || !once) once = { job: finish() };
@@ -37,15 +38,16 @@ export default function Google() {
   const create = async () => {
     if (busy) return;
     setBusy(true); setErr("");
-    try { storeAccount(await call<Account>("/game/google/name", null, { ticket, name })); nav(trip!.from, { replace: true }); } catch (e) { setErr((e as Error).message); setBusy(false); }
+    try { storeAccount(await call<Account>("/game/google/name", null, { ticket, name, board })); nav(trip!.from, { replace: true }); } catch (e) { setErr((e as Error).message); setBusy(false); }
   };
   if (!ticket) return err ? <PageHeader title="Not signed in" finding={err} actions={<Link className="btn orange" to="/play">Back to the games</Link>} /> : <Skeleton what="Signing you in" />;
   return (
     <>
-      <PageHeader title="Pick your player name" tone="white" finding="Your friends see this name, and everyone does if you join the leaderboard. We don't keep your real name or your email." />
+      <PageHeader title="Pick your player name" tone="white" finding="Your friends see this name. We don't keep your real name or your email." />
       <section className="card">
         <form className="acct-form" onSubmit={(e) => { e.preventDefault(); void create(); }}>
           <label className="field">Name<input type="text" name="username" autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={20} required autoFocus value={name} onChange={(e) => setName(e.target.value)} /><small>3 to 20 letters, numbers or underscores.</small></label>
+          <BoardTick on={board} onChange={setBoard} />
           {err && <div className="notice" role="alert">{err}</div>}
           <div className="goal-acts"><button type="submit" className="btn" disabled={busy}>Start playing</button></div>
           <p className="small">Already have a StatTrick name and password? <Link to="/play">Log in with those</Link>, then connect Google under "Your code and account".</p>
