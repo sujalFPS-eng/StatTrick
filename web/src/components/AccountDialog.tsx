@@ -31,7 +31,7 @@ export default function AccountDialog({ invited, onDone, onClose }: Props) {
           <button type="button" className="btn ghost" onClick={onClose}>Play as a guest</button>
         </div>
         <button type="button" className="link-btn" onClick={() => { setFresh(!fresh); setErr(""); }}>{fresh ? "I already have an account" : "I'm new, create an account"}</button>
-        <p className="small"><Link to="/privacy">What we keep about you</Link></p>
+        <p className="small">You stay logged in on this browser, except in a private tab. <Link to="/privacy">What we keep about you</Link></p>
       </form>
     </dialog>
   );
