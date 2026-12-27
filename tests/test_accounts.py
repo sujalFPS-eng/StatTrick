@@ -163,7 +163,11 @@ def test_logging_out_ends_the_cookie_too(c):
 
 def test_coming_back_starts_the_half_year_again(c):
     who, _ = join(c, "Sam")
-    ends = lambda: database.engine.connect().execute(select(accounts.sessions.c.expires_at)).scalar().replace(tzinfo=None)      # noqa: E731
+
+    def ends():
+        with database.engine.begin() as db:
+            return db.execute(select(accounts.sessions.c.expires_at)).scalar().replace(tzinfo=None)
+
     first = ends()
     c.get("/game/session", headers=who)
     assert ends() == first                                    # not written on every visit
