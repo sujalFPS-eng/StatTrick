@@ -45,8 +45,10 @@ export function keepLogin(token: string) {
 let asked: Promise<Account | null> | null = null;
 /** The login from that copy, for a page that finds none of its own. Asks once per visit. */
 export const keptLogin = () => (asked ??= fetch("/session").then(async (r) => (r.ok ? ((await r.json()) as { account: Account | null }).account : null)).catch(() => null));
+/** The answer above is old news once someone is logged out: using it again would log them back in. */
+export const forgetKept = () => { asked = Promise.resolve(null); };
 export function endLogin() {
-  asked = Promise.resolve(null);                               // or the next page would log this person in again
+  forgetKept();
   told = "";
   fetch("/session/end", { method: "POST", keepalive: true }).catch(() => undefined);
 }

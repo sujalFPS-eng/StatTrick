@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
+import { endLogin } from "../lib/account";
 import { points as curlerPoints, EMPTY } from "../lib/curler";
 import { NO_PLAYS, ORDER, playKey, points } from "../lib/games";
 import { GAMES, type GameKey } from "../lib/nav";
@@ -53,7 +54,7 @@ function Hub({ g, today, invite, onInviteDone }: { g: Games; today: string; invi
       <Leaderboard key={`board ${g.account?.name ?? ""}`} account={g.account} today={today} synced={g.synced} onLogin={() => g.setLogin(true)} onExpired={expired} />
       <Friends key={g.account?.name ?? ""} account={g.account} today={today} synced={g.synced} invite={invite} onInviteDone={onInviteDone} onLogin={() => g.setLogin(true)} onAccount={g.setAccount}
                onExpired={expired}
-               onDeleted={() => { g.setAccount(null); g.keep(() => EMPTY); g.keepPlays(() => NO_PLAYS); g.setNotice("Your account is deleted."); }} />
+               onDeleted={() => { endLogin(); g.setAccount(null); g.keep(() => EMPTY); g.keepPlays(() => NO_PLAYS); g.setNotice("Your account is deleted."); }} />
     </>
   );
 }

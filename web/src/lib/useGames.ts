@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { call, CallError, endLogin, keepLogin, keptLogin, loadAccount, KEY as ACCOUNT_KEY, merged, storeAccount, type Account } from "./account";
+import { call, CallError, endLogin, forgetKept, keepLogin, keptLogin, loadAccount, KEY as ACCOUNT_KEY, merged, storeAccount, type Account } from "./account";
 import { EMPTY, isoDay, load, store, total, type Result as CurlerResult, type Save } from "./curler";
 import { loadPlays, NO_PLAYS, playKey, playTotal, storePlays, type Plays, type Result } from "./games";
 import { forgetSeats } from "./match";
@@ -26,7 +26,7 @@ export function useGames() {
   const keep = useCallback((f: (s: Save) => Save) => setSave((s) => { const n = f(s); setKept(store(n)); return n; }), []);
   const keepPlays = useCallback((f: (p: Plays) => Plays) => setPlays((p) => { const n = f(p); setKept(storePlays(n)); return n; }), []);
   const [account, set] = useState<Account | null>(loadAccount), [synced, setSynced] = useState(0), [trouble, setTrouble] = useState(false), [notice, setNotice] = useState(""), [again, setAgain] = useState(0), [login, setLogin] = useState(false);
-  const setAccount = useCallback((a: Account | null) => { storeAccount(a); set(a); if (!a) setTrouble(false); }, []);
+  const setAccount = useCallback((a: Account | null) => { storeAccount(a); set(a); if (!a) { forgetKept(); setTrouble(false); } }, []);
   const token = account?.token, held = useRef(token), known = useRef(new Set<string>()), latest = useRef({ save, plays }), record = useSettled(plays.best), finished = Object.keys(save.results).length + Object.keys(plays.results).length;
   latest.current = { save, plays }; held.current = token;
   useEffect(() => {
