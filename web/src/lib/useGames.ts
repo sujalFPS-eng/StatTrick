@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { call, CallError, loadAccount, merged, storeAccount, type Account } from "./account";
+import { call, CallError, endLogin, keepLogin, keptLogin, loadAccount, KEY as ACCOUNT_KEY, merged, storeAccount, type Account } from "./account";
 import { EMPTY, isoDay, load, store, total, type Result as CurlerResult, type Save } from "./curler";
 import { loadPlays, NO_PLAYS, playKey, playTotal, storePlays, type Plays, type Result } from "./games";
 import { forgetSeats } from "./match";
@@ -29,6 +29,25 @@ export function useGames() {
   const setAccount = useCallback((a: Account | null) => { storeAccount(a); set(a); if (!a) setTrouble(false); }, []);
   const token = account?.token, held = useRef(token), known = useRef(new Set<string>()), latest = useRef({ save, plays }), record = useSettled(plays.best), finished = Object.keys(save.results).length + Object.keys(plays.results).length;
   latest.current = { save, plays }; held.current = token;
+  useEffect(() => {
+    if (token) { keepLogin(token); return; }
+    let live = true;
+    keptLogin().then((a) => { if (live && a && !held.current && !loadAccount()) setAccount(a); });
+    return () => { live = false; };
+  }, [token, setAccount]);
+  // logged in or out in another tab
+  useEffect(() => {
+    let id = 0;
+    const read = () => {
+      const a = loadAccount();
+      if (a?.token === held.current) return;
+      setSave(load()); setPlays(loadPlays()); set(a); setNotice("");           // results too: they may be someone else's now
+    };
+    const changed = (e: StorageEvent) => { if (e.key === ACCOUNT_KEY) { clearTimeout(id); id = window.setTimeout(read, 300); } };        // logging out clears the results just after
+    const back = () => { if (document.visibilityState === "visible" && loadAccount()) read(); };           // a phone tells a sleeping tab nothing
+    addEventListener("storage", changed); document.addEventListener("visibilitychange", back);
+    return () => { clearTimeout(id); removeEventListener("storage", changed); document.removeEventListener("visibilitychange", back); };
+  }, []);
   const send = useCallback(async (t: string) => {
     const fresh = <T,>(all: Record<string, T>) => Object.fromEntries(Object.entries(all).filter(([k]) => !known.current.has(k)));      // "duel:…" and a bare date never clash
     const body = { results: fresh(latest.current.save.results), plays: fresh(latest.current.plays.results), best: Math.min(latest.current.plays.best, 5000) };
@@ -59,6 +78,7 @@ export function useGames() {
       if (!(e instanceof CallError && e.status === 401)) { setNotice("We can't reach your account, and logging out now could lose your last results. Try again in a few seconds."); return; }
     }
     call("/game/logout", token, {}).catch(() => undefined);
+    endLogin();
     setAccount(null); clear(); setNotice("");
   };
   /** Which of a day's games are finished. */

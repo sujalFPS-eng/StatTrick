@@ -194,6 +194,14 @@ def _me(c, token: str | None):
     return u
 
 
+def keep_session(token: str | None) -> dict:
+    """Who is logged in with this token. Coming back starts the 180 days again, written at most once every ten days."""
+    with _begin() as c:
+        me, until = _me(c, token), _now() + timedelta(days=SESSION_DAYS)
+        c.execute(update(sessions).where(sessions.c.token == _token(token or ""), sessions.c.expires_at < until - timedelta(days=10)).values(expires_at=until))
+        return {"token": token, "name": me.name, "code": me.code}
+
+
 def log_out(token: str | None) -> None:
     with _begin() as c:
         c.execute(delete(sessions).where(sessions.c.token == _token(token or "")))
