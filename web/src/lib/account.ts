@@ -12,7 +12,7 @@ export interface FriendTable { rows: FriendRow[]; /** Which ways into the accoun
 export interface BoardRow { place: number; name: string; country: string; points: number; me: boolean }
 export interface Board { rows: BoardRow[]; /** Everyone with points, shown or not. */ players: number; /** null for a guest and for someone who hasn't joined. place: null without points on this board. */ me: { country: string; place: number | null; points: number } | null }
 
-const KEY = "stattrick.curler.account";
+export const KEY = "stattrick.curler.account";
 export function loadAccount(): Account | null {
   try { const a = JSON.parse(localStorage.getItem(KEY) ?? "null") as Account | null; return a?.token ? a : null; } catch { return null; }
 }
@@ -32,6 +32,23 @@ export async function call<T>(path: string, token?: string | null, body?: unknow
     throw new CallError(typeof b.detail === "string" ? b.detail : "That didn't work. Check what you typed.", r.status);
   }
   return r.json() as Promise<T>;
+}
+
+/* The server keeps a second copy of the login in a cookie, because Safari clears what a page saves itself (api/main.py). */
+let told = "";
+/** Renews that copy, once per visit. */
+export function keepLogin(token: string) {
+  if (told === token) return;
+  told = token;
+  fetch("/session", { headers: { "X-Curler-Token": token } }).catch(() => { told = ""; });
+}
+let asked: Promise<Account | null> | null = null;
+/** The login from that copy, for a page that finds none of its own. Asks once per visit. */
+export const keptLogin = () => (asked ??= fetch("/session").then(async (r) => (r.ok ? ((await r.json()) as { account: Account | null }).account : null)).catch(() => null));
+export function endLogin() {
+  asked = Promise.resolve(null);                               // or the next page would log this person in again
+  told = "";
+  fetch("/session/end", { method: "POST", keepalive: true }).catch(() => undefined);
 }
 
 /** The browser's save with everything the account knows. The account's result wins: it was there first. */

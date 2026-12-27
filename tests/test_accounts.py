@@ -137,3 +137,37 @@ def test_closing_an_account_leaves_nothing(c):
 def test_no_account_no_table(c):
     assert c.get("/game/friends", params={"today": TODAY.isoformat()}).status_code == 401
     assert c.get("/game/friends", params={"today": "soon"}).status_code == 422
+
+
+def test_the_login_survives_a_browser_that_forgets_it(c):
+    """The page's copy is gone, the cookie isn't."""
+    who, code = join(c, "Sam")
+    r = c.get("/game/session", headers=who)
+    kept = r.headers["set-cookie"].lower()
+    assert all(x in kept for x in ("httponly", "secure", "samesite=strict", "path=/session", "max-age=15552000")) and r.headers["cache-control"] == "no-store"
+    token = who["X-Curler-Token"]
+    assert c.get("/game/session", headers={"Cookie": f"curler={token}"}).json() == {"account": {"token": token, "name": "Sam", "code": code}}
+    assert c.get("/game/session").json() == {"account": None}
+    r = c.get("/game/session", headers={"Cookie": "curler=made-up"})
+    assert r.json() == {"account": None} and "max-age=0" in r.headers["set-cookie"].lower()
+
+
+def test_logging_out_ends_the_cookie_too(c):
+    who, _ = join(c, "Sam")
+    cookie = {"Cookie": f"curler={who['X-Curler-Token']}"}
+    r = c.post("/game/session/end", headers=cookie)
+    assert "max-age=0" in r.headers["set-cookie"].lower()
+    assert c.get("/game/session", headers=cookie).json() == {"account": None} and send(c, who, {}).status_code == 401
+    assert c.post("/game/session/end").status_code == 200
+
+
+def test_coming_back_starts_the_half_year_again(c):
+    who, _ = join(c, "Sam")
+    ends = lambda: database.engine.connect().execute(select(accounts.sessions.c.expires_at)).scalar().replace(tzinfo=None)      # noqa: E731
+    first = ends()
+    c.get("/game/session", headers=who)
+    assert ends() == first                                    # not written on every visit
+    with database.engine.begin() as db:
+        db.execute(accounts.sessions.update().values(expires_at=first - timedelta(days=100)))
+    c.get("/game/session", headers=who)
+    assert ends() >= first

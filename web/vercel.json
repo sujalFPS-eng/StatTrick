@@ -12,6 +12,8 @@
   ],
   "rewrites": [
     { "source": "/data/:path*", "destination": "https://stattrick-api.onrender.com/:path*" },
+    { "source": "/session", "destination": "https://stattrick-api.onrender.com/game/session" },
+    { "source": "/session/end", "destination": "https://stattrick-api.onrender.com/game/session/end" },
     { "source": "/play/1v1/:id", "destination": "/challenge.html" },
     { "source": "/(.*)", "destination": "/app.html" }
   ],

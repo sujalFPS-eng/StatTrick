@@ -19,7 +19,7 @@ from api import live_data
 
 live_data.activate()       # before src.common is imported: data files come from data/.live
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request  # noqa: E402
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, Response  # noqa: E402
 from pydantic import BaseModel, Field  # noqa: E402
 from fastapi.exceptions import RequestValidationError  # noqa: E402
 from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
@@ -392,6 +392,36 @@ def game_google_connect(body: FromGoogle, request: Request, token: Token = None)
 @app.post("/game/logout")
 def game_logout(token: Token = None):
     return _account(accounts.log_out, token)
+
+
+# A second copy of the login, in a cookie. Safari throws away what a page saves itself (web/src/lib/account.ts) after a week
+# without a visit, or sooner, but not a cookie that the server set. The site reaches these two through its own address
+# (/session in web/vercel.json), so the cookie belongs to the site; scripts can't read it and it goes to no other path.
+COOKIE = {"key": "curler", "path": "/session", "secure": True, "httponly": True, "samesite": "strict"}
+
+
+@app.get("/game/session")
+def game_session(request: Request, response: Response, token: Token = None):
+    """The login this browser holds, from the page (which renews the cookie) or else from the cookie. None = a guest."""
+    if not (token := token or request.cookies.get("curler")):
+        return {"account": None}
+    try:
+        account = _account(accounts.keep_session, token)
+    except HTTPException as e:
+        if e.status_code != 401:
+            raise
+        response.delete_cookie(**COOKIE)
+        return {"account": None}
+    response.set_cookie(value=token, max_age=accounts.SESSION_DAYS * 86400, **COOKIE)
+    return {"account": account}
+
+
+@app.post("/game/session/end")
+def game_session_end(request: Request, response: Response):
+    if token := request.cookies.get("curler"):
+        _account(accounts.log_out, token)
+    response.delete_cookie(**COOKIE)
+    return {"ok": True}
 
 
 @app.post("/game/close-account")
