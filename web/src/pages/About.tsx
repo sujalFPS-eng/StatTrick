@@ -34,7 +34,7 @@ export default function About() {
       </section>
       <section className="card prose">
         <h2>What it can't do</h2>
-        <p>Market prices here are FotMob's estimates, not the fees clubs paid. Two stats, forward passes and forward runs, have not been published since 2024-25. And no number replaces watching the player: StatTrick gives you a name and something specific to check, and the decision stays yours.</p>
+        <p>Market prices here are the average of FotMob's and Transfermarkt's estimates, not the fees clubs paid. Two stats, forward passes and forward runs, have not been published since 2024-25. And no number replaces watching the player: StatTrick gives you a name and something specific to check, and the decision stays yours.</p>
         <h2>See for yourself</h2>
         <div className="chips">
           <Link className="chip toggle" to="/replace?player=Rodri">Who could replace Rodri?</Link>

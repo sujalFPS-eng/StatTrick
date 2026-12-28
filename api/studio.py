@@ -880,7 +880,7 @@ def top(store: DataStore, stat: str, basis: str = "per90", limit: int = 10, posi
                 notes.append("Our estimate runs low for the most famous players, so part of the gap can be ours.")
         stat_label = "Market value" if money else "Bargain score" if bargain else "Age" if ages else f"{label[:1].upper()}{label[1:]} per full match"
         tail = "by market value" if money else f"for {label} per full match"
-        source = "FotMob" if money or ages else "FotMob prices against our estimates" if bargain else "Recent seasons count more"
+        source = "FotMob and Transfermarkt, averaged" if money else "FotMob" if ages else "FotMob and Transfermarkt prices against our estimates" if bargain else "Recent seasons count more"
         if stat.endswith("_per90") and stat in store.timeline.columns and len(rows) and "minutes" in rows.columns:
             on = profile_seasons(store.timeline).loc[lambda t: t[stat].notna(), "season"].astype(str)
             if len(on):

@@ -26,6 +26,7 @@ import numpy as np
 import pandas as pd
 from xgboost import XGBRegressor
 
+from src import transfermarkt_prices
 from src.common import DATA_DIR
 
 HISTORY_FILE = DATA_DIR / "player_valuations.csv.gz"
@@ -190,7 +191,9 @@ def build_market_forecast(ps: pd.DataFrame, ids: pd.DataFrame):
           f"(vs {metrics['mae_eur_m_if_no_change']}M assuming no change)")
     # dated value history for the chart (players being forecast or otherwise matched)
     pk = ids.drop_duplicates("tm_player_id").set_index("tm_player_id")["pkey"]
-    history = hist[hist["date"] >= "2018-01-01"].copy()
+    history = transfermarkt_prices.average_history(hist.rename(columns={"player_id": "fotmob_id", "market_value_in_eur": "value"})[["fotmob_id", "date", "value"]])
+    history = history.rename(columns={"fotmob_id": "player_id", "value": "market_value_in_eur"}).assign(date=lambda x: pd.to_datetime(x["date"]))
+    history = history[history["date"] >= "2018-01-01"].copy()
     history["pkey"] = history["player_id"].map(pk)
     history = (history.dropna(subset=["pkey"])
                .assign(value_m=lambda x: (x["market_value_in_eur"] / 1e6).round(2),

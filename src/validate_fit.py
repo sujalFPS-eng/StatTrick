@@ -20,6 +20,7 @@ from scipy.optimize import minimize
 
 from src.club_fit import FEATURES, PARTS, ClubFit
 from src.common import DATA_DIR, POS_GROUP, current_season_start, season_label, today, write_json
+from src.transfermarkt_prices import average_history
 
 MIN_MINUTES = 900               # before the move, to have a profile at all
 TEST_SUMMERS = 3
@@ -29,7 +30,7 @@ OLD_STATS = ["prgp_per90", "prgc_per90", "xg_per90", "xag_per90", "sh_per90", "t
 
 
 def prices_before(year: int) -> pd.Series:
-    h = pd.read_csv(DATA_DIR / "fotmob_value_history.csv.gz", usecols=["fotmob_id", "date", "value"])
+    h = average_history(pd.read_csv(DATA_DIR / "fotmob_value_history.csv.gz", usecols=["fotmob_id", "date", "value"]))
     h = h[h["date"].astype(str) <= f"{year}-06-30"].sort_values("date").drop_duplicates("fotmob_id", keep="last")
     return h.set_index("fotmob_id")["value"] / 1e6
 

@@ -92,7 +92,7 @@ function PlayerView({ d }: { d: PlayerDetail }) {
         </section>
         <section className="card" style={{ flex: "1 1 300px" }}>
           <h2 className="eyebrow">Price check</h2>
-          {!estimated && <p style={{ margin: 0 }}>{p.actual_value_m == null ? `There is no market price for ${surname(p.player)} on FotMob yet, so there is nothing to check.` : <>The <Term k="actual_value_m">market price</Term> is <strong>{eur(p.actual_value_m)}</strong>, too low for us to make a fair estimate.</>} The stats are all here.</p>}
+          {!estimated && <p style={{ margin: 0 }}>{p.actual_value_m == null ? `There is no market price for ${surname(p.player)} yet, so there is nothing to check.` : <>The <Term k="actual_value_m">market price</Term> is <strong>{eur(p.actual_value_m)}</strong>, too low for us to make a fair estimate.</>} The stats are all here.</p>}
           {estimated && <>
           <div className="big-num">{eur(p.predicted_value_m)}</div>
           <div className="muted">is <Term k="predicted_value_m">our estimate</Term>. The <Term k="actual_value_m">market price</Term> is <strong style={{ color: "var(--ink)" }}>{eur(p.actual_value_m)}</strong>.</div>
@@ -209,7 +209,7 @@ function ValueCard({ player, p }: { player: string; p: PlayerDetail["profile"] }
   const peak = same.reduce((a, b) => ((b.value_m ?? 0) > (a.value_m ?? 0) ? b : a)), now = pts[pts.length - 1].value_m ?? 0, atPeak = now >= (peak.value_m ?? 0);
   return (
     <PlotCard id="value" title="Market price over time" question={atPeak ? `${eur(now)} now, the highest since ${since}.` : `${eur(now)} now. The highest since ${since} was ${eur(peak.value_m)}, in ${monthYear(peak.date)}.`}
-      note={mixed && PRICE_NOTE} from="FotMob" asOf={dates.values} path={`/player/${enc(player)}`}
+      note={mixed && PRICE_NOTE} from="FotMob and Transfermarkt, averaged" asOf={dates.values} path={`/player/${enc(player)}`}
       hook={atPeak ? (same[0].value_m === now ? `${player} is priced at ${eur(now)}` : `${player} went from ${eur(same[0].value_m)} to ${eur(now)} since ${since}`) : `${player} was priced at ${eur(peak.value_m)} in ${monthYear(peak.date)}. By ${new Date(last).toLocaleDateString("en-GB", { month: "long", year: "numeric" })}: ${eur(now)}`}
       draw={(q) => <ValueLines series={[{ name: player, points: pts.map((x) => ({ x: x.date, y: x.value_m })), forecast: FORECASTS_ON && p.forecast_value_m != null && p.forecast_for ? { x: p.forecast_for, y: p.forecast_value_m, low: p.forecast_low_m, high: p.forecast_high_m } : null }]} yLabel="Market price" yFormat={eurTick} tipFormat={eur} {...q} />} />
   );

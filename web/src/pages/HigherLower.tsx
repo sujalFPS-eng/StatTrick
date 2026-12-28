@@ -137,6 +137,6 @@ export function Two({ pair, picked, held = null, known = null, onPick }: { pair:
 /** The question for five seconds, then the answer. */
 function clip(p: Pair): ShareSpec {
   const side = (s: "a" | "b") => ({ name: p[s].name, note: p[s].legend ? "Legend" : p[s].club ?? "", value: valueText(p.kind, p[s].value), win: right(p) === s });
-  return { hook: p.question, source: p.kind === "value" ? "Market value: FotMob estimates" : p.kind === "goals" ? "Understat" : "Transfermarkt, Wikidata", path: GAMES.duel.to, endLine: `Play Higher or Lower: ${ADDRESS}`, fileName: `higher-or-lower-${p.kind}`,
+  return { hook: p.question, source: p.kind === "value" ? "Market value: FotMob and Transfermarkt estimates, averaged" : p.kind === "goals" ? "Understat" : "Transfermarkt, Wikidata", path: GAMES.duel.to, endLine: `Play Higher or Lower: ${ADDRESS}`, fileName: `higher-or-lower-${p.kind}`,
     render: (r) => <DuelCards a={side("a")} b={side("b")} {...r} /> };
 }

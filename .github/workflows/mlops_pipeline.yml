@@ -82,6 +82,11 @@ jobs:
       run: python src/ingest_fotmob_values.py
       continue-on-error: true
 
+    # Transfermarkt's own prices, averaged with FotMob's in the app: takes a newer free copy when there is one
+    - name: Stage 0D5 - Transfermarkt prices
+      run: python src/transfermarkt_prices.py
+      continue-on-error: true
+
     - name: Stage 0E - Data coverage report
       run: python src/data_coverage.py --no-fail
       env:

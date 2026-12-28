@@ -48,7 +48,8 @@ PROFILE_COLS = ["player", "squad", "league", "pos_clean", "age_clean", "min", "c
                 "last_season", "active_now", "actual_value_m", "predicted_value_m", "pred_value_low_m",
                 "pred_value_high_m", "predicted_mean_m", "surplus_value_m", "surplus_pct", "status_premium_m",
                 "edge_z", "outside_band", "forecast_value_m", "forecast_change_pct", "forecast_low_m",
-                "forecast_high_m", "forecast_base_value_m", "forecast_base_date", "forecast_for", "match_method", "has_advanced", "priced_at", "left_club"]
+                "forecast_high_m", "forecast_base_value_m", "forecast_base_date", "forecast_for", "match_method", "has_advanced", "priced_at", "left_club",
+                "transfermarkt_value_m", "transfermarkt_value_date"]
 
 
 class NotFound(LookupError):
@@ -315,7 +316,8 @@ def clones(store: DataStore, player: str, top_k: int = 5, same_position: bool = 
     if res.empty:
         return []
     eng = store.sim_engine
-    show = _cols(store.players, ["player", "squad", "pos_clean", "age_clean", "actual_value_m", "predicted_value_m", "surplus_value_m", "priced_at"])
+    show = _cols(store.players, ["player", "squad", "pos_clean", "age_clean", "actual_value_m", "predicted_value_m", "surplus_value_m", "priced_at",
+                                  "transfermarkt_value_m", "transfermarkt_value_date"])
     res = res.merge(store.players[show], on="player", how="left")
     out = to_records(res)
     for r in out:
