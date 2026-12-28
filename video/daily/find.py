@@ -282,7 +282,7 @@ def settle(src: Sources, rng) -> list[dict]:
         out.append(story("settle", f"{min(a, b)}-{max(a, b)}", [first[1]["name"], last[1]["name"]], f"{duel}? Five rounds", [
             beat("hook", f"{duel}? Pick one now." if rank is None else rng.choice([f"{duel}? Pick one now.", f"Everyone's got an opinion on {first[2]} and {last[2]}, so let's actually settle it."])),
             beat("rule", "Five rounds, and only this season's league games count." if not uneven else "Five rounds, all of them per game, league only."), *[beat(f"r{i + 1}", t) for i, t in enumerate(lines)],
-            beat("ask", rng.choice(ask)), cta("Compare any two yourself.")],
+            beat("ask", rng.choice(ask)), cta("Compare any two players yourself.")],
             {**{side: {"name": x[2], "club": x[1]["club"], "shirt": src.shirt(x[0])} for side, x in (("a", first), ("b", last))}, "rounds": order, "role": role},
             numbers(*range(6), *[x for q in order for x in q[1:]]),
             f"{first[1]['name']} or {last[1]['name']}? Five rounds, this season's league numbers" + (", and it went to the last one." if wins == 3 else ".") + "\n\nWho are you taking?",
@@ -324,12 +324,12 @@ def ranking(src: Sources, rng) -> list[dict]:
         unit = f" {gap}" if gap else ""
         out.append(story("ranking", f"{key}:{name_key(rows[0][0])}:{num(rows[0][2])}", list(top.head(5).player_name)[:1], title, [
             beat("hook", hook),
-            beat("p5", f"Number five is {rows[4][0]}, of {rows[4][1]}, with {num(rows[4][2])}{unit}."),
+            beat("p5", f"Number five is {rows[4][0]}, of {rows[4][1]}, {'' if key == 'unlucky' else 'with '}{num(rows[4][2])}{unit}."),
             beat("p4", f"Four is {rows[3][0]}, with {num(rows[3][2])}."),
             beat("p3", f"Then it's {rows[2][0]}, on {num(rows[2][2])}."),
             beat("p2", f"And {rows[1][0]} is second, with {num(rows[1][2])}."),
             beat("guess", f"So who's number one? He plays for {rows[0][1]}. Last chance to guess."),
-            beat("p1", f"It's {rows[0][0]}, with {num(rows[0][2])}{unit}."),
+            beat("p1", f"It's {rows[0][0]}, {'' if key == 'unlucky' else 'with '}{num(rows[0][2])}{unit}."),
             beat("ask", "Did you get him? Be honest."),
             cta("Make your own list in ten seconds.")],
             {"title": title, "label": label, "rows": [[n, c, num(x)] for n, c, x in rows], "clubs": list(top.head(5).team_title), "shirts": [src.shirt(i) for i in top.head(5).fotmob_id], "size": [float(r[2]) for r in rows]},
