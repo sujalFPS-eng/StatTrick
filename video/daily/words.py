@@ -13,6 +13,7 @@ TENS = "x x twenty thirty forty fifty sixty seventy eighty ninety".split()
 SAME = {"nil": "zero", "gonna": "going", "kinda": "kind", "okay": "ok", "hes": "he", "its": "it", "versus": "against", "percent": ""}
 SOUNDS = json.loads((ROOT / "voice/sounds.json").read_text())     # name -> how to say it, for names the voice gets wrong
 ADDRESS = {"stat", "trick", "stattrick", "dot", "ver", "sell", "vercel", "app"}
+ALIKE = {"two": ("to", "too"), "four": ("for",), "eight": ("ate",)}
 NUMBERS = set(UNITS[2:] + TENS[2:] + ["zero", "hundred", "point"])
 
 
@@ -61,6 +62,10 @@ def judge(group: list[dict], heard, names: set[str]) -> tuple[float, list[tuple[
     # Whisper spells names and the web address its own way, so those words are matched when they can be but never counted
     sm = SequenceMatcher(None, [t for t, _ in want], [t for t, _ in got], autojunk=False)
     pair = {a + n: b + n for a, b, size in sm.get_matching_blocks() for n in range(size)}
+    for n, (t, _) in enumerate(want):                 # "any two yourself" is written "any to yourself": the word after a matched one may sound the same
+        k = pair.get(n - 1, -2) + 1
+        if n not in pair and 0 < k < len(got) and k not in set(pair.values()) and got[k][0] in ALIKE.get(t, ()):
+            pair[n] = k
     lost = [t for n, (t, _) in enumerate(want) if t in NUMBERS and n not in pair]
     extra = [t for n, (t, _) in enumerate(got) if t in NUMBERS and n not in set(pair.values())]
     cuts, start = [], 0
