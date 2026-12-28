@@ -497,7 +497,7 @@ def erase(src: Sources, rng) -> list[dict]:
                 cta("Look up your club's main man yourself.")],
                 {"name": name, "club": clubs[club], "shirt": src.shirt(pid), "goals": n, "side": side, "league": league, "before": order(base), "after": order(after), "was": was, "now": now, "had": had, "has": has},
                 numbers(n, had, has, lost), f"{full} has {n} league goals. Take them off every score and {side} " + (f"are still top of {LEAGUE.get(league, league)}." if stays else f"go from {PLACE[was]} to {PLACE[now]} in {LEAGUE.get(league, league)}.")
-                + "\n\nSomeone else would have played, so it's a game, not a prediction. Who should I delete next?", [name, side, "whatif"], 74 + 3 * min(fall, 10) + (24 if p.famous else 0) + (12 if stays else 0)))
+                + "\n\nSomeone else would have played, so it's a game, not a prediction. Who should I delete next?", [name, side, "whatif"], 60 + 5 * min(fall, 10) + (20 if p.famous else 0) + (30 if stays else 0)))
     return out
 
 
