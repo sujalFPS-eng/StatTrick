@@ -4,7 +4,7 @@ from datetime import date, datetime, timedelta
 
 import pytest
 
-from video.daily import find, post
+from video.daily import find, matches, post
 from video.daily.words import Word, joined, judge
 
 DAY = date(2026, 12, 26)
@@ -33,7 +33,7 @@ def test_every_video_says_where_the_app_is():
     assert "does not say where the app is" in find.check(s)
 
 
-@pytest.mark.parametrize("name", ["settle", "ranking", "guess", "higher"])
+@pytest.mark.parametrize("name", ["settle", "ranking", "guess", "higher", "shots", "lie"])
 def test_formats_make_clean_scripts_from_the_repo_data(name):
     src = sources()
     got = find.FORMATS[name](src, random.Random(1))
@@ -86,6 +86,60 @@ def test_players_are_compared_within_their_role_and_rivals_go_first():
     assert all(len({r for r, pairs in find.RIVALS.items() if any(n in q for q in pairs)}) == 1 for n in names)      # nobody has two roles
 
 
+def test_a_table_without_one_mans_goals():
+    games = [(1, 10, 20, 2, 1), (2, 20, 30, 1, 0), (3, 30, 10, 0, 1)]
+    assert matches.table(games) == {10: (1, 6, 2), 20: (2, 3, 1), 30: (3, 0, 0)}
+    assert matches.table(games, less={(1, 10): 2, (3, 10): 1}) == {20: (1, 6, 2), 10: (2, 1, 0), 30: (3, 1, 0)}
+    assert matches.table(games, {10: -4})[10] == (2, 2, 2)
+
+
+def test_deleting_goals_only_with_every_match_there():
+    src = sources()
+
+    def results(comp, drop=0):
+        g = src.games[src.games.league == find.LEAGUES[comp]]
+        club = dict(zip(g.team_id, g.team))
+        t = g.groupby(["match_id", "home"]).agg(team=("team_id", "first"), goals=("goals", "sum")).unstack()
+        done = [(int(m), int(r["team", 1]), int(r["team", 0]), int(r["goals", 1]), int(r["goals", 0])) for m, r in t.iterrows()] + [(-1, *list(club)[:2], 1, 0)] * drop
+        return done, club, {club[c]: (v[0], v[1]) for c, v in matches.table(done).items()}
+    src.results = results
+    got = find.erase(src, random.Random(1))
+    assert got and not [find.check(s) for s in got if find.check(s)]
+    for s in got:
+        d = s["data"]
+        assert dict(map(tuple, d["before"]))[d["side"]] == d["had"] and d["after"][d["now"] - 1] == [d["side"], d["has"]] and d["before"][d["was"] - 1][0] == d["side"]
+        assert ("still top" in str(s["beats"])) == (d["now"] == d["was"])
+    src.results = lambda comp: results(comp, 1)
+    assert find.erase(src, random.Random(1)) == []
+
+
+def test_the_lie_is_a_lie_and_the_truths_are_true():
+    src = sources()
+    true, false = find.claims(src)
+    for c in true:
+        n = c["nums"]
+        if c["kind"] in ("keeper", "defender"):
+            who, other = (src.men[src.men.full == x].iloc[0] for x in c["full"])
+            col = "passes" if c["kind"] == "keeper" else "goals"
+            assert who[col] == n[0] > n[1] == other[col]
+        if c["kind"] in ("offsides", "dispossessed", "fouls_won"):
+            p = src.men[src.men.full == c["full"][0]].iloc[0]
+            assert p[c["kind"]] == src.men[(src.men.league == p.league) & (src.men.minutes >= 700) & (src.men.leagues == 1)][c["kind"]].max()
+    assert all(c["nums"][0] > c["nums"][1] for c in false)
+    for s in find.lie(src, random.Random(1)):
+        d = s["data"]
+        assert sorted([*d["order"], d["lie"]]) == [0, 1, 2]
+        last = next(b["text"] for b in s["beats"] if b["id"] == "lie")
+        assert f"number {['one', 'two', 'three'][d['lie']]} is the lie" in last and any(c["proof"] in last for c in false)
+
+
+def test_a_man_who_cannot_score_meets_one_of_his_role():
+    src = sources()
+    for s in find.shots(src, random.Random(1)):
+        a, b = (src.men[src.men.full == n].iloc[0] for n in s["players"])
+        assert a.role == b.role and b.shots <= a.shots and b.goals > a.goals and a.xg > a.goals + 1
+
+
 def test_choice_mixes_formats_and_rests_players():
     src = sources(); src.fresh = True
     rng = random.Random(1)
@@ -100,6 +154,16 @@ def test_choice_mixes_formats_and_rests_players():
     assert old and {find.name_key(p) for d in old for p in d["players"]} & {find.name_key(p) for s in find.choose(src, pool, old, {}, rng)[0] if s["format"] == "settle" for p in s["players"]}
     src.fresh = False
     assert not {s["format"] for s in find.choose(src, pool, [], {}, rng)[0]} & find.SEASON_FORMATS
+
+
+def test_two_uncommon_videos_a_day_next_to_the_debates_and_games():
+    src = sources(); src.fresh = True
+    rng = random.Random(1)
+    pool = [s for f in ("settle", "ranking", "guess", "higher", "shots", "lie") for s in find.FORMATS[f](src, rng)]
+    pool += [s | {"format": "erase", "key": "erase:x", "players": ["Somebody Else"], "strength": 200} for s in pool[:1]]
+    kinds = [s["format"] for s in find.choose(src, pool, [], {}, rng)[0]]
+    assert sum(k in find.UNCOMMON for k in kinds) == 2 and "settle" in kinds and len(set(kinds)) == 5
+    assert set(find.FORMATS) == set(post.COVER)
 
 
 def test_posting_times():

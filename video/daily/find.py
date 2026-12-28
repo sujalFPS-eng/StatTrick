@@ -2,7 +2,7 @@
 
     python -m video.daily.find --day 2026-12-26 --out video/build/day.json [--log log.json]
 
-Every story is one of six formats (FORMATS). A story carries its words (`beats`), what the pictures need (`data`)
+Every story is one of nine formats (FORMATS). A story carries its words (`beats`), what the pictures need (`data`)
 and `numbers`: every number it is allowed to say. `check` refuses a script that says any other.
 Season totals: data/fotmob_*.csv and FotMob's league tables. Prices and similar players: the live StatTrick API, so a
 video says what the app says. What performs on our accounts and who is in the news only change the order.
@@ -17,6 +17,7 @@ import random
 import re
 import sys
 from datetime import date, datetime, timedelta, timezone
+from functools import cached_property
 from pathlib import Path
 from urllib.parse import quote
 
@@ -27,6 +28,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from src.common import name_key                                    # noqa: E402
 from src.ingest_fotmob import LEAGUES, SITE, _get, page_props, table_rows   # noqa: E402
+from video.daily import matches                                     # noqa: E402
 
 log = logging.getLogger("video")
 API = "https://stattrick-api.onrender.com"
@@ -36,11 +38,12 @@ BIG = {"Barcelona", "Real Madrid", "Arsenal", "Liverpool", "Manchester City", "M
 SPARE = 1                              # one more is filmed, for the day a video fails its checks
 REST_DAYS = 6                          # a player's name leads one video, then rests this long
 FRESH_HOURS = 36                       # season numbers older than this are not used
-SEASON_FORMATS = {"towers", "settle", "ranking"}         # out of date after the next match: posted first
+UNCOMMON = {"erase", "shots", "lie"}        # stories and odd facts, next to the debates and games people already know from us
+SEASON_FORMATS = {"towers", "settle", "ranking"} | UNCOMMON         # out of date after the next match: posted first
 SHORT = {"Manchester City": "Man City", "Manchester United": "Man United", "Brighton and Hove Albion": "Brighton", "Brighton & Hove Albion": "Brighton",
          "Newcastle United": "Newcastle", "Tottenham Hotspur": "Spurs", "AFC Bournemouth": "Bournemouth", "Leeds United": "Leeds", "Hull City": "Hull",
          "Crystal Palace": "Palace", "Ipswich Town": "Ipswich", "Nottingham Forest": "Forest", "Coventry City": "Coventry", "Paris Saint-Germain": "PSG",
-         "Bayern München": "Bayern Munich", "Bayer Leverkusen": "Leverkusen", "Borussia Dortmund": "Dortmund", "Borussia Mönchengladbach": "Gladbach"}
+         "Bayern München": "Bayern Munich", "Bayer Leverkusen": "Leverkusen", "Borussia Dortmund": "Dortmund", "Borussia Mönchengladbach": "Gladbach", "1. FC Köln": "Köln", "Deportivo Alavés": "Alavés", "Internazionale": "Inter"}
 short = lambda c: SHORT.get(c, c)
 FULL = {"Pedro", "Júnior", "Junior", "Jr.", "Jesus", "Henrique", "Paulo", "Lucas", "Gabriel", "García", "Silva", "Santos", "Williams", "Martínez", "Hernández", "Fernández"}
 
@@ -85,6 +88,29 @@ class Sources:
             for i, q in pd.read_csv(past).dropna(subset=["value_eur"]).sort_values("date").groupby("fotmob_id"):
                 self.price_lines[int(i)] = [[str(d)[:10], round(float(v) / 1e6, 2)] for d, v in zip(q.date, q.value_eur)]
         self.http = requests.Session()
+
+    @cached_property
+    def games(self) -> pd.DataFrame:
+        """This season's league matches, a row per player and match."""
+        return matches.load(ROOT / "data/matches", 2000 + int(self.tag[:2]))
+
+    @cached_property
+    def men(self) -> pd.DataFrame:
+        """Season totals from those matches, for players whose goals agree with the season file."""
+        t = matches.totals(self.games)
+        s = self.season.groupby("fotmob_id").agg(full=("player_name", "last"), club=("team_title", "last"), check=("goals", "sum"))
+        t = t.join(s, how="inner"); t = t[t.goals == t.check].copy()
+        t["role"] = [self.role(i) for i in t.index]
+        t["keeper"] = [self.values.sub_position.get(i) == "Goalkeeper" for i in t.index]
+        t["famous"] = [name_key(n) in FAMOUS or (self.value(i) or 0) >= 60 for i, n in t.full.items()]
+        return t[t.full.map(name_key).map(t.full.map(name_key).value_counts()) == 1]
+
+    def results(self, comp: int) -> tuple[list[tuple], dict[int, str], dict[str, tuple[int, int]]]:
+        """Finished matches (id, home, away, goals, goals), club names by id, and the real table: name -> (place, points)."""
+        all_ = page_props(_get(self.http, f"{SITE}/leagues/{comp}/fixtures").text)["fixtures"]["allMatches"]
+        done = [(int(x["id"]), int(x["home"]["id"]), int(x["away"]["id"]), *map(int, x["status"]["scoreStr"].split(" - "))) for x in all_ if x["status"].get("finished") and x["status"].get("scoreStr")]
+        rows = table_rows(page_props(_get(self.http, f"{SITE}/leagues/{comp}/table").text))
+        return done, {int(x[s]["id"]): x[s]["name"] for x in all_ for s in ("home", "away")}, {r["name"]: (int(r["idx"]), int(r["pts"])) for r in rows}
 
     def api(self, path: str):
         r = self.http.get(API + path, timeout=90)
@@ -157,7 +183,7 @@ def story(fmt, key, players, title, beats, data, nums, post, tags, strength) -> 
             "post": post, "tags": tags, "strength": strength}
 
 
-# ---------- the six formats ----------
+# ---------- the formats ----------
 def towers(src: Sources, rng) -> list[dict]:
     """One man against twenty clubs: he alone has outscored several of them."""
     clubs = sorted(((short(c), g) for c, (g, _) in src.table(47).items()), key=lambda x: x[1])
@@ -425,7 +451,153 @@ def higher(src: Sources, rng) -> list[dict]:
     return out
 
 
-FORMATS = {"towers": towers, "settle": settle, "ranking": ranking, "twin": twin, "guess": guess, "higher": higher}
+PLACE = "zeroth first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth thirteenth fourteenth fifteenth sixteenth seventeenth eighteenth nineteenth twentieth".split()
+LEAGUE = {"Premier League": "the Premier League", "Bundesliga": "the Bundesliga"}
+poss = lambda n: n + ("'" if n.endswith("s") else "'s")
+some = lambda n, one, more=None: f"{n} {one if n == 1 else more or one + 's'}"
+
+
+def erase(src: Sources, rng) -> list[dict]:
+    """The league table with one man's goals taken off every score: his club tumbles, or strangely doesn't."""
+    out = []
+    for comp, league in LEAGUES.items():
+        results, clubs, real = src.results(comp)
+        games = src.games[src.games.league == league]
+        if len(results) < 80 or {r[0] for r in results} - set(games.match_id):       # a match without scorers would leave his goals in
+            continue
+        base = matches.table(results)
+        extra = {c: real[clubs[c]][1] - v[1] for c, v in base.items() if real[clubs[c]][1] != v[1]}
+        base = matches.table(results, extra)
+        level = {c for c in base if base[c][0] != real[clubs[c]][0]}                  # level on points, and the league orders those its own way
+        for (pid, club), g in games[games.goals > 0].groupby(["fotmob_id", "team_id"]):
+            if pid not in src.men.index or club in level or (n := int(g.goals.sum())) < 7 or n != src.men.goals[pid]:
+                continue
+            p = src.men.loc[pid]
+            after = matches.table(results, extra, {(int(a), club): int(b) for a, b in zip(g.match_id, g.goals)})
+            (was, had, won), (now, has, _) = base[club], after[club]
+            fall, lost = now - was, had - has
+            if any(c != club and after[c][1] == has for c in after) and league in ("La Liga", "Serie A"):       # ties there go to the matches between the two
+                continue
+            stays = fall == 0 and was == 1 and n >= 12
+            if not (fall >= 4 or stays) or lost < 2 or not (p.famous or clubs[club] in BIG or fall >= 8):
+                continue
+            name, full, side = surname(p.full), p.full, short(clubs[club])
+            order = lambda t: [[short(clubs[c]), t[c][1]] for c in sorted(t, key=lambda c: t[c][0])]
+            hook = rng.choice([f"I deleted every goal {full} has scored this season. All {n} of them.", f"What if {full} had never scored this season? I deleted all {n} goals."])
+            if stays:
+                end = [beat("land", f"And they're still top. {n} goals gone, and nobody catches them."), beat("twist", f"So maybe {side} aren't a one man team after all."), beat("ask", f"Would they really win it without him?")]
+            else:
+                end = [beat("land", f"And they drop all the way from {PLACE[was]} to {PLACE[now]}."), beat("twist", "Okay, somebody else would have played, and maybe scored a few. But that's a lot of places for one man."),
+                       beat("ask", "Is there anyone who matters more to his team?")]
+            out.append(story("erase", f"{name_key(full)}:{n}", [full], f"I deleted {poss(name)} goals from the table", [
+                beat("hook", hook),
+                beat("now", f"Right now {side} are {PLACE[was]} in {LEAGUE.get(league, league)}, with {had} points."),
+                beat("rule", "So I went back through every game and took his goals off the score."),
+                beat("cost", f"That costs them {some(lost, 'point')}. {had} becomes {has}."), *end,
+                cta("Look up your club's main man yourself.")],
+                {"name": name, "club": clubs[club], "shirt": src.shirt(pid), "goals": n, "side": side, "league": league, "before": order(base), "after": order(after), "was": was, "now": now, "had": had, "has": has},
+                numbers(n, had, has, lost), f"{full} has {n} league goals. Take them off every score and {side} " + (f"are still top of {LEAGUE.get(league, league)}." if stays else f"go from {PLACE[was]} to {PLACE[now]} in {LEAGUE.get(league, league)}.")
+                + "\n\nSomeone else would have played, so it's a game, not a prediction. Who should I delete next?", [name, side, "whatif"], 60 + 5 * min(fall, 10) + (20 if p.famous else 0) + (30 if stays else 0)))
+    return out
+
+
+def shots(src: Sources, rng) -> list[dict]:
+    """A famous man who can't score, next to one of his role who can't miss. Every ball is a shot they really took."""
+    m, out = src.men[src.men.role.isin(["striker", "winger", "playmaker"])], []
+    for i, p in m[m.famous & (m.shots >= 20) & (m.goals <= 3)].iterrows():
+        worth = round(p.xg)
+        if p.xg - p.goals < 1.3:
+            continue
+        better = m[(m.role == p.role) & (m.shots <= p.shots) & (m.shots >= p.shots * .6) & (m.goals >= max(6, 3 * p.goals)) & (m.club != p.club)]
+        if better.empty:
+            continue
+        j = max(better.index, key=lambda k: (better.goals[k] - p.goals + 3 * better.famous[k], better.shots[k]))
+        q = better.loc[j]
+        a, b, few = surname(p.full), surname(q.full), int(p.shots - q.shots)
+        out.append(story("shots", f"{name_key(p.full)}:{name_key(q.full)}", [p.full, q.full], f"{p.shots} shots, {some(p.goals, 'goal') if p.goals else 'no goals'}", [
+            beat("hook", f"{p.full} has had {p.shots} shots in the league this season, and " + (f"he's scored {p.goals}." if p.goals > 1 else "only one went in." if p.goals else "not one has gone in.")),
+            beat("rule", "Every ball you see here is one of those shots."),
+            beat("worth", f"An average player would have about {worth} goals from the same chances."),
+            beat("but", f"Now look at {q.full}, of {short(q.club)}. " + (f"He's had {few} fewer {'shot' if few == 1 else 'shots'}." if few else "He's had exactly as many shots.")),
+            beat("hot", f"And he's got {q.goals} goals."),
+            beat("mean", "The funny thing is, this usually evens out. The cold one warms up, and the hot one cools down."),
+            beat("ask", f"So who scores more from here, {a} or {b}?"),
+            cta("See who's due a goal at your club.")],
+            {"a": {"name": a, "club": p.club, "shirt": src.shirt(i), "shots": int(p.shots), "goals": int(p.goals), "worth": worth}, "b": {"name": b, "club": q.club, "shirt": src.shirt(j), "shots": int(q.shots), "goals": int(q.goals)}},
+            numbers(int(p.shots), int(p.goals), worth, few, int(q.goals)),
+            f"{p.full}: {some(p.shots, 'shot')}, {some(p.goals, 'goal')}. {q.full}: {some(q.shots, 'shot')}, {some(q.goals, 'goal')}. League only, this season.\n\nWho scores more from here?",
+            [a, b, short(p.club)], 84 + 4 * min(p.xg - p.goals, 4) - 2 * p.goals + (6 if p.club in BIG else 0) + (8 if q.famous else 0)))
+    return out
+
+
+def claims(src: Sources) -> tuple[list[dict], list[dict]]:
+    """Things about this season that sound wrong and are true, and things that sound right and aren't. Each: kind, who, what is said, the proof."""
+    m, true, false = src.men, [], []
+    m = m[(m.minutes >= 700) & (m.leagues == 1)]
+    known = m[m.famous & ~m.keeper]
+    card = lambda i, p: {"name": surname(p.full), "club": p.club, "shirt": src.shirt(i)}
+    add = lambda to, kind, i, p, text, short_, proof, *extra: to.append({"kind": kind, "who": card(i, p), "full": [p.full, *(x.full for x in extra)], "text": text, "short": short_, "proof": proof[0], "nums": proof[1], "star": max(src.value(k) or 0 for k in (i, *(x.name for x in extra)))})
+    attack = known[known.role.isin(["striker", "winger"])]
+    for i, k in m[m.keeper].sort_values("passes", ascending=False).head(12).iterrows():
+        for _, p in attack[(attack.minutes >= 900) & (k.passes >= 1.4 * attack.passes)].iterrows():
+            add(true, "keeper", i, k, f"{k.full}, a goalkeeper, has completed more passes than {p.full}.", ["More passes than", surname(p.full)], (f"It's {k.passes} against {p.passes}.", [k.passes, p.passes]), p)
+    for i, d in m[(m.role == "centre-back") & (m.goals >= 3)].iterrows():
+        for _, p in attack[(attack.goals >= 1) & (attack.goals < d.goals)].iterrows():
+            add(true, "defender", i, d, f"{d.full}, a centre-back, has more goals than {p.full}.", ["More goals than", surname(p.full)], (f"It's {d.goals} against {p.goals}.", [d.goals, p.goals]), p)
+    for i, p in known[known.goals >= 7].iterrows():
+        away = p.goals - p.home_goals
+        if away <= 1:
+            add(true, "home", i, p, f"{p.full} has scored {p.goals} times, and " + ("just one came away from home." if away else "not one came away from home."), [f"{p.goals} goals,", "one away from home" if away else "none away from home"], (f"{p.home_goals} of the {p.goals} were at home.", [p.home_goals, p.goals]))
+    for col, verb, what, unit in (("offsides", "gets caught offside more than", "offside", "times"), ("dispossessed", "gets the ball nicked off him more than", "losing the ball", "times"), ("fouls_won", "gets fouled more than", "being fouled", "times")):
+        for league, g in m.groupby("league"):
+            g = g.sort_values(col, ascending=False)
+            if len(g) < 6 or g[col].iloc[0] == g[col].iloc[1]:
+                continue
+            i, p = g.index[0], g.iloc[0]
+            if p.famous:
+                add(true, col, i, p, f"Nobody in {LEAGUE.get(league, league)} {verb} {p.full}.", [f"Number one in {league}", f"for {what}"], (f"It's happened {p[col]} {unit}.", [p[col]]))
+            else:
+                for j, q in g.iloc[1:5][g.famous.iloc[1:5]].iterrows():
+                    if q[col] < p[col]:
+                        add(false, col, j, q, f"Nobody in {LEAGUE.get(league, league)} {verb} {q.full}.", [f"Number one in {league}", f"for {what}"], (f"It's {p.full}, {p[col]} times. {surname(q.full)} is on {q[col]}.", [p[col], q[col]]))
+    quiet = m[~m.famous & m.role.isin(["striker", "winger"]) & (m.goals >= 7)]
+    for i, p in attack[(attack.goals >= 4) & (attack.minutes >= 800)].iterrows():
+        for _, q in quiet[(quiet.goals > p.goals) & (quiet.goals <= p.goals + 6) & (quiet.role == p.role)].iterrows():
+            add(false, "goals", i, p, f"{p.full} has more league goals than {q.full}, of {short(q.club)}.", ["More goals than", f"{surname(q.full)}"], (f"{surname(q.full)} has {q.goals}, and {surname(p.full)} has {p.goals}.", [q.goals, p.goals]), q)
+    return true, false
+
+
+def lie(src: Sources, rng) -> list[dict]:
+    """Two truths and a lie, all from this season, with a countdown to find it."""
+    true, false = claims(src)
+    out, word = [], ["one", "two", "three"]
+    pick = lambda pool: rng.choice(sorted(rng.sample(pool, min(4, len(pool))), key=lambda c: -c["star"])[:2])
+    for _ in range(60 if len({c["kind"] for c in true}) > 1 and false else 0):
+        kinds = rng.sample(sorted({c["kind"] for c in true}), 2)
+        bad = pick([c for c in false if c["kind"] == (k := rng.choice(sorted({c["kind"] for c in false})))])
+        good = [pick([c for c in true if c["kind"] == k]) for k in kinds]
+        three, at = good[:], rng.randrange(3)
+        three.insert(at, bad)
+        who = [n for c in three for n in c["full"]]
+        if len({surname(n) for n in who}) < len(who) or len({c["kind"] for c in three}) < 3 or len({c["who"]["club"] for c in three}) < 3:
+            continue
+        first, second = [i for i in range(3) if i != at]
+        out.append(story("lie", ":".join(sorted(map(name_key, who))), [c["full"][0] for c in three], "Two truths and a lie", [
+            beat("hook", rng.choice(["Two of these are true, and one's a lie. Bet you pick the wrong one.", "Two truths and a lie, this season's league games only. See if you can spot it."])),
+            *[beat(f"s{i + 1}", f"Number {word[i]}. {c['text']}") for i, c in enumerate(three)],
+            beat("wait", "So which one's the lie?") | {"gap": 3},
+            beat("t1", f"Well, number {word[first]} is true. {three[first]['proof']}"),
+            beat("t2", f"And number {word[second]} is true as well. {three[second]['proof']}"),
+            beat("lie", f"So number {word[at]} is the lie. {bad['proof']}"),
+            beat("ask", "Did it get you? Be honest."),
+            cta("Check any stat yourself.")],
+            {"cards": [{**c["who"], "short": c["short"]} for c in three], "lie": at, "order": [first, second]},
+            numbers(3, *[int(n) for c in three for n in c["nums"]]), "Two truths and a lie, from this season's league games. Which one did you pick?\n\nNo spoilers, just your number.",
+            ["footballquiz", "footballtrivia", surname(bad["full"][0])], 86 + min(sum(c["star"] for c in three), 400) / 16))
+    return out
+
+
+FORMATS = {"towers": towers, "settle": settle, "ranking": ranking, "twin": twin, "guess": guess, "higher": higher, "erase": erase, "shots": shots, "lie": lie}
 
 
 # ---------- checks and choice ----------
@@ -517,7 +689,9 @@ def choose(src: Sources, stories: list[dict], done: list[dict], heat: dict[str, 
     for each in (1, 2, 3):                               # a format comes again only on a day with too few stories
         for s in good:
             who = {name_key(p) for p in s["players"]}
-            if len(picks) < PER_DAY + SPARE and [p["format"] for p in picks].count(s["format"]) < each and not who & names:
+            kinds = [p["format"] for p in picks]
+            full = each == 1 and s["format"] in UNCOMMON and sum(k in UNCOMMON for k in kinds) > 1        # two of the day's four, so debates and games keep their place
+            if len(picks) < PER_DAY + SPARE and kinds.count(s["format"]) < each and not full and not who & names:
                 picks.append(s); names |= who
     rest, seen = [], {p["key"] for p in picks}
     for s in good:
