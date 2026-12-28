@@ -1,4 +1,4 @@
-/* Curler, the guess-the-player game, as a video. The line is a player's market price, year by year (estimates).
+/* Curler, the guess-the-player game, as a video. The line is a player's market price, year by year (Transfermarkt).
    data: points [[date, EUR M]], peak ("€82M"), name, club, shirt, clues [[line, line] x5]. */
 import { THREE, arena, camera, ball, shirt, sign, flare, confetti, shake, seg, ease, out, back, lerp, clamp, C, W } from "../lib/stage.js";
 import { kitOf, SHIRT } from "../lib/kits.js";

@@ -23,7 +23,7 @@ Recheck every number on the day a video is posted. League totals go out of date 
 
 `.github/workflows/daily_videos.yml` starts when the data update has finished and needs no one:
 
-1. `daily/find.py` looks for stories in the day's data in six formats (`formats/`), checks every number in the script against the data, and picks five in five different formats. Players in the news, players in titles that do well on the channels in `daily/watch.json`, and formats that do well on our own accounts go first. A player rests for six days. Players are only compared with players of the same role, and the pairs in `daily/rivals.json` go first: add a rivalry there.
+1. `daily/find.py` looks for stories in the day's data in six formats (`formats/`), checks every number in the script against the data, and picks five in five different formats. Players in the news, players in titles that do well on the channels in `daily/watch.json`, and formats that do well on our own accounts go first. A player rests for six days. Prices are Transfermarkt's (`data/transfermarkt_values.csv` and its history), never FotMob's or the app's average; a player without one gets no price, and without the files the three price formats stay out. Players are only compared with players of the same role, and the pairs in `daily/rivals.json` go first: add a rivalry there.
 2. Each video is made on its own machine: `daily/voice.py` records it (Qwen3-TTS, the whole script in one unbroken take), Whisper checks that every number was said, `lib/film.mjs` films it. A video that fails a check is dropped, and the fifth takes its place.
 3. `daily/post.py` hands four to Buffer for Instagram and TikTok (11:30, 14:30, 17:30 and 20:30 New York time) and the best one to YouTube.
 

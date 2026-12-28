@@ -77,6 +77,13 @@ class Sources:
         self.extra = json.load(gzip.open(ROOT / "data/game_extra.json.gz"))
         v = pd.read_csv(ROOT / "data/fotmob_values.csv")
         self.values = v[v.market_value_in_eur.notna()].drop_duplicates("fotmob_id").set_index("fotmob_id")
+        self.prices, self.price_lines = {}, {}                          # what a video may show. EUR M, from Transfermarkt; without the files no video names a price
+        if (now := ROOT / "data/transfermarkt_values.csv").exists():
+            t = pd.read_csv(now)
+            self.prices = {int(i): float(v) / 1e6 for i, v in zip(t.fotmob_id, t.value_eur) if pd.notna(v) and v > 0}
+        if (past := ROOT / "data/transfermarkt_value_history.csv.gz").exists():
+            for i, q in pd.read_csv(past).dropna(subset=["value_eur"]).sort_values("date").groupby("fotmob_id"):
+                self.price_lines[int(i)] = [[str(d)[:10], round(float(v) / 1e6, 2)] for d, v in zip(q.date, q.value_eur)]
         self.http = requests.Session()
 
     def api(self, path: str):
@@ -101,17 +108,22 @@ class Sources:
         name = name_key((self.players.get(str(int(pid))) or {}).get("name", ""))
         return next((r for r, pairs in RIVALS.items() if any(name == name_key(n) for q in pairs for n in q)), None) or ROLE.get(self.values.sub_position.get(int(pid)))
 
+    def price(self, pid) -> float | None:
+        """The only price a video says or shows: Transfermarkt's, the one fans know."""
+        return self.prices.get(int(pid))
+
     def value(self, pid) -> float | None:
+        """FotMob's price. Only to tell which players are stars; never in a script, on screen or in a caption."""
         v = self.values.market_value_in_eur.get(int(pid))
         return None if v is None or pd.isna(v) else round(float(v) / 1e6, 1)
 
 
 def money(v: float) -> str:
-    return f"{v:.1f} million" if v < 10 and round(v, 1) % 1 else f"{v:.0f} million"
+    return f"{v:.1f} million" if round(v, 1) % 1 else f"{v:.0f} million"
 
 
 def tag(v: float) -> str:
-    return "€" + (f"{v:.1f}M" if v < 10 and round(v, 1) % 1 else f"{v:.0f}M")
+    return "€" + (f"{v:.1f}M" if round(v, 1) % 1 else f"{v:.0f}M")
 
 
 def beat(i: str, text: str, say: str | None = None) -> dict:
@@ -303,13 +315,15 @@ def ranking(src: Sources, rng) -> list[dict]:
 
 def twin(src: Sources, rng) -> list[dict]:
     """A star and the cheap player who plays most like him."""
-    out = []
-    stars = [x for x in src.api("/players?limit=60") if (x["actual_value_m"] or 0) >= 60 and x["active_now"] and x["pos_clean"] != "GK"]
+    out, price = [], lambda x: x.get("transfermarkt_value_m") or 0
+    if not src.prices:
+        return out
+    stars = [x for x in src.api("/players?limit=60") if price(x) >= 60 and x["active_now"] and x["pos_clean"] != "GK"]
     known = [x for x in stars if name_key(re.sub(r" \(.*\)", "", x["player"])) in FAMOUS]
     rest = [x for x in stars if x not in known]
     for st in rng.sample(known, min(9, len(known))) + rng.sample(rest, min(5, len(rest))):
         for c in src.api(f"/players/{quote(st['player'], safe='')}/clones?top_k=25&same_position=true"):
-            v, w = st["actual_value_m"], c["actual_value_m"]
+            v, w = price(st), price(c)
             if not w or w > min(v * .25, 25) or c["similarity"] < 58 or c["confidence"] < 50 or c["priced_at"] or c["squad"] == st["squad"] or c["age_clean"] > 31:
                 continue
             a, b = re.sub(r" \(.*\)", "", st["player"]), re.sub(r" \(.*\)", "", c["player"])
@@ -327,7 +341,7 @@ def twin(src: Sources, rng) -> list[dict]:
                 cta("Find any player's twin.")],
                 {"a": {"name": na, "club": st["squad"], "shirt": src.shirt_of(a), "price": tag(v)}, "b": {"name": nb, "full": b, "club": c["squad"], "shirt": src.shirt_of(b), "price": tag(w)}, "match": sim, "times": times if times > 3 else 0},
                 numbers(v, w, sim, 100, times, 31),
-                f"{a}: {tag(v)}. {b}: {tag(w)}. The style match is {sim} out of 100.\n\nSame style, not same quality. Prices are estimates. Would you take him?",
+                f"{a}: {tag(v)}. {b}: {tag(w)}. The style match is {sim} out of 100.\n\nSame style, not same quality. Prices are Transfermarkt's. Would you take him?",
                 [na, nb, short(st["squad"])], 38 + (sim - 58) + min(v, 200) / 5 + (12 if st["squad"] in BIG else 0)))
             break
     return out
@@ -344,10 +358,10 @@ def guess(src: Sources, rng) -> list[dict]:
     for key, p in src.extra.items():
         t = [x[0] for x in (p.get("trophies") or [])]
         path = [s["club"] for s in p["stints"]]
-        mates = (p.get("teammates") or [])[:3]
-        if p.get("legend") or len(p["points"]) < 12 or not 3 <= len(path) <= 6 or len(mates) < 3 or not t or not 2 <= len(p["name"].split()) <= 3:
+        mates, points = (p.get("teammates") or [])[:3], src.price_lines.get(p["id"], [])
+        if p.get("legend") or len(points) < 8 or not 3 <= len(path) <= 6 or len(mates) < 3 or not t or not 2 <= len(p["name"].split()) <= 3:
             continue
-        peak = max(v for _, v in p["points"])
+        peak = max(v for _, v in points)
         if peak < 25:
             continue
         hidden = p["hidden"]
@@ -355,12 +369,12 @@ def guess(src: Sources, rng) -> list[dict]:
         won = [w for w in dict.fromkeys(t) if w in ("World Cup", "Champions League", "EURO", "Copa America", "Europa League", "Premier League", "LaLiga", "Serie A", "Bundesliga", "Ligue 1", "FA Cup", "Copa del Rey")][:2]
         if not won or len(clubs) < 2 or len(set(path)) != len(path):
             continue
-        pk, first, last = round(peak), clubs[0], clubs[-1]
+        pk, first, last = round(peak, 1), clubs[0], clubs[-1]
         group = {"FWD": "forward", "MID": "midfielder", "DEF": "defender", "GK": "goalkeeper"}[p["group"]]
         ini = "".join(w[0].upper() for w in p["name"].split())
         out.append(story("guess", key, [p["name"]], "Name him before the 90th minute", [
             beat("hook", rng.choice(["Bet you can't name this footballer in thirty seconds.", "Five clues, one footballer. Shout when you've got him."])),
-            beat("c1", f"This line is his price, year by year. He's a {group}, and he peaked at {pk} million."),
+            beat("c1", f"This line is his price, year by year. He's a {group}, and he peaked at {money(pk)}."),
             beat("c2", f"30 minutes. He's from {THE.get(p['country'], p['country'])}, and he's won {' and '.join(w if w in NO_THE else 'the ' + w for w in won)}."),
             beat("c3", f"Half-time. He's played for {first} and {last}. There's a club I'm not telling you."),
             beat("c4", f"60 minutes. He's shared a dressing room with {mates[0]}, {mates[1]} and {mates[2]}."),
@@ -368,7 +382,7 @@ def guess(src: Sources, rng) -> list[dict]:
             beat("reveal", f"{p['name']}."),
             beat("ask", "What minute did you get him? Tell me in the comments."),
             beat("cta", f"This is Curler, and there's a new player every day. Play today's at {LINK}.", "This is Curler, and there's a new player every day. Play today's at stat trick dot ver-sell dot app.")],
-            {"points": p["points"], "peak": tag(pk), "name": surname(p["name"]), "club": p["stints"][-1]["club"], "shirt": str(p.get("shirt") or ""),
+            {"points": points, "peak": tag(pk), "name": surname(p["name"]), "club": p["stints"][-1]["club"], "shirt": str(p.get("shirt") or ""),
              "clues": [[group.capitalize(), f"Peak price: {tag(pk)}"], [p["country"], ", ".join(won)], [f"{first} → ? →", last], [f"Played with {mates[0]},", f"{mates[1]} and {mates[2]}"], ["Initials", ". ".join(ini) + "."]]},
             numbers(pk, 5, 30, 60), "Can you name him before half-time? 15 minutes is 100 points, 90 is 10.\n\nNo spoilers, just your minute.",
             ["guesstheplayer", "footballquiz", "footballtrivia"], 55 + min(peak, 120) / 10))
@@ -377,10 +391,10 @@ def guess(src: Sources, rng) -> list[dict]:
 
 def higher(src: Sources, rng) -> list[dict]:
     """Higher or lower on price: four well-known players of one role, three questions, each with a beat of silence to answer in."""
-    men = [(p["name"], p["club"], src.value(i), src.shirt(i), src.role(i)) for i, p in src.players.items() if not p["legend"] and p.get("club") and ((src.value(i) or 0) >= 60 or (src.value(i) or 0) >= 20 and name_key(p["name"]) in FAMOUS)]
+    men = [(p["name"], p["club"], src.price(i), src.shirt(i), src.role(i)) for i, p in src.players.items() if not p["legend"] and p.get("club") and src.price(i) and ((src.value(i) or 0) >= 60 or (src.value(i) or 0) >= 20 and name_key(p["name"]) in FAMOUS)]
     pools = [q for r in SIDE if len(q := [m for m in men if m[4] == r]) >= 6]
     out = []
-    for n in range(40):
+    for n in range(40 if pools else 0):
         pool = pools[n % len(pools)]
         for _ in range(200):
             four = rng.sample(pool, 4)
@@ -406,7 +420,7 @@ def higher(src: Sources, rng) -> list[dict]:
             beat("ask", "How many did you get? And no cheating."),
             beat("cta", f"Play the full game free at {LINK}.", "Play the full game, free, at stat trick dot ver-sell dot app.")],
             {"cards": [{"name": s[i], "full": four[i][0], "club": four[i][1], "shirt": four[i][3], "price": tag(v[i])} for i in range(4)], "up": ups, "role": four[0][4]},
-            numbers(*[float(tag(x)[1:-1]) for x in v], 3), "Four players, higher or lower. Prices are estimates.\n\nHow many did you get? 3 out of 3 and I don't believe you.",
+            numbers(*[float(tag(x)[1:-1]) for x in v], 3), "Four players, higher or lower. Prices are Transfermarkt's.\n\nHow many did you get? 3 out of 3 and I don't believe you.",
             ["higherorlower", "footballquiz", *s[:1]], 44 + sum(v) / 40 + (2.2 - ratio[2]) * 6 + 4 * sum(name_key(x[0]) in FAMOUS for x in four)))
     return out
 
@@ -500,7 +514,7 @@ def choose(src: Sources, stories: list[dict], done: list[dict], heat: dict[str, 
         good.append(s)
     good.sort(key=lambda s: -s["score"])
     picks, names = [], set()
-    for each in (1, 2):                                  # a format comes twice only on a day with too few stories
+    for each in (1, 2, 3):                               # a format comes again only on a day with too few stories
         for s in good:
             who = {name_key(p) for p in s["players"]}
             if len(picks) < PER_DAY + SPARE and [p["format"] for p in picks].count(s["format"]) < each and not who & names:
@@ -528,6 +542,8 @@ def main() -> None:
     picks, ideas = choose(src, stories, done, buzz(src, list(watch.values())), rng)
     if not src.fresh:
         notes.append("season stats were not fresh, so only prices and games were used")
+    if not src.prices:
+        notes.append("no Transfermarkt prices in data/, so no twin, guess or higher-or-lower video")
     for i, p in enumerate(picks):
         p["id"] = f"{a.day}-{i + 1}-{p['format']}"
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)

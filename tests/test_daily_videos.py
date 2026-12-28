@@ -11,6 +11,14 @@ DAY = date(2026, 12, 26)
 at = lambda h, m=0, day=DAY: datetime(day.year, day.month, day.day, h, m, tzinfo=post.NY)
 
 
+def sources():
+    """The repository's data, with a made-up Transfermarkt price for everyone: videos may use no other."""
+    src = find.Sources(DAY)
+    src.prices = {int(i): float(round(src.value(i) * 1.3) + 1) for i in src.players if src.value(i)}
+    src.price_lines = {p["id"]: [[d, round(v * 1.3 + 1, 2)] for d, v in p["points"]] for p in src.extra.values() if not p.get("legend")}
+    return src
+
+
 def script(text="Raphinha has 24 goals. Liverpool have 23. " + "Come on then, tell me what you think of that one. " * 4, nums=("24", "23")):
     return find.story("towers", "x", ["Raphinha"], "T", [find.beat("hook", text), find.cta("Look.")], {"name": "Raphinha"}, list(nums), "p", ["a"], 50)
 
@@ -27,7 +35,7 @@ def test_every_video_says_where_the_app_is():
 
 @pytest.mark.parametrize("name", ["settle", "ranking", "guess", "higher"])
 def test_formats_make_clean_scripts_from_the_repo_data(name):
-    src = find.Sources(DAY)
+    src = sources()
     got = find.FORMATS[name](src, random.Random(1))
     good = [s for s in got if not find.check(s)]
     assert got and len(good) >= .8 * len(got)
@@ -47,8 +55,23 @@ def test_formats_make_clean_scripts_from_the_repo_data(name):
             assert s["data"]["up"] == [v[i + 1] > v[i] for i in range(3)]
 
 
+def test_a_price_in_a_video_is_transfermarkts():
+    src, rng = sources(), random.Random(1)
+    ids = {(p["name"], p.get("club")): i for i, p in src.players.items()}
+    for s in find.higher(src, rng):
+        assert [c["price"] for c in s["data"]["cards"]] == [find.tag(src.price(ids[c["full"], c["club"]])) for c in s["data"]["cards"]]
+    assert all(s["data"]["points"] in src.price_lines.values() for s in find.guess(src, rng))
+    src.api = lambda path: ([{"player": "Star (A)", "squad": "A", "pos_clean": "CM", "active_now": True, "actual_value_m": 90, "transfermarkt_value_m": 120.0}] if "clones" not in path else
+                            [{"player": n, "squad": "B", "age_clean": 24, "similarity": 80 - i, "confidence": 80, "priced_at": None, "actual_value_m": 5, "transfermarkt_value_m": v} for i, (n, v) in enumerate([("No Price", None), ("Cheap One", 12.5)])])
+    twin, = find.twin(src, rng)
+    assert (twin["data"]["a"]["price"], twin["data"]["b"]["full"], twin["data"]["b"]["price"]) == ("€120M", "Cheap One", "€12.5M") and find.check(twin) == []
+    src.prices = src.price_lines = {}                                            # the file is missing: no price at all, rather than another site's
+    assert not find.higher(src, rng) + find.guess(src, rng) + find.twin(src, rng)
+    assert not any("€" in str(s) or "million" in str(s) for f in ("settle", "ranking") for s in find.FORMATS[f](src, rng))
+
+
 def test_players_are_compared_within_their_role_and_rivals_go_first():
-    src, rng = find.Sources(DAY), random.Random(1)
+    src, rng = sources(), random.Random(1)
     role = {p["name"]: src.role(i) for i, p in sorted(src.players.items(), key=lambda x: src.value(x[0]) or 0)}
     assert (role["Vinícius Júnior"], role["Alexander Isak"]) == ("winger", "striker")
     duels = find.settle(src, rng)
@@ -64,7 +87,7 @@ def test_players_are_compared_within_their_role_and_rivals_go_first():
 
 
 def test_choice_mixes_formats_and_rests_players():
-    src = find.Sources(DAY); src.fresh = True
+    src = sources(); src.fresh = True
     rng = random.Random(1)
     pool = [s for f in ("settle", "ranking", "guess", "higher") for s in find.FORMATS[f](src, rng)]
     first, ideas = find.choose(src, pool, [], {}, rng)
