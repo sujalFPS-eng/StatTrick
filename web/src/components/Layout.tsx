@@ -95,7 +95,7 @@ export default function Layout() {
       <footer>
         <Freshness /> <Link to="/methodology">How it works</Link> · <Link to="/methodology#words">Every word explained</Link> · <Link to="/privacy">Privacy and terms</Link> · <Link to="/about">Built by {MAKER}</Link><br />
         Stats from <a href="https://www.fotmob.com/">FotMob</a>, 2021-22 to 2024-25 mostly from <a href="https://fbref.com/">FBref</a> and <a href="https://understat.com/">Understat</a>,
-        market prices from <a href="https://www.fotmob.com/">FotMob</a>.
+        market prices averaged from <a href="https://www.fotmob.com/">FotMob</a> and <a href="https://www.transfermarkt.com/">Transfermarkt</a> (<a href="https://huggingface.co/datasets/minmaxxxer/transfermarkt-player-market-values-2026-11">copy of November 2026</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>).
         {meta.data && <> {meta.data.players.toLocaleString("en-GB")} players{meta.data.built_on && <>, estimates last updated in {monthYear(meta.data.built_on)}</>}.</>}
       </footer>
     </div>

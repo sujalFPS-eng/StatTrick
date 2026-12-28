@@ -75,7 +75,7 @@ export function explain(d: StudioData): string {
     case "scatter": if (d.scope) return `Every dot is one of the ${d.points?.length ?? 0} ${d.scope} who have played this season and at least ${d.min_minutes} minutes (ten full matches) in our data. Recent seasons count more.`;
       return `Every dot is one of the ${poolOf(d)} who have played this season and at least 450 minutes (five full matches) in our data. Recent seasons count more.`;
     case "line": return "One point per season. A gap means the stat wasn't recorded.";
-    case "value": return `What FotMob thought each player would sell for, at each update.${(d.series ?? []).some((x) => x.points.some((p) => p.date && p.date < NEW_PRICES)) ? ` ${PRICE_NOTE}` : ""}`;
+    case "value": return `What FotMob and Transfermarkt thought each player would sell for, averaged, at each update.${(d.series ?? []).some((x) => x.points.some((p) => p.date && p.date < NEW_PRICES)) ? ` ${PRICE_NOTE}` : ""}`;
     default: return "Each stat has its own scale. Numbers are per full match over the last six seasons, and recent seasons count more.";
   }
 }

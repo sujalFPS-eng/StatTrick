@@ -14,7 +14,7 @@ const KINDS: Record<StoryKind, string> = {
   riser: "Forecasts", faller: "Forecasts", young_league: "Prices", oldest_squad: "Clubs", youngest_squad: "Clubs",
 };
 const dated = (s: Story) => (s.as_of && /^\d{4}-\d{2}-\d{2}$/.test(s.as_of) ? `Market prices: ${monthYear(s.as_of)}` : `Stats: ${(s.as_of ?? "this season").replace(/^\d{4}-\d{4}/, season)}`);
-const from = (s: Story) => ({ value: "FotMob prices, StatTrick forecast", scatter: "FotMob stats", swarm: "FBref and FotMob", butterfly: "FBref, Understat and FotMob" } as Record<string, string>)[s.chart.type] ?? "Market prices from FotMob, estimates by StatTrick";
+const from = (s: Story) => ({ value: "FotMob and Transfermarkt prices, StatTrick forecast", scatter: "FotMob stats", swarm: "FBref and FotMob", butterfly: "FBref, Understat and FotMob" } as Record<string, string>)[s.chart.type] ?? "Market prices: FotMob and Transfermarkt averaged, estimates by StatTrick";
 const OPEN: [string, string][] = [["/player", "Open player"], ["/compare", "Full comparison"], ["/team", "See the squad"], ["/screener", "Find more bargains"], ["/ballon-dor", "Open the race"]];
 const openText = (s: Story) => OPEN.find(([p]) => s.link.startsWith(p))?.[1] ?? "Open";
 

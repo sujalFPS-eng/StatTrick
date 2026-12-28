@@ -27,7 +27,7 @@ export const TERMS: Record<string, [name: string, text: string]> = {
   psxg_net_per90: ["Goals prevented", "Goals the keeper kept out compared with what a typical keeper would let in from the same shots. Above 0 is better than typical."],
   per90: ["Per full match", "The total turned into a rate for every 90 minutes on the pitch, so a substitute and a regular starter can be compared fairly."],
   rank100: ["Score out of 100", "How many out of 100 players in the same position this player beats. 94 means better than 94 of them, 50 is the middle."],
-  actual_value_m: ["Market price", "What FotMob thinks the player would sell for. It is their estimate, not a fee anybody has paid."],
+  actual_value_m: ["Market price", "What the player would sell for: halfway between FotMob's price and Transfermarkt's. When only one of them has a price, we show that one. Both are estimates, not fees anybody has paid."],
   predicted_value_m: ["Our estimate", "What players of the same age, position, league, minutes and performance usually cost. It doesn't know about fame, trophies or contracts."],
   pred_value_low_m: ["Fair range", "The prices we would call fair for this player. About 7 in 10 real prices fall inside a range like this. It is wide because prices also depend on things we don't see, such as fame."],
   over_xg: ["Goals above expected", "Goals scored minus the goals their shots would normally bring (xG). Well above 0 is hot form, luck or great finishing; well below 0 is the opposite."],

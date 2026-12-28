@@ -30,6 +30,7 @@ import pandas as pd
 from src import build_game as bg
 from src.game_people import CAPS_STALE, EVERYONE, TROPHIES, everyone, fits, label
 from src.common import DATA_DIR, name_key, read_json, today as pipeline_today
+from src.transfermarkt_prices import average
 
 DAILY = DATA_DIR / "game_daily.json.gz"
 MATCH = DATA_DIR / "game_match.json.gz"
@@ -254,7 +255,8 @@ def deal_duel(rng: random.Random, pool: dict) -> dict:
 
 
 # ---------------------------------------------------------------------------- the calendar
-def build(players: dict[int, dict], legends: dict[str, dict], seasons: pd.DataFrame, old: dict, today: date, blocked: set[int] = frozenset(), goals: dict[int, int] | None = None) -> dict:
+def build(players: dict[int, dict], legends: dict[str, dict], seasons: pd.DataFrame, old: dict, today: date, blocked: set[int] = frozenset(), goals: dict[int, int] | None = None,
+          prices: dict[int, float] | None = None) -> dict:
     minutes = seasons.groupby("k")["time"].sum()
     twice = Counter(name_key(p["name"]) for p in players.values())
     peak = {i: max(v for _, v in p["points"]) for i, p in players.items()}
@@ -271,7 +273,7 @@ def build(players: dict[int, dict], legends: dict[str, dict], seasons: pd.DataFr
 
     season = seasons["season"].max()
     goals = season_goals(season) if goals is None else goals
-    value = {i: p["points"][-1][1] for i, p in players.items()}
+    value = {i: (prices or {}).get(i) or p["points"][-1][1] for i, p in players.items()}
     by, by_now, tops, cache, data = topics(famous), topics(now), grid_topics(people, known), {}, facts_for_duels(now, stars, value, goals)
     first, frozen = LAUNCH - timedelta(days=PRESEASON), today + timedelta(days=FREEZE_DAYS)
     days = [(first + timedelta(days=i)).isoformat() for i in range((today + timedelta(days=HORIZON) - first).days + 1)]
@@ -304,7 +306,8 @@ def main() -> int:
     history = pd.read_csv(DATA_DIR / "fotmob_value_history.csv.gz")
     tm = pd.read_csv(DATA_DIR / "transfermarkt_players.csv", low_memory=False)
     players = bg.build_players(values, history, bg.link_bios(values, tm), bg.read_gz(DATA_DIR / "game_facts.json.gz", {}))
-    out = build(players, bg.read_gz(bg.LEGENDS, {}), bg.load_seasons(), {**bg.read_gz(DAILY, {}), "match": bg.read_gz(MATCH, {})}, pipeline_today(), set(read_json(DATA_DIR / "game_blocklist.json") or []))
+    out = build(players, bg.read_gz(bg.LEGENDS, {}), bg.load_seasons(), {**bg.read_gz(DAILY, {}), "match": bg.read_gz(MATCH, {})}, pipeline_today(), set(read_json(DATA_DIR / "game_blocklist.json") or []),
+                prices=(average(values["fotmob_id"], values["market_value_in_eur"]) / 1e6).round(2).set_axis(values["fotmob_id"]).dropna().to_dict())
     bg.write_gz(MATCH, out.pop("match"))
     bg.write_gz(DAILY, out)
     print(f"{len(out['four'])} days of three games, to {max(out['four'])}")

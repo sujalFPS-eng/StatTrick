@@ -42,6 +42,7 @@ from src.positions import settle_pairs
 from src.match_profile import MATCH_COLS, attach as attach_match_stats
 from src.similarity_engine import SHOWN, STYLE_COLS
 from src.market_forecast import build_market_forecast
+from src import transfermarkt_prices
 from src.price_net import PriceModel
 from src.team_style import TS_COLS, attach as attach_team_style
 
@@ -695,6 +696,7 @@ def _prep_tm(active_only: bool = True) -> pd.DataFrame:
     tm = pd.read_csv(DATA_DIR / "players.csv", low_memory=False)
     tm.columns = [c.strip().lower() for c in tm.columns]
     if active_only:
+        tm["market_value_in_eur"] = transfermarkt_prices.average(tm["player_id"], tm["market_value_in_eur"])
         tm = tm[tm["market_value_in_eur"].notna()].copy()
         tm = tm[tm["last_season"] >= current_season_start() - TM_ACTIVE_LOOKBACK].copy()  # active only
     else:                                   # historical identities, for the forecast training set
@@ -1056,12 +1058,15 @@ def bios_for(df: pd.DataFrame) -> pd.DataFrame:
     path = DATA_DIR / "fotmob_values.csv"
     if not path.exists() or "fotmob_id" not in df.columns:
         return df
-    v = pd.read_csv(path).drop_duplicates("fotmob_id").set_index("fotmob_id")
+    v = pd.read_csv(path).drop_duplicates("fotmob_id").set_index("fotmob_id", drop=False)
     v = pd.DataFrame({"tm_match_name": v["name"], "tm_club": v["current_club_name"], "tm_sub_position": v["sub_position"],
-                      "dob": pd.to_datetime(v["date_of_birth"], errors="coerce"), "actual_value_m": v["market_value_in_eur"] / 1e6,
+                      "dob": pd.to_datetime(v["date_of_birth"], errors="coerce"), "actual_value_m": transfermarkt_prices.average(v["fotmob_id"], v["market_value_in_eur"]).to_numpy() / 1e6,
                       "contract_exp": pd.to_datetime(v["contract_expiration_date"], errors="coerce")})
     for c in v.columns:
         df[c] = df[c].where(df[c].notna(), df["fotmob_id"].map(v[c]))
+    theirs = transfermarkt_prices.current()
+    df["transfermarkt_value_m"] = df["fotmob_id"].map(theirs["value_eur"]) / 1e6
+    df["transfermarkt_value_date"] = df["fotmob_id"].map(theirs["value_date"])
     return df
 
 
@@ -1099,7 +1104,7 @@ def past_prices(ps: pd.DataFrame, positions: pd.Series, columns) -> dict | None:
     path = DATA_DIR / "fotmob_value_history.csv.gz"
     if not path.exists() or "fotmob_id" not in ps.columns:
         return None
-    prices = pd.read_csv(path, usecols=["fotmob_id", "date", "value"]).sort_values("date")
+    prices = transfermarkt_prices.average_history(pd.read_csv(path, usecols=["fotmob_id", "date", "value"])).sort_values("date")
     prices["date"] = prices["date"].astype(str)
     out = []
     for year in range(int(ps["season_start"].min()) + 1, current_season_start()):

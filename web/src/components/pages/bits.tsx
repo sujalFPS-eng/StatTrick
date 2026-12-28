@@ -22,7 +22,7 @@ export const plural = (k: number, one: string, many = `${one}s`) => `${k} ${k ==
 /** "Arsenal's", "Wolves'". */
 export const poss = (s: string) => `${s}'${s.endsWith("s") ? "" : "s"}`;
 
-export const PRICES = "Market prices from FotMob, estimates by StatTrick", STATS = "FotMob, FBref and Understat stats";
+export const PRICES = "Market prices: FotMob and Transfermarkt averaged, estimates by StatTrick", STATS = "FotMob, FBref and Understat stats";
 /** How recent the numbers are, for captions and exports. */
 export function useDates() {
   const m = useApi<Meta>(url("/meta")).data;
