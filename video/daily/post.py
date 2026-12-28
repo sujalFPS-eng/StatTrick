@@ -30,7 +30,7 @@ NY = ZoneInfo("America/New_York")
 SLOTS = ["11:30", "14:30", "17:30", "20:30"]
 SOON, LAST = timedelta(minutes=20), "23:00"           # Buffer needs time to prepare a video; nothing goes out later than this
 YT_GAP = timedelta(hours=24, minutes=10)
-COVER = {"towers": 2600, "settle": 1100, "ranking": 800, "twin": 1600, "guess": 1200, "higher": 800}      # the frame with the headline on it
+COVER = {"towers": 2600, "settle": 1100, "ranking": 800, "twin": 1600, "guess": 1200, "higher": 800, "erase": 1500, "shots": 1500, "lie": 900}      # the frame with the headline on it
 
 
 class Buffer:
