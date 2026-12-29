@@ -818,6 +818,9 @@ def choose(src: Sources, stories: list[dict], done: list[dict], heat: dict[str, 
         good.append(s)
     good.sort(key=lambda s: -s["score"])
     picks, names = [], set()
+    proven = max((f for f in works if works[f] > 1 and any(s["format"] == f for s in good)), key=works.get, default=None)
+    if proven:                                           # the format people watch most always has a place, however strong the day's other stories are
+        best = next(s for s in good if s["format"] == proven); picks.append(best); names |= {name_key(p) for p in best["players"]}
     for each in (1, 2, 3):                               # a format comes again only on a day with too few stories
         for s in good:
             who = {name_key(p) for p in s["players"]}
@@ -825,6 +828,8 @@ def choose(src: Sources, stories: list[dict], done: list[dict], heat: dict[str, 
             full = each == 1 and s["format"] in UNCOMMON and sum(k in UNCOMMON for k in kinds) > 1        # two of the day's four, so debates and games keep their place
             if len(picks) < PER_DAY + SPARE and kinds.count(s["format"]) < each and not full and not who & names:
                 picks.append(s); names |= who
+    if proven and picks[1:] and picks[1]["score"] > picks[0]["score"]:
+        picks[:2] = picks[1::-1]                         # YouTube takes the first one, so the day's strongest story keeps that place
     rest, seen = [], {p["key"] for p in picks}
     for s in good:
         if s["key"] not in seen and [r["format"] for r in rest].count(s["format"]) < 1:
