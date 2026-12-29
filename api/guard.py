@@ -1,6 +1,6 @@
 """What keeps one visitor from spoiling the API for the rest: who is asking, how often, and how much they may send.
 
-Counts are kept in memory, so they start again with the server. That is enough for one small server; a second one
+Also Breaker, for the services we depend on ourselves. Counts are kept in memory, so they start again with the server. That is enough for one small server; a second one
 would need a shared store.
 """
 from __future__ import annotations
@@ -42,6 +42,34 @@ def too_many(tries: dict[str, list[float]], key: str, most: int, seconds: int) -
         recent = [t for t in tries.get(key, []) if now - t < seconds]
         tries[key] = [*recent, now][-most - 1:]
     return len(recent) >= most
+
+
+class Breaker:
+    """Stops asking something that keeps failing, so visitors don't each wait for the same dead line.
+    After `fails` failures in a row it stays open for `rest` seconds; then one caller may try, and the others follow
+    once that has worked."""
+
+    def __init__(self, fails: int = 3, rest: float = 60):
+        self.fails, self.rest, self._row, self._until, self._guard = fails, rest, 0, 0.0, threading.Lock()
+
+    def closed(self) -> bool:
+        """Whether to ask now. A True has to be followed by worked() or failed()."""
+        with self._guard:
+            if self._row < self.fails:
+                return True
+            if time.time() < self._until:
+                return False
+            self._until = time.time() + self.rest           # this caller tries; the rest wait for how it goes
+            return True
+
+    def worked(self) -> None:
+        with self._guard:
+            self._row = 0
+
+    def failed(self) -> None:
+        with self._guard:
+            self._row += 1
+            self._until = time.time() + self.rest
 
 
 class Guard:

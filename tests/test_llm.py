@@ -1,7 +1,33 @@
 """Gemini's free limit: once it is reached, the app carries on and stops asking for a while. No network."""
+from collections import defaultdict
+
 import pytest
 
-from api import llm, news
+from api import guard, llm, news
+
+
+@pytest.fixture(autouse=True)
+def nothing_failed_yet(monkeypatch):
+    monkeypatch.setattr(llm, "_failing", defaultdict(lambda: guard.Breaker(fails=3, rest=300)))
+
+
+def test_a_model_that_keeps_failing_is_left_alone(monkeypatch):
+    from google import genai
+    calls = []
+
+    class Models:
+        def generate_content(self, **_):
+            calls.append(1)
+            raise TimeoutError
+
+    monkeypatch.setenv("GEMINI_API_KEY", "x")
+    monkeypatch.setattr(genai, "Client", lambda **_: type("C", (), {"models": Models()})())
+    monkeypatch.setattr(llm, "_used", {"day": 0, "calls": 0})
+    monkeypatch.setattr(llm, "_paused_until", {})
+    for _ in range(6):
+        with pytest.raises((TimeoutError, RuntimeError)):
+            llm.generate("hello")
+    assert len(calls) == llm._used["calls"] == 3 * len(llm.MODELS)
 
 
 def test_reaching_the_free_limit_pauses_the_calls(monkeypatch):

@@ -33,7 +33,9 @@ if not db_url:
 
 # Neon requires sslmode=require; SQLAlchemy handles it natively
 # hide_parameters: an error in the log must not carry the row it was about (a name, a password hash)
-engine = create_engine(db_url, pool_pre_ping=True, hide_parameters=True)
+# connect_args: give up on a database that doesn't answer (seconds) or a line that has gone dead (milliseconds) instead of waiting for minutes
+_waits = {"connect_args": {"connect_timeout": 15, "tcp_user_timeout": 30_000}, "pool_timeout": 10} if db_url.startswith("postgres") else {}
+engine = create_engine(db_url, pool_pre_ping=True, hide_parameters=True, **_waits)
 metadata = MetaData()
 
 # --- 1. Master Scouting Database ---

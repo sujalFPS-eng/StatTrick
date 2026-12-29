@@ -14,13 +14,14 @@ import hmac
 import re
 import secrets
 import threading
+from contextlib import contextmanager
 from datetime import date, datetime, timedelta, timezone
 
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
 from sqlalchemy import (BigInteger, Boolean, Column, DateTime, ForeignKey, Integer, MetaData, String, Table, Text, and_, delete, func,
-                        insert, inspect, literal, or_, select, update)
-from sqlalchemy.exc import IntegrityError
+                        insert, inspect, literal, or_, select, text, update)
+from sqlalchemy.exc import IntegrityError, OperationalError
 
 from api import daily, game, guard
 
@@ -80,9 +81,31 @@ _ready: set = set()
 _lock = threading.Lock()
 
 
+_database = guard.Breaker(fails=3, rest=20)
+SLOWEST = 10                                      # seconds a question to the database may take, waiting for a lock included
+
+
+@contextmanager
 def _begin():
-    """A transaction on the app's database; the tables are made on first use."""
+    """A transaction on the app's database; the tables are made on first use. When the database can't be reached, only
+    the first few callers wait to find out: the others are told at once, so the rest of the app stays quick."""
     from src.database import engine
+    if not _database.closed():
+        raise OperationalError("", {}, ConnectionError("the database isn't answering; not asked again yet"))
+    try:
+        _make_tables(engine)
+        connection = engine.connect()
+    except BaseException:
+        _database.failed()
+        raise
+    _database.worked()
+    with connection, connection.begin():
+        if engine.dialect.name == "postgresql":
+            connection.execute(text(f"SET LOCAL statement_timeout = '{SLOWEST}s'"))
+        yield connection
+
+
+def _make_tables(engine) -> None:
     with _lock:
         if id(engine) not in _ready:
             with engine.begin() as c:
@@ -92,7 +115,6 @@ def _begin():
                     for t, day, which in ((scores, scores.c.puzzle, literal("curler")), (plays, plays.c.day, plays.c.game)):
                         c.execute(insert(points).from_select(["user_id", "day", "game", "points"], select(t.c.user_id, day, which, t.c.points).where(t.c.daily.is_(True))))
             _ready.add(id(engine))
-    return engine.begin()
 
 
 def _now() -> datetime:

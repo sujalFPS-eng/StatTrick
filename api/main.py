@@ -29,7 +29,7 @@ from sqlalchemy.exc import SQLAlchemyError  # noqa: E402
 from starlette.concurrency import run_in_threadpool  # noqa: E402
 
 from api import accounts, board, counts, daily, game, google, guard, matches, news, services, stories, studio  # noqa: E402
-from api.store import DataStore, get_store, warm  # noqa: E402
+from api.store import DataStore, NotReady, get_store, warm  # noqa: E402
 
 log = logging.getLogger("stattrick.api")
 
@@ -82,6 +82,11 @@ app.add_middleware(CORSMiddleware, allow_origins=origins, allow_methods=["GET", 
 async def invalid(_request, e: RequestValidationError):
     """FastAPI's answer without its copy of what was sent, which could be a password or a megabyte long."""
     return JSONResponse({"detail": [{k: d[k] for k in ("type", "loc", "msg")} for d in e.errors()[:20]]}, status_code=422)
+
+
+@app.exception_handler(NotReady)
+async def not_ready(_request, _e):
+    return JSONResponse({"detail": "The player data isn't loaded yet"}, status_code=503)
 
 
 # Vercel keeps a copy of each answer (web/vercel.json sends /data/* here). For ten minutes it is served as it is; for a
