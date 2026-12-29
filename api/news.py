@@ -49,6 +49,7 @@ def _player_query(name: str, club: str | None = None) -> str:
     context = " OR ".join(f'"{t}"' for t in terms)
     return f'"{name}" ({context}) {NOT_SOCCER}'
 REFRESH_S = 30 * 60
+RETRY_S = 2 * 60              # after a feed failed: soon enough to recover, and nobody else waits for it meanwhile
 ROUNDUP_S = 6 * 3600
 ROUNDUP_TIMEOUT_MS = 30_000    # it is written once for everyone and the page shows the news meanwhile
 ROUNDUP_RETRY_S = 10 * 60      # after a failed one: every try counts towards the free limit
@@ -234,6 +235,7 @@ class NewsCache:
         self._lock = threading.Lock()
         self._feeds: dict[str, tuple[float, list[dict]]] = {}
         self._writing = threading.Lock()
+        self._google = guard.Breaker(fails=3, rest=RETRY_S)          # every player is a feed of its own there
         self._searches: dict[str, list[float]] = {}
         self._roundup: tuple[float, dict] | None = None
 
@@ -253,14 +255,21 @@ class NewsCache:
             hit = self._feeds.get(key)
             if hit and time.time() - hit[0] < REFRESH_S:
                 return hit[1]
+        searched, at = outlet is None, time.time()
+        if searched and not self._google.closed():
+            return hit[1] if hit else []
         try:
             items = parse_feed(self._fetch(url), outlet)
-            items = [it for it in items if is_soccer(it, searched=outlet is None)]
+            items = [it for it in items if is_soccer(it, searched=searched)]
+            if searched:
+                self._google.worked()
         except Exception:                      # one dead feed must not break the page
-            items = hit[1] if hit else []
+            items, at = hit[1] if hit else [], time.time() - REFRESH_S + RETRY_S
+            if searched:
+                self._google.failed()
         with self._lock:
             self._feeds.pop(key, None)                 # so the dict stays in the order of fetching
-            self._feeds[key] = (time.time(), items)
+            self._feeds[key] = (at, items)
             while len(self._feeds) > MAX_FEEDS:
                 del self._feeds[next(iter(self._feeds))]
         return items

@@ -18,6 +18,7 @@ import time
 import numpy as np
 import pandas as pd
 
+from api import guard
 from src import team_style
 from src.similarity_engine import SHOWN
 from src.common import DATA_DIR, FORECASTS_ON, PROFILE_SEASONS, SURE_MATCHES, bare_club, canon_club, canon_label, name_key, read_json
@@ -443,6 +444,13 @@ _lock = threading.Lock()
 _store: DataStore | None = None
 
 
+class NotReady(Exception):
+    """Nothing is loaded yet and the last try just failed. The next one is a few seconds away."""
+
+
+_loading = guard.Breaker(fails=1, rest=10)      # everyone waits on _lock, so they mustn't each try a database that is out
+
+
 def _reload() -> DataStore:
     from api import live_data
     stamp = live_data.refresh()                  # newer data files from Neon, when serving
@@ -489,7 +497,14 @@ def get_store() -> DataStore:
     global _store, _refresher
     with _lock:
         if _store is None:
-            _store = _reload()
+            if not _loading.closed():
+                raise NotReady
+            try:
+                _store = _reload()
+            except Exception:
+                _loading.failed()
+                raise
+            _loading.worked()
         elif time.time() - getattr(_store, "checked_at", 0) > STAMP_CHECK and not (_refresher and _refresher.is_alive()):
             _store.checked_at = time.time()
             _refresher = threading.Thread(target=_refresh, args=(_store,), daemon=True)
