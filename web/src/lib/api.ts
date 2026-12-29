@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { CACHED_MS, fetchFor, START_MS } from "./timed";
 
 export const API_URL = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, "") || "http://localhost:8000";
 
@@ -110,10 +111,10 @@ export const enc = encodeURIComponent;
  *  restarting. The API itself is asked when that fails, and always for /game, which is never cached. */
 async function get(u: string): Promise<Response> {
   if (import.meta.env.VITE_ON_VERCEL && u.startsWith(API_URL) && !u.startsWith(`${API_URL}/game`)) {
-    const r = await fetch(`/data${u.slice(API_URL.length)}`).catch(() => null);
+    const r = await fetchFor(CACHED_MS, `/data${u.slice(API_URL.length)}`).catch(() => null);
     if (r?.ok && r.headers.get("content-type")?.includes("json")) return r;
   }
-  return fetch(u);
+  return fetchFor(START_MS, u);
 }
 
 const cache = new Map<string, Promise<unknown>>();
@@ -162,7 +163,7 @@ export function useDebounced<T>(value: T, ms = 250): T {
 }
 
 export async function postJson<T>(path: string, body: unknown): Promise<T> {
-  const r = await fetch(`${API_URL}${path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const r = await fetchFor(START_MS, `${API_URL}${path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   if (!r.ok) {
     const b = await r.json().catch(() => ({}));
     throw new Error((b as { detail?: string }).detail || `Request failed (${r.status})`);

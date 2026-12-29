@@ -38,7 +38,7 @@ export function useMatch(id: string) {
         if (done && (document.hidden || Date.now() - began > REST)) { await nap(3_600_000); continue; }
         const mine = stop;
         try {
-          const r = await call<View | Card>("/game/match/state", null, { id, key, after: v?.v ?? 0, at: v?.now ?? 0, away: document.hidden }, mine.signal);
+          const r = await call<View | Card>("/game/match/state", null, { id, key, after: v?.v ?? 0, at: v?.now ?? 0, away: document.hidden }, mine.signal, 25_000);
           if (!live) return;
           fails = 0; setLost(false); setError(null); take(r);
           if (r.phase === "card") return;
