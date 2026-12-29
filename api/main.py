@@ -10,6 +10,7 @@ from __future__ import annotations
 import logging
 import os
 import threading
+import time
 import urllib.request
 from contextlib import asynccontextmanager
 from datetime import date
@@ -34,12 +35,17 @@ from api.store import DataStore, NotReady, get_store, warm  # noqa: E402
 log = logging.getLogger("stattrick.api")
 
 
-def _preload():
-    try:
-        warm(get_store())
-        log.info("Data loaded")
-    except Exception:                      # the first request will retry and report the error
-        log.exception("Preloading data failed")
+def _preload(again: float = 60):
+    while True:
+        try:
+            live_data.settle(lambda: warm(get_store()))
+            log.info("Data loaded")
+            return
+        except Exception:                  # the first request will retry and report the error
+            log.exception("Preloading data failed")
+        if live_data.fit():
+            return
+        time.sleep(again)                  # a new version that isn't let in gets no requests, so it has to retry by itself
 
 
 STAY_AWAKE = 10 * 60          # Render's free plan stops a service after 15 minutes without a request
@@ -59,6 +65,7 @@ def _stay_awake(url: str, stop: threading.Event):
 async def lifespan(_app):
     # Load Neon in the background at boot, so the first visitor after a restart doesn't wait for it.
     if os.getenv("STATTRICK_PRELOAD", "1") != "0":
+        live_data.on_trial()
         threading.Thread(target=_preload, daemon=True).start()
     stop = threading.Event()
     if url := os.getenv("RENDER_EXTERNAL_URL"):       # set by Render
@@ -116,7 +123,10 @@ def _guard(fn, *args, **kwargs):
 @app.get("/health")
 async def health():
     """Cheap liveness check for Render and the keep-awake pings: never touches the database, and being async it
-    answers even while every worker thread is waiting for the data to load."""
+    answers even while every worker thread is waiting for the data to load. A new version says 503 until it has loaded
+    the data once, and Render keeps the old one running until then (live_data.settle)."""
+    if not live_data.fit():
+        return JSONResponse({"status": "loading"}, status_code=503)
     return {"status": "ok"}
 
 

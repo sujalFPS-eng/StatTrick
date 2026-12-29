@@ -1,0 +1,29 @@
+name: Restore accounts
+
+# Puts back accounts, scores and friends that are missing now but were there on the day given. It only adds rows
+# (src/backup_accounts.py). By hand only: Actions > Restore accounts > Run workflow.
+on:
+  workflow_dispatch:
+    inputs:
+      day:
+        description: 'The day to restore from, like 2026-12-28'
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+    - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+      with:
+        python-version: '3.11'
+        cache: pip
+    - run: pip install -r requirements.txt -c constraints.txt
+    - run: python -m src.backup_accounts --restore "$DAY"
+      env:
+        DAY: ${{ inputs.day }}
+        DATABASE_URL: ${{ secrets.DATABASE_URL }}
