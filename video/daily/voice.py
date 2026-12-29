@@ -55,12 +55,18 @@ def main(vid: str) -> None:
         wavs, sr = tts.generate_custom_voice(text=say, language="English", speaker=HOST["speaker"], instruct=HOST["style"],
                                                max_new_tokens=int(len(say.split()) / PACE[0] * 60 * 12.5))         # 12.5 a second: a take that would be too slow stops early
         wav = trim(np.asarray(wavs[0], np.float32), sr)
-        heard = joined(w for s in asr.transcribe(librosa.resample(wav, orig_sr=sr, target_sr=16000), word_timestamps=True, language="en", condition_on_previous_text=False)[0] for w in s.words)
-        pace = len(say.split()) / (len(wav) / sr) * 60
-        rest = max((b.start - a.end for a, b in zip(heard, [*heard[1:], heard[-1]._replace(start=len(wav) / sr)])), default=9)      # speech Whisper skipped counts as a pause
-        score, cuts, note = judge(beats, heard, names) if heard and PACE[0] < pace < PACE[1] and rest < PAUSE else (0, None, "wrong pace")
+        pace, score, sound = len(say.split()) / (len(wav) / sr) * 60, 0, librosa.resample(wav, orig_sr=sr, target_sr=16000)
+        for wait in (0, 7, 13):          # Whisper listens in 30 second windows and can hear a word on the edge twice ("26, 6"), so a take that fails is heard again with other edges
+            got = joined(w for s in asr.transcribe(np.concatenate([np.zeros(wait * 16000, np.float32), sound]), word_timestamps=True, language="en", condition_on_previous_text=False)[0] for w in s.words)
+            got = [w._replace(start=max(0, w.start - wait), end=max(0, w.end - wait)) for w in got]
+            rest_ = max((b.start - a.end for a, b in zip(got, [*got[1:], got[-1]._replace(start=len(wav) / sr)])), default=9) if got else 9      # speech Whisper skipped counts as a pause
+            now = judge(beats, got, names) if got and PACE[0] < pace < PACE[1] and rest_ < PAUSE else (0, None, "wrong pace")
+            if not wait or now[0] > score:
+                (score, cuts, note), heard, rest = now, got, rest_
+            if score >= GOOD or not PACE[0] < pace < PACE[1]:
+                break
         print(f"{vid} take {take + 1}: {len(wav) / sr:.1f}s made in {time.time() - began:.0f}s, {pace:.0f} words a minute, longest pause {rest:.2f}s, match {score:.2f} {note} | {' '.join(w.word.strip() for w in heard)}", flush=True)
-        if score and "app" not in tokens(heard[-1].word)[-1:]:       # stopped before the end of the address
+        if score and heard and "app" not in tokens(heard[-1].word)[-1:]:       # stopped before the end of the address
             score = 0
         if score > best[0]:
             best = (score, wav, heard, cuts)

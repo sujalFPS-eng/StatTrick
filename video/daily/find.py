@@ -604,7 +604,7 @@ ASK = {"dr": ("Dribbles past a man, per 90 minutes", "{}+ dribbles past a man", 
        "ch": ("Chances created, per 90 minutes", "{}+ chances created", (.8, .9, 1.2, 1.5, 2), "Does he|create?", ("Beating your man is worth nothing if the next pass goes nowhere, so we want {n} chances a game.", "He has to set up his team-mates too, at least {n} chances a game."), "sets up {} chances a game"),
        "work": ("Balls won back, per 90 minutes", "{}+ balls won back", (2.5, 3, 3.5, 4, 4.5, 5, 5.5), "Does he|win it back?", ("The best teams defend from the front, so he has to win the ball back {n} times a game.", "Nobody at this level gets to stand and watch, so we want {n} balls won back a game."), "wins the ball back {} times a game"),
        "th": ("Expected goals, per 90 minutes", "{}+ expected goals", (.2, .25, .3, .35, .4, .45, .5, .6), "Does he|get chances?", ("Finishing runs hot and cold, but good forwards always get chances, so we want {n} expected goals a game.", "{club} are short of goals, so his own chances have to be worth {n} goals a game."), "gets chances worth {} goals a game")}
-TOP_PRICE, READY, JUST_MOVED = 100, 15, 200          # EUR M nobody pays in January; EUR M below which a big club would be a leap; days in which nobody moves again
+TOP_PRICE, READY, JUST_MOVED = 100, 15, 300          # EUR M nobody pays in January; EUR M below which a big club would be a leap; days in which nobody moves again, so last summer's signings stay out
 LOOK_AT = BIG | {"Tottenham Hotspur", "Newcastle United", "Juventus", "Milan", "Internazionale", "Napoli", "Borussia Dortmund", "Atlético de Madrid"}
 
 
@@ -664,12 +664,12 @@ def missing(src: Sources, rng) -> list[dict]:
                     left = left[left[k] >= v]; counts.append(len(left)); steps.append(left)
                 last = left[left.index.isin(free.index)]
                 counts.append(len(last))
-                if len(last) == 3 and all(a > b for a, b in zip(counts, counts[1:])):
+                if len(last) in (2, 3) and all(a > b for a, b in zip(counts, counts[1:])):
                     ratios = [b / a for a, b in zip(counts[2:], counts[3:])]
-                    tries.append((max(ratios) - min(ratios), trios.index(keys), lim, counts, steps, last))
+                    tries.append((3 - len(last), max(ratios) - min(ratios), trios.index(keys), lim, counts, steps, last))
             if not tries:
                 continue
-            _, trio, lim, counts, steps, last = min(tries, key=lambda x: x[:3])
+            _, _, trio, lim, counts, steps, last = min(tries, key=lambda x: x[:4])
             keys = trios[trio]
             gone = pd.Series(0, index=pool.index)
             for i, keep in reversed(list(enumerate([regular, young, *steps, last], 1))):
@@ -685,7 +685,8 @@ def missing(src: Sources, rng) -> list[dict]:
             asks = []
             for i, (k, v) in enumerate(zip(keys, lim)):
                 f = falls[i + 2]
-                asks.append(beat(f"t{i + 3}", f"Test {i + 3}. {ASK[k][3].replace('|', ' ')} {(ASK[k][4][1] if k == 'ch' and 'dr' not in keys else rng.choice(ASK[k][4])).format(club=club, n=plain(v))}" + (f" Out goes {sn(f)}." if f is not None and f.tm >= 30 else "") + f" {counts[i + 3]} left."))
+                # said as "create chances": on its own, "create?" is heard as "create, eight" and the take is thrown away
+                asks.append(beat(f"t{i + 3}", f"Test {i + 3}. {ASK[k][3].replace('|', ' ').replace('create?', 'create chances?')} {(ASK[k][4][1] if k == 'ch' and 'dr' not in keys else rng.choice(ASK[k][4])).format(club=club, n=plain(v))}" + (f" Out goes {sn(f)}." if f is not None and f.tm >= 30 else "") + f" {counts[i + 3]} left."))
             f6 = falls[5]
             no = {"price": f"he is worth {money(f6.tm)} euros", "rival": f"{short(f6.club)} won't sell to a rival", "moved": "he only just changed clubs"}[why(f6)]
             bars = [[surname(p.name), round(float(p.tm), 1), why(p)] for p in steps[-1].rename(columns={"name": "who"}).assign(name=lambda d: d.who).itertuples(index=False)][:6]
@@ -705,11 +706,11 @@ def missing(src: Sources, rng) -> list[dict]:
                      beat("t1", f"Test 1. Is he ready? He needs 750 league minutes this season and a price of at least {READY} million, and that leaves just {counts[1]}."),
                      beat("t2", f"Test 2. Is he under 26? {club} want the next ten years, not the last two. {counts[2]} left."), *asks,
                      beat("t6", f"Test 6. Can they get him? {sn(f6)} passed everything, but {no}. So {counts[6]} are left."),
-                     beat("final", f"{pool.name[order[0]]}, {pool.name[order[1]]}, and our winner."),
+                     beat("final", ", ".join(pool.name[i] for i in order[:-1]) + ", and our winner."),
                      beat("win", f"{w['name']}, of {short(w.club)}. {shines} And he is worth {money(w.tm)}."),
                      beat("risk", risk), cta("So, would you sign him? Run your own search for free.")]
             beaten = [i for i in pool[pool.name == star["name"]].index if i in regular.index and pool[top][i] < value]          # the famous man, if the winner beats him here
-            versus = [wid, *beaten, order[1], order[0]][:3]
+            versus = [wid, *beaten, *order[-2::-1]][:3]
             data = {"club": club, "slot": job, "side": side, "counts": counts, "men": [{"n": surname(p.who), "c": p.club, "out": int(gone[i]), "tm": round(float(p.tm), 1), "age": round(float(p.age), 2)} for i, p in zip(pool.index, pool.rename(columns={"name": "who"}).itertuples(index=False))],
                     "star": pool.index.get_loc(star.name), "byes": [None if f is None or f.tm < 30 else int(pool.index.get_loc(f.name)) for f in falls],
                     "tests": [{"q": ["Is he", "ready?"], "rule": f"750+ minutes, worth €{READY}M+", "show": "play"}, {"q": ["Is he", "under 26?"], "rule": "25 or younger", "show": "age"},

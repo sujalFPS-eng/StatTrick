@@ -56,12 +56,12 @@ def test_formats_make_clean_scripts_from_the_repo_data(name):
 
 
 def test_a_missing_piece_passes_every_test():
-    """The counts fall with each test, three are left, and the winner really is one a club could get."""
+    """The counts fall with each test, two or three are left, and the winner really is one a club could get."""
     src = sources()
     men = {pos: find.candidates(src, pos) for pos in find.SPOT}
     for s in find.missing(src, random.Random(1)):
         d = s["data"]
-        assert all(a > b for a, b in zip(d["counts"], d["counts"][1:])) and d["counts"][-1] == 3 == sum(not m["out"] for m in d["men"]) and d["counts"][0] == len(d["men"])
+        assert all(a > b for a, b in zip(d["counts"], d["counts"][1:])) and d["counts"][-1] in (2, 3) and d["counts"][-1] == len(d["finalists"]) == sum(not m["out"] for m in d["men"]) and d["counts"][0] == len(d["men"])
         assert [sum(not m["out"] or m["out"] > i for m in d["men"]) for i in range(7)] == d["counts"]
         t = men[next(p for p, x in find.SPOT.items() if x[1] == d["slot"])]
         w = t[t.name == s["players"][0]].iloc[0]
