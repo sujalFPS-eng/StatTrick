@@ -685,7 +685,7 @@ def missing(src: Sources, rng) -> list[dict]:
             asks = []
             for i, (k, v) in enumerate(zip(keys, lim)):
                 f = falls[i + 2]
-                asks.append(beat(f"t{i + 3}", f"Test {i + 3}. {ASK[k][3].replace('|', ' ')} {(ASK[k][4][1] if k == "ch" and "dr" not in keys else rng.choice(ASK[k][4])).format(club=club, n=plain(v))}" + (f" Out goes {sn(f)}." if f is not None and f.tm >= 30 else "") + f" {counts[i + 3]} left."))
+                asks.append(beat(f"t{i + 3}", f"Test {i + 3}. {ASK[k][3].replace('|', ' ')} {(ASK[k][4][1] if k == 'ch' and 'dr' not in keys else rng.choice(ASK[k][4])).format(club=club, n=plain(v))}" + (f" Out goes {sn(f)}." if f is not None and f.tm >= 30 else "") + f" {counts[i + 3]} left."))
             f6 = falls[5]
             no = {"price": f"he is worth {money(f6.tm)} euros", "rival": f"{short(f6.club)} won't sell to a rival", "moved": "he only just changed clubs"}[why(f6)]
             bars = [[surname(p.name), round(float(p.tm), 1), why(p)] for p in steps[-1].rename(columns={"name": "who"}).assign(name=lambda d: d.who).itertuples(index=False)][:6]
