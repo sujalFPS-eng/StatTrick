@@ -1,4 +1,5 @@
 """The daily videos: no script says a number the data didn't give, and nothing is posted faster than the plan allows."""
+import json
 import random
 from datetime import date, datetime, timedelta
 
@@ -197,6 +198,22 @@ def test_posting_times():
     assert len(late) == 4 and late[0] == at(15, 20) and late[-1] <= at(23)
     assert all(b - a >= timedelta(minutes=90) for a, b in zip(late, late[1:]))
     assert post.times(DAY, at(23, 30), 4) == []
+
+
+def test_tiktok_gets_the_best_one_a_day(tmp_path, monkeypatch):
+    sent = []
+    monkeypatch.setattr(post, "Buffer", lambda: type("B", (), {"upload": lambda self, f: "x", "post": lambda self, where, asset, v, when, draft: sent.append((where, v["id"])) or "id"})())
+    monkeypatch.setattr(post, "times", lambda day, now, n: [at(12 + 2 * i) for i in range(n)])
+    day = {"day": DAY.isoformat(), "ideas": [], "notes": [], "videos": [{k: "x" for k in ("key", "title", "why")} | {"id": f"v{i}", "format": f, "players": [], "score": 1} for i, f in enumerate(("missing", "guess", "lie", "shots"))]}
+    (tmp_path / "day.json").write_text(json.dumps(day))
+    for v in day["videos"]:
+        (tmp_path / f"{v['id']}.mp4").write_text("")
+    args = lambda log: type("A", (), {"day": str(tmp_path / "day.json"), "log": str(tmp_path / log), "videos": str(tmp_path), "draft": False})
+    post.send(args("a.json"))
+    assert [i for w, i in sent if w == "tiktok"] == ["v0"] and sum(w == "instagram" for w, _ in sent) == 4
+    sent.clear(); (tmp_path / "b.json").write_text(json.dumps([{"day": "x", "title": "", "format": "", "why": "", "at": {"tiktok": at(13).isoformat()}}]))
+    post.send(args("b.json"))
+    assert not [w for w, _ in sent if w == "tiktok"] and sum(w == "instagram" for w, _ in sent) == 4
 
 
 def test_youtube_gets_one_in_24_hours():
