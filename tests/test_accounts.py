@@ -1,4 +1,5 @@
 """Curler accounts and friends, on a throwaway database. TEST_ACCOUNTS_URL runs them on Postgres instead."""
+import hashlib
 import os
 from datetime import date, timedelta
 
@@ -63,6 +64,25 @@ def test_nothing_secret_is_stored_as_typed(c):
     with database.engine.begin() as conn:
         rows = str(conn.execute(select(accounts.users)).all()) + str(conn.execute(select(accounts.sessions)).all())
     assert "correct horse" not in rows and me["X-Curler-Token"] not in rows
+
+
+def test_an_old_password_still_opens_the_account_and_is_hashed_anew(c):
+    join(c, "Sam")
+    salt = b"0123456789abcdef"
+    old = f"{salt.hex()}${hashlib.scrypt(b'correct horse', salt=salt, n=2**14, r=8, p=1).hex()}"
+
+    def stored():
+        with database.engine.connect() as db:
+            return db.execute(select(accounts.users.c.password)).scalar()
+
+    assert stored().startswith("$argon2id$v=19$m=19456,t=2,p=1$")
+    with database.engine.begin() as db:
+        db.execute(accounts.users.update().values(password=old))
+    login = lambda password: c.post("/game/login", json={"name": "Sam", "password": password}).status_code          # noqa: E731
+    assert login("wrong horse") == 401 and stored() == old
+    assert login("correct horse") == 200 and stored().startswith("$argon2id$")
+    now = stored()
+    assert login("correct horse") == 200 and stored() == now and login("wrong horse") == 401
 
 
 def test_guessing_passwords_is_slowed(c):

@@ -16,6 +16,8 @@ import secrets
 import threading
 from datetime import date, datetime, timedelta, timezone
 
+from argon2 import PasswordHasher
+from argon2.exceptions import VerifyMismatchError
 from sqlalchemy import (BigInteger, Boolean, Column, DateTime, ForeignKey, Integer, MetaData, String, Table, Text, and_, delete, func,
                         insert, inspect, literal, or_, select, update)
 from sqlalchemy.exc import IntegrityError
@@ -98,29 +100,40 @@ def _now() -> datetime:
 
 
 # ---------------------------------------------------------------------------- passwords and sessions
-_hashing = threading.BoundedSemaphore(2)          # each hash takes 16 MB: forty at once would be more than Render's free server has
+_hashing = threading.BoundedSemaphore(2)          # each hash takes 19 MB: forty at once would be more than Render's free server has
+_argon = PasswordHasher(time_cost=2, memory_cost=19456, parallelism=1)         # argon2id, the least OWASP advises; more would be slow on a tenth of a CPU
 
 
-def _scrypt(password: str, salt: bytes) -> str:
-    """Slow on purpose, so never call it with a transaction open."""
+def _slow(job, *args, **kwargs):
+    """Hashing is slow on purpose, so never call this with a transaction open."""
     if not _hashing.acquire(timeout=10):
         raise Refused("We're very busy right now. Try again in a minute.", 503)
     try:
-        return hashlib.scrypt(password.encode(), salt=salt, n=2**14, r=8, p=1).hex()
+        return job(*args, **kwargs)
     finally:
         _hashing.release()
 
 
 def _hash(password: str) -> str:
-    salt = secrets.token_bytes(16)
-    return f"{salt.hex()}${_scrypt(password, salt)}"
+    return _slow(_argon.hash, password)
 
 
 def _matches(password: str, stored: str) -> bool:
     if not stored:                                             # made with Google: no password opens it
         return _matches(password, _NOBODY) and False
-    salt, want = stored.split("$")
-    return hmac.compare_digest(_scrypt(password, bytes.fromhex(salt)), want)
+    if _is_old(stored):
+        salt, want = stored.split("$")
+        got = _slow(hashlib.scrypt, password.encode(), salt=bytes.fromhex(salt), n=2**14, r=8, p=1).hex()
+        return hmac.compare_digest(got, want)
+    try:
+        return _slow(_argon.verify, stored, password)
+    except VerifyMismatchError:
+        return False
+
+
+def _is_old(stored: str) -> bool:
+    """From before 29 December 2026: scrypt, as salt$hash. Replaced when the person next logs in (log_in)."""
+    return not stored.startswith("$argon2id$")
 
 
 _NOBODY = _hash(secrets.token_hex(8))
@@ -180,9 +193,12 @@ def log_in(name: str, password: str, visitor: str) -> dict:
     with _begin() as c:
         u = c.execute(find).first()
     ok = _matches(password, u.password if u else _NOBODY)       # as slow for a name that doesn't exist
+    better = _hash(password) if ok and u and (_is_old(u.password) or _argon.check_needs_rehash(u.password)) else None
     with _begin() as c:
         if not ok or u is None or c.execute(find.where(users.c.id == u.id)).first() is None:        # or closed this very moment
             raise Refused("That name and password don't match.", 401)
+        if better:
+            c.execute(update(users).where(users.c.id == u.id, users.c.password == u.password).values(password=better))
         return {"token": _open_session(c, u.id), "name": u.name, "code": u.code}
 
 

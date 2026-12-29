@@ -9,3 +9,4 @@ SQLAlchemy==2.1.8
 psycopg[binary]==3.3.7
 requests==2.34.2
 google-genai==2.34.0
+argon2-cffi==25.1.0
