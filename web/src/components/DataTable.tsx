@@ -73,10 +73,13 @@ function useDrop(wrap: React.RefObject<HTMLDivElement | null>, most: number, key
   return drop;
 }
 
+/** A long table starts with PAGE rows and a button for the next ones. One that is only a little longer is shown whole. */
+const PAGE = 25, WHOLE = 40;
+
 export default function DataTable({ rows, cols, headers = {}, caption, signed = [], sort = true, initialSort, bars = {}, sticky = true, hidden = [], phoneCols, rank, onRemove, selected, onSelect, render = {}, foldSquad = true, words = [] }: Props) {
   const [by, setBy] = useState<Sort | null>(initialSort ?? null);
   const [more, setMore] = useState(false);
-  const [open, setOpen] = useState<string | null>(null);
+  const [open, setOpen] = useState<string | null>(null), [upTo, setUpTo] = useState(PAGE);
   const phone = usePhone();
   useEffect(() => { setBy(initialSort ?? null); }, [initialSort?.col, initialSort?.dir]);     // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -100,6 +103,9 @@ export default function DataTable({ rows, cols, headers = {}, caption, signed = 
       return k * (typeof x === "number" && typeof y === "number" ? x - y : String(x).localeCompare(String(y)));
     });
   }, [rows, by]);
+  const which = `${rows.length} ${rows[0]?.player} ${rows[rows.length - 1]?.player}`;          // other rows, not just the same ones in a new array
+  useEffect(() => { setUpTo(PAGE); }, [which]);
+  const paged = rows.length <= WHOLE ? sorted : sorted.slice(0, upTo), left = rows.length - paged.length;
   const click = (c: string) => setBy((s) => (s?.col === c ? { col: c, dir: s.dir === "desc" ? "asc" : "desc" } : { col: c, dir: isNumericCol(c) || typeof rows.find((r) => r[c] != null)?.[c] === "number" ? "desc" : "asc" }));
 
   // fade the side that is cut off, and let the keyboard scroll it
@@ -137,7 +143,7 @@ export default function DataTable({ rows, cols, headers = {}, caption, signed = 
             {onRemove && <th scope="col"><span className="sr-only">Remove</span></th>}
           </tr></thead>
           <tbody>
-            {sorted.map((r, i) => {
+            {paged.map((r, i) => {
               const id = String(r.player ?? i), isOpen = open === id;
               return (
                 <Fragment key={id}>
@@ -159,6 +165,9 @@ export default function DataTable({ rows, cols, headers = {}, caption, signed = 
           </tbody>
         </table>
       </div>
+      {rows.length > WHOLE && <div className="table-more"><span className="small muted" role="status">Showing {paged.length} of {rows.length}</span>
+        {left > 0 && <button type="button" className="btn-sm" onClick={() => setUpTo(upTo + PAGE)}>Show {Math.min(PAGE, left)} more</button>}
+        {left > 0 && <button type="button" className="btn-sm" onClick={() => setUpTo(rows.length)}>Show all</button>}</div>}
       {!phone && !drop && hidden.some((c) => every.includes(c)) && <button type="button" className="btn-sm" aria-expanded={more} onClick={() => setMore(!more)}>{more ? "Fewer columns" : "More columns"}</button>}
       <Words title="What the columns mean" of={[...every.filter((c) => c !== "min" || !headers.min), ...(every.some((c) => c.endsWith("_per90")) ? ["per90"] : []), ...words]} />
     </div>

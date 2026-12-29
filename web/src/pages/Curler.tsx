@@ -1,6 +1,7 @@
 import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { API_URL, enc, url, useApi } from "../lib/api";
+import { fetchFor, START_MS } from "../lib/timed";
 import {
   closest, isExtra, letter, marks, minute, nextExtra, over, play, POINTS, points as pointsOf, puzzleName, season, SEASON, shareText, stats, streak, titleFor, trophyText, TURNS,
   type Answer, type Candidate, type Clue, type Early, type Game, type Guess, type HonoursClue, type LineClue, type Puzzle, type Result, type Save, type SeasonClue, type TurnResult,
@@ -85,7 +86,7 @@ function Pitch({ game, save, keep, today, run, sum, other, more, onLogin }: { ga
     if (lock.current || done) return;                                   // a double tap is one turn
     lock.current = true; setBusy(true); setErr("");
     try {
-      const r = await fetch(`${API_URL}/game/turn`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ date, turn: turnNo, guess }) });
+      const r = await fetchFor(START_MS, `${API_URL}/game/turn`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ date, turn: turnNo, guess }) });
       if (!r.ok) throw new Error(String(r.status));
       const t = (await r.json()) as TurnResult;
       keep((s) => play({ ...s, games: { ...s.games, [date]: s.games[date] ?? game }, seen: true }, date, t));

@@ -193,6 +193,7 @@ tr.detail dd { margin: 2px 0 0; font-weight: 600; }
 .chart-head p { margin: 4px 0 0; color: var(--ink-2); line-height: 1.45; }
 .chart-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .btn-sm { display: inline-flex; align-items: center; justify-content: center; min-height: 36px; padding: 6px 14px; border-radius: 999px; border: none; background: var(--bg); color: var(--ink); font-size: 13px; font-weight: 600; cursor: pointer; }
+.table-more { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0; }
 .btn-sm:hover { background: var(--neutral); }
 .btn-sm.primary { background: var(--blue); color: #fff; }
 .btn-sm.primary:hover { background: var(--blue-dark); }

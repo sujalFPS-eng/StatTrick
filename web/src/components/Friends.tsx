@@ -61,7 +61,14 @@ export default function Friends({ account, today, synced, invite, onInviteDone, 
     if (matchMedia("(pointer: coarse)").matches && navigator.share) { try { await navigator.share({ text, url: link }); return ""; } catch (e) { if ((e as Error).name === "AbortError") return ""; } }
     try { await navigator.clipboard.writeText(`${text}\n${link}`); return "Invite copied. Paste it in a chat."; } catch { return `Send them this link: ${link}`; }
   });
-  const remove = (name: string) => act(async () => { await call("/game/friends/remove", account.token, { name }); setLeaving(null); await read(); return `${name} is no longer your friend.`; });
+  // gone from the list at once; back again if the server says no
+  const remove = (name: string) => act(async () => {
+    const before = rows;
+    setLeaving(null); setRows(rows?.filter((r) => r.name !== name) ?? null);
+    try { await call("/game/friends/remove", account.token, { name }); } catch (e) { setRows(before); throw e; }
+    void read();
+    return `${name} is no longer your friend.`;
+  });
   return (
     <section className="card curl-friends" aria-label="Friends">
       <h2>Friends</h2>

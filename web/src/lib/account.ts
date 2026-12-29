@@ -1,5 +1,6 @@
 /* An account for the games: who is logged in on this browser, and the calls that need it. Guests never use this file. */
 import { API_URL } from "./api";
+import { fetchFor, START_MS } from "./timed";
 import type { Result, Save } from "./curler";
 import type { GameKey } from "./nav";
 
@@ -22,10 +23,10 @@ export function storeAccount(a: Account | null) {
 
 export class CallError extends Error { constructor(message: string, public status: number) { super(message); } }
 /** POST with a body, GET without. Never cached. */
-export async function call<T>(path: string, token?: string | null, body?: unknown, signal?: AbortSignal): Promise<T> {
+export async function call<T>(path: string, token?: string | null, body?: unknown, signal?: AbortSignal, ms = START_MS): Promise<T> {
   let r: Response;
   try {
-    r = await fetch(`${API_URL}${path}`, { signal, method: body === undefined ? "GET" : "POST", headers: { ...(body !== undefined && { "Content-Type": "application/json" }), ...(token && { "X-Curler-Token": token }) }, body: body === undefined ? undefined : JSON.stringify(body) });
+    r = await fetchFor(ms, `${API_URL}${path}`, { signal, method: body === undefined ? "GET" : "POST", headers: { ...(body !== undefined && { "Content-Type": "application/json" }), ...(token && { "X-Curler-Token": token }) }, body: body === undefined ? undefined : JSON.stringify(body) });
   } catch { throw new CallError("We can't reach the server. Try again in a few seconds.", 0); }
   if (!r.ok) {
     const b = (await r.json().catch(() => ({}))) as { detail?: unknown };
