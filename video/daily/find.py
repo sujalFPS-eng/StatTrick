@@ -2,7 +2,7 @@
 
     python -m video.daily.find --day 2026-12-26 --out video/build/day.json [--log log.json]
 
-Every story is one of nine formats (FORMATS). A story carries its words (`beats`), what the pictures need (`data`)
+Every story is one of ten formats (FORMATS). A story carries its words (`beats`), what the pictures need (`data`)
 and `numbers`: every number it is allowed to say. `check` refuses a script that says any other.
 Season totals: data/fotmob_*.csv and FotMob's league tables. Prices and similar players: the live StatTrick API, so a
 video says what the app says. What performs on our accounts and who is in the news only change the order.
@@ -18,6 +18,7 @@ import re
 import sys
 from datetime import date, datetime, timedelta, timezone
 from functools import cached_property
+from itertools import combinations, product
 from pathlib import Path
 from urllib.parse import quote
 
@@ -596,8 +597,137 @@ def lie(src: Sources, rng) -> list[dict]:
             ["footballquiz", "footballtrivia", surname(bad["full"][0])], 86 + min(sum(c["star"] for c in three), 400) / 16))
     return out
 
+# ---------- a club's missing piece ----------
+SPOT = {"Right Winger": ((82, 83, 93, 103), "right winger", "right wing", "right"), "Left Winger": ((87, 88, 97, 107), "left winger", "left wing", "left"), "Centre-Forward": ((104, 105, 106, 114, 115, 116), "striker", "front", "front")}
+# what the three middle tests ask: column, what it is called on screen, limits to choose from, the question, why it matters (two ways to say it), what a man does "2.4 times a game"
+ASK = {"dr": ("Dribbles past a man, per 90 minutes", "{}+ dribbles past a man", (1.5, 2, 2.5), "Can he|beat a man?", ("Most teams sit deep against {club}, so he has to go past his man at least {n} times a game.", "Against a packed defence somebody has to take a man on, and we want {n} dribbles a game."), "beats his man {} times a game"),
+       "ch": ("Chances created, per 90 minutes", "{}+ chances created", (.8, .9, 1.2, 1.5, 2), "Does he|create?", ("Beating your man is worth nothing if the next pass goes nowhere, so we want {n} chances a game.", "He has to set up his team-mates too, at least {n} chances a game."), "sets up {} chances a game"),
+       "work": ("Balls won back, per 90 minutes", "{}+ balls won back", (2.5, 3, 3.5, 4, 4.5, 5, 5.5), "Does he|win it back?", ("The best teams defend from the front, so he has to win the ball back {n} times a game.", "Nobody at this level gets to stand and watch, so we want {n} balls won back a game."), "wins the ball back {} times a game"),
+       "th": ("Expected goals, per 90 minutes", "{}+ expected goals", (.2, .25, .3, .35, .4, .45, .5, .6), "Does he|get chances?", ("Finishing runs hot and cold, but good forwards always get chances, so we want {n} expected goals a game.", "{club} are short of goals, so his own chances have to be worth {n} goals a game."), "gets chances worth {} goals a game")}
+TOP_PRICE, READY, JUST_MOVED = 100, 15, 200          # EUR M nobody pays in January; EUR M below which a big club would be a leap; days in which nobody moves again
+LOOK_AT = BIG | {"Tottenham Hotspur", "Newcastle United", "Juventus", "Milan", "Internazionale", "Napoli", "Borussia Dortmund", "Atlético de Madrid"}
 
-FORMATS = {"towers": towers, "settle": settle, "ranking": ranking, "twin": twin, "guess": guess, "higher": higher, "erase": erase, "shots": shots, "lie": lie}
+
+def spots(src: Sources, pos: str) -> pd.DataFrame:
+    """Club -> what the men who started in this position did in those league games."""
+    g = src.games
+    q = g[(g.started == 1) & g.slot.isin(SPOT[pos][0])]
+    t = q.groupby(["league", "team"]).agg(games=("match_id", "nunique"), goals=("goals", "sum"), assists=("assists", "sum"), xg=("npxg", "sum"), xa=("xa", "sum")).reset_index()
+    t[["goals", "assists"]] = t[["goals", "assists"]].astype(int)
+    t["played"] = t.team.map(g.groupby("team").match_id.nunique())
+    t = t[t.games >= .7 * t.played].copy()                                 # a club that plays without the position doesn't lack a man there
+    t["worth"] = t.goals + (t.assists if pos != "Centre-Forward" else 0)
+    t["each"] = t.worth / t.games
+    t["place"] = t.groupby("league").each.rank(ascending=False, method="min")
+    t["luck"] = ((t.xg + (t.xa if pos != "Centre-Forward" else 0)) / t.games).groupby(t.league).rank(ascending=False, method="min")      # near the top: the chances are there, so it is a bad run and not a hole
+    return t
+
+
+def candidates(src: Sources, pos: str) -> pd.DataFrame:
+    """Every man of that position in the five leagues with his numbers per 90 minutes."""
+    g = src.games.sort_values("date")
+    cols = ["minutes", "goals", "dribbles", "chances", "npxg", "tackles", "interceptions", "recoveries"]
+    t = g.groupby("fotmob_id").agg(name=("player_name", "last"), club=("team", "last"), league=("league", "last"), **{c: (c, "sum") for c in cols})
+    t = t[[src.values.sub_position.get(i) == pos for i in t.index]].copy()
+    t["tm"] = [src.price(i) for i in t.index]
+    t["age"] = [(src.day - date.fromisoformat(str(d)[:10])).days / 365.25 if pd.notna(d := src.values.date_of_birth.get(i)) else None for i in t.index]
+    t = t[t.tm.notna() & t.age.notna()].copy()
+    per = lambda x: x / t.minutes * 90
+    t["dr"], t["ch"], t["th"], t["work"] = per(t.dribbles), per(t.chances), per(t.npxg), per(t.tackles + t.interceptions + t.recoveries)
+    m = pd.read_csv(ROOT / "data/fotmob_transfers.csv")
+    m = m[pd.to_datetime(m.date) >= pd.Timestamp(src.day) - pd.to_timedelta([365 if k == "loan" else JUST_MOVED for k in m.kind], unit="D")]
+    t["moved"] = t.index.isin(m.fotmob_id)
+    return t.sort_values("tm", ascending=False)
+
+
+def missing(src: Sources, rng) -> list[dict]:
+    """What a big club lacks: every candidate in the five leagues goes through six tests until one man is left."""
+    out, plain = [], lambda v: f"{v:g}"
+    for pos, (_, job, wing, side) in SPOT.items():
+        table_, men = spots(src, pos), candidates(src, pos)
+        trios = [("th", "ch", "work")] if pos == "Centre-Forward" else [("dr", "ch", "work"), *combinations(("dr", "ch", "th", "work"), 3)][:5]
+        for _, n in table_[table_.team.isin(LOOK_AT)].iterrows():
+            same = table_[table_.league == n.league]
+            own = men[men.club == n.team]
+            if ((own.tm >= 90) | own.name.map(name_key).isin(FAMOUS)).any() or n.place <= len(same) / 2 or n.luck <= len(same) / 3 or n.games < 10:                  # only a real problem is a story
+                continue
+            best = same.sort_values(["each", "games"], ascending=False).iloc[0]
+            pool = men[men.club != n.team]
+            regular = pool[(pool.minutes >= 750) & (pool.tm >= READY)]
+            young = regular[regular.age < 26]
+            why = lambda p: "price" if p.tm > TOP_PRICE else "rival" if p.league == n.league and p.club in BIG else "moved" if p.moved else ""
+            free = young[[not why(p) for p in young.itertuples()]]
+            tries = []
+            for keys, lim in ((t, x) for t in trios for x in product(*(ASK[k][2] for k in t))):
+                left, counts, steps = young, [len(pool), len(regular), len(young)], []
+                for k, v in zip(keys, lim):
+                    left = left[left[k] >= v]; counts.append(len(left)); steps.append(left)
+                last = left[left.index.isin(free.index)]
+                counts.append(len(last))
+                if len(last) == 3 and all(a > b for a, b in zip(counts, counts[1:])):
+                    ratios = [b / a for a, b in zip(counts[2:], counts[3:])]
+                    tries.append((max(ratios) - min(ratios), trios.index(keys), lim, counts, steps, last))
+            if not tries:
+                continue
+            _, trio, lim, counts, steps, last = min(tries, key=lambda x: x[:3])
+            keys = trios[trio]
+            gone = pd.Series(0, index=pool.index)
+            for i, keep in reversed(list(enumerate([regular, young, *steps, last], 1))):
+                gone[~pool.index.isin(keep.index)] = i
+            rank = {k: regular[k].rank(ascending=False, method="min") for k in keys}
+            order = sorted(last.index, key=lambda i: -sum(rank[k][i] * (3 if k == "th" and pos == "Centre-Forward" else 1) for k in keys))          # the winner is the last one
+            w, wid = last.loc[order[-1]], order[-1]
+            top = "th" if pos == "Centre-Forward" else min(keys, key=lambda k: rank[k][wid])          # a striker is there for his chances
+            place, value = int(rank[top][wid]), round(float(w[top]), 2 if top == "th" else 1)
+            falls = [pool[gone == i].iloc[0] if (gone == i).any() else None for i in range(1, 7)]       # the dearest man each test sends home
+            star = max((f for f in falls[2:] if f is not None), key=lambda f: f.tm)
+            club, sn = short(n.team), lambda p: surname(p["name"])
+            asks = []
+            for i, (k, v) in enumerate(zip(keys, lim)):
+                f = falls[i + 2]
+                asks.append(beat(f"t{i + 3}", f"Test {i + 3}. {ASK[k][3].replace('|', ' ')} {(ASK[k][4][1] if k == 'ch' and 'dr' not in keys else rng.choice(ASK[k][4])).format(club=club, n=plain(v))}" + (f" Out goes {sn(f)}." if f is not None and f.tm >= 30 else "") + f" {counts[i + 3]} left."))
+            f6 = falls[5]
+            no = {"price": f"he is worth {money(f6.tm)} euros", "rival": f"{short(f6.club)} won't sell to a rival", "moved": "he only just changed clubs"}[why(f6)]
+            bars = [[surname(p.name), round(float(p.tm), 1), why(p)] for p in steps[-1].rename(columns={"name": "who"}).assign(name=lambda d: d.who).itertuples(index=False)][:6]
+            got = f"{n.goals} goal{'s' * (n.goals != 1)}" + (f" and {n.assists} assist{'s' * (n.assists != 1)}" if pos != "Centre-Forward" else "")
+            theirs = f"{best.goals}" + (f" and {best.assists}" if pos != "Centre-Forward" else "")
+            g = src.games[(src.games.team == n.team) & (src.games.started == 1) & src.games.slot.isin(SPOT[pos][0])]
+            tried = [[surname(a), int(b)] for a, b in g.player_name.value_counts().head(4).items()]
+            goals, weak = int(w.goals), max(keys, key=lambda k: rank[k][wid])
+            low = round(float(w[weak]), 2 if weak == "th" else 1)
+            risk = f"The worry is goals, because he only has {goals} in the league all season." if goals <= 3 else f"The worry is that he only {ASK[weak][5].format(plain(low))}." if rank[weak][wid] > len(regular) / 3 else f"The worry is the price, because that is a lot of money for {goals} league goals."
+            brag = f"the most of all {len(regular)} regulars we looked at" if place == 1 else f"and only {place - 1} of the {len(regular)} regulars we looked at do{'es' * (place == 2)} better"
+            second = min((k for k in keys if k != top), key=lambda k: rank[k][wid])
+            also = plain(round(float(w[second]), 2 if second == "th" else 1))
+            shines = f"He {ASK[top][5].format(plain(value))}, {brag}." if place <= 4 else f"He {ASK[top][5].format(plain(value))}, and he also {ASK[second][5].format(also)}."
+            beats = [beat("hook", f"{club} need a {job}. So we put {counts[0]} of them through 6 tests, and even {star['name']} didn't make it."),
+                     beat("need", f"In {n.games} league games, the men who started {'up front' if side == 'front' else 'on the ' + side} for {club} have {got}. {short(best.team)}'s have {theirs}."),
+                     beat("t1", f"Test 1. Is he ready? He needs 750 league minutes this season and a price of at least {READY} million, and that leaves just {counts[1]}."),
+                     beat("t2", f"Test 2. Is he under 26? {club} want the next ten years, not the last two. {counts[2]} left."), *asks,
+                     beat("t6", f"Test 6. Can they get him? {sn(f6)} passed everything, but {no}. So {counts[6]} are left."),
+                     beat("final", f"{pool.name[order[0]]}, {pool.name[order[1]]}, and our winner."),
+                     beat("win", f"{w['name']}, of {short(w.club)}. {shines} And he is worth {money(w.tm)}."),
+                     beat("risk", risk), cta("So, would you sign him? Run your own search for free.")]
+            beaten = [i for i in pool[pool.name == star["name"]].index if i in regular.index and pool[top][i] < value]          # the famous man, if the winner beats him here
+            versus = [wid, *beaten, order[1], order[0]][:3]
+            data = {"club": club, "slot": job, "side": side, "counts": counts, "men": [{"n": surname(p.who), "c": p.club, "out": int(gone[i]), "tm": round(float(p.tm), 1), "age": round(float(p.age), 2)} for i, p in zip(pool.index, pool.rename(columns={"name": "who"}).itertuples(index=False))],
+                    "star": pool.index.get_loc(star.name), "byes": [None if f is None or f.tm < 30 else int(pool.index.get_loc(f.name)) for f in falls],
+                    "tests": [{"q": ["Is he", "ready?"], "rule": f"750+ minutes, worth €{READY}M+", "show": "play"}, {"q": ["Is he", "under 26?"], "rule": "25 or younger", "show": "age"},
+                              *({"q": ASK[k][3].split("|"), "rule": ASK[k][1].format(plain(v)), "show": k} for k, v in zip(keys, lim)), {"q": ["Can they", "get him?"], "rule": "", "show": "pay"}],
+                    "need": [got.replace(" and ", ", "), f"in {n.games} games"], "tried": tried, "bars": bars, "cap": TOP_PRICE,
+                    "finalists": [{"name": pool.name[i], "club": pool.club[i], "age": int(pool.age[i]), "tm": round(float(pool.tm[i]), 1)} for i in order],
+                    "versus": {"label": ASK[top][0], "rows": [[surname(pool.name[i]), round(float(pool[top][i]), 2 if top == "th" else 1)] for i in dict.fromkeys(versus)]},
+                    "number": src.shirt(wid), "risk": [str(goals), "league goals all season"] if goals <= 3 or rank[weak][wid] <= len(regular) / 3 else [plain(low), ASK[weak][0].split(",")[0].lower() + " a game"]}
+            nums = numbers(*counts, *range(1, 7), 750, 26, READY, *(plain(v) for v in lim), int(n.games), int(n.goals), int(n.assists), int(best.goals), int(best.assists), plain(value), plain(low), also, goals, len(regular), place - 1, money(f6.tm).split()[0], money(w.tm).split()[0])
+            s = story("missing", f"{name_key(n.team)}:{name_key(job)}", [w["name"], club], f"{club} need a {job}: {counts[0]} players, 6 tests, 1 left", beats, data, nums,
+                      f"{club} need a {job}. We put {counts[0]} of them through 6 tests, and even {star['name']} went out.\n\nWould you sign the winner, or did we throw out the right man too early?\n\nValues from Transfermarkt.",
+                      [club, job, "transfernews"], 170 + 40 * (n.place / len(same)) + 10 * (n.worth <= 2))
+            s["names"] = sorted(set(s["names"]) | {x for f in falls if f is not None for x in f["name"].split()})
+            out.append(s)
+    return out
+
+
+FORMATS = {"towers": towers, "settle": settle, "ranking": ranking, "twin": twin, "guess": guess, "higher": higher, "erase": erase, "shots": shots, "lie": lie, "missing": missing}
 
 
 # ---------- checks and choice ----------
@@ -616,7 +746,7 @@ def check(s: dict) -> list[str]:
         bad.append("does not say where the app is")
     if re.search(r"\b(bet on|odds|nan|None)\b", text):
         bad.append("words that should not be there")
-    if not 45 <= len(text.split()) <= 150:
+    if not 45 <= len(text.split()) <= (290 if s["format"] == "missing" else 150):
         bad.append(f"{len(text.split())} words")
     return bad
 
@@ -667,6 +797,7 @@ def results(done: list[dict]) -> dict[str, float]:
 
 def choose(src: Sources, stories: list[dict], done: list[dict], heat: dict[str, float], rng) -> tuple[list[dict], list[dict]]:
     """The day's stories in as many formats as there are, then the runners-up as suggestions."""
+    won = {name_key(d["players"][0]) for d in done if d["format"] == "missing" and d["day"] > (src.day - timedelta(days=45)).isoformat()}      # the same man is not every club's answer
     again = (src.day - timedelta(days=45)).isoformat()                               # a rivalry can come back once the numbers have moved
     used = {d["key"] for d in done if d["format"] != "settle" or d["day"] > again}
     resting = lambda days: {name_key(p) for d in done if d["day"] > (src.day - timedelta(days=days)).isoformat() for p in d["players"]}
@@ -675,7 +806,7 @@ def choose(src: Sources, stories: list[dict], done: list[dict], heat: dict[str, 
     works = results(done)
     good = []
     for s in stories:
-        if s["key"] in used or {name_key(p) for p in s["players"]} & (rivals_tired if s["format"] == "settle" else tired) or (s["format"] in SEASON_FORMATS and not src.fresh):
+        if s["key"] in used or s["format"] == "missing" and name_key(s["players"][0]) in won or {name_key(p) for p in s["players"]} & (rivals_tired if s["format"] == "settle" else tired) or (s["format"] in SEASON_FORMATS and not src.fresh):
             continue
         if bad := check(s):
             log.warning("%s left out: %s", s["key"], "; ".join(bad))
