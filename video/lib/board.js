@@ -4,8 +4,8 @@ const P = .62;
 /** Where something is at time t: [[time, x, y], ...], eased between stops. */
 export const run = (t, stops) => { let i = 0; while (i < stops.length - 2 && t >= stops[i + 1][0]) i++; const a = stops[i], b = stops[Math.min(i + 1, stops.length - 1)], k = ease(seg(t, a[0], b[0])); return [lerp(a[1], b[1], k), lerp(a[2], b[2], k)]; };
 export class Board {
-  constructor(g, { top = 470, bottom = 1290, width = 880, cx = 520, alpha = 1 } = {}) { Object.assign(this, { g, top, bottom, width, cx, alpha }); }
-  at(x, y) { const d = y / 52.5, s = 1 / (1 + P * d); return [this.cx + (x - 34) / 68 * this.width * s, this.bottom - (this.bottom - this.top) * d * (1 + P) * s, s]; }
+  constructor(g, { top = 470, bottom = 1290, width = 880, cx = 520, alpha = 1, flip = false } = {}) { Object.assign(this, { g, top, bottom, width, cx, alpha, flip }); }          // flip: the same move on the other wing
+  at(x, y) { if (this.flip) x = 68 - x; const d = y / 52.5, s = 1 / (1 + P * d); return [this.cx + (x - 34) / 68 * this.width * s, this.bottom - (this.bottom - this.top) * d * (1 + P) * s, s]; }
   path(pts, close = false) { const g = this.g; g.beginPath(); pts.forEach(([x, y], i) => { const [a, b] = this.at(x, y); i ? g.lineTo(a, b) : g.moveTo(a, b); }); if (close) g.closePath(); }
   pitch() {
     const g = this.g; g.save(); g.globalAlpha = this.alpha;
