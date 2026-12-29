@@ -135,6 +135,11 @@ def yt_time(day: date, now: datetime, log: list[dict]) -> datetime | None:
     return at if at and at.astimezone(NY).date() == day else None
 
 
+def tiktok_free(at: datetime, log: list[dict]) -> bool:
+    """TikTok gets one video a day, the best one, until its views are back (Sujal, 29 Dec 2026). A video scheduled by hand counts too."""
+    return all(datetime.fromisoformat(e["at"]["tiktok"]).astimezone(NY).date() != at.astimezone(NY).date() for e in log if "tiktok" in e.get("at", {}))
+
+
 def send(a) -> None:
     day, log = json.loads(Path(a.day).read_text()), json.loads(Path(a.log).read_text()) if Path(a.log).exists() else []
     d, now, buffer = date.fromisoformat(day["day"]), datetime.now(NY), Buffer()
@@ -151,6 +156,8 @@ def send(a) -> None:
         for where in CHANNELS:
             when = yt if where == "youtube" else at
             if where == "youtube" and (v["id"] != best or not yt):
+                continue
+            if where == "tiktok" and (v["id"] != best or not tiktok_free(at, log)):
                 continue
             try:
                 entry["posts"][where] = buffer.post(where, asset, v, when, a.draft); entry["at"][where] = when.isoformat(timespec="minutes")
