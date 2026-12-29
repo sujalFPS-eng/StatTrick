@@ -721,7 +721,7 @@ def missing(src: Sources, rng) -> list[dict]:
                     "number": src.shirt(wid), "risk": [str(goals), "league goals all season"] if goals <= 3 or rank[weak][wid] <= len(regular) / 3 else [plain(low), ASK[weak][0].split(",")[0].lower() + " a game"]}
             nums = numbers(*counts, *range(1, 7), 750, 26, READY, *(plain(v) for v in lim), int(n.games), int(n.goals), int(n.assists), int(best.goals), int(best.assists), plain(value), plain(low), also, goals, len(regular), place - 1, money(f6.tm).split()[0], money(w.tm).split()[0])
             s = story("missing", f"{name_key(n.team)}:{name_key(job)}", [w["name"], club], f"{club} need a {job}: {counts[0]} players, 6 tests, 1 left", beats, data, nums,
-                      f"{club} need a {job}. We put {counts[0]} of them through 6 tests, and even {star['name']} went out.\n\nWould you sign the winner, or did we throw out the right man too early?\n\nValues from Transfermarkt.",
+                      f"{counts[0]} {job}s. 6 tests. Only 1 is left for {club}, and it isn't {star['name']}.\n\nWould you sign the winner, or did we throw out the right man too early?\n\nValues from Transfermarkt.",
                       [club, job, "transfernews"], 170 + 40 * (n.place / len(same)) + 10 * (n.worth <= 2))
             s["names"] = sorted(set(s["names"]) | {x for f in falls if f is not None for x in f["name"].split()})
             out.append(s)
