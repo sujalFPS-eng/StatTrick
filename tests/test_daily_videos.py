@@ -180,6 +180,17 @@ def test_two_uncommon_videos_a_day_next_to_the_debates_and_games():
     assert set(find.FORMATS) == set(post.COVER)
 
 
+def test_the_format_people_watch_most_gets_a_place_every_day():
+    src = sources(); src.fresh = True
+    rng = random.Random(1)
+    pool = [s for f in ("settle", "ranking", "guess", "higher", "shots", "lie") for s in find.FORMATS[f](src, rng)]
+    pool += [s | {"format": f, "key": f, "players": [f], "strength": 300} for f, s in zip(("erase", "missing", "towers"), pool)]
+    log = [{"key": f"{f}{i}", "players": [f"{f} {i}"], "format": f, "day": "2026-12-01", "views": v} for f, v in (("guess", 1500), ("settle", 300)) for i in range(4)]
+    picks = find.choose(src, pool, log, {}, rng)[0]
+    assert picks[1]["format"] == "guess" and picks[0]["score"] == max(s["score"] for s in picks)
+    assert "guess" not in [s["format"] for s in find.choose(src, pool, [], {}, rng)[0][:find.PER_DAY]]
+
+
 def test_posting_times():
     assert [t.strftime("%H:%M") for t in post.times(DAY, at(2), 4)] == post.SLOTS
     late = post.times(DAY, at(15), 4)
