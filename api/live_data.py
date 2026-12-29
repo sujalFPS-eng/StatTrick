@@ -105,3 +105,62 @@ def refresh():
     except Exception:                                                     # noqa: BLE001
         log.info("No published data files in Neon yet; using the repo's")
     return published_stamp()
+
+
+# ---------------------------------------------------------------- is this version fit to take over?
+# Render sends visitors to a new version only once /health says yes, and otherwise keeps the old one running (after 15
+# minutes it gives up on the new one). So a version that can't load the data never replaces one that can.
+GOOD = "_good_commit"
+_fit = {"ok": True}
+
+
+def on_trial() -> None:
+    """Called at boot on Render: not fit until settle() says so."""
+    if os.getenv("RENDER") and os.getenv("RENDER_GIT_COMMIT"):
+        _fit["ok"] = False
+
+
+def fit() -> bool:
+    return _fit["ok"]
+
+
+def settle(load) -> None:
+    """Load the data and decide. This version is fit when it loads, when it has loaded before (then the data is to blame
+    and an older version wouldn't do better) and when only the database is out (the games work without it)."""
+    commit = os.getenv("RENDER_GIT_COMMIT", "")
+    if not _fit["ok"] and _good_commit() == commit:             # a restart, not a new version
+        _fit["ok"] = True
+    try:
+        load()
+    except Exception as e:
+        from sqlalchemy.exc import InterfaceError, OperationalError, TimeoutError as NoConnection
+        if isinstance(e, (OperationalError, InterfaceError, NoConnection)):
+            _fit["ok"] = True
+        elif not _fit["ok"]:
+            log.error("This version can't load the data, so it doesn't take over")
+        raise
+    if not _fit["ok"]:
+        _fit["ok"] = True
+        _remember(commit)
+
+
+def _good_commit() -> str | None:
+    try:
+        from sqlalchemy import text
+        from src.database import engine
+        with engine.connect() as conn:
+            return conn.execute(text("SELECT sha256 FROM app_files WHERE name = :n"), {"n": GOOD}).scalar()
+    except Exception:                                                     # noqa: BLE001
+        return None
+
+
+def _remember(commit: str) -> None:
+    try:
+        from datetime import datetime, timezone
+        from sqlalchemy import text
+        from src.database import engine
+        from src.publish_app_files import UPSERT
+        with engine.begin() as conn:
+            conn.execute(text(UPSERT), {"name": GOOD, "content": b"", "sha": commit, "at": datetime.now(timezone.utc)})
+    except Exception:                                                     # noqa: BLE001
+        log.warning("Couldn't note that this version works")

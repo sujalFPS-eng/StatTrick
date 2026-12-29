@@ -69,6 +69,10 @@ matches = Table("game_matches", meta,
                 Column("a_name", String(20), nullable=False), Column("b_name", String(20)), Column("a_points", Integer), Column("b_points", Integer),
                 Column("created_at", DateTime(timezone=True), nullable=False, index=True), Column("state", Text, nullable=False))
 
+# a copy for every day (src/backup_accounts.py). a, b: whose row it is
+backups = Table("game_backups", meta, Column("day", String(10), primary_key=True), Column("name", String(40), primary_key=True), Column("n", Integer, primary_key=True),
+                Column("a", _id, nullable=False, index=True), Column("b", _id, nullable=False, index=True), Column("row", Text, nullable=False))
+
 
 class Refused(Exception):
     """Something the person can put right. status: the HTTP code to answer with."""
@@ -260,6 +264,7 @@ def close_account(token: str | None, password: str) -> int:
         c.execute(delete(matches).where(or_(matches.c.a_id == me.id, matches.c.b_id == me.id)))
         for t in (scores, plays, records, google, sessions, members, points):
             c.execute(delete(t).where(t.c.user_id == me.id))
+        c.execute(delete(backups).where(or_(backups.c.a == me.id, backups.c.b == me.id)))
         c.execute(delete(users).where(users.c.id == me.id))
     return me.id
 

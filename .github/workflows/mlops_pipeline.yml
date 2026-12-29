@@ -139,6 +139,13 @@ jobs:
         done
         exit 1
 
+    # Accounts and scores of the games: the only data that can't be rebuilt from this repository
+    - name: Stage 3D - Back up accounts and scores
+      if: always()
+      run: python -m src.backup_accounts
+      env:
+        DATABASE_URL: ${{ secrets.DATABASE_URL }}
+
     # Copies the data files the app reads (race, stories, methodology, FotMob files) to Neon; a
     # running API checks for this every 5 minutes and reloads, so no git pull or restart is needed.
     # after the commit, so Neon gets the same files as the branch (merged ones included)

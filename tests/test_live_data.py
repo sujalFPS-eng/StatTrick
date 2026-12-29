@@ -70,3 +70,55 @@ def test_a_failed_reload_keeps_the_old_data(monkeypatch):
     st._refresher.join()
     assert st.get_store() is old
     st.set_store(None)
+
+
+def test_a_new_version_takes_over_only_when_it_works(monkeypatch):
+    from fastapi.testclient import TestClient
+    from sqlalchemy.exc import OperationalError
+    from api import live_data, main
+    noted, good = [], ["old"]
+    monkeypatch.setattr(live_data, "_fit", {"ok": True})
+    monkeypatch.setattr(live_data, "_good_commit", lambda: good[0])
+    monkeypatch.setattr(live_data, "_remember", noted.append)
+    api = TestClient(main.app)
+    health = lambda: api.get("/health").status_code          # noqa: E731
+
+    def boot(load):
+        live_data._fit["ok"] = True
+        live_data.on_trial()
+        before = health()
+        try:
+            live_data.settle(load)
+        except Exception:                                    # noqa: BLE001
+            pass
+        return before, health()
+
+    def broken():
+        raise KeyError("a column this version made up")
+
+    def no_database():
+        raise OperationalError("", {}, Exception("out"))
+
+    monkeypatch.delenv("RENDER", raising=False)
+    assert boot(broken) == (200, 200)                        # on your own computer it never matters
+    monkeypatch.setenv("RENDER", "true")
+    monkeypatch.setenv("RENDER_GIT_COMMIT", "new")
+    assert boot(broken) == (503, 503) and noted == []
+    assert boot(no_database) == (503, 200) and noted == []
+    assert boot(lambda: None) == (503, 200) and noted == ["new"]
+    good[0] = "new"
+    assert boot(broken) == (503, 200) and noted == ["new"]     # a restart: the data is to blame, not the version
+
+    tries = []
+
+    def second_time_lucky():
+        tries.append(1)
+        if len(tries) == 1:
+            raise KeyError("half published")
+
+    good[0] = "old"
+    live_data.on_trial()
+    monkeypatch.setattr(main, "get_store", second_time_lucky)
+    monkeypatch.setattr(main, "warm", lambda _: None)
+    main._preload(again=0)
+    assert len(tries) == 2 and health() == 200
