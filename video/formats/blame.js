@@ -9,13 +9,15 @@ export function make(T, d) {
   for (let i = 0; i < 14; i++) { const l = new THREE.Mesh(new THREE.PlaneGeometry(60, i % 2 ? .05 : .12), new THREE.MeshBasicMaterial({ color: i % 2 ? "#4A63C4" : "#8FA4F5", transparent: true, opacity: .55 })); l.position.set(0, .6 + i * .75, -2.36); s.add(l); }
   const PART = ["CREATORS", "FINISHERS", "DEFENCE", "KEEPER"], WHO = ["creators", "finishers", "defence", "keeper"], NO = ["10", "9", "4", "1"];
   const men = PART.map((p, i) => { const m = shirt(i === 3 ? { base: "#F2B705", ink: "#14203F", edge: "rgba(255,255,255,.6)" } : kitOf(d.side), p, NO[i]); m.scale.setScalar(1.28); m.traverse((o) => { if (o.material) { o.material.emissive = new THREE.Color("#000"); } }); s.add(m); return m; });
+  s.floor.visible = false; s.key.castShadow = false;          // no shadow shows on this wall, and drawing them doubles the filming time
   const spot = flare(10, "#FFF3D6", 0); s.add(spot);
   const S = [1, 2, 3, 4].map((i) => T(`s${i}`)), ruled = S.map((_, i) => T.or(`s${i + 1}`, d.guilty[i] ? "guilty" : "cleared") - .12), show = S.map((a) => a + 1.35), close = ruled.map((r) => r - .05), who = T.or("hook", "who") - .1, sus = T.or("hook", "suspects") - .15, clear = T.or("hook", "clear") - .1, verdict = T("verdict"), twist = T("twist"), cta = T("cta"), end = T.or("cta", "check") - .05, next = [...S.slice(1), verdict];
   const inside = (t) => S.findIndex((a, i) => t >= show[i] && t < close[i]), now = (t) => S.filter((a) => t >= a).length - 1;
   const at = (i, z = 7.4) => [[x(i) + .4, 4.1, z], [x(i), 3.95, 0]], wide = [[0, 4.4, 27], [0, 4, 0]];
   const path = [[0, [-3.4, 3.1, 10.5], [-1.8, 3.4, 0]], [who, [2.6, 3.3, 11.5], [1.2, 3.4, 0]], [sus + .4, ...wide], [S[0] - .15, [.6, 4.4, 26], [0, 4, 0]], ...S.flatMap((a, i) => [[a + .45, ...at(i)], [ruled[i] - .2, ...at(i, 7)], [next[i] - .12, ...at(i, 6.4)]]), [verdict + .6, [0, 2.6, 26], [0, 1.4, 0]]];
   function update(t) {
-    const i = now(t); cam.up.set(0, 1, 0); fly(cam, t, path); ruled.forEach((r, j) => shake(cam, t, r, .22, .35)); shake(cam, t, 0, .15, .4);
+    const i = now(t), covered = inside(t) >= 0; s.children.forEach((o) => { if (!o.isLight) o.visible = !covered; }); if (covered) return;          // the evidence covers the line-up: nothing to draw behind it
+    fly(cam, t, path); ruled.forEach((r, j) => shake(cam, t, r, .22, .35)); shake(cam, t, 0, .15, .4);
     men.forEach((m, j) => { const done = t >= ruled[j], free = done && !d.guilty[j], leave = free ? ease(seg(t, verdict + .1 + j * .08, verdict + .9 + j * .08)) : 0, lit = i < 0 ? .55 + .45 * Math.sin(t * 2.6 + j * 1.7) : i === j ? 1 : 0; m.position.set(x(j) + leave * (j < 2 ? -16 : 16), 3.35 + Math.sin(t * 1.5 + j) * .04, 0); m.rotation.y = Math.sin(t * .8 + j * 1.3) * .14 + leave * (j < 2 ? -1.2 : 1.2); m.material.emissive.set(done && !free ? RED : "#FFFFFF"); m.material.emissiveIntensity = done && !free ? .16 * (1 + 2 * (1 - seg(t, ruled[j], ruled[j] + .5))) : .03 * lit; m.material.color.setScalar(i < 0 || t >= verdict ? .85 : i === j || done ? 1 : .42); });
     const k = Math.max(0, i); spot.position.set(i < 0 ? lerp(x(0), x(3), .5 + .5 * Math.sin(t * 2.1)) : x(k), 3.6, -2); spot.material.opacity = t >= verdict ? .2 : .55; s.focus(x(k) * (i >= 0 ? 1 : 0), 3, 0);
   }
@@ -53,5 +55,5 @@ export function make(T, d) {
     else if (t >= cta && t < end) f.title([["Who would"], ["you blame?", C.orange]], 420, seg(t, cta, cta + .3), { size: 132 });
     f.label(); if (t < end) f.captions(t, 1500); ruled.forEach((r, j) => f.flash(t, r, d.guilty[j] ? "255,74,82" : "61,220,151", .4, .3)); f.endCard(t, end, "Check your own club");
   }
-  return { scene: s, cam, update, flat, cover: 1.5, sfx: [[0, "boom"], [who, "whoosh"], [sus, "thud"], [clear, "tick"], ...S.flatMap((a, i) => [[a, "whoosh"], [show[i], "whoosh"], [ruled[i], d.guilty[i] ? "boom" : "thud"]]), [T.or("s2", "put") - .1, "down"], [T.or("s1", "take"), "rise"], [verdict, "whoosh"], [T.or("verdict", "cost"), "rise"], [twist, "whoosh"], [end, "sting"]] };
+  return { scene: s, cam, update, flat, cover: 4.7, sfx: [[0, "boom"], [who, "whoosh"], [sus, "thud"], [clear, "tick"], ...S.flatMap((a, i) => [[a, "whoosh"], [show[i], "whoosh"], [ruled[i], d.guilty[i] ? "boom" : "thud"]]), [T.or("s2", "put") - .1, "down"], [T.or("s1", "take"), "rise"], [verdict, "whoosh"], [T.or("verdict", "cost"), "rise"], [twist, "whoosh"], [end, "sting"]] };
 }
