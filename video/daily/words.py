@@ -14,7 +14,8 @@ SAME = {"nil": "zero", "gonna": "going", "kinda": "kind", "okay": "ok", "hes": "
 SOUNDS = json.loads((ROOT / "voice/sounds.json").read_text())     # name -> how to say it, for names the voice gets wrong
 ADDRESS = {"stat", "trick", "stattrick", "dot", "ver", "sell", "vercel", "app"}
 ALIKE = {"two": ("to", "too"), "four": ("for",), "eight": ("ate",)}
-NUMBERS = set(UNITS[2:] + TENS[2:] + ["zero", "hundred", "point"])
+ORDINAL = {"one": "first", "two": "second", "three": "third", "five": "fifth", "eight": "eighth", "nine": "ninth", "twelve": "twelfth"}
+NUMBERS = set(UNITS[2:] + TENS[2:] + ["zero", "hundred", "thousand", "point"])
 
 
 def spell(n: int) -> str:
@@ -24,7 +25,15 @@ def spell(n: int) -> str:
         return TENS[n // 10] + (f" {UNITS[n % 10]}" if n % 10 else "")
     if n < 1000:
         return f"{UNITS[n // 100]} hundred" + (f" and {spell(n % 100)}" if n % 100 else "")
+    if n < 1_000_000:
+        return f"{spell(n // 1000)} thousand" + (f"{' and' if n % 1000 < 100 else ''} {spell(n % 1000)}" if n % 1000 else "")
     return str(n)
+
+
+def nth(n: int) -> str:
+    """4 -> fourth, 21 -> twenty first."""
+    rest, _, last = spell(n).rpartition(" ")
+    return f"{rest} {ORDINAL.get(last) or (last[:-1] + 'ieth' if last.endswith('y') else last + 'th')}".strip()
 
 
 def spoken(s: str, aloud: bool = False) -> str:
@@ -32,6 +41,7 @@ def spoken(s: str, aloud: bool = False) -> str:
     for name, sound in SOUNDS.items() if aloud else ():
         s = re.sub(rf"\b{name}\b", sound, s)
     s = re.sub(r"(\d+)\.(\d+)", lambda m: f"{spell(int(m[1]))} point {' '.join(UNITS[int(d)] for d in m[2])}", s)
+    s = re.sub(r"\b(\d+)(?:st|nd|rd|th)\b", lambda m: nth(int(m[1])), re.sub(r"(?<=\d),(?=\d{3}\b)", "", s))       # 10,000 is one number
     return re.sub(r"\d+", lambda m: spell(int(m[0])), s)
 
 

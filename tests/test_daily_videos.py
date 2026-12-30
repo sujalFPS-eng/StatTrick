@@ -8,7 +8,7 @@ import pandas as pd
 import pytest
 
 from video.daily import find, matches, post
-from video.daily.words import Word, joined, judge
+from video.daily.words import Word, joined, judge, spoken
 
 DAY = date(2026, 12, 26)
 at = lambda h, m=0, day=DAY: datetime(day.year, day.month, day.day, h, m, tzinfo=post.NY)
@@ -325,3 +325,8 @@ def test_the_rest_of_the_season_says_what_was_played():
 def test_clubs_with_more_fans_come_first():
     of = lambda club, f="blame", key="side": find.crowd({"format": f, "data": {key: club}})
     assert of("Manchester United") == of("Man United", "missing", "club") > of("Tottenham Hotspur") > of("Augsburg", "erase") and find.crowd({"format": "lie", "data": {}}) == 1
+
+
+def test_big_numbers_and_places_are_read_out_right():
+    assert spoken("10,000 seasons, 1st, 2nd, 12th, 20th, 21st and 4th") == "ten thousand seasons, first, second, twelfth, twentieth, twenty first and fourth"
+    assert spoken("0.4 and 112, then 1,250") == "zero point four and one hundred and twelve, then one thousand two hundred and fifty"
