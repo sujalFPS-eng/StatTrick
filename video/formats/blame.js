@@ -55,5 +55,5 @@ export function make(T, d) {
     else if (t >= cta && t < end) f.title([["Who would"], ["you blame?", C.orange]], 420, seg(t, cta, cta + .3), { size: 132 });
     f.label(); if (t < end) f.captions(t, 1500); ruled.forEach((r, j) => f.flash(t, r, d.guilty[j] ? "255,74,82" : "61,220,151", .4, .3)); f.endCard(t, end, "Check your own club");
   }
-  return { scene: s, cam, update, flat, cover: 4, sfx: [[0, "boom"], [who, "whoosh"], [sus, "thud"], [clear, "tick"], ...S.flatMap((a, i) => [[a, "whoosh"], [show[i], "whoosh"], [ruled[i], d.guilty[i] ? "boom" : "thud"]]), [T.or("s2", "put") - .1, "down"], [T.or("s1", "take"), "rise"], [verdict, "whoosh"], [T.or("verdict", "cost"), "rise"], [twist, "whoosh"], [end, "sting"]] };
+  return { scene: s, cam, update, flat, cover: 4.7, sfx: [[0, "boom"], [who, "whoosh"], [sus, "thud"], [clear, "tick"], ...S.flatMap((a, i) => [[a, "whoosh"], [show[i], "whoosh"], [ruled[i], d.guilty[i] ? "boom" : "thud"]]), [T.or("s2", "put") - .1, "down"], [T.or("s1", "take"), "rise"], [verdict, "whoosh"], [T.or("verdict", "cost"), "rise"], [twist, "whoosh"], [end, "sting"]] };
 }
