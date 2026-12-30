@@ -22,6 +22,7 @@ from itertools import combinations, product
 from pathlib import Path
 from urllib.parse import quote
 
+import numpy as np
 import pandas as pd
 import requests
 
@@ -40,7 +41,7 @@ SPARE = 1                              # one more is filmed, for the day a video
 REST_DAYS = 6                          # a player's name leads one video, then rests this long
 FRESH_HOURS = 36                       # season numbers older than this are not used
 UNCOMMON = {"erase", "shots", "lie"}        # stories and odd facts, next to the debates and games people already know from us
-SEASON_FORMATS = {"towers", "settle", "ranking", "blame"} | UNCOMMON         # out of date after the next match: posted first
+SEASON_FORMATS = {"towers", "settle", "ranking", "blame", "rest"} | UNCOMMON         # out of date after the next match: posted first
 SHORT = {"Manchester City": "Man City", "Manchester United": "Man United", "Brighton and Hove Albion": "Brighton", "Brighton & Hove Albion": "Brighton",
          "Newcastle United": "Newcastle", "Tottenham Hotspur": "Spurs", "AFC Bournemouth": "Bournemouth", "Leeds United": "Leeds", "Hull City": "Hull",
          "Crystal Palace": "Palace", "Ipswich Town": "Ipswich", "Nottingham Forest": "Forest", "Coventry City": "Coventry", "Paris Saint-Germain": "PSG",
@@ -89,6 +90,7 @@ class Sources:
             for i, q in pd.read_csv(past).dropna(subset=["value_eur"]).sort_values("date").groupby("fotmob_id"):
                 self.price_lines[int(i)] = [[str(d)[:10], round(float(v) / 1e6, 2)] for d, v in zip(q.date, q.value_eur)]
         self.http = requests.Session()
+        self._matches: dict[int, list] = {}
         self.won: set[str] = set()                                      # men who won a "missing piece" video lately
 
     @cached_property
@@ -107,9 +109,18 @@ class Sources:
         t["famous"] = [name_key(n) in FAMOUS or (self.value(i) or 0) >= 60 for i, n in t.full.items()]
         return t[t.full.map(name_key).map(t.full.map(name_key).value_counts()) == 1]
 
+    def matches(self, comp: int) -> list[dict]:
+        if comp not in self._matches:
+            self._matches[comp] = page_props(_get(self.http, f"{SITE}/leagues/{comp}/fixtures").text)["fixtures"]["allMatches"]
+        return self._matches[comp]
+
+    def left(self, comp: int) -> list[tuple[int, int, str]]:
+        """Matches still to play: home, away, day."""
+        return [(int(x["home"]["id"]), int(x["away"]["id"]), x["status"]["utcTime"][:10]) for x in self.matches(comp) if not x["status"].get("finished")]
+
     def results(self, comp: int) -> tuple[list[tuple], dict[int, str], dict[str, tuple[int, int]]]:
         """Finished matches (id, home, away, goals, goals), club names by id, and the real table: name -> (place, points)."""
-        all_ = page_props(_get(self.http, f"{SITE}/leagues/{comp}/fixtures").text)["fixtures"]["allMatches"]
+        all_ = self.matches(comp)
         done = [(int(x["id"]), int(x["home"]["id"]), int(x["away"]["id"]), *map(int, x["status"]["scoreStr"].split(" - "))) for x in all_ if x["status"].get("finished") and x["status"].get("scoreStr")]
         rows = table_rows(page_props(_get(self.http, f"{SITE}/leagues/{comp}/table").text))
         return done, {int(x[s]["id"]): x[s]["name"] for x in all_ for s in ("home", "away")}, {r["name"]: (int(r["idx"]), int(r["pts"])) for r in rows}
@@ -864,7 +875,106 @@ def blame(src: Sources, rng) -> list[dict]:
     return out
 
 
-FORMATS = {"towers": towers, "settle": settle, "ranking": ranking, "twin": twin, "guess": guess, "higher": higher, "erase": erase, "shots": shots, "lie": lie, "missing": missing, "blame": blame}
+# ---------- the rest of the season ----------
+FANS = {"Real Madrid": 1.2, "Barcelona": 1.2, "Manchester United": 1.2, "Liverpool": 1.2, "Arsenal": 1.15, "Chelsea": 1.1, "Manchester City": 1.1, "Bayern München": 1.05, "Paris Saint-Germain": 1.05, "Tottenham Hotspur": .75, "Juventus": .8, "Milan": .75, "Internazionale": .75}      # Sujal, 30 Dec 2026: clubs with more fans do better (Liverpool 3,808 views, 11 shares; Spurs 1,515 and none)
+FEW_FANS = .5
+SEASONS = 10_000
+
+
+def rest_of(g: pd.DataFrame, done: list[tuple], left: list[tuple], points: dict[int, int], seed: int, runs: int = SEASONS):
+    """Plays the matches that are left `runs` times. Each club scores as well as its chances and goals so far say, pulled towards the league's middle, a bit better at home, and
+    every run draws how good each club really is a little differently. Returns club ids, places (runs x clubs), points (runs x clubs) and results (runs x matches: 1 home win, 0 draw, -1 away win)."""
+    rnd, ids = np.random.default_rng(seed), sorted(points)
+    at = {c: i for i, c in enumerate(ids)}
+    made, let, n, diff, scored = (np.zeros(len(ids)) for _ in range(5))
+    xg = g.groupby(["match_id", "team_id"]).xg.sum()
+    home = away = 0
+    for m, h, a, x, y in done:
+        i, j = at[h], at[a]
+        p, q = .65 * xg.get((m, h), x) + .35 * x, .65 * xg.get((m, a), y) + .35 * y          # chances say more about the matches to come than goals do
+        made[i] += p; let[i] += q; made[j] += q; let[j] += p; n[i] += 1; n[j] += 1
+        diff[i] += x - y; diff[j] += y - x; scored[i] += x; scored[j] += y; home += x; away += y
+    mean, k = made.sum() / n.sum(), 5
+    att, dfn, edge = (made + k * mean) / (n + k) / mean, (let + k * mean) / (n + k) / mean, (home / max(away, 1)) ** .5
+    att, dfn = (np.exp(np.log(v) + rnd.normal(0, .13, (runs, len(ids)))) for v in (att, dfn))
+    pts, gd, gf = (np.tile(np.array(v, float), (runs, 1)) for v in ([points[c] for c in ids], diff, scored))
+    out = np.zeros((runs, len(left)), int)
+    for k, (h, a) in enumerate(left):
+        i, j = at[h], at[a]
+        x, y = rnd.poisson(mean * edge * att[:, i] * dfn[:, j]), rnd.poisson(mean / edge * att[:, j] * dfn[:, i])
+        out[:, k] = np.sign(x - y)
+        pts[:, i] += np.where(x > y, 3, x == y); pts[:, j] += np.where(y > x, 3, x == y)
+        gd[:, i] += x - y; gd[:, j] += y - x; gf[:, i] += x; gf[:, j] += y
+    order = np.argsort(-(pts * 1e6 + gd * 1e3 + gf + rnd.random(pts.shape) * .5), axis=1)
+    place = np.empty_like(order); np.put_along_axis(place, order, np.arange(1, len(ids) + 1)[None, :], axis=1)
+    return ids, place, pts.astype(int), out
+
+
+MONTHS = "January February March April May June July August September October November December".split()
+
+
+def rest(src: Sources, rng) -> list[dict]:
+    """The rest of a big club's season, played ten thousand times. What the clubs' chances say, never what will happen."""
+    out = []
+    for comp, lg in LEAGUES.items():
+        g = src.games[src.games.league == lg].assign(team_id=lambda d: d.team_id.astype(int))
+        done, names, real = src.results(comp)
+        left = src.left(comp)
+        points = {c: real[n][1] for c, n in names.items() if n in real}
+        if len(done) < 80 or len(left) < 40 or len(points) != len(real) or len([r for r in done if r[0] not in set(g.match_id)]) > .03 * len(done):
+            continue
+        ids, place, pts, res = rest_of(g, done, [r[:2] for r in left], points, src.day.toordinal())
+        n = len(ids)
+        for i, c in enumerate(ids):
+            team = names[c]
+            now = real[team][0]
+            if FANS.get(team, 0) < 1 and team not in LOOK_AT:
+                continue
+            if any(c in m[:2] and date.fromisoformat(m[2]) <= src.day + timedelta(days=1) for m in left):      # they play before most people see the video, and then every number is old
+                continue
+            hit = {"down": place[:, i] > n - 3, "title": place[:, i] == 1, "four": place[:, i] <= 4}
+            share = {k: v.mean() for k, v in hit.items()}
+            goal = "down" if share["down"] >= .03 and n == 20 else "title" if .05 <= share["title"] <= .95 else "four" if .05 <= share["four"] <= .95 else None
+            if not goal:
+                continue
+            won, club, of = hit[goal], short(team), round(100 * share[goal])
+            count = np.bincount(place[:, i], minlength=n + 1)[1:]
+            often = int(count.argmax()) + 1
+            usual = [p for p in range(1, n + 1) if count[p - 1] >= .002 * SEASONS]                    # a place seen in fewer than 20 seasons is a freak
+            best, worst = min(usual), max(usual)
+            typical = int(np.median(pts[:, i]))
+            mine = [(k, h == c, a if h == c else h, d) for k, (h, a, d) in enumerate(left) if c in (h, a)]
+
+            def swing(k, home):                                                       # how much one match changes the answer
+                w, l = res[:, k] == (1 if home else -1), res[:, k] == (-1 if home else 1)
+                return won[w].mean(), won[l].mean()
+            k, home, foe, when = max(mine, key=lambda m: abs(np.subtract(*swing(m[0], m[1]))))
+            win, lose = (round(100 * x) for x in swing(k, home))
+            what = {"down": "go down", "title": "win the league", "four": "finish in the top four"}[goal]
+            does = {"down": "They go down", "title": "They win the league", "four": "They finish in the top four"}[goal]
+            fear = {"down": f"Can {club} really go down?", "title": f"Are {club} really winning the league?" if now == 1 else f"Can {club} still win the league?", "four": f"Will {club} make the top four?"}[goal]
+            answer = f"{does} in {of} out of every 100."
+            thin = {"down": of < 15, "title": of < 15, "four": of < 15}[goal]
+            turn = {"down": "So it's a small chance, and it's still a real one." if thin else "That is not a joke any more.", "title": "So the door is still open, just." if thin else f"And remember, that's a team in {nth(now)}." if now > 2 and of >= 30 else "So nobody should be booking a parade yet." if of < 70 else "It's theirs to lose.",
+                    "four": "So they need a big run, and soon." if thin else "So every point matters from here." if of < 70 else "It would take a real collapse to miss it."}[goal]
+            d = date.fromisoformat(when)
+            beats = [beat("hook", f"{fear} They're {nth(now)} right now, so we played the rest of their season 10,000 times."),
+                     beat("how", f"There are {len(left)} matches left in the league. In every one, both teams score as well as their chances say they should."),
+                     beat("best", f"In a dream season, {club} finish {nth(best)}. In a nightmare, they finish {nth(worst)}."),
+                     beat("often", f"Most of the time they land {nth(often)}, and a normal season ends on {typical} points."),
+                     beat("answer", f"And the big one. {answer} {turn}"),
+                     beat("key", f"Now, one of the biggest matches they have left. {short(names[foe])}, {'at home' if home else 'away'}, in {MONTHS[d.month - 1]}. If they win it, {club} {what} in {win} out of 100. If they lose it, that becomes {lose}."),
+                     cta("So, what do you think happens? Look at your own club for free.")]
+            data = {"club": club, "side": team, "league": LEAGUE.get(lg, lg), "now": now, "size": n, "matches": len(left), "goal": goal, "of": of, "best": best, "worst": worst, "often": often, "points": typical, "share": [round(float(x) / SEASONS, 4) for x in count],
+                    "games": [[short(names[f]), "home" if h else "away"] for _, h, f, _ in mine], "key": {"foe": short(names[foe]), "home": bool(home), "month": MONTHS[d.month - 1], "win": win, "lose": lose}}
+            strength = 175 if goal == "down" else 150 + 40 * (1 - abs(of - 50) / 50)
+            out.append(story("rest", f"{name_key(team)}:{goal}:{src.day:%Y-%m}", [club], f"We played {club}'s season 10,000 times", beats, data, numbers("10.000", 100, 10, now, len(left), best, worst, often, typical, of, win, lose),
+                             f"We played the rest of {club}'s season 10,000 times. How often do they {what}?\n\nIt's a simulation from every team's chances and goals so far, not a promise. We tested it on the last three seasons first.\n\nWhat's your prediction?",
+                             [club, lg.replace(" ", ""), "whatif"], strength))
+    return out
+
+
+FORMATS = {"towers": towers, "settle": settle, "ranking": ranking, "twin": twin, "guess": guess, "higher": higher, "erase": erase, "shots": shots, "lie": lie, "missing": missing, "blame": blame, "rest": rest}
 
 
 # ---------- checks and choice ----------
@@ -883,7 +993,7 @@ def check(s: dict) -> list[str]:
         bad.append("does not say where the app is")
     if re.search(r"\b(bet on|odds|nan|None)\b", text):
         bad.append("words that should not be there")
-    if not 45 <= len(text.split()) <= {"missing": 290, "blame": 230}.get(s["format"], 150):
+    if not 45 <= len(text.split()) <= {"missing": 290, "blame": 230, "rest": 190}.get(s["format"], 150):
         bad.append(f"{len(text.split())} words")
     return bad
 
@@ -932,6 +1042,12 @@ def results(done: list[dict]) -> dict[str, float]:
     return {f: (sum(v) + 4) / (len(v) + 4) for f, v in fmt.items()}
 
 
+def crowd(s: dict) -> float:
+    """Bigger clubs have more fans to show a video to. 1 for a story that is not about a club."""
+    club = s["data"].get("side") if s["format"] in ("blame", "erase", "rest") else s["data"].get("club") if s["format"] == "missing" else None
+    return next((v for k, v in FANS.items() if club in (k, short(k))), FEW_FANS) if club else 1.0
+
+
 def winners(src: Sources, done: list[dict]) -> set[str]:
     """Who won a "missing piece" video in the last weeks: the same man is not every club's answer."""
     return {name_key(d["players"][0]) for d in done if d["format"] == "missing" and d["day"] > (src.day - timedelta(days=45)).isoformat()}
@@ -954,7 +1070,8 @@ def choose(src: Sources, stories: list[dict], done: list[dict], heat: dict[str, 
             log.warning("%s left out: %s", s["key"], "; ".join(bad))
             continue
         hot = 0 if s["format"] == "guess" else max((heat.get(name_key(p), 0) for p in s["players"]), default=0)       # a name in the news would give the game away
-        s["score"] = round((s["strength"] + 5 * min(hot, 5) + 10 * (s["format"] != "settle" and any(name_key(p) in FAMOUS for p in s["players"]))) * works.get(s["format"], 1) * (.85 if s["format"] in yesterday else 1) * rng.uniform(.94, 1.06), 1)
+        big = crowd(s)
+        s["score"] = round(big * (s["strength"] + 5 * min(hot, 5) + 10 * (s["format"] != "settle" and any(name_key(p) in FAMOUS for p in s["players"]))) * works.get(s["format"], 1) * (.85 if s["format"] in yesterday else 1) * rng.uniform(.94, 1.06), 1)
         s["why"] = ", ".join(filter(None, [f"in the news ({hot:.0f})" if hot else "", f"this format does {works[s['format']]:.1f}x our average" if s["format"] in works else ""])) or "strong numbers"
         good.append(s)
     good.sort(key=lambda s: -s["score"])

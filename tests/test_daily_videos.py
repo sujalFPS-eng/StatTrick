@@ -3,10 +3,12 @@ import json
 import random
 from datetime import date, datetime, timedelta
 
+import numpy as np
+import pandas as pd
 import pytest
 
 from video.daily import find, matches, post
-from video.daily.words import Word, joined, judge
+from video.daily.words import Word, joined, judge, spoken
 
 DAY = date(2026, 12, 26)
 at = lambda h, m=0, day=DAY: datetime(day.year, day.month, day.day, h, m, tzinfo=post.NY)
@@ -283,3 +285,48 @@ def test_the_voice_check():
     assert judge(last, heard("Last chance. His initials are EF321. Enzo Fernandez."), {"enzo", "fernandez"})[0] > .7
     assert judge(last, heard("Last chance. His initials are E.F. 3, 2, 1. Enzo Fernandez."), {"enzo", "fernandez"})[0] > .8
     assert [w.word.strip() for w in heard("6 to 3. To all.")] == ["6", "to", "3.", "two", "all."]
+
+
+def test_the_rest_of_the_season_is_played_fairly():
+    """Every place is taken once in every season, points only go up, and the club that wins everything stays first."""
+    done = [(m, h, a, 3 if h == 0 else 1, 0 if h == 0 else 3 if a == 0 else 1) for m, (h, a) in enumerate([(h, a) for h in range(4) for a in range(4) if h != a] * 2)]
+    games = pd.DataFrame([{"match_id": m, "team_id": t, "xg": float(x)} for m, h, a, p, q in done for t, x in ((h, p), (a, q))])
+    points, left = {0: 36, 1: 12, 2: 12, 3: 12}, [(0, 1), (2, 3), (3, 0), (1, 2)]
+    ids, place, pts, out = find.rest_of(games, done, left, points, 1, 2000)
+    assert ids == [0, 1, 2, 3] and (np.sort(place, axis=1) == [1, 2, 3, 4]).all() and out.shape == (2000, 4)
+    assert (pts >= [points[c] for c in ids]).all() and (pts <= [points[c] + 6 for c in ids]).all() and (place[:, 0] == 1).all()
+    assert (out[:, 0] == 1).mean() > .7                                          # they beat the others at home far more often than not
+    assert (find.rest_of(games, done, left, points, 1, 2000)[1] == place).all()  # the same day always gives the same numbers
+
+
+def test_the_rest_of_the_season_says_what_was_played():
+    src = sources()
+    ids = {47: "Premier League", 87: "La Liga", 55: "Serie A", 54: "Bundesliga", 53: "Ligue 1"}
+
+    def results(comp):                                                           # FotMob's pages, made from our own matches
+        g = src.games[src.games.league == ids[comp]]
+        names = dict(zip(g.team_id.astype(int), g.team))
+        done = [(m, *(int(x) for x in q.team_id.unique()), *(int(q.goals[q.team_id == t].sum()) for t in q.team_id.unique())) for m, q in g.groupby("match_id")]
+        table = matches.table(done)
+        return done, names, {names[c]: (table[c][0], table[c][1]) for c in names}
+    src.results = results
+    src.left = lambda comp: [(h, a, "2027-03-01") for h in results(comp)[1] for a in results(comp)[1] if h < a]
+    got = find.rest(src, random.Random(1))
+    assert got and not any(find.check(s) for s in got)
+    for s in got:
+        d = s["data"]
+        reach = {"down": d["share"][-3:], "title": d["share"][:1], "four": d["share"][:4]}[d["goal"]]
+        assert abs(100 * sum(reach) - d["of"]) <= .51 and d["best"] <= d["often"] <= d["worst"] and d["size"] == len(d["share"])
+        assert (d["key"]["win"] < d["key"]["lose"]) == (d["goal"] == "down") and not (d["goal"] == "down" and d["size"] == 18)
+    src.left = lambda comp: [(h, a, "2026-12-27") for h in results(comp)[1] for a in results(comp)[1] if h < a]
+    assert find.rest(src, random.Random(1)) == []                                # everybody plays tomorrow: the numbers would be old before people see them
+
+
+def test_clubs_with_more_fans_come_first():
+    of = lambda club, f="blame", key="side": find.crowd({"format": f, "data": {key: club}})
+    assert of("Manchester United") == of("Man United", "missing", "club") > of("Tottenham Hotspur") > of("Augsburg", "erase") and find.crowd({"format": "lie", "data": {}}) == 1
+
+
+def test_big_numbers_and_places_are_read_out_right():
+    assert spoken("10,000 seasons, 1st, 2nd, 12th, 20th, 21st and 4th") == "ten thousand seasons, first, second, twelfth, twentieth, twenty first and fourth"
+    assert spoken("0.4 and 112, then 1,250") == "zero point four and one hundred and twelve, then one thousand two hundred and fifty"
