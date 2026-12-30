@@ -955,7 +955,7 @@ def rest(src: Sources, rng) -> list[dict]:
             fear = {"down": f"Can {club} really go down?", "title": f"Are {club} really winning the league?" if now == 1 else f"Can {club} still win the league?", "four": f"Will {club} make the top four?"}[goal]
             answer = f"{does} in {of} out of every 100."
             thin = {"down": of < 15, "title": of < 15, "four": of < 15}[goal]
-            turn = {"down": "So it's a small chance, and it's still a real one." if thin else "That is not a joke any more.", "title": "So the door is still open, just." if thin else "So nobody should be booking a parade yet." if of < 70 else "It's theirs to lose.",
+            turn = {"down": "So it's a small chance, and it's still a real one." if thin else "That is not a joke any more.", "title": "So the door is still open, just." if thin else f"And remember, that's a team in {nth(now)}." if now > 2 and of >= 30 else "So nobody should be booking a parade yet." if of < 70 else "It's theirs to lose.",
                     "four": "So they need a big run, and soon." if thin else "So every point matters from here." if of < 70 else "It would take a real collapse to miss it."}[goal]
             d = date.fromisoformat(when)
             beats = [beat("hook", f"{fear} They're {nth(now)} right now, so we played the rest of their season 10,000 times."),
