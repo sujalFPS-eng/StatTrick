@@ -1,12 +1,12 @@
 {
-  "checked_on": "2026-12-29",
+  "checked_on": "2026-12-30",
   "season_in_progress": "2026-2027",
   "checks": [
     {
       "check": "Premier League match stats",
       "source": "FotMob",
       "status": "ok",
-      "detail": "updated 0 days ago, up to matchday 17"
+      "detail": "updated 0 days ago, up to matchday 18"
     },
     {
       "check": "La Liga match stats",
@@ -42,7 +42,7 @@
       "check": "Market values",
       "source": "FotMob",
       "status": "ok",
-      "detail": "3,189 players valued; newest fetch 1 days ago, oldest 3.6"
+      "detail": "3,189 players valued; newest fetch 2 days ago, oldest 4.6"
     },
     {
       "check": "FBref scrape",
@@ -85,23 +85,23 @@
       }
     },
     "2026-2027": {
-      "players": 2371,
+      "players": 2372,
       "stats": {
         "gls": 1.0,
         "ast": 1.0,
         "xg": 0.998,
         "xag": 0.998,
-        "sh": 0.69,
-        "sot": 0.675,
+        "sh": 0.684,
+        "sot": 0.669,
         "prgc": 0.0,
         "prgp": 0.0,
-        "tkl": 0.69,
-        "int": 0.683,
-        "clr": 0.689,
-        "blk": 0.663,
+        "tkl": 0.684,
+        "int": 0.677,
+        "clr": 0.684,
+        "blk": 0.659,
         "aer_won": 0.998,
-        "saves": 0.649,
-        "psxg_net": 0.649
+        "saves": 0.645,
+        "psxg_net": 0.645
       }
     }
   }
