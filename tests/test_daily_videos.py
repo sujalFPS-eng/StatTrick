@@ -70,6 +70,38 @@ def test_a_missing_piece_passes_every_test():
         assert d["men"][d["star"]]["out"] and d["finalists"][-1]["name"] == s["players"][0]
 
 
+def test_missing_pieces_differ_from_club_to_club():
+    """Another man wins when the usual one has just won a video, and the scripts don't all open the same way."""
+    src = sources()
+    first = find.missing(src, random.Random(1))
+    src.won = {find.name_key(s["players"][0]) for s in first if s["data"]["slot"] == "striker"}
+    again = [s for s in find.missing(src, random.Random(1)) if s["data"]["slot"] == "striker"]
+    assert sum(find.name_key(s["players"][0]) in src.won for s in again) < len(again)
+    assert len({s["beats"][0]["text"].replace(s["data"]["club"], "").split()[0] for s in first}) > 1
+
+
+def test_the_suspects_add_up():
+    """What the four parts cost is the whole gap in goals to an ordinary team, and the script only clears those who did their job."""
+    src = sources()
+    ids = {47: "Premier League", 87: "La Liga", 55: "Serie A", 54: "Bundesliga", 53: "Ligue 1"}
+
+    def results(comp):                                                           # FotMob's pages, made from our own matches; every club sits at the bottom so that each one is a story
+        g = src.games[src.games.league == ids[comp]]
+        names = dict(zip(g.team_id.astype(int), g.team))
+        return [(m, *map(int, q.team_id.unique()), 0, 0) for m, q in g.groupby("match_id")], names, {n: (15, 9) for n in names.values()}
+    src.results = results
+    got = find.blame(src, random.Random(1))
+    assert len(got) > 5 and not any(find.check(s) for s in got)
+    for s in got:
+        d, text = s["data"], {b["id"]: b["text"] for b in s["beats"]}
+        assert [text[f"s{i}"].endswith("Guilty.") for i in range(1, 5)] == d["guilty"] == [c >= 3 for c in d["cost"]] or 3 in d["cost"]
+        assert abs(d["cost"][1] - (d["xg"] - d["goals"])) <= 1 and abs(d["cost"][3] - (d["let"] - d["xgot"])) <= 1 and abs(d["cost"][2] - (d["xga"] - d["ordinary"])) <= 1
+    late = results(47)[0][-1]
+    src.results = lambda comp: (lambda r: (r[0] + [(1, late[1], late[2], 0, 0)] * (comp == 47), *r[1:]))(results(comp))      # last night's match isn't in our data yet: those two clubs wait
+    names = results(47)[1]
+    assert not {find.short(names[i]) for i in late[1:3]} & {s["data"]["club"] for s in find.blame(src, random.Random(1))}
+
+
 def test_a_price_in_a_video_is_transfermarkts():
     src, rng = sources(), random.Random(1)
     ids = {(p["name"], p.get("club")): i for i, p in src.players.items()}
