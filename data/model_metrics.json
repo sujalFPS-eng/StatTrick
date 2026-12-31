@@ -1,35 +1,35 @@
 {
-  "built_on": "2026-12-30",
+  "built_on": "2026-12-31",
   "season_in_progress": "2026-2027",
   "players": 2430,
-  "players_without_price": 50,
-  "unmatched_players": 25,
-  "oof_r2_eur": 0.823,
-  "oof_r2_log": 0.834,
+  "players_without_price": 51,
+  "unmatched_players": 26,
+  "oof_r2_eur": 0.824,
+  "oof_r2_log": 0.833,
   "market_profile_r2_log": 0.878,
-  "oof_mae_eur_m": 4.9,
+  "oof_mae_eur_m": 4.88,
   "band_coverage_15_85": 0.7,
   "players_without_advanced_stats": 475,
   "tm_club_mismatch": 334,
   "non_exact_tm_matches": 0,
   "xg_coverage_current_season": 0.998,
-  "smearing_factor": 1.113,
+  "smearing_factor": 1.1124,
   "by_minutes": {
     "regulars": {
-      "players": 2062,
-      "oof_r2_log": 0.859,
-      "oof_mae_eur_m": 5.04,
+      "players": 2063,
+      "oof_r2_log": 0.858,
+      "oof_mae_eur_m": 5.03,
       "band_coverage_15_85": 0.7
     },
     "newcomers": {
-      "players": 368,
-      "oof_r2_log": 0.572,
-      "oof_mae_eur_m": 4.08,
-      "band_coverage_15_85": 0.698
+      "players": 367,
+      "oof_r2_log": 0.57,
+      "oof_mae_eur_m": 4.07,
+      "band_coverage_15_85": 0.7
     }
   },
   "model_parts_r2_log": {
-    "trees": 0.823,
+    "trees": 0.822,
     "network": 0.831
   },
   "forecast": {

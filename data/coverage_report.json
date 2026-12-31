@@ -1,5 +1,5 @@
 {
-  "checked_on": "2026-12-30",
+  "checked_on": "2026-12-31",
   "season_in_progress": "2026-2027",
   "checks": [
     {
@@ -42,7 +42,7 @@
       "check": "Market values",
       "source": "FotMob",
       "status": "ok",
-      "detail": "3,189 players valued; newest fetch 2 days ago, oldest 4.6"
+      "detail": "3,189 players valued; newest fetch 3 days ago, oldest 5.6"
     },
     {
       "check": "FBref scrape",
@@ -85,20 +85,20 @@
       }
     },
     "2026-2027": {
-      "players": 2372,
+      "players": 2374,
       "stats": {
         "gls": 1.0,
         "ast": 1.0,
         "xg": 0.998,
         "xag": 0.998,
-        "sh": 0.684,
-        "sot": 0.669,
+        "sh": 0.688,
+        "sot": 0.672,
         "prgc": 0.0,
         "prgp": 0.0,
-        "tkl": 0.684,
-        "int": 0.677,
-        "clr": 0.684,
-        "blk": 0.659,
+        "tkl": 0.687,
+        "int": 0.682,
+        "clr": 0.687,
+        "blk": 0.662,
         "aer_won": 0.998,
         "saves": 0.645,
         "psxg_net": 0.645
