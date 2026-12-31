@@ -194,24 +194,25 @@ def test_choice_mixes_formats_and_rests_players():
     rng = random.Random(1)
     pool = [s for f in ("settle", "ranking", "guess", "higher") for s in find.FORMATS[f](src, rng)]
     first, ideas = find.choose(src, pool, [], {}, rng)
-    assert len({s["format"] for s in first}) == 4 and len(first) == 5
+    assert len({s["format"] for s in first}) == len(first) == find.PER_DAY + find.SPARE
     done = [{"key": s["key"], "players": s["players"], "format": s["format"], "day": "2026-12-25", "views": None} for s in first]
     again, _ = find.choose(src, pool, done, {}, rng)
     before = {find.name_key(p) for s in first for p in s["players"]}
     assert not before & {find.name_key(p) for s in again for p in s["players"]}
     old = [d | {"day": "2026-12-23", "key": "x"} for d in done if d["format"] == "settle"]          # a star of the big debates is back after a day off
-    assert old and {find.name_key(p) for d in old for p in d["players"]} & {find.name_key(p) for s in find.choose(src, pool, old, {}, rng)[0] if s["format"] == "settle" for p in s["players"]}
+    theirs = [s for s in pool if s["format"] == "settle" and old and set(s["players"]) & set(old[0]["players"])]
+    assert old and {find.name_key(p) for d in old for p in d["players"]} & {find.name_key(p) for s in find.choose(src, theirs, old, {}, rng)[0] for p in s["players"]}
     src.fresh = False
     assert not {s["format"] for s in find.choose(src, pool, [], {}, rng)[0]} & find.SEASON_FORMATS
 
 
-def test_two_uncommon_videos_a_day_next_to_the_debates_and_games():
+def test_one_uncommon_video_a_day_next_to_the_debates_and_games():
     src = sources(); src.fresh = True
     rng = random.Random(1)
     pool = [s for f in ("settle", "ranking", "guess", "higher", "shots", "lie") for s in find.FORMATS[f](src, rng)]
     pool += [s | {"format": "erase", "key": "erase:x", "players": ["Somebody Else"], "strength": 200} for s in pool[:1]]
     kinds = [s["format"] for s in find.choose(src, pool, [], {}, rng)[0]]
-    assert sum(k in find.UNCOMMON for k in kinds) == 2 and "settle" in kinds and len(set(kinds)) == 5
+    assert sum(k in find.UNCOMMON for k in kinds) == 1 and len(set(kinds)) == 3
     assert set(find.FORMATS) == set(post.COVER)
 
 
@@ -227,11 +228,12 @@ def test_the_format_people_watch_most_gets_a_place_every_day():
 
 
 def test_posting_times():
-    assert [t.strftime("%H:%M") for t in post.times(DAY, at(2), 4)] == post.SLOTS
-    late = post.times(DAY, at(15), 4)
-    assert len(late) == 4 and late[0] == at(15, 20) and late[-1] <= at(23)
+    assert [t.strftime("%H:%M") for t in post.times(DAY, at(2), 2)] == post.SLOTS
+    assert post.times(DAY, at(12), 2) == [at(12, 20), at(18, 20)]
+    late = post.times(DAY, at(15), 2)
+    assert len(late) == 2 and late[0] == at(15, 20) and late[-1] <= at(23)
     assert all(b - a >= timedelta(minutes=90) for a, b in zip(late, late[1:]))
-    assert post.times(DAY, at(23, 30), 4) == []
+    assert post.times(DAY, at(23, 30), 2) == []
 
 
 def test_tiktok_gets_the_best_one_a_day(tmp_path, monkeypatch):
@@ -244,10 +246,30 @@ def test_tiktok_gets_the_best_one_a_day(tmp_path, monkeypatch):
         (tmp_path / f"{v['id']}.mp4").write_text("")
     args = lambda log: type("A", (), {"day": str(tmp_path / "day.json"), "log": str(tmp_path / log), "videos": str(tmp_path), "draft": False})
     post.send(args("a.json"))
-    assert [i for w, i in sent if w == "tiktok"] == ["v0"] and sum(w == "instagram" for w, _ in sent) == 4
+    assert [i for w, i in sent if w == "tiktok"] == ["v0"] and sum(w == "instagram" for w, _ in sent) == 2
     sent.clear(); (tmp_path / "b.json").write_text(json.dumps([{"day": "x", "title": "", "format": "", "why": "", "at": {"tiktok": at(13).isoformat()}}]))
     post.send(args("b.json"))
-    assert not [w for w, _ in sent if w == "tiktok"] and sum(w == "instagram" for w, _ in sent) == 4
+    assert not [w for w, _ in sent if w == "tiktok"] and sum(w == "instagram" for w, _ in sent) == 2
+
+
+def test_videos_made_by_hand_count_toward_the_two_a_day(tmp_path, monkeypatch):
+    sent = []
+    monkeypatch.setattr(post, "Buffer", lambda: type("B", (), {"upload": lambda self, f: "x", "post": lambda self, where, asset, v, when, draft: sent.append((where, v["id"], when)) or "id"})())
+    monkeypatch.setattr(post, "datetime", type("D", (post.datetime,), {"now": classmethod(lambda cls, tz=None: at(9))}))
+    day = {"day": DAY.isoformat(), "ideas": [], "notes": [], "videos": [{k: "x" for k in ("key", "title", "why")} | {"id": f"v{i}", "format": f, "players": [], "score": 1} for i, f in enumerate(("missing", "guess"))]}
+    (tmp_path / "day.json").write_text(json.dumps(day))
+    for v in day["videos"]:
+        (tmp_path / f"{v['id']}.mp4").write_text("")
+    hand = {"day": "x", "title": "", "format": "", "why": "", "at": {"instagram": at(10).isoformat(), "tiktok": at(10).isoformat()}}
+    other_day = hand | {"at": {"instagram": at(10, 0, DAY + timedelta(days=1)).isoformat()}}
+    assert [find.room(log, DAY) for log in ([], [other_day], [hand], [hand] * 2, [hand] * 3)] == [2, 2, 1, 0, 0]
+    args = lambda log: type("A", (), {"day": str(tmp_path / "day.json"), "log": str(tmp_path / log), "videos": str(tmp_path), "draft": False})
+    (tmp_path / "one.json").write_text(json.dumps([hand]))
+    post.send(args("one.json"))
+    assert [s for s in sent if s[0] != "youtube"] == [("instagram", "v0", at(17, 30))]
+    sent.clear(); (tmp_path / "two.json").write_text(json.dumps([hand, hand]))
+    post.send(args("two.json"))                                                     # nothing to send is not a failed run
+    assert not sent and json.loads((tmp_path / "today.json").read_text())["day"] == DAY.isoformat()
 
 
 def test_youtube_gets_one_in_24_hours():
