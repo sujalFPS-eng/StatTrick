@@ -32,6 +32,7 @@ jobs:
     timeout-minutes: 15
     outputs:
       videos: ${{ steps.pick.outputs.videos }}
+      picked: ${{ steps.pick.outputs.picked }}
     steps:
     - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       with:
@@ -59,6 +60,7 @@ jobs:
           echo "Today's videos are already out."; echo 'videos=[]' >> "$GITHUB_OUTPUT"; exit 0
         fi
         python -m video.daily.find --day "$DAY" --log work/log.json --out work/day.json
+        echo 'picked=yes' >> "$GITHUB_OUTPUT"
         python -c "import json; print('videos=' + json.dumps([v['id'] for v in json.load(open('work/day.json'))['videos']]))" >> "$GITHUB_OUTPUT"
     - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
       with:
@@ -128,8 +130,8 @@ jobs:
 
   send:
     needs: [pick, film]
-    # one failed video doesn't hold back the others
-    if: ${{ !cancelled() && needs.pick.result == 'success' && needs.pick.outputs.videos != '[]' }}
+    # one failed video doesn't hold back the others, and a day filled by hand still gets its ideas in today.json
+    if: ${{ !cancelled() && needs.pick.result == 'success' && needs.pick.outputs.picked == 'yes' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
@@ -148,6 +150,7 @@ jobs:
         GH_TOKEN: ${{ github.token }}
     # a draft release only the owner can see: the videos of the last run, easy to open and check
     - name: Keep the videos to look at
+      if: needs.pick.outputs.videos != '[]'
       continue-on-error: true
       run: |
         gh release list --json tagName,isDraft --jq '.[]|select(.isDraft and .tagName=="last-videos").tagName' | xargs -r -n1 gh release delete --yes

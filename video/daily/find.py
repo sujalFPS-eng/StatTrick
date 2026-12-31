@@ -35,7 +35,7 @@ from video.daily import matches                                     # noqa: E402
 log = logging.getLogger("video")
 API = "https://stattrick-api.onrender.com"
 LINK = "stattrick.vercel.app"
-PER_DAY = 4
+PER_DAY = 2                            # on Instagram, videos made by hand included (Sujal, 30 Dec 2026)
 BIG = {"Barcelona", "Real Madrid", "Arsenal", "Liverpool", "Manchester City", "Manchester United", "Chelsea", "Bayern München", "Bayern Munich", "Paris Saint-Germain"}      # clubs most viewers follow
 SPARE = 1                              # one more is filmed, for the day a video fails its checks
 REST_DAYS = 6                          # a player's name leads one video, then rests this long
@@ -1083,7 +1083,7 @@ def choose(src: Sources, stories: list[dict], done: list[dict], heat: dict[str, 
         for s in good:
             who = {name_key(p) for p in s["players"]}
             kinds = [p["format"] for p in picks]
-            full = each == 1 and s["format"] in UNCOMMON and sum(k in UNCOMMON for k in kinds) > 1        # two of the day's four, so debates and games keep their place
+            full = each == 1 and s["format"] in UNCOMMON and any(k in UNCOMMON for k in kinds)        # one a day, so the other formats keep their place
             if len(picks) < PER_DAY + SPARE and kinds.count(s["format"]) < each and not full and not who & names:
                 picks.append(s); names |= who
     if proven and picks[1:] and picks[1]["score"] > picks[0]["score"]:
@@ -1093,6 +1093,11 @@ def choose(src: Sources, stories: list[dict], done: list[dict], heat: dict[str, 
         if s["key"] not in seen and [r["format"] for r in rest].count(s["format"]) < 1:
             rest.append(s)
     return picks, rest[:4]
+
+
+def room(done: list[dict], day: date) -> int:
+    """How many videos the day still takes on Instagram. One scheduled by hand goes first and counts."""
+    return max(0, PER_DAY - sum(e.get("at", {}).get("instagram", "")[:10] == day.isoformat() for e in done))
 
 
 def main() -> None:
@@ -1110,6 +1115,11 @@ def main() -> None:
             log.warning("%s: %s: %s", name, type(e).__name__, e); notes.append(f"{name} found nothing: {type(e).__name__}")
     watch = json.loads((Path(__file__).parent / "watch.json").read_text())
     picks, ideas = choose(src, stories, done, buzz(src, list(watch.values())), rng)
+    left = room(done, day)
+    if left < PER_DAY:
+        notes.append(f"{PER_DAY - left} made by hand already on Instagram today, so {left} automatic")
+        keep = left + SPARE if left else 0
+        picks, ideas = picks[:keep], (picks[keep:] + ideas)[:4]
     if not src.fresh:
         notes.append("season stats were not fresh, so only prices and games were used")
     if not src.prices:

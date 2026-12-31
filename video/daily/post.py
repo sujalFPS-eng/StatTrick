@@ -3,7 +3,7 @@
     python -m video.daily.post results --log log.json                     how earlier videos did
     python -m video.daily.post send --day day.json --videos dir --log log.json [--draft]
 
-Instagram and TikTok get up to four a day, YouTube only the best one: Buffer's free plan takes one YouTube video in 24 hours.
+Instagram gets two a day, videos made by hand included. TikTok and YouTube get only the best one: Buffer's free plan takes one YouTube video in 24 hours.
 Nothing here signs in to a social network. Needs BUFFER_API_KEY (publish.buffer.com/settings/api).
 """
 from __future__ import annotations
@@ -22,12 +22,12 @@ from zoneinfo import ZoneInfo
 
 import requests
 
-from video.daily.find import LINK, PER_DAY, SEASON_FORMATS
+from video.daily.find import LINK, PER_DAY, SEASON_FORMATS, room
 
 ORG = "6b2dcc5dfeec6074dabd4824"
 CHANNELS = {"instagram": "6b2dccd401be4a856cea8492", "tiktok": "6b2dccfe01be4a856cea85b6", "youtube": "6b2dcced01be4a856cea8543"}
 NY = ZoneInfo("America/New_York")
-SLOTS = ["11:30", "14:30", "17:30", "20:30"]
+SLOTS = ["11:30", "17:30"]
 SOON, LAST = timedelta(minutes=20), "23:00"           # Buffer needs time to prepare a video; nothing goes out later than this
 YT_GAP = timedelta(hours=24, minutes=10)
 COVER = {"towers": 2600, "settle": 1100, "ranking": 800, "twin": 1600, "guess": 1200, "higher": 800, "erase": 1500, "shots": 1500, "lie": 900, "missing": 800, "blame": 4700, "rest": 1500}      # the frame with the headline on it
@@ -124,7 +124,7 @@ def times(day: date, now: datetime, n: int) -> list[datetime]:
     ahead = [s for s in slots if s >= first]
     if len(ahead) == n:
         return ahead
-    step = max((last - first) / max(n - 1, 1), timedelta(minutes=90))
+    step = min(max((last - first) / max(n - 1, 1), timedelta(minutes=90)), timedelta(hours=6))
     return [t for t in (first + step * i for i in range(n)) if t <= last]
 
 
@@ -143,10 +143,11 @@ def tiktok_free(at: datetime, log: list[dict]) -> bool:
 def send(a) -> None:
     day, log = json.loads(Path(a.day).read_text()), json.loads(Path(a.log).read_text()) if Path(a.log).exists() else []
     d, now, buffer = date.fromisoformat(day["day"]), datetime.now(NY), Buffer()
-    ready = [v | {"day": day["day"], "file": f} for v in day["videos"] if (f := next(iter(Path(a.videos).rglob(f"{v['id']}.mp4")), None))][:PER_DAY]
+    left = room(log, d)                                                   # again, because one may have been scheduled by hand while these were filmed
+    ready = [v | {"day": day["day"], "file": f} for v in day["videos"] if (f := next(iter(Path(a.videos).rglob(f"{v['id']}.mp4")), None))][:left]
     best = ready[0]["id"] if ready else None
     ready.sort(key=lambda v: v["format"] not in SEASON_FORMATS)           # season numbers go out before the day's later games change them
-    slots, yt, failed = times(d, now, len(ready)), yt_time(d, now, log), []
+    slots, yt, failed = times(d, now, PER_DAY - left + len(ready))[-len(ready):] if ready else [], yt_time(d, now, log), []
     for v, at in zip(ready, slots):
         entry = {k: v[k] for k in ("id", "day", "key", "format", "players", "title", "score", "why")} | {"posts": {}, "at": {}, "views": None}
         try:
@@ -168,11 +169,11 @@ def send(a) -> None:
         print(entry["title"], entry["at"])
     if not a.draft:
         Path(a.log).write_text(json.dumps(log, ensure_ascii=False, indent=1))
-    missing = [v["title"] for v in day["videos"][:PER_DAY] if v["id"] not in {r["id"] for r in ready}]
+    missing = [v["title"] for v in day["videos"][:left] if v["id"] not in {r["id"] for r in ready}]
     report = {"day": day["day"], "posted": [{"title": e["title"], "format": e["format"], "why": e["why"], "at": e["at"]} for e in log if e["day"] == day["day"]], "ideas": day["ideas"], "notes": day["notes"] + failed + [f"not finished: {m}" for m in missing]}
     Path(a.log).with_name("today.json").write_text(json.dumps(report, ensure_ascii=False, indent=1))
     print("\n".join(report["notes"]))
-    if not ready or failed:
+    if failed or left and not ready:
         sys.exit(1)
 
 
