@@ -1,8 +1,8 @@
 /* "Four stars, one has to go": the names stay on screen, are cleared one by one, and the answer comes last. */
 import { THREE, arena, camera, shirt, flare, fly, shake, seg, ease, back, lerp, C, W, H } from "./stage.js";
 import { kitOf } from "./kits.js";
-import { backdrop, jersey, squad, RED, GREEN, GOLD } from "./parts.js";
-/** o: club, kit, men [{id, name, no}], board {id: [x, y, label, name]}, goes {striker, loser}, hook, shock, safe, answer, end, title(t), show(f, t, id). */
+import { backdrop, jersey, squad, KIT, RED, GREEN, GOLD } from "./parts.js";
+/** o: club, kit, men [{id, name, no}], board {id: [x, y, label, name]}, goes {striker, loser}, hook, shock, safe, answer, end, title(t), show(f, t, id), wait {scene: [word the first number comes on, whose shirts fill the picture until then]}. */
 export function four(T, o) {
   const s = arena({ pitch: false, fog: [60, 170] }), cam = camera(38); s.key.castShadow = false;
   const at = (b, w, d = .12) => T.or(b, w) - d, start = Object.fromEntries(["hook", "shock", "safe1", "safe2", "duel", "caseb", "casea", "catch", "real", "answer", "cta"].map((x) => [x, T(x)])), end = at("cta", "Compare", .05);
@@ -29,7 +29,7 @@ export function four(T, o) {
   function flat(f, t) {
     const g = f.g, now = sceneOf(t), a = start[now];
     if (t < start.safe1) { f.shade(0, 560, .95, 0); f.shade(1250, H, 0, .85); if (now === "shock") { p.copy(meshes[bad].position).project(cam); cross(g, (p.x + 1) / 2 * W, (1 - p.y) / 2 * H, 125, seg(t, hit, hit + .3)); } f.title(...o.open(t, now, hit), now === "hook" ? seg(t, -.4, .1) : seg(t, a, a + .3), { size: 108 }); }
-    else { backdrop(g, t); f.title(o.title(t, now, start, gone), 350, seg(t, now === "answer" && t >= gone ? gone : a, (now === "answer" && t >= gone ? gone : a) + .3), { size: 96 }); strip(f, t); if (now === "duel" || now === "answer") board(f, t); else o.show(f, t, now, a, at); }
+    else { backdrop(g, t); f.title(o.title(t, now, start, gone), 350, seg(t, now === "answer" && t >= gone ? gone : a, (now === "answer" && t >= gone ? gone : a) + .3), { size: 96 }); strip(f, t); if (now === "duel" || now === "answer") board(f, t); else { const [word, ...who] = o.wait[now] ?? [], till = word ? at(now, word) : a; if (t < till) who.forEach((w, i) => { const m = o.men.find((q) => q.id === w), k = back(seg(t, a + i * .15, a + .3 + i * .15)), x = W / 2 + (i - (who.length - 1) / 2) * 440; if (k > 0) jersey(g, x, 1105 + Math.sin(t * 2 + i) * 8, (who.length > 1 ? 370 : 440) * k, m ? o.kit : KIT.city, m ? m.no : "9"); }); else o.show(f, t, now, a, at); } }
     f.label(); const left = 4 - Object.values(safe).filter((x) => t >= x).length; if (t < gone && t >= four) { const last = Math.max(four, ...Object.values(safe).filter((x) => t >= x)); f.pill(`${left} left`, 860, 240, { size: 46, bg: left < 4 ? C.orange : C.blue, color: left < 4 ? C.night : "#fff", k: seg(t, last, last + .3) }); }
     if (t < end) f.captions(t, 1505); f.flash(t, hit, "255,74,82", .4, .3); f.flash(t, gone, "255,74,82", .4, .3); f.endCard(t, end, "Compare any 2 players");
   }
