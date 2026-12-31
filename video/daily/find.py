@@ -294,7 +294,7 @@ def settle(src: Sources, rng) -> list[dict]:
         ask = {3: ["Are you buying that?", "Go on, tell me I'm wrong."], 4: ["Did you see that coming?"], 5: ["So is this debate over?"]}[wins]
         out.append(story("settle", f"{min(a, b)}-{max(a, b)}", [first[1]["name"], last[1]["name"]], f"{duel}? Five rounds", [
             beat("hook", f"{duel}? Pick one now." if rank is None else rng.choice([f"{duel}? Pick one now.", f"Everyone's got an opinion on {first[2]} and {last[2]}, so let's actually settle it."])),
-            beat("rule", "Five rounds, and only this season's league games count." if not uneven else "Five rounds, all of them per game, league only."), *[beat(f"r{i + 1}", t) for i, t in enumerate(lines)],
+            beat("rule", {3: "It goes all the way to the last round.", 4: "One of them loses four rounds out of five.", 5: "One of them doesn't win a single round."}[wins]), *[beat(f"r{i + 1}", t) for i, t in enumerate(lines)],
             beat("ask", rng.choice(ask)), cta("Compare any two players yourself.")],
             {**{side: {"name": x[2], "club": x[1]["club"], "shirt": src.shirt(x[0])} for side, x in (("a", first), ("b", last))}, "rounds": order, "role": role},
             numbers(*range(6), *[x for q in order for x in q[1:]]),
@@ -371,15 +371,15 @@ def twin(src: Sources, rng) -> list[dict]:
             out.append(story("twin", f"{name_key(a)}:{name_key(b)}", [a, b], f"{a}'s €{w:g}M twin", [
                 beat("hook", rng.choice([f"{na} costs {money(v)} euros. This guy plays just like him, for {money(w)}.",
                                          f"What if you could get {na} for {money(w)} euros?"])),
-                beat("rule", "I compared him with every player in his position. Not on goals. On how he actually plays."),
-                beat("reveal", f"And the closest bargain who's 31 or younger? {b}, at {short(c['squad'])}."),
+                beat("rule", f"So who is he? He's {int(c['age_clean'])}, and he plays for {short(c['squad'])}."),
+                beat("reveal", f"It's {b}. Of all the bargains in his position who are 31 or younger, nobody plays more like {na}."),
                 beat("score", f"Style match, {sim} out of 100."),
                 beat("price", f"You could buy {times} of him for one {na}." if times > 3 else f"He's less than a quarter of the price."),
                 beat("but", "Now, same style doesn't mean he's as good. But if you can't afford the real thing?"),
                 beat("ask", f"Would you take him at your club?"),
                 cta("Find any player's twin.")],
                 {"a": {"name": na, "club": st["squad"], "shirt": src.shirt_of(a), "price": tag(v)}, "b": {"name": nb, "full": b, "club": c["squad"], "shirt": src.shirt_of(b), "price": tag(w)}, "match": sim, "times": times if times > 3 else 0},
-                numbers(v, w, sim, 100, times, 31),
+                numbers(v, w, sim, 100, times, 31, int(c["age_clean"])),
                 f"{a}: {tag(v)}. {b}: {tag(w)}. The style match is {sim} out of 100.\n\nSame style, not same quality. Prices are Transfermarkt's. Would you take him?",
                 [na, nb, short(st["squad"])], 38 + (sim - 58) + min(v, 200) / 5 + (12 if st["squad"] in BIG else 0)))
             break
@@ -505,7 +505,7 @@ def erase(src: Sources, rng) -> list[dict]:
             out.append(story("erase", f"{name_key(full)}:{n}", [full], f"I deleted {poss(name)} goals from the table", [
                 beat("hook", hook),
                 beat("now", f"Right now {side} are {PLACE[was]} in {LEAGUE.get(league, league)}, with {had} points."),
-                beat("rule", "So I went back through every game and took his goals off the score."),
+                beat("rule", "Now take him away, and the points start to go."),
                 beat("cost", f"That costs them {some(lost, 'point')}. {had} becomes {has}."), *end,
                 cta("Look up your club's main man yourself.")],
                 {"name": name, "club": clubs[club], "shirt": src.shirt(pid), "goals": n, "side": side, "league": league, "before": order(base), "after": order(after), "was": was, "now": now, "had": had, "has": has},
@@ -606,7 +606,7 @@ def lie(src: Sources, rng) -> list[dict]:
             cta("Check any stat yourself.")],
             {"cards": [{**c["who"], "short": c["short"]} for c in three], "lie": at, "order": [first, second]},
             numbers(3, *[int(n) for c in three for n in c["nums"]]), "Two truths and a lie, from this season's league games. Which one did you pick?\n\nNo spoilers, just your number.",
-            ["footballquiz", "footballtrivia", surname(bad["full"][0])], 86 + min(sum(c["star"] for c in three), 400) / 16))
+            ["footballquiz", "footballtrivia", surname(bad["full"][0])], 60 + min(sum(c["star"] for c in three), 400) / 16))
     return out
 
 # ---------- a club's missing piece ----------
@@ -856,9 +856,13 @@ def blame(src: Sources, rng) -> list[dict]:
             parts = [charge[x].format(f"{round(cost[x])} goals" if i == 0 else round(cost[x])) for i, x in enumerate(order)]
             verdict = "So here's the verdict. Next to an ordinary team, " + (", ".join(parts[:-1]) + ", and " if len(parts) > 1 else "") + parts[-1] + "."
             rank = int(c.place)
-            twist = (f"Rank the league by chances instead of goals, and {club} jump from {nth(pos)} to {nth(rank)}." if rank <= pos - 3 else f"Rank the league by chances instead of goals, and {club} drop to {nth(rank)}. So it could be worse." if rank >= pos + 3 else f"Rank the league by chances instead of goals, and {club} are still only {nth(rank)}. So don't call it bad luck.")
+            twist = (f"Rank the league by chances instead of goals, and {club} drop to {nth(rank)}. So it could be worse." if rank >= pos + 3 else f"Rank the league by chances instead of goals, and {club} are still only {nth(rank)}. So don't call it bad luck.")
             free = 4 - len(bad)
-            beats = [beat("hook", f"{club} are {nth(pos)} after {int(c.games)} games. So who broke them? We have 4 suspects, and the numbers clear {free} of them."),
+            robbed = rank <= pos - 3                                                 # the surprise opens the video, and the line-up explains it
+            if robbed:
+                twist = f"And that's how a team with the {nth(rank)} best chances ends up {nth(pos)}."
+            beats = [beat("hook", f"{club} are {nth(pos)}, but on chances they should be {nth(rank)}. So who broke them? We have 4 suspects, and the numbers clear {free} of them." if robbed else
+                          f"{club} are {nth(pos)} after {int(c.games)} games. So who broke them? We have 4 suspects, and the numbers clear {free} of them."),
                      beat("s1", f"Suspect 1, the creators. {creators} {say('create')}"),
                      beat("s2", f"Suspect 2, the finishers. Those chances were worth {xg} goals, and they put away {goals}." + (f" {surname(w.name)} alone had chances worth {wx} goals, and scored {wg or 'none'}." if "finish" in bad else "") + f" {say('finish')}"),
                      beat("s3", f"Suspect 3, the defence. {back} {say('defend')}"),
@@ -959,11 +963,11 @@ def rest(src: Sources, rng) -> list[dict]:
                     "four": "So they need a big run, and soon." if thin else "So every point matters from here." if of < 70 else "It would take a real collapse to miss it."}[goal]
             d = date.fromisoformat(when)
             beats = [beat("hook", f"{fear} They're {nth(now)} right now, so we played the rest of their season 10,000 times."),
-                     beat("how", f"There are {len(left)} matches left in the league. In every one, both teams score as well as their chances say they should."),
+                     beat("how", "In some of them, everything goes right. In others, it all falls apart."),
                      beat("best", f"In a dream season, {club} finish {nth(best)}. In a nightmare, they finish {nth(worst)}."),
                      beat("often", f"Most of the time they land {nth(often)}, and a normal season ends on {typical} points."),
-                     beat("answer", f"And the big one. {answer} {turn}"),
                      beat("key", f"Now, one of the biggest matches they have left. {short(names[foe])}, {'at home' if home else 'away'}, in {MONTHS[d.month - 1]}. If they win it, {club} {what} in {win} out of 100. If they lose it, that becomes {lose}."),
+                     beat("answer", f"So here's the answer. {answer} {turn}"),
                      cta("So, what do you think happens? Look at your own club for free.")]
             data = {"club": club, "side": team, "league": LEAGUE.get(lg, lg), "now": now, "size": n, "matches": len(left), "goal": goal, "of": of, "best": best, "worst": worst, "often": often, "points": typical, "share": [round(float(x) / SEASONS, 4) for x in count],
                     "games": [[short(names[f]), "home" if h else "away"] for _, h, f, _ in mine], "key": {"foe": short(names[foe]), "home": bool(home), "month": MONTHS[d.month - 1], "win": win, "lose": lose}}
@@ -1077,8 +1081,10 @@ def choose(src: Sources, stories: list[dict], done: list[dict], heat: dict[str, 
     good.sort(key=lambda s: -s["score"])
     picks, names = [], set()
     proven = max((f for f in works if works[f] > 1 and any(s["format"] == f for s in good)), key=works.get, default=None)
-    if proven:                                           # the format people watch most always has a place, however strong the day's other stories are
-        best = next(s for s in good if s["format"] == proven); picks.append(best); names |= {name_key(p) for p in best["players"]}
+    for need in [s for s in good if s["format"] == "missing"][:1]:                 # Sujal, 31 Dec 2026: what a club needs goes first, because people watch it three times as long as anything else
+        picks.append(need); names |= {name_key(p) for p in need["players"]}
+    if proven and proven != "missing" and (best := next((s for s in good if s["format"] == proven and not {name_key(p) for p in s["players"]} & names), None)):        # the format people watch most always has a place, however strong the day's other stories are
+        picks.append(best); names |= {name_key(p) for p in best["players"]}
     for each in (1, 2, 3):                               # a format comes again only on a day with too few stories
         for s in good:
             who = {name_key(p) for p in s["players"]}
@@ -1086,7 +1092,7 @@ def choose(src: Sources, stories: list[dict], done: list[dict], heat: dict[str, 
             full = each == 1 and s["format"] in UNCOMMON and any(k in UNCOMMON for k in kinds)        # one a day, so the other formats keep their place
             if len(picks) < PER_DAY + SPARE and kinds.count(s["format"]) < each and not full and not who & names:
                 picks.append(s); names |= who
-    if proven and picks[1:] and picks[1]["score"] > picks[0]["score"]:
+    if picks[1:] and picks[0]["format"] != "missing" and proven and picks[1]["score"] > picks[0]["score"]:
         picks[:2] = picks[1::-1]                         # YouTube takes the first one, so the day's strongest story keeps that place
     rest, seen = [], {p["key"] for p in picks}
     for s in good:

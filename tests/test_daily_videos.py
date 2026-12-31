@@ -1,6 +1,7 @@
 """The daily videos: no script says a number the data didn't give, and nothing is posted faster than the plan allows."""
 import json
 import random
+import re
 from datetime import date, datetime, timedelta
 
 import numpy as np
@@ -223,8 +224,26 @@ def test_the_format_people_watch_most_gets_a_place_every_day():
     pool += [s | {"format": f, "key": f, "players": [f], "strength": 300} for f, s in zip(("erase", "missing", "towers"), pool)]
     log = [{"key": f"{f}{i}", "players": [f"{f} {i}"], "format": f, "day": "2026-12-01", "views": v} for f, v in (("guess", 1500), ("settle", 300)) for i in range(4)]
     picks = find.choose(src, pool, log, {}, rng)[0]
-    assert picks[1]["format"] == "guess" and picks[0]["score"] == max(s["score"] for s in picks)
+    assert picks[1]["format"] == "guess" and picks[0]["format"] == "missing"
     assert "guess" not in [s["format"] for s in find.choose(src, pool, [], {}, rng)[0][:find.PER_DAY]]
+
+
+def test_what_a_club_needs_goes_first():
+    src = sources(); src.fresh = True
+    rng = random.Random(1)
+    pool = [s for f in ("settle", "guess", "higher") for s in find.FORMATS[f](src, rng)]
+    pool += [pool[0] | {"format": "missing", "key": "m", "players": ["New Man"], "strength": 1}]
+    log = [{"key": f"{f}{i}", "players": [f"{f} {i}"], "format": f, "day": "2026-12-01", "views": v} for f, v in (("guess", 1500), ("settle", 300)) for i in range(4)]
+    for done in ([], log):
+        assert find.choose(src, pool, done, {}, rng)[0][0]["format"] == "missing"
+
+
+def test_no_video_opens_with_its_rules():
+    src = sources()
+    for f in ("settle", "rest", "erase"):
+        for s in find.FORMATS[f](src, random.Random(1)):
+            opening = " ".join(b["text"] for b in s["beats"][:3])
+            assert not re.search(r"games count|score as well as|went back through", opening)
 
 
 def test_posting_times():
