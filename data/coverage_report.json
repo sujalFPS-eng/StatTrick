@@ -1,5 +1,5 @@
 {
-  "checked_on": "2026-12-31",
+  "checked_on": "2027-01-01",
   "season_in_progress": "2026-2027",
   "checks": [
     {
@@ -42,7 +42,7 @@
       "check": "Market values",
       "source": "FotMob",
       "status": "ok",
-      "detail": "3,189 players valued; newest fetch 3 days ago, oldest 5.6"
+      "detail": "3,189 players valued; newest fetch 4 days ago, oldest 6.6"
     },
     {
       "check": "FBref scrape",

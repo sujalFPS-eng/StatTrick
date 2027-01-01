@@ -1,5 +1,5 @@
 {
-  "built_on": "2026-12-31",
+  "built_on": "2027-01-01",
   "season_in_progress": "2026-2027",
   "players": 2430,
   "players_without_price": 51,
@@ -8,7 +8,7 @@
   "oof_r2_log": 0.833,
   "market_profile_r2_log": 0.878,
   "oof_mae_eur_m": 4.88,
-  "band_coverage_15_85": 0.7,
+  "band_coverage_15_85": 0.701,
   "players_without_advanced_stats": 475,
   "tm_club_mismatch": 334,
   "non_exact_tm_matches": 0,
@@ -17,19 +17,19 @@
   "by_minutes": {
     "regulars": {
       "players": 2063,
-      "oof_r2_log": 0.858,
-      "oof_mae_eur_m": 5.03,
-      "band_coverage_15_85": 0.7
+      "oof_r2_log": 0.859,
+      "oof_mae_eur_m": 5.02,
+      "band_coverage_15_85": 0.701
     },
     "newcomers": {
       "players": 367,
-      "oof_r2_log": 0.57,
+      "oof_r2_log": 0.568,
       "oof_mae_eur_m": 4.07,
       "band_coverage_15_85": 0.7
     }
   },
   "model_parts_r2_log": {
-    "trees": 0.822,
+    "trees": 0.823,
     "network": 0.831
   },
   "forecast": {
