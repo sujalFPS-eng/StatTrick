@@ -1,5 +1,5 @@
 {
- "day": "2026-12-31",
+ "day": "2027-01-01",
  "posted": [],
  "ideas": [
   {
@@ -9,17 +9,17 @@
     "Francesco Pio Esposito",
     "Napoli"
    ],
-   "why": "this format does 2.0x our average",
-   "score": 159.2
+   "why": "this format does 1.6x our average",
+   "score": 159.7
   },
   {
    "format": "rest",
-   "title": "We played Real Madrid's season 10,000 times",
+   "title": "We played Chelsea's season 10,000 times",
    "players": [
-    "Real Madrid"
+    "Chelsea"
    ],
-   "why": "this format does 0.9x our average",
-   "score": 130.0
+   "why": "this format does 0.8x our average",
+   "score": 123.0
   },
   {
    "format": "erase",
@@ -28,16 +28,16 @@
     "Alexander Isak"
    ],
    "why": "this format does 0.7x our average",
-   "score": 88.9
+   "score": 105.7
   },
   {
    "format": "rest",
-   "title": "We played Chelsea's season 10,000 times",
+   "title": "We played Real Madrid's season 10,000 times",
    "players": [
-    "Chelsea"
+    "Real Madrid"
    ],
-   "why": "this format does 0.9x our average",
-   "score": 129.6
+   "why": "this format does 0.8x our average",
+   "score": 117.1
   }
  ],
  "notes": [
