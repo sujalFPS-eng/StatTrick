@@ -1,12 +1,12 @@
 {
-  "checked_on": "2027-01-01",
+  "checked_on": "2027-01-02",
   "season_in_progress": "2026-2027",
   "checks": [
     {
       "check": "Premier League match stats",
       "source": "FotMob",
       "status": "ok",
-      "detail": "updated 0 days ago, up to matchday 18"
+      "detail": "updated 0 days ago, up to matchday 19"
     },
     {
       "check": "La Liga match stats",
@@ -42,7 +42,7 @@
       "check": "Market values",
       "source": "FotMob",
       "status": "ok",
-      "detail": "3,189 players valued; newest fetch 4 days ago, oldest 6.6"
+      "detail": "3,189 players valued; newest fetch 5 days ago, oldest 7.5"
     },
     {
       "check": "FBref scrape",

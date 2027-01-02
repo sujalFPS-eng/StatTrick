@@ -1,4 +1,11 @@
 fotmob_id,name,date,from_club,to_club,kind,fee_eur,market_value_eur
+660506,Faitout Maouassa,2027-01-02,Free agent,Angers,free,,226331.0
+1381454,Tiago Pereira Cardoso,2027-01-02,M'gladbach,Wil,loan,,936806.0
+1434461,Velizar Iliya Iliev,2027-01-02,Cagliari,Giugliano,loan,,682175.0
+1486537,Max Moerstedt,2027-01-02,Hoffenheim,Hertha BSC,loan,,10301520.0
+1844134,Abdou-Salam Konaté,2027-01-02,Parma,LR Vicenza,loan,,1923912.0
+501568,Davie Selke,2027-01-01,Başakşehir,Union Berlin,fee,1000000.0,1249661.0
+1050821,Simone Panada,2027-01-01,Venezia,Carrarese,loan,,852223.0
 1703371,Djylian N'Guessan,2027-01-01,Liverpool,Brest,loan,,7798134.0
 1804815,André,2027-01-01,Corinthians,Napoli,fee,11000000.0,
 622373,Josip Juranović,2026-12-30,Union Berlin,Free agent,free,,1153627.0
@@ -27,7 +34,7 @@ fotmob_id,name,date,from_club,to_club,kind,fee_eur,market_value_eur
 1200022,Gino Infantino,2026-11-22,Fiorentina,Argentinos Juniors,free,,726104.0
 282674,Daniel Carvajal,2026-10-13,Free agent,Getafe,free,,1910577.0
 46820,Matteo Darmian,2026-10-08,Free agent,Bologna,free,,782731.0
-924485,Mark McKenzie,2026-10-01,Toulouse,Philadelphia,free,,4743222.0
+924485,Mark McKenzie,2026-10-01,Toulouse,Philadelphia,fee,2300000.0,4743222.0
 176186,Neto,2026-09-28,Free agent,Juventus,free,,436952.0
 358149,Patric,2026-09-28,Lazio,Al-Ittifaq,free,,941732.0
 1527038,Aleksa Puric,2026-09-28,Atlético Madrid,United FC,undisclosed,,933278.0

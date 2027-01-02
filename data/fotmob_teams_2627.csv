@@ -2,8 +2,8 @@ team,position,played,points,ppg,league,season
 Arsenal,1,18,41,2.2778,Premier League,2026-2027
 Manchester City,2,18,35,1.9444,Premier League,2026-2027
 Brighton & Hove Albion,3,18,34,1.8889,Premier League,2026-2027
-Liverpool,4,18,33,1.8333,Premier League,2026-2027
-Leeds United,5,18,30,1.6667,Premier League,2026-2027
+Leeds United,4,19,33,1.7368,Premier League,2026-2027
+Liverpool,5,18,33,1.8333,Premier League,2026-2027
 Brentford,6,18,29,1.6111,Premier League,2026-2027
 Chelsea,7,18,29,1.6111,Premier League,2026-2027
 Aston Villa,8,18,28,1.5556,Premier League,2026-2027
@@ -12,7 +12,7 @@ AFC Bournemouth,10,18,26,1.4444,Premier League,2026-2027
 Hull City,11,18,25,1.3889,Premier League,2026-2027
 Tottenham Hotspur,12,18,24,1.3333,Premier League,2026-2027
 Nottingham Forest,13,18,19,1.0556,Premier League,2026-2027
-Everton,14,18,19,1.0556,Premier League,2026-2027
+Everton,14,19,19,1.0,Premier League,2026-2027
 Manchester United,15,18,17,0.9444,Premier League,2026-2027
 Sunderland,16,18,17,0.9444,Premier League,2026-2027
 Coventry City,17,18,16,0.8889,Premier League,2026-2027
@@ -51,8 +51,8 @@ Atalanta,9,16,23,1.4375,Serie A,2026-2027
 Napoli,10,16,21,1.3125,Serie A,2026-2027
 Torino,11,16,19,1.1875,Serie A,2026-2027
 Monza,12,16,19,1.1875,Serie A,2026-2027
-Cagliari,13,16,17,1.0625,Serie A,2026-2027
-Genoa,14,16,17,1.0625,Serie A,2026-2027
+Cagliari,13,17,18,1.0588,Serie A,2026-2027
+Genoa,14,17,18,1.0588,Serie A,2026-2027
 Sassuolo,15,16,15,0.9375,Serie A,2026-2027
 Lecce,16,16,13,0.8125,Serie A,2026-2027
 Fiorentina,17,16,12,0.75,Serie A,2026-2027
